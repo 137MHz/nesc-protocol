@@ -6,7 +6,7 @@
 (function () {
   'use strict';
 
-  const CACHE_VERSION = 'nesc-m3-v24';
+  const CACHE_VERSION = 'nesc-m3-v25';
   const STORAGE_MORNING_REMINDER = 'nesc_morning_reminder_v1';
   const STORAGE_AI_KEY = 'nesc_ai_settings_v1';
   const STORAGE_AI_LIVE_MODELS_KEY = 'nesc_ai_live_models_v1';
@@ -22,6 +22,7 @@
     consiglio: 'Più Prospettive — Consiglio',
     grafici: 'Grafici Animati & Telemetria',
     aikeys: 'Chiavi AI & Guide',
+    impostazioni: 'Impostazioni',
     info: "Info & Guida dell'App"
   };
 
@@ -125,6 +126,7 @@
     consiglio: { id: 'M11', reversed: false },
     grafici: { id: 'M21', reversed: false },
     aikeys: { id: 'M09', reversed: false },
+    impostazioni: { id: 'M14', reversed: false },
     info: { id: 'M09', reversed: false }
   };
 
@@ -417,8 +419,12 @@
     const t = theme === 'light' ? 'light' : 'dark';
     document.documentElement.setAttribute('data-theme', t);
     const meta = $('metaThemeColor');
-    if (meta) meta.setAttribute('content', t === 'light' ? '#f4f6fb' : '#0a0c10');
-    try { localStorage.setItem(STORAGE_THEME_KEY, t); } catch (_) {}
+    if (meta) meta.setAttribute('content', t === 'light' ? '#f4f6fb' : '#0c0c18');
+    if ($('settingsThemeBadge')) $('settingsThemeBadge').textContent = t === 'light' ? 'Chiaro' : 'Scuro';
+    try {
+      if (window.NescAuthSync && NescAuthSync.persistSet) NescAuthSync.persistSet(STORAGE_THEME_KEY, t);
+      else localStorage.setItem(STORAGE_THEME_KEY, t);
+    } catch (_) {}
   }
 
   function initTheme() {
@@ -468,8 +474,14 @@
       btn.classList.toggle('active', btn.dataset.menu === menuName);
     });
 
-    document.querySelectorAll('.m3-bottom-item[data-menu], .m3-rail-tab[data-menu]').forEach((btn) => {
-      btn.classList.toggle('active', btn.dataset.menu === menuName);
+    document.querySelectorAll('.m3-bottom-item[data-menu], .m3-rail-tab[data-menu], .pixel-dock-item[data-menu]').forEach((btn) => {
+      const isActive = btn.dataset.menu === menuName;
+      btn.classList.toggle('active', isActive);
+      if (isActive && btn.classList.contains('pixel-dock-item')) {
+        try {
+          btn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+        } catch (_) {}
+      }
     });
 
     if ($('topbarSectionSubtitle')) $('topbarSectionSubtitle').textContent = MENU_SUBTITLES[menuName];
@@ -743,6 +755,11 @@
         isLive ? 'Chiave AI collegata: canale attivo (Il Bagatto)' : 'Motore locale autonomo offline (L’Eremita)',
         false
       );
+      return;
+    }
+
+    if (menuId === 'impostazioni') {
+      mountContextualTarot('impostazioni', findMajorByNum(14), 'Equilibrio del sistema, backup e preferenze', false);
       return;
     }
 
@@ -1341,36 +1358,25 @@
     });
   }
 
-  function updateAccountUi(user) {
+  function updateAccountUi() {
     const label = $('accountStatusLabel');
     const syncBadge = $('syncBadgeText');
-
-    const isRestrictedEnv =
-      window.NescAuthSync &&
-      (NescAuthSync.isLocalFileProtocol() ||
-        (NescAuthSync.isCapacitorOrWebView && NescAuthSync.isCapacitorOrWebView()));
-
-    if (isRestrictedEnv) {
-      $('googleLocalFileNotice')?.classList.remove('hidden');
-    } else {
-      $('googleLocalFileNotice')?.classList.add('hidden');
+    if (label) label.textContent = currentProfile ? currentProfile.callName.slice(0, 12) : 'Profili';
+    if (syncBadge) syncBadge.textContent = 'Salvato sul dispositivo';
+    if ($('accountFeedback')) {
+      $('accountFeedback').textContent = currentProfile
+        ? `Profilo attivo: ${currentProfile.callName} (salvato sul dispositivo)`
+        : 'Nessun profilo attivo — compilalo nel Registro.';
     }
+  }
 
-    if (user) {
-      const shortName = user.displayName || user.email || 'Cloud';
-      if (label) label.textContent = shortName.slice(0, 14);
-      $('googleLoggedOutView')?.classList.add('hidden');
-      $('googleLoggedInView')?.classList.remove('hidden');
-      if ($('googleUserName')) $('googleUserName').textContent = user.displayName || 'Account Cloud connesso';
-      if ($('googleUserEmail')) $('googleUserEmail').textContent = user.email || '';
-      if ($('accountFeedback')) $('accountFeedback').textContent = 'Sincronizzato in tempo reale con Cloud.';
-      if (syncBadge) syncBadge.textContent = 'Cloud Sync Attivo';
-    } else {
-      if (label) label.textContent = currentProfile ? currentProfile.callName.slice(0, 12) : 'Profili';
-      $('googleLoggedOutView')?.classList.remove('hidden');
-      $('googleLoggedInView')?.classList.add('hidden');
-      if (syncBadge) syncBadge.textContent = 'Salvato sul dispositivo';
-    }
+  let autosavePillTimer = null;
+  function flashAutosavePill() {
+    const el = $('autosaveStatusPill');
+    if (!el) return;
+    el.classList.remove('hidden');
+    clearTimeout(autosavePillTimer);
+    autosavePillTimer = setTimeout(() => el.classList.add('hidden'), 1800);
   }
 
   /* ==========================================================================
@@ -1801,14 +1807,17 @@
       if (topLabel) topLabel.textContent = `AI: ${pTitle.split(' ')[0]}`;
       if (chatBadge) chatBadge.textContent = `AI (${activeMod})`;
       if (pageBadge) pageBadge.textContent = `${pTitle} • ${activeMod}`;
+      if ($('settingsAiStatusBadge')) $('settingsAiStatusBadge').textContent = `${pTitle.split(' ')[0]} ✓`;
     } else if (aiSettings.mode === 'cloud') {
       if (topLabel) topLabel.textContent = 'AI Cloud';
       if (chatBadge) chatBadge.textContent = 'AI Server Cloud';
       if (pageBadge) pageBadge.textContent = 'Server Cloud Attivo';
+      if ($('settingsAiStatusBadge')) $('settingsAiStatusBadge').textContent = 'Cloud ✓';
     } else {
       if (topLabel) topLabel.textContent = 'Chiavi AI';
       if (chatBadge) chatBadge.textContent = 'Motore Integrato (Gratis)';
       if (pageBadge) pageBadge.textContent = 'Motore Integrato (Senza Chiave)';
+      if ($('settingsAiStatusBadge')) $('settingsAiStatusBadge').textContent = 'Limitata (no key)';
     }
 
     refreshContextualTarot('aikeys');
@@ -3017,7 +3026,7 @@
   function setupPwaAndServiceWorker() {
     if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.protocol === 'http:')) {
       navigator.serviceWorker
-        .register('./sw.js?v=24')
+        .register('./sw.js?v=25')
         .then((reg) => {
           reg.update().catch(() => {});
         })
@@ -3053,16 +3062,42 @@
   }
 
   function tryBootSavedProfile() {
+    let parsed = null;
     try {
-      const savedProf = localStorage.getItem(STORAGE_PROFILE_KEY);
-      if (savedProf) {
-        const parsed = JSON.parse(savedProf);
-        const rebuilt = NescEngine.buildProfile(parsed.fullName, parsed.birthDateStr, parsed.callName);
-        if (window.NescAuthSync) NescAuthSync.upsertSavedProfile(parsed);
-        showWorkspaceWithProfile(rebuilt);
+      if (window.NescAuthSync && NescAuthSync.loadActiveProfileData) {
+        parsed = NescAuthSync.loadActiveProfileData();
+      } else {
+        const raw = localStorage.getItem(STORAGE_PROFILE_KEY);
+        parsed = raw ? JSON.parse(raw) : null;
+      }
+    } catch (_) {
+      parsed = null;
+    }
+
+    if (parsed && parsed.fullName && parsed.birthDateStr) {
+      let rebuilt = null;
+      try {
+        rebuilt = NescEngine.buildProfile(parsed.fullName, parsed.birthDateStr, parsed.callName);
+      } catch (err) {
+        console.warn('Errore rebuild profilo:', err);
+        rebuilt = null;
+      }
+
+      if (rebuilt) {
+        currentProfile = rebuilt;
+        updateProfileDependentViews();
+        try {
+          showWorkspaceWithProfile(rebuilt);
+        } catch (renderErr) {
+          console.warn('Errore rendering workspace profilo:', renderErr);
+          if ($('subjectNameDisplay')) $('subjectNameDisplay').textContent = rebuilt.fullName;
+          if ($('subjectDetailsDisplay')) $('subjectDetailsDisplay').textContent = rebuilt.birthDateIt;
+          updateAccountUi();
+        }
         return true;
       }
-    } catch (_) {}
+    }
+
     currentProfile = null;
     updateProfileDependentViews();
     renderSavedProfilesUi();
@@ -3073,7 +3108,13 @@
   /* ==========================================================================
      INIZIALIZZAZIONE GENERALE (AVVIO SEMPRE SU "IL TUO REGISTRO")
      ========================================================================== */
-  document.addEventListener('DOMContentLoaded', () => {
+  document.addEventListener('DOMContentLoaded', async () => {
+    if (window.NescAuthSync && NescAuthSync.hydrateFromNativePreferences) {
+      try {
+        await NescAuthSync.hydrateFromNativePreferences();
+      } catch (_) {}
+    }
+
     initTheme();
     loadSavedPanelAdvisors();
     renderAdvisorsCustomizerUi();
@@ -3089,19 +3130,15 @@
     if ($('inputTacticStart') && !$('inputTacticStart').value) $('inputTacticStart').value = today;
     if ($('inputTacticEnd') && !$('inputTacticEnd').value) $('inputTacticEnd').value = addDaysIso(today, 21);
 
-    if (window.NescAuthSync) {
-      NescAuthSync.onAuthChange((user) => updateAccountUi(user));
-      NescAuthSync.onCloudStateLoaded(() => {
-        tryBootSavedProfile();
-        restoreWorkspaceDraft();
-      });
-      NescAuthSync.initFirebaseIfConfigured();
-    }
-
     tryBootSavedProfile();
     restoreWorkspaceDraft();
-    updateAccountUi(window.NescAuthSync?.getCurrentUser() || null);
+    updateAccountUi();
     refreshAllContextualTarots();
+
+    if ($('settingsMetaInfo') && window.NescLexicon?.getPhraseStats) {
+      const st = NescLexicon.getPhraseStats();
+      $('settingsMetaInfo').textContent = `NESC v25 • ${st.total} varianti offline nel dizionario (${NescLexicon.version})`;
+    }
 
     // REGOLA RICHIESTA: all'avvio la pagina iniziale deve essere SEMPRE "Il tuo Registro"
     switchMainMenu('registro', false);
@@ -3283,11 +3320,13 @@
         const callName = $('inputCallName').value;
         const profile = NescEngine.buildProfile(fullName, birthDate, callName);
         const profPayload = { fullName, birthDateStr: birthDate, callName: profile.callName };
-        localStorage.setItem(STORAGE_PROFILE_KEY, JSON.stringify(profPayload));
-        if (window.NescAuthSync) {
-          NescAuthSync.upsertSavedProfile(profPayload);
-          NescAuthSync.pushStateToCloud().catch(() => {});
+        if (window.NescAuthSync && NescAuthSync.saveActiveProfileData) {
+          NescAuthSync.saveActiveProfileData(profPayload);
+        } else {
+          localStorage.setItem(STORAGE_PROFILE_KEY, JSON.stringify(profPayload));
         }
+        flashAutosavePill();
+        showToast(`Profilo "${profile.callName}" salvato sul telefono.`, 'ok');
         runDecodingSequence(profile);
       } catch (err) {
         $('onboardingError').textContent = err.message;
@@ -3300,17 +3339,84 @@
     $('btnNewLocalProfile')?.addEventListener('click', () => {
       $('accountDrawer').classList.add('hidden');
       currentProfile = null;
-      localStorage.removeItem(STORAGE_PROFILE_KEY);
+      if (window.NescAuthSync && NescAuthSync.clearActiveProfileData) {
+        NescAuthSync.clearActiveProfileData();
+      } else {
+        localStorage.removeItem(STORAGE_PROFILE_KEY);
+      }
       $('inputFullName').value = '';
       $('inputBirthDate').value = '';
       $('inputCallName').value = '';
       if ($('drawerSubjectName')) $('drawerSubjectName').textContent = 'NESC';
       updateProfileDependentViews();
-      updateAccountUi(window.NescAuthSync?.getCurrentUser());
+      updateAccountUi();
       renderSavedProfilesUi();
       renderTodayOraclePanel();
       refreshAllContextualTarots();
       switchMainMenu('registro');
+    });
+
+    $('btnSettingsToggleTheme')?.addEventListener('click', toggleThemeFn);
+    $('btnSettingsTestVoice')?.addEventListener('click', (e) => {
+      speakItalianText('Sistema vocale NESC attivo e funzionante in italiano offline.', e.currentTarget);
+    });
+    $('btnSettingsOpenProfiles')?.addEventListener('click', openProfilesDialog);
+    $('btnGoSettingsFromModal')?.addEventListener('click', () => {
+      $('accountDrawer')?.classList.add('hidden');
+      switchMainMenu('impostazioni');
+    });
+    $('btnSettingsNewProfile')?.addEventListener('click', () => {
+      $('btnNewLocalProfile')?.click();
+    });
+    $('btnSyncRemoteLexicon')?.addEventListener('click', async (e) => {
+      const btn = e.currentTarget;
+      btn.disabled = true;
+      btn.textContent = 'Aggiornamento...';
+      try {
+        const res = await NescLexicon.syncRemoteLexicon();
+        if (res.updated) {
+          const st = NescLexicon.getPhraseStats();
+          if ($('settingsMetaInfo')) $('settingsMetaInfo').textContent = `NESC v25 • ${st.total} varianti (${res.version})`;
+          showToast('Dizionario frasi aggiornato!', 'ok');
+        } else {
+          showToast('Nessun aggiornamento disponibile (oppure offline).', 'info');
+        }
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '↻ Aggiorna dizionario';
+      }
+    });
+
+    $('btnResetAllModules')?.addEventListener('click', () => {
+      if (!confirm('Vuoi azzerare TUTTI i campi scritti nei moduli (domande, carte estratte, bozze Oracolo e Consiglio)? I profili salvati e la cronologia resteranno al sicuro.')) return;
+      if (window.NescAuthSync && NescAuthSync.resetAllModulesData) NescAuthSync.resetAllModulesData();
+      celticSlotsState = Array.from({ length: 10 }, () => ({ id: '', reversed: false }));
+      syncCelticSlotsToDom();
+      ['inputCelticQuestion', 'inputOracleReadingText', 'inputPanelDecision', 'inputPanelOracleData', 'inputTacticGoal', 'dayCardsQuestion'].forEach((id) => {
+        if ($(id)) $(id).value = '';
+      });
+      ['dayCard1Select', 'dayCard2Select', 'dayCard3Select', 'card1Select', 'card2Select', 'card3Select'].forEach((id) => {
+        if ($(id)) $(id).value = '';
+      });
+      renderDayTriadVisualCards();
+      renderTriadVisualCards();
+      ['celticOutputPanel', 'oracleOutputPanel', 'panelOutputCard', 'dayBallisticCardPanel'].forEach((id) => {
+        $(id)?.classList.add('hidden');
+      });
+      lastCelticResult = null;
+      lastOracleResult = null;
+      lastOraclePlainText = '';
+      lastPanelResult = null;
+      lastDayBallisticReading = null;
+      saveCurrentDraftState();
+      showToast('Tutti i moduli scritti sono stati azzerati.', 'ok');
+    });
+
+    $('btnResetHistoryOnly')?.addEventListener('click', () => {
+      if (!confirm('Vuoi eliminare definitivamente tutta la cronologia dei Dossier salvati?')) return;
+      if (window.NescAuthSync && NescAuthSync.clearAllHistory) NescAuthSync.clearAllHistory();
+      renderHistoryList();
+      showToast('Cronologia dossier svuotata.', 'ok');
     });
 
     ['accountDrawer', 'arcanaModal'].forEach((id) => {
@@ -3360,96 +3466,17 @@
     $('btnShareGoogleDrive')?.addEventListener('click', async () => {
       if (!window.NescAuthSync) return;
       try {
-        $('accountFeedback').textContent = 'Preparazione backup per Google Drive...';
-        const res = await NescAuthSync.shareOrDownloadBackupForDrive();
+        const res = await NescAuthSync.shareOrDownloadBackupFile();
         if (res.method === 'share') {
-          if (NescAuthSync.recordBackupTimestamp) NescAuthSync.recordBackupTimestamp();
           refreshBackupReminderUi();
-          $('accountFeedback').textContent = `File "${res.fileName}" inviato al selettore Android (scegli Salva su Drive).`;
-          showToast('Backup inviato a Google Drive.', 'ok');
+          showToast(`Backup "${res.fileName}" pronto alla condivisione (chiave AI esclusa).`, 'ok');
         } else if (res.method === 'download') {
-          if (NescAuthSync.recordBackupTimestamp) NescAuthSync.recordBackupTimestamp();
           refreshBackupReminderUi();
-          $('accountFeedback').textContent = `Backup "${res.fileName}" scaricato! Puoi trascinarlo nel tuo Google Drive.`;
-          showToast('Copia .json scaricata.', 'ok');
-        } else {
-          $('accountFeedback').textContent = 'Condivisione annullata.';
+          showToast(`Backup "${res.fileName}" scaricato sul telefono!`, 'ok');
         }
       } catch (err) {
-        $('accountFeedback').textContent = `Errore salvataggio Drive: ${err.message}`;
+        showToast(`Errore backup: ${err.message}`, 'err');
       }
-    });
-
-    const handleCloudEmailAuth = async (isRegister) => {
-      if (!window.NescAuthSync) return;
-      const email = $('cloudEmailInput')?.value || '';
-      const pass = $('cloudPassInput')?.value || '';
-      try {
-        $('accountFeedback').textContent = isRegister ? 'Creazione account Cloud in corso...' : 'Accesso Cloud in corso...';
-        await NescAuthSync.signInOrRegisterEmailCloud(email, pass, isRegister);
-        $('accountFeedback').textContent = 'Connesso e sincronizzato col Cloud!';
-      } catch (err) {
-        if (err.message === 'NEEDS_FIREBASE_CONFIG') {
-          if ($('firebaseSetupDetails')) $('firebaseSetupDetails').open = true;
-          $('accountFeedback').textContent =
-            'Per usare il Cloud Sync in tempo reale incolla prima il firebaseConfig gratuito qui sotto (oppure usa "Salva su Google Drive" sopra, che non richiede alcuna configurazione!).';
-        } else {
-          $('accountFeedback').textContent = `Avviso Cloud: ${err.message}`;
-        }
-      }
-    };
-
-    $('btnCloudEmailLogin')?.addEventListener('click', () => handleCloudEmailAuth(false));
-    $('btnCloudEmailRegister')?.addEventListener('click', () => handleCloudEmailAuth(true));
-
-    $('btnGoogleSignIn')?.addEventListener('click', async () => {
-      try {
-        $('accountFeedback').textContent = 'Connessione a Google in corso...';
-        await NescAuthSync.signInWithGoogle();
-      } catch (err) {
-        if (err.message === 'LOCAL_FILE_PROTOCOL' || err.message === 'CAPACITOR_WEBVIEW_OAUTH_BLOCKED') {
-          $('googleLocalFileNotice')?.classList.remove('hidden');
-          $('accountFeedback').textContent =
-            'Nell’APK Android Google blocca i popup OAuth: usa "Salva su Google Drive" qui sopra (1 tocco) oppure accedi col box Email/Password Cloud.';
-        } else if (err.message === 'NEEDS_FIREBASE_CONFIG') {
-          $('firebaseSetupDetails').open = true;
-          $('accountFeedback').textContent =
-            'Per il login Cloud online incolla prima il firebaseConfig gratuito qui sotto (oppure usa "Salva su Google Drive" qui sopra).';
-        } else {
-          $('accountFeedback').textContent = `Avviso Google: ${err.message}`;
-        }
-      }
-    });
-
-    $('btnGoogleSignOut')?.addEventListener('click', async () => {
-      await NescAuthSync.signOutGoogle();
-      $('accountFeedback').textContent = 'Disconnesso dal Cloud. Profili locali sempre attivi.';
-    });
-
-    $('btnForceCloudSync')?.addEventListener('click', async () => {
-      try {
-        $('accountFeedback').textContent = 'Sincronizzazione in corso...';
-        await NescAuthSync.pushStateToCloud();
-        $('accountFeedback').textContent = 'Sincronizzato con il Cloud.';
-      } catch (err) {
-        $('accountFeedback').textContent = `Errore sync: ${err.message}`;
-      }
-    });
-
-    $('btnSaveFirebaseCfg')?.addEventListener('click', async () => {
-      try {
-        NescAuthSync.saveCustomFirebaseConfig($('inputFirebaseConfig').value);
-        await NescAuthSync.initFirebaseIfConfigured();
-        $('accountFeedback').textContent = 'Firebase configurato! Ora puoi accedere con Email/Password o Google.';
-      } catch (err) {
-        $('accountFeedback').textContent = `Errore: ${err.message}`;
-      }
-    });
-
-    $('btnClearFirebaseCfg')?.addEventListener('click', () => {
-      NescAuthSync.clearCustomFirebaseConfig();
-      $('inputFirebaseConfig').value = '';
-      $('accountFeedback').textContent = 'Configurazione Firebase rimossa.';
     });
 
     $('btnExportBackup')?.addEventListener('click', () => {
@@ -3458,12 +3485,12 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `nesc-profili-backup-${todayIso()}.json`;
+      a.download = `nesc-backup-${todayIso()}.json`;
       a.click();
       URL.revokeObjectURL(url);
       if (NescAuthSync.recordBackupTimestamp) NescAuthSync.recordBackupTimestamp();
       refreshBackupReminderUi();
-      showToast('Backup .json esportato.', 'ok');
+      showToast('Backup .json scaricato (chiave AI esclusa).', 'ok');
     });
 
     $('inputImportBackup')?.addEventListener('change', (e) => {
@@ -3475,9 +3502,10 @@
           NescAuthSync.importFullBackupJson(reader.result);
           tryBootSavedProfile();
           restoreWorkspaceDraft();
-          $('accountFeedback').textContent = 'Backup ripristinato con successo!';
+          refreshBackupReminderUi();
+          showToast('Backup ripristinato! Reinserisci la tua chiave AI se ne usi una.', 'ok');
         } catch (err) {
-          $('accountFeedback').textContent = `File non valido: ${err.message}`;
+          showToast(`File backup non valido: ${err.message}`, 'err');
         }
       };
       reader.readAsText(file);

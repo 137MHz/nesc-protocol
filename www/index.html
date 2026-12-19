@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Roboto+Mono:wght@400;500;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=24" />
+  <link rel="stylesheet" href="styles.css?v=25" />
 </head>
 <body>
   <!-- LIBRERIA ICONE VETTORIALI M3 -->
@@ -80,19 +80,23 @@
         <path d="M7 18.5h10.5a4 4 0 0 0 .7-7.9A5.5 5.5 0 0 0 7.5 9 3.8 3.8 0 0 0 7 18.5z" />
         <path d="M12 11v5.5M9.5 14L12 11.5 14.5 14" />
       </symbol>
+      <symbol id="ico-settings" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="3.2" />
+        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+      </symbol>
+      <symbol id="ico-reset" viewBox="0 0 24 24">
+        <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+        <path d="M3 3v5h5" />
+      </symbol>
     </defs>
   </svg>
 
-  <!-- TOP APP BAR PULITA: A DESTRA SOLO PROFILO UTENTE + TEMA CHIARO/SCURO -->
+  <!-- TOP APP BAR ULTRA-MINIMAL (LOGO + TITOLO SEZIONE + STATO PROFILO) -->
   <header class="m3-top-app-bar">
     <div class="topbar-left">
-      <button type="button" class="menu-trigger-pill" id="btnOpenDrawer" aria-label="Apri menù laterale">
-        <svg class="eso-ico"><use href="#ico-menu" /></svg>
-        <span>Menù</span>
-      </button>
       <div class="brand">
-        <div class="brand-icon-surface">
-          <svg class="eso-ico eso-ico-lg"><use href="#ico-nesc" /></svg>
+        <div class="brand-icon-surface brand-logo-img-wrap">
+          <img src="icons/logo-source.webp" alt="NESC" class="brand-logo-img" />
         </div>
         <div class="brand-text-col">
           <div class="brand-title m3-glitch" data-text="NESC">NESC</div>
@@ -102,31 +106,21 @@
     </div>
 
     <div class="topbar-actions">
-      <!-- Hook invisibili per piena compatibilità con app.js -->
-      <button type="button" class="hidden" id="btnTopbarPerspective" aria-hidden="true" tabindex="-1"></button>
-      <button type="button" class="hidden" id="btnTopbarAiMenu" aria-hidden="true" tabindex="-1">
-        <span class="status-dot" id="aiStatusDot"></span>
-        <span id="aiStatusLabel">Chiavi AI</span>
-      </button>
-
+      <span class="autosave-pill hidden" id="autosaveStatusPill">Salvato ✓</span>
       <button type="button" class="m3-chip m3-chip-tonal hidden" id="btnInstallPwa">
-        <svg class="eso-ico eso-ico-sm"><use href="#ico-nesc" /></svg>
         <span>Installa</span>
       </button>
-      <button type="button" class="m3-chip" id="btnToggleAccount" title="Profilo utente e Cloud">
+      <button type="button" class="m3-chip" id="btnToggleAccount" title="Apri Impostazioni & Profili">
         <span class="status-dot ai-live" id="accountStatusDot"></span>
         <svg class="eso-ico eso-ico-sm"><use href="#ico-profilo" /></svg>
         <span id="accountStatusLabel">Profili</span>
       </button>
-      <button type="button" class="m3-icon-btn" id="btnToggleThemeTop" title="Cambia tema Chiaro / Scuro" aria-label="Cambia tema Chiaro o Scuro">
-        <svg class="eso-ico"><use href="#ico-tema" /></svg>
-      </button>
     </div>
   </header>
 
-  <!-- UNICO MENÙ PRINCIPALE: NAVIGATION DRAWER LATERALE M3 -->
-  <aside class="m3-nav-drawer-backdrop hidden" id="navDrawerBackdrop">
-    <nav class="m3-nav-drawer" aria-label="Menù laterale principale">
+  <!-- DRAWER LATERALE DISCRETO (SOLO SE RICHIESTO DA HOOK OPZIONALI) -->
+  <aside class="m3-nav-drawer-backdrop hidden" id="navDrawerBackdrop" aria-hidden="true">
+    <nav class="m3-nav-drawer" aria-label="Menù laterale">
       <div class="drawer-header">
         <div>
           <span class="m3-overline">Navigazione NESC</span>
@@ -136,207 +130,44 @@
           <svg class="eso-ico"><use href="#ico-close" /></svg>
         </button>
       </div>
-
-      <div class="drawer-section-label">Moduli Operativi</div>
-      <button type="button" class="drawer-item active" data-menu="registro">
-        <span class="drawer-icon"><svg class="eso-ico"><use href="#ico-registro" /></svg></span>
+      <button type="button" class="drawer-item" data-menu="impostazioni">
+        <span class="drawer-icon"><svg class="eso-ico"><use href="#ico-settings" /></svg></span>
         <div class="drawer-item-body">
-          <div class="drawer-item-title">Il tuo Registro</div>
-          <div class="drawer-item-sub">Numeri karmici, Matrice 1–9 e Mappa</div>
-        </div>
-      </button>
-      <button type="button" class="drawer-item" data-menu="calendario">
-        <span class="drawer-icon"><svg class="eso-ico"><use href="#ico-calendario" /></svg></span>
-        <div class="drawer-item-body">
-          <div class="drawer-item-title">Calendario &amp; Tattica</div>
-          <div class="drawer-item-sub">Oggi, Anno personale e Giorni migliori</div>
-        </div>
-      </button>
-      <button type="button" class="drawer-item" data-menu="tarocchi">
-        <span class="drawer-icon"><svg class="eso-ico"><use href="#ico-tarocchi" /></svg></span>
-        <div class="drawer-item-body">
-          <div class="drawer-item-title">Arcani &amp; Tarocchi</div>
-          <div class="drawer-item-sub">0 Il Matto, 22 Arcani e Croce Celtica</div>
-        </div>
-      </button>
-      <button type="button" class="drawer-item" data-menu="oracolo">
-        <span class="drawer-icon"><svg class="eso-ico"><use href="#ico-oracolo" /></svg></span>
-        <div class="drawer-item-body">
-          <div class="drawer-item-title">L'Oracolo &amp; Dossier</div>
-          <div class="drawer-item-sub">Incrocio carte/numeri, Chat e Storico</div>
-        </div>
-      </button>
-      <button type="button" class="drawer-item" data-menu="consiglio">
-        <span class="drawer-icon"><svg class="eso-ico"><use href="#ico-consiglio" /></svg></span>
-        <div class="drawer-item-body">
-          <div class="drawer-item-title">Più Prospettive</div>
-          <div class="drawer-item-sub">Consiglio degli Esperti &amp; Votazione</div>
-        </div>
-      </button>
-      <button type="button" class="drawer-item" data-menu="grafici">
-        <span class="drawer-icon"><svg class="eso-ico"><use href="#ico-grafici" /></svg></span>
-        <div class="drawer-item-body">
-          <div class="drawer-item-title">Grafici &amp; Telemetria</div>
-          <div class="drawer-item-sub">Radar Elementi, Spettro 1–9 e Incolla</div>
-        </div>
-      </button>
-      <button type="button" class="drawer-item" data-menu="aikeys">
-        <span class="drawer-icon"><svg class="eso-ico"><use href="#ico-chiavi" /></svg></span>
-        <div class="drawer-item-body">
-          <div class="drawer-item-title-row">
-            <span class="drawer-item-title">Chiavi AI &amp; Guide</span>
-            <span class="status-dot" id="drawerAiDot" title="Stato Motore AI"></span>
-          </div>
-          <div class="drawer-item-sub">Gemini, ChatGPT, Claude, Groq</div>
-        </div>
-      </button>
-      <button type="button" class="drawer-item" data-menu="info">
-        <span class="drawer-icon"><svg class="eso-ico"><use href="#ico-info" /></svg></span>
-        <div class="drawer-item-body">
-          <div class="drawer-item-title">Info &amp; Guida App</div>
-          <div class="drawer-item-sub">Come funziona ogni pagina</div>
-        </div>
-      </button>
-
-      <div class="drawer-divider"></div>
-      <div class="drawer-section-label">Sistema</div>
-      <button type="button" class="drawer-item" id="drawerBtnProfiles">
-        <span class="drawer-icon"><svg class="eso-ico"><use href="#ico-profilo" /></svg></span>
-        <div class="drawer-item-body">
-          <div class="drawer-item-title">Profili &amp; Account Google</div>
-          <div class="drawer-item-sub">Cambia utente o esporta backup</div>
-        </div>
-      </button>
-      <button type="button" class="drawer-item" id="drawerBtnTheme">
-        <span class="drawer-icon"><svg class="eso-ico"><use href="#ico-tema" /></svg></span>
-        <div class="drawer-item-body">
-          <div class="drawer-item-title">Tema Chiaro / Scuro</div>
-          <div class="drawer-item-sub">Aspetto Material You M3</div>
+          <div class="drawer-item-title">Impostazioni</div>
+          <div class="drawer-item-sub">Tema, Chiavi AI, Backup e Reset</div>
         </div>
       </button>
     </nav>
   </aside>
 
-  <!-- DIALOG PROFILI SALVATI & LOGIN GOOGLE -->
-  <section class="m3-sheet-backdrop hidden" id="accountDrawer" aria-label="Profili e Account Google">
+  <!-- DIALOG RAPIDO PROFILI LOCALI (ZERO LOGIN GOOGLE / ZERO FIREBASE) -->
+  <section class="m3-sheet-backdrop hidden" id="accountDrawer" aria-label="Gestione Profili">
     <div class="m3-dialog">
       <div class="m3-dialog-header">
         <div>
-          <span class="m3-overline">Memoria &amp; Account</span>
-          <h3>Profili salvati e Cloud</h3>
+          <span class="m3-overline">Profili Locali</span>
+          <h3>Cambia o aggiungi profilo</h3>
         </div>
         <button type="button" class="m3-icon-btn" id="btnCloseAccount" aria-label="Chiudi">
           <svg class="eso-ico"><use href="#ico-close" /></svg>
         </button>
       </div>
-
       <div class="m3-banner-tonal">
-        <strong>Salvataggio automatico attivo sul dispositivo:</strong> non perdi mai quello che stai facendo tra un avvio e l'altro.
+        <strong>Salvataggio nativo Android attivo:</strong> i tuoi dati restano memorizzati sul dispositivo tra un avvio e l'altro. Per backup, tema, chiavi AI e reset apri <strong>Impostazioni</strong> dalla barra in basso.
       </div>
-
       <div class="m3-surface-box">
         <div class="card-header-row" style="margin-bottom:0.6rem;">
           <div>
-            <div class="m3-box-title">Profili registrati su questo dispositivo</div>
+            <div class="m3-box-title">Profili registrati su questo telefono</div>
             <div class="m3-box-sub">Passa da una persona all'altra o aggiungi un nuovo profilo.</div>
           </div>
           <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm" id="btnNewLocalProfile">+ Nuovo profilo</button>
         </div>
         <div id="savedProfilesList" class="saved-profiles-list"></div>
       </div>
-
-      <!-- SALVATAGGIO IMMEDIATO SU GOOGLE DRIVE DEL TELEFONO (ZERO CONFIGURAZIONI!) -->
-      <div class="m3-surface-box">
-        <div class="card-header-row" style="margin-bottom:0.5rem;">
-          <div>
-            <div class="m3-box-title">Salva nel tuo Google Drive (Consigliato su APK)</div>
-            <div class="m3-box-sub">Usa direttamente il tuo account Google del telefono senza configurare server: tocca "Salva su Google Drive" e scegli l'app <strong>Drive</strong>.</div>
-          </div>
-        </div>
-        <div class="bar-btns">
-          <button type="button" class="m3-btn m3-btn-filled m3-btn-sm" id="btnShareGoogleDrive">
-            <svg class="eso-ico eso-ico-sm"><use href="#ico-drive" /></svg>
-            <span>Salva su Google Drive</span>
-          </button>
-          <label class="m3-btn m3-btn-tonal m3-btn-sm" style="cursor:pointer;">
-            <span>Ripristina da Drive / File</span>
-            <input type="file" id="inputImportBackup" accept=".json,application/json" class="hidden" />
-          </label>
-          <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnExportBackup">Scarica copia .json</button>
-        </div>
-        <div class="m3-helper-text backup-reminder-line" id="driveBackupReminderLine" style="margin-top:0.5rem;">Ultimo backup: verifica in corso...</div>
-        <div class="morning-reminder-row" style="margin-top:0.65rem;padding-top:0.55rem;border-top:1px solid var(--md-outline-variant);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0.5rem;">
-          <label class="inline-check" style="margin:0;cursor:pointer;">
-            <input type="checkbox" id="chkMorningReminder" />
-            <span>Promemoria mattutino Oracolo</span>
-          </label>
-          <input type="time" id="inputMorningTime" class="m3-input" value="08:30" style="width:118px;padding:0.3rem 0.55rem;" />
-        </div>
-      </div>
-
-      <!-- SINCRONIZZAZIONE DATABASE CLOUD IN TEMPO REALE (EMAIL/PASSWORD SU APK + GOOGLE SU WEB) -->
-      <div class="m3-surface-box" id="googleAuthBox">
-        <div id="googleLocalFileNotice" class="m3-notice-warn hidden">
-          <strong>Nota tecnica APK / File locale:</strong> dentro le app Android APK (WebView) e sui file locali <code>file://</code> Google blocca per sicurezza i popup web <em>"Accedi con Google"</em>. Usa <strong>Salva su Google Drive</strong> qui sopra (immediato!) oppure accedi al Cloud con <strong>Email e Password</strong> dopo aver collegato Firebase qui sotto.
-        </div>
-
-        <div id="googleLoggedOutView">
-          <div class="google-row" style="margin-bottom:0.7rem;">
-            <div>
-              <div class="m3-box-title">Cloud Sync Automatico (Multi-Dispositivo)</div>
-              <div class="m3-box-sub">Sincronizza in tempo reale tra APK Android e PC tramite progetto Firebase gratuito.</div>
-            </div>
-            <button type="button" class="m3-google-btn" id="btnGoogleSignIn" title="Disponibile quando l'app è aperta su sito web https://">
-              <span class="g-badge">G</span> Accedi con Google (Web)
-            </button>
-          </div>
-
-          <div class="field-row align-end" style="padding-top:0.6rem;border-top:1px solid var(--md-outline-variant);">
-            <div class="field-group field-grow">
-              <label for="cloudEmailInput">Email Account Cloud <span class="field-hint">(funziona anche su APK!)</span></label>
-              <input type="email" id="cloudEmailInput" class="m3-input" placeholder="tua-email@gmail.com" autocomplete="email" />
-            </div>
-            <div class="field-group field-grow">
-              <label for="cloudPassInput">Password Cloud <span class="field-hint">(min. 6 caratteri)</span></label>
-              <input type="password" id="cloudPassInput" class="m3-input" placeholder="••••••••" autocomplete="current-password" />
-            </div>
-            <div class="bar-btns">
-              <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm" id="btnCloudEmailLogin">Accedi</button>
-              <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnCloudEmailRegister">Registrati</button>
-            </div>
-          </div>
-        </div>
-
-        <div id="googleLoggedInView" class="google-row hidden">
-          <div>
-            <div class="m3-box-title" id="googleUserName">Account Cloud connesso</div>
-            <div class="m3-box-sub" id="googleUserEmail">—</div>
-          </div>
-          <div class="bar-btns">
-            <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm" id="btnForceCloudSync">Sincronizza ora</button>
-            <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnGoogleSignOut">Esci</button>
-          </div>
-        </div>
-      </div>
-
-      <details class="m3-details" id="firebaseSetupDetails">
-        <summary>Configura database Firebase gratuito (guida in 3 passi per Cloud Sync)</summary>
-        <div class="m3-details-body">
-          <ol class="guide-steps-list" style="margin-bottom:0.55rem;">
-            <li>Vai su <a href="https://console.firebase.google.com" target="_blank" rel="noopener">console.firebase.google.com</a> → <strong>Aggiungi progetto</strong> → clicca l'icona Web <code>&lt;/&gt;</code> per ottenere il codice <code>firebaseConfig</code>.</li>
-            <li>Nel menù a sinistra apri <strong>Authentication → Sign-in method</strong> e abilita <strong>Email/Password</strong> (per l'APK) e <strong>Google</strong> (per il Web).</li>
-            <li>Apri <strong>Firestore Database → Crea database</strong> (modalità produzione/test) e incolla qui sotto il tuo <code>firebaseConfig</code>:</li>
-          </ol>
-          <textarea id="inputFirebaseConfig" class="m3-textarea" rows="3" placeholder='{ "apiKey": "...", "authDomain": "...", "projectId": "...", "appId": "..." }'></textarea>
-          <div class="bar-btns" style="margin-top:0.55rem;">
-            <button type="button" class="m3-btn m3-btn-filled m3-btn-sm" id="btnSaveFirebaseCfg">Salva Firebase</button>
-            <button type="button" class="m3-btn m3-btn-text m3-btn-sm" id="btnClearFirebaseCfg">Rimuovi</button>
-          </div>
-        </div>
-      </details>
-
-      <div class="m3-dialog-footer">
-        <span class="m3-helper-text" id="accountFeedback">Dati salvati automaticamente sul dispositivo.</span>
+      <div class="m3-dialog-footer" style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;flex-wrap:wrap;">
+        <span class="m3-helper-text" id="accountFeedback">Dati salvati sul dispositivo.</span>
+        <button type="button" class="m3-btn m3-btn-filled m3-btn-sm" id="btnGoSettingsFromModal">Apri Impostazioni →</button>
       </div>
     </div>
   </section>
@@ -1593,6 +1424,20 @@
           </button>
         </div>
 
+        <!-- Avviso importante sulle potenzialità con chiave AI -->
+        <div class="m3-card info-ai-recommend-banner" style="margin-bottom:0.9rem;">
+          <div class="card-header-row" style="margin-bottom:0.35rem;">
+            <div>
+              <span class="m3-overline">Motore Locale vs Chiave AI Personale</span>
+              <h3>Vuoi usare NESC al 100%? Collega una chiave AI</h3>
+            </div>
+            <button type="button" class="m3-btn m3-btn-filled m3-btn-sm" data-menu="aikeys">Aggiungi chiave AI →</button>
+          </div>
+          <p class="m3-helper-text">
+            La versione <strong>senza chiave AI è limitata</strong>: funziona 100% offline con calcoli pitagorici esatti e frasi preimpostate del dizionario interno. <strong>Se invece aggiungi la tua chiave AI personale</strong> (es. <em>Google Gemini</em> gratuita con modello <code>gemini-3.1-flash-lite</code>), <strong>l'app lavora al 100%</strong> generando letture profonde, incroci su misura dell'Oracolo, analisi complete della Croce Celtica e confronti realistici del Consiglio degli Esperti. Ti consigliamo vivamente di inserire una chiave AI in <strong>Impostazioni → Chiavi AI &amp; Guide</strong> (la chiave resta sempre solo sul tuo telefono e non viene inclusa nei backup).
+          </p>
+        </div>
+
         <!-- Flusso consigliato in 4 passi -->
         <div class="m3-card info-workflow-banner" style="margin-bottom:0.9rem;">
           <span class="m3-overline">Architettura del Protocollo NESC</span>
@@ -1718,34 +1563,205 @@
 
           <article class="m3-card info-page-card">
             <div class="info-card-head">
-              <span class="drawer-icon"><svg class="eso-ico"><use href="#ico-profilo" /></svg></span>
+              <span class="drawer-icon"><svg class="eso-ico"><use href="#ico-settings" /></svg></span>
               <div>
-                <span class="m3-overline">Memoria &amp; Cloud</span>
-                <h3>Profili &amp; Google Drive</h3>
+                <span class="m3-overline">Sistema &amp; Dati</span>
+                <h3>Impostazioni &amp; Backup</h3>
               </div>
             </div>
             <p class="m3-helper-text">
-              Toccando il pulsante <strong>Profili</strong> nella barra fissa in alto puoi: creare e passare tra più persone diverse, salvare tutti i tuoi dati direttamente nel tuo <strong>Google Drive</strong> con 1 tocco (tramite la condivisione nativa Android, senza configurare alcun server) o collegare un database Firebase per la sincronizzazione Cloud in tempo reale tra telefono e PC.
+              Nella nuova pagina <strong>Impostazioni</strong> trovi tutto in un posto solo: tema Chiaro/Scuro, gestione profili, Chiavi AI, promemoria mattutino, test voce italiana, <strong>Backup completo .json</strong> (con chiave AI esclusa per sicurezza) e <strong>Reset totale dei moduli</strong>.
             </p>
-            <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnOpenProfilesFromInfo">Apri Gestione Profili &amp; Drive →</button>
+            <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" data-menu="impostazioni">Apri Impostazioni →</button>
           </article>
+        </div>
+      </div>
+      <!-- ==================================================================
+           MENÙ 9: IMPOSTAZIONI (TEMA, CHIAVI AI, NOTIFICHE, PROFILI, BACKUP & RESET)
+           ================================================================== -->
+      <div class="menu-screen hidden" id="menu-impostazioni">
+        <div class="section-esoteric-header">
+          <div class="sec-sigil-left">
+            <div class="sec-sigil-badge">
+              <svg class="sec-sigil-svg" viewBox="0 0 48 48">
+                <circle cx="24" cy="24" r="16" fill="none" stroke="var(--md-primary)" stroke-width="1.4" stroke-dasharray="4 3" class="anim-spin-cw" />
+                <circle cx="24" cy="24" r="6.5" fill="none" stroke="var(--md-secondary)" stroke-width="1.6" class="anim-pulse-core" />
+              </svg>
+            </div>
+            <div class="sec-sigil-meta">
+              <span class="sec-sigil-code">SIGILLO 09 • PANNELLO SISTEMA</span>
+              <div class="sec-sigil-title m3-glitch" data-text="Impostazioni">Impostazioni</div>
+              <div class="sec-tarot-reason">Tema, Chiavi AI, Notifiche, Profili, Backup e Reset</div>
+            </div>
+          </div>
+          <button type="button" class="ctx-tarot-btn" data-ctx-tarot="impostazioni" title="Arcano Impostazioni">
+            <div class="ctx-tarot-info">
+              <span class="ctx-tarot-kicker">SISTEMA</span>
+              <span class="ctx-tarot-name" data-tarot-label="impostazioni">XIV • Temperanza</span>
+            </div>
+            <div class="ctx-tarot-frame" data-tarot-frame="impostazioni"></div>
+          </button>
+        </div>
+
+        <div class="settings-grid">
+          <!-- Aspetto -->
+          <article class="m3-card settings-card">
+            <div class="card-header-row" style="margin-bottom:0.4rem;">
+              <div>
+                <span class="m3-overline">Aspetto</span>
+                <h3>Tema Chiaro / Scuro</h3>
+              </div>
+              <span class="m3-badge-tonal" id="settingsThemeBadge">Scuro</span>
+            </div>
+            <p class="m3-helper-text" style="margin-bottom:0.75rem;">Personalizza la grafica Material Design 3 dell'app su tutte le schermate.</p>
+            <button type="button" class="m3-btn m3-btn-tonal" id="btnSettingsToggleTheme">
+              <svg class="eso-ico eso-ico-sm"><use href="#ico-tema" /></svg>
+              <span>Cambia tema</span>
+            </button>
+          </article>
+
+          <!-- Chiavi AI & Guide -->
+          <article class="m3-card settings-card">
+            <div class="card-header-row" style="margin-bottom:0.4rem;">
+              <div>
+                <span class="m3-overline">Intelligenza Artificiale</span>
+                <h3>Chiavi AI &amp; Guide</h3>
+              </div>
+              <span class="m3-badge-tonal" id="settingsAiStatusBadge">Locale</span>
+            </div>
+            <p class="m3-helper-text" style="margin-bottom:0.75rem;">Collega la tua chiave personale (Gemini, ChatGPT, Claude, Groq) per far lavorare NESC al 100%. La chiave resta solo sul tuo telefono e non entra nei backup.</p>
+            <button type="button" class="m3-btn m3-btn-filled" data-menu="aikeys">
+              <svg class="eso-ico eso-ico-sm"><use href="#ico-chiavi" /></svg>
+              <span>Apri Chiavi AI &amp; Guide →</span>
+            </button>
+          </article>
+
+          <!-- Notifiche & Voce -->
+          <article class="m3-card settings-card">
+            <div class="card-header-row" style="margin-bottom:0.4rem;">
+              <div>
+                <span class="m3-overline">Notifiche &amp; Audio</span>
+                <h3>Promemoria &amp; Voce TTS</h3>
+              </div>
+            </div>
+            <div class="morning-reminder-row" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0.5rem;margin-bottom:0.75rem;">
+              <label class="inline-check" style="margin:0;cursor:pointer;">
+                <input type="checkbox" id="chkMorningReminder" />
+                <span>Promemoria mattutino Oracolo</span>
+              </label>
+              <input type="time" id="inputMorningTime" class="m3-input" value="08:30" style="width:118px;padding:0.3rem 0.55rem;" />
+            </div>
+            <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnSettingsTestVoice">🔊 Testa voce italiana</button>
+          </article>
+
+          <!-- Profili Salvati -->
+          <article class="m3-card settings-card">
+            <div class="card-header-row" style="margin-bottom:0.4rem;">
+              <div>
+                <span class="m3-overline">Profili Locali</span>
+                <h3>Gestione Profili</h3>
+              </div>
+            </div>
+            <p class="m3-helper-text" style="margin-bottom:0.75rem;">Aggiungi, cambia o rimuovi i profili registrati sul dispositivo.</p>
+            <div class="bar-btns">
+              <button type="button" class="m3-btn m3-btn-tonal" id="btnSettingsOpenProfiles">Gestisci Profili</button>
+              <button type="button" class="m3-btn m3-btn-outlined" id="btnSettingsNewProfile">+ Nuovo profilo</button>
+            </div>
+          </article>
+        </div>
+
+        <!-- BACKUP & RESET AFFIANCATI (COME RICHIESTO) -->
+        <div class="m3-card settings-backup-reset-card" style="margin-top:0.9rem;">
+          <div class="card-header-row" style="margin-bottom:0.65rem;">
+            <div>
+              <span class="m3-overline">Sicurezza &amp; Manutenzione</span>
+              <h2>Backup completo &amp; Reset totale</h2>
+            </div>
+            <span class="m3-helper-text backup-reminder-line" id="driveBackupReminderLine">Ultimo backup: —</span>
+          </div>
+
+          <div class="two-col-grid">
+            <div class="m3-surface-box">
+              <div class="m3-box-title" style="margin-bottom:0.25rem;">Backup &amp; Ripristino (.json)</div>
+              <p class="m3-box-sub" style="margin-bottom:0.65rem;">Salva sul telefono tutti i profili, le letture, i dossier e le preferenze. <strong>La chiave AI è esclusa per sicurezza</strong>: andrà reinserita manualmente.</p>
+              <div class="bar-btns">
+                <button type="button" class="m3-btn m3-btn-filled m3-btn-sm" id="btnExportBackup">Scarica backup .json</button>
+                <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm" id="btnShareGoogleDrive">Condividi file</button>
+                <label class="m3-btn m3-btn-outlined m3-btn-sm" style="cursor:pointer;">
+                  <span>Ripristina da file</span>
+                  <input type="file" id="inputImportBackup" accept=".json,application/json" class="hidden" />
+                </label>
+              </div>
+            </div>
+
+            <div class="m3-surface-box reset-danger-box">
+              <div class="m3-box-title" style="margin-bottom:0.25rem;">Reset totale dei moduli</div>
+              <p class="m3-box-sub" style="margin-bottom:0.65rem;">Svuota tutti i campi scritti (domande, carte estratte, bozze Oracolo, testo Consiglio e filtri). I profili e la cronologia salvata restano protetti, salvo scelta esplicita.</p>
+              <div class="bar-btns">
+                <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm danger-btn" id="btnResetAllModules">
+                  <svg class="eso-ico eso-ico-sm"><use href="#ico-reset" /></svg>
+                  <span>Reset moduli scritti</span>
+                </button>
+                <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm danger-btn" id="btnResetHistoryOnly">Svuota cronologia</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="card-header-row" style="margin-top:0.75rem;margin-bottom:0;padding-top:0.65rem;border-top:1px solid var(--md-outline-variant);">
+            <span class="m3-helper-text" id="settingsMetaInfo">NESC v25 • Motore offline attivo</span>
+            <button type="button" class="m3-btn m3-btn-text m3-btn-sm" id="btnSyncRemoteLexicon">↻ Aggiorna dizionario</button>
+          </div>
         </div>
       </div>
     </section>
   </main>
 
-  <!-- Contenitore Toast M3 discreti (sostituisce alert()) -->
+  <!-- Contenitore Toast M3 discreti -->
   <div id="nescToastContainer" class="nesc-toast-container" aria-live="polite"></div>
 
-  <!-- Hook invisibile per piena compatibilità con app.js (il menù in basso resta eliminato) -->
-  <nav class="hidden" id="bottomNavBar" aria-hidden="true"></nav>
+  <!-- BARRA DI NAVIGAZIONE FISSA IN BASSO STILE GOOGLE PIXEL (SCROLL ORIZZONTALE FLUIDO) -->
+  <nav class="pixel-bottom-dock" id="pixelBottomDock" aria-label="Navigazione principale">
+    <div class="pixel-dock-track" id="pixelDockTrack">
+      <button type="button" class="pixel-dock-item active" data-menu="registro">
+        <span class="pixel-dock-pill"><svg class="eso-ico"><use href="#ico-registro" /></svg></span>
+        <span class="pixel-dock-label">Registro</span>
+      </button>
+      <button type="button" class="pixel-dock-item" data-menu="calendario">
+        <span class="pixel-dock-pill"><svg class="eso-ico"><use href="#ico-calendario" /></svg></span>
+        <span class="pixel-dock-label">Calendario</span>
+      </button>
+      <button type="button" class="pixel-dock-item" data-menu="tarocchi">
+        <span class="pixel-dock-pill"><svg class="eso-ico"><use href="#ico-tarocchi" /></svg></span>
+        <span class="pixel-dock-label">Tarocchi</span>
+      </button>
+      <button type="button" class="pixel-dock-item" data-menu="oracolo">
+        <span class="pixel-dock-pill"><svg class="eso-ico"><use href="#ico-oracolo" /></svg></span>
+        <span class="pixel-dock-label">Oracolo</span>
+      </button>
+      <button type="button" class="pixel-dock-item" data-menu="consiglio">
+        <span class="pixel-dock-pill"><svg class="eso-ico"><use href="#ico-consiglio" /></svg></span>
+        <span class="pixel-dock-label">Prospettive</span>
+      </button>
+      <button type="button" class="pixel-dock-item" data-menu="grafici">
+        <span class="pixel-dock-pill"><svg class="eso-ico"><use href="#ico-grafici" /></svg></span>
+        <span class="pixel-dock-label">Grafici</span>
+      </button>
+      <button type="button" class="pixel-dock-item" data-menu="impostazioni">
+        <span class="pixel-dock-pill"><svg class="eso-ico"><use href="#ico-settings" /></svg></span>
+        <span class="pixel-dock-label">Impostazioni</span>
+      </button>
+      <button type="button" class="pixel-dock-item" data-menu="info">
+        <span class="pixel-dock-pill"><svg class="eso-ico"><use href="#ico-info" /></svg></span>
+        <span class="pixel-dock-label">Info</span>
+      </button>
+    </div>
+  </nav>
 
-  <script src="firebase-config.js?v=24"></script>
-  <script src="auth-sync.js?v=24"></script>
-  <script src="lexicon.js?v=24"></script>
-  <script src="engine.js?v=24"></script>
-  <script src="tarot-art.js?v=24"></script>
-  <script src="charts.js?v=24"></script>
-  <script src="app.js?v=24"></script>
+  <script src="auth-sync.js?v=25"></script>
+  <script src="lexicon.js?v=25"></script>
+  <script src="engine.js?v=25"></script>
+  <script src="tarot-art.js?v=25"></script>
+  <script src="charts.js?v=25"></script>
+  <script src="app.js?v=25"></script>
 </body>
 </html>

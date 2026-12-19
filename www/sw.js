@@ -1,15 +1,14 @@
-const CACHE_NAME = 'nesc-m3-v24';
+const CACHE_NAME = 'nesc-m3-v25';
 const ASSETS = [
   './',
   './index.html',
-  './styles.css?v=24',
-  './firebase-config.js?v=24',
-  './auth-sync.js?v=24',
-  './lexicon.js?v=24',
-  './engine.js?v=24',
-  './tarot-art.js?v=24',
-  './charts.js?v=24',
-  './app.js?v=24',
+  './styles.css?v=25',
+  './auth-sync.js?v=25',
+  './lexicon.js?v=25',
+  './engine.js?v=25',
+  './tarot-art.js?v=25',
+  './charts.js?v=25',
+  './app.js?v=25',
   './manifest.json',
   './icons/icon.svg',
   './icons/logo-source.webp'
@@ -30,7 +29,7 @@ self.addEventListener('activate', (event) => {
   );
 });
 
-// Strategia Network-First con fallback su cache ignorando query string (?v=24) quando offline
+// Strategia Network-First con fallback su cache ignorando query string (?v=25) quando offline
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   event.respondWith(
