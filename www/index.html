@@ -3,19 +3,19 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#0a0c10" id="metaThemeColor" />
+  <meta name="theme-color" content="#0c0c18" id="metaThemeColor" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="NESC" />
   <title>NESC — Protocollo Karmico • Android 17 M3</title>
   <link rel="manifest" href="manifest.json" />
-  <link rel="icon" href="icons/icon.svg" type="image/svg+xml" />
-  <link rel="apple-touch-icon" href="icons/icon.svg" />
+  <link rel="icon" href="icons/logo-source.webp" type="image/webp" />
+  <link rel="apple-touch-icon" href="icons/logo-source.webp" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Roboto+Mono:wght@400;500;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=22" />
+  <link rel="stylesheet" href="styles.css?v=23" />
 </head>
 <body>
   <!-- LIBRERIA ICONE VETTORIALI M3 -->
@@ -263,6 +263,14 @@
             <input type="file" id="inputImportBackup" accept=".json,application/json" class="hidden" />
           </label>
           <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnExportBackup">Scarica copia .json</button>
+        </div>
+        <div class="m3-helper-text backup-reminder-line" id="driveBackupReminderLine" style="margin-top:0.5rem;">Ultimo backup: verifica in corso...</div>
+        <div class="morning-reminder-row" style="margin-top:0.65rem;padding-top:0.55rem;border-top:1px solid var(--md-outline-variant);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0.5rem;">
+          <label class="inline-check" style="margin:0;cursor:pointer;">
+            <input type="checkbox" id="chkMorningReminder" />
+            <span>Promemoria mattutino Oracolo</span>
+          </label>
+          <input type="time" id="inputMorningTime" class="m3-input" value="08:30" style="width:118px;padding:0.3rem 0.55rem;" />
         </div>
       </div>
 
@@ -691,6 +699,8 @@
               <div class="card-header-row">
                 <span class="m3-overline">Dove picchia la giornata</span>
                 <div class="bar-btns">
+                  <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnRerollDay" title="Riformula la lettura con altre parole">↻ Riformula</button>
+                  <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnTtsDay" title="Ascolta la lettura in italiano">🔊 Ascolta</button>
                   <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnToggleDayMath">Mostra i conti</button>
                   <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm" id="btnAiRunDay">Voce AI</button>
                 </div>
@@ -886,6 +896,9 @@
             <div class="card-header-row">
               <span class="m3-overline">Analisi della stesa</span>
               <div class="bar-btns">
+                <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnRerollCeltic" title="Riformula con sinonimi diversi">↻ Riformula</button>
+                <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnTtsCeltic" title="Ascolta il verdetto">🔊 Ascolta</button>
+                <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnShareCeltic" title="Condividi o copia la lettura">Condividi</button>
                 <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnAiRunCeltic">Analisi AI</button>
                 <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm" id="btnSendCelticToPanel">Prospettive →</button>
                 <button type="button" class="m3-btn m3-btn-filled m3-btn-sm" id="btnSendToOracle">Passa all'Oracolo →</button>
@@ -986,6 +999,9 @@
                 <h2 id="oracleTodayTitle">Previsione dell'Oracolo di Oggi</h2>
               </div>
               <div class="bar-btns">
+                <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnRerollOracleToday" title="Riformula la previsione di oggi">↻ Riformula</button>
+                <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnTtsOracleToday" title="Ascolta la previsione di oggi">🔊 Ascolta</button>
+                <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnShareOracleToday" title="Condividi la previsione">Condividi</button>
                 <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm" id="btnAiOracleToday">Voce AI su Oggi</button>
                 <button type="button" class="m3-btn m3-btn-filled m3-btn-sm" id="btnSendTodayOracleToPanel">Passa Oggi a Prospettive →</button>
               </div>
@@ -1087,6 +1103,7 @@
               </div>
               <span class="m3-badge-tonal" id="historyCountLabel">0 salvati</span>
             </div>
+            <div id="historyAccuracySummary" class="m3-surface-box hidden" style="margin-bottom:0.75rem;"></div>
             <div id="historyListContainer" class="history-list"></div>
           </div>
         </div>
@@ -1173,7 +1190,12 @@
           <div class="m3-card hidden" id="panelOutputCard">
             <div class="card-header-row">
               <span class="m3-overline">Verdetto collegiale &amp; Votazione</span>
-              <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm" id="btnAiRunPanel">Convoca con AI</button>
+              <div class="bar-btns">
+                <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnRerollPanel" title="Riformula i pareri con altre frasi">↻ Riformula</button>
+                <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnTtsPanel" title="Ascolta il verdetto del Consiglio">🔊 Ascolta</button>
+                <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnSharePanel" title="Condividi il Consiglio">Condividi</button>
+                <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm" id="btnAiRunPanel">Convoca con AI</button>
+              </div>
             </div>
             <div id="inlinePanelVotesChart" style="margin-bottom:0.85rem;"></div>
             <div id="panelReviewOutput" class="panel-review-container"></div>
@@ -1712,15 +1734,18 @@
     </section>
   </main>
 
+  <!-- Contenitore Toast M3 discreti (sostituisce alert()) -->
+  <div id="nescToastContainer" class="nesc-toast-container" aria-live="polite"></div>
+
   <!-- Hook invisibile per piena compatibilità con app.js (il menù in basso resta eliminato) -->
   <nav class="hidden" id="bottomNavBar" aria-hidden="true"></nav>
 
-  <script src="firebase-config.js?v=22"></script>
-  <script src="auth-sync.js?v=22"></script>
-  <script src="lexicon.js?v=22"></script>
-  <script src="engine.js?v=22"></script>
-  <script src="tarot-art.js?v=22"></script>
-  <script src="charts.js?v=22"></script>
-  <script src="app.js?v=22"></script>
+  <script src="firebase-config.js?v=23"></script>
+  <script src="auth-sync.js?v=23"></script>
+  <script src="lexicon.js?v=23"></script>
+  <script src="engine.js?v=23"></script>
+  <script src="tarot-art.js?v=23"></script>
+  <script src="charts.js?v=23"></script>
+  <script src="app.js?v=23"></script>
 </body>
 </html>

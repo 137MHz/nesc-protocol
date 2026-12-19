@@ -6,7 +6,8 @@
 (function () {
   'use strict';
 
-  const CACHE_VERSION = 'nesc-m3-v22';
+  const CACHE_VERSION = 'nesc-m3-v23';
+  const STORAGE_MORNING_REMINDER = 'nesc_morning_reminder_v1';
   const STORAGE_AI_KEY = 'nesc_ai_settings_v1';
   const STORAGE_AI_LIVE_MODELS_KEY = 'nesc_ai_live_models_v1';
   const STORAGE_PROFILE_KEY = 'nesc_active_profile_v1';
@@ -186,6 +187,135 @@
     el.classList.remove('glitch-burst');
     void el.offsetWidth;
     el.classList.add('glitch-burst');
+  }
+
+  /* ==========================================================================
+     TOAST M3 DISCRETI, SINTESI VOCALE OFFLINE (TTS), CONDIVISIONE & PROMEMORIA
+     ========================================================================== */
+  function showToast(message, type = 'info') {
+    const box = $('nescToastContainer');
+    if (!box) {
+      console.log('[NESC]', message);
+      return;
+    }
+    const el = document.createElement('div');
+    el.className = `nesc-toast ${type === 'err' ? 'is-err' : type === 'ok' ? 'is-ok' : ''}`;
+    el.textContent = String(message || '');
+    box.appendChild(el);
+    requestAnimationFrame(() => el.classList.add('show'));
+    setTimeout(() => {
+      el.classList.remove('show');
+      setTimeout(() => el.remove(), 220);
+    }, 3400);
+  }
+
+  let activeTtsBtn = null;
+  function stopSpeech() {
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      try { window.speechSynthesis.cancel(); } catch (_) {}
+    }
+    if (activeTtsBtn) {
+      activeTtsBtn.textContent = '🔊 Ascolta';
+      activeTtsBtn = null;
+    }
+  }
+
+  function speakItalianText(rawText, btnEl) {
+    if (!('speechSynthesis' in window)) {
+      showToast('Sintesi vocale non supportata su questo dispositivo.', 'err');
+      return;
+    }
+    if (activeTtsBtn === btnEl && window.speechSynthesis.speaking) {
+      stopSpeech();
+      return;
+    }
+    stopSpeech();
+    const clean = String(rawText || '')
+      .replace(/\*\*/g, '')
+      .replace(/[^\p{L}\p{N}\s.,;:!?'"()\-/%]/gu, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+    if (!clean) {
+      showToast('Nessun testo disponibile da leggere.', 'err');
+      return;
+    }
+    const utter = new SpeechSynthesisUtterance(clean);
+    utter.lang = 'it-IT';
+    utter.rate = 1.02;
+    utter.onend = () => stopSpeech();
+    utter.onerror = () => stopSpeech();
+    if (btnEl) {
+      activeTtsBtn = btnEl;
+      btnEl.textContent = '⏹ Stop';
+    }
+    window.speechSynthesis.speak(utter);
+  }
+
+  async function shareReadingText(title, rawText) {
+    const clean = String(rawText || '').replace(/\*\*/g, '').trim();
+    if (!clean) {
+      showToast('Nessuna lettura pronta da condividere.', 'err');
+      return;
+    }
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: title || 'Lettura NESC', text: clean });
+        showToast('Scheda condivisa.', 'ok');
+        return;
+      }
+    } catch (err) {
+      if (err && err.name === 'AbortError') return;
+    }
+    try {
+      await navigator.clipboard.writeText(clean);
+      showToast('Testo copiato negli appunti.', 'ok');
+    } catch (_) {
+      showToast('Copia manuale richiesta su questo browser.', 'err');
+    }
+  }
+
+  function refreshBackupReminderUi() {
+    if (!window.NescAuthSync || !NescAuthSync.getLastBackupInfo) return;
+    const info = NescAuthSync.getLastBackupInfo();
+    const el = $('driveBackupReminderLine');
+    if (!el) return;
+    el.textContent = info.isStale
+      ? `⚠️ ${info.label} — consigliato salvare una copia su Google Drive.`
+      : `✓ ${info.label}`;
+    el.classList.toggle('is-stale', Boolean(info.isStale));
+  }
+
+  function loadMorningReminderPrefs() {
+    try {
+      const raw = localStorage.getItem(STORAGE_MORNING_REMINDER);
+      return raw ? JSON.parse(raw) : { enabled: false, time: '08:30' };
+    } catch (_) {
+      return { enabled: false, time: '08:30' };
+    }
+  }
+
+  function saveMorningReminderPrefs(prefs) {
+    try { localStorage.setItem(STORAGE_MORNING_REMINDER, JSON.stringify(prefs)); } catch (_) {}
+  }
+
+  function checkMorningReminderNotification() {
+    const prefs = loadMorningReminderPrefs();
+    if (!prefs.enabled) return;
+    const now = new Date();
+    const hhmm = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+    const todayTag = todayIso();
+    if (prefs.lastFiredDate === todayTag || hhmm < (prefs.time || '08:30')) return;
+    const forecast = NescEngine.buildTodayOracleForecast ? NescEngine.buildTodayOracleForecast(currentProfile, todayTag) : null;
+    if (!forecast) return;
+    const body = forecast.isPersonal
+      ? `Giorno Personale ${forecast.personalValue} • Arcano: ${forecast.guardianCard?.name || ''}`
+      : `Giorno Universale ${forecast.universalValue} • Arcano: ${forecast.guardianCard?.name || ''}`;
+    if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+      try { new Notification('NESC — Oracolo di oggi', { body }); } catch (_) {}
+    } else {
+      showToast(`Oracolo di oggi: ${body}`, 'ok');
+    }
+    saveMorningReminderPrefs({ ...prefs, lastFiredDate: todayTag });
   }
 
   function renderNescBlocks(container, blocks) {
@@ -1335,6 +1465,19 @@
     if (!window.NescAuthSync) return;
     const list = NescAuthSync.loadLocalHistory();
     if ($('historyCountLabel')) $('historyCountLabel').textContent = `${list.length} salvati`;
+    const accBox = $('historyAccuracySummary');
+    if (accBox && NescAuthSync.getHistoryAccuracyStats) {
+      const st = NescAuthSync.getHistoryAccuracyStats();
+      if (st.rated > 0) {
+        accBox.classList.remove('hidden');
+        accBox.innerHTML = `<div class="card-header-row" style="margin:0;">
+          <span class="m3-overline" style="margin:0;">Diario Previsione vs Realtà</span>
+          <span class="m3-badge-tonal">Accuratezza ${st.score}% (${st.hit} centrati · ${st.partial} parziali · ${st.miss} mancati)</span>
+        </div>`;
+      } else {
+        accBox.classList.add('hidden');
+      }
+    }
     const container = $('historyListContainer');
     if (!container) return;
 
@@ -1347,10 +1490,16 @@
       .map((item) => {
         const dt = item.createdAt ? new Date(item.createdAt).toLocaleString('it-IT', { dateStyle: 'short', timeStyle: 'short' }) : '';
         const typeLabel = item.type === 'consiglio' ? '🏛️ Consiglio' : item.type === 'oracolo' ? '🔮 Oracolo' : '🃏 Croce Celtica';
+        const o = item.outcome || '';
         return `<div class="history-item">
           <div class="history-meta">
             <span class="history-title">${typeLabel} — ${escapeHtml((item.title || 'Lettura').slice(0, 70))}</span>
             <span class="history-date">${escapeHtml(dt)}</span>
+            <div class="outcome-rate-row">
+              <button type="button" class="outcome-chip ${o === 'hit' ? 'active-hit' : ''}" data-hist-rate="${escapeHtml(item.id)}" data-rate="hit">✓ Centrato</button>
+              <button type="button" class="outcome-chip ${o === 'partial' ? 'active-partial' : ''}" data-hist-rate="${escapeHtml(item.id)}" data-rate="partial">~ Parziale</button>
+              <button type="button" class="outcome-chip ${o === 'miss' ? 'active-miss' : ''}" data-hist-rate="${escapeHtml(item.id)}" data-rate="miss">✕ Mancato</button>
+            </div>
           </div>
           <div class="bar-btns">
             ${item.type === 'tarocchi' ? `<button type="button" class="m3-btn m3-btn-tonal m3-btn-sm" data-hist-oracle="${escapeHtml(item.id)}">Oracolo</button>` : ''}
@@ -1361,6 +1510,19 @@
         </div>`;
       })
       .join('');
+
+    container.querySelectorAll('[data-hist-rate]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (!NescAuthSync.updateHistoryOutcome) return;
+        const id = btn.dataset.histRate;
+        const rate = btn.dataset.rate;
+        const curItem = NescAuthSync.loadLocalHistory().find((x) => x.id === id);
+        const nextRate = curItem && curItem.outcome === rate ? null : rate;
+        NescAuthSync.updateHistoryOutcome(id, nextRate);
+        renderHistoryList();
+        showToast(nextRate ? 'Esito registrato nel diario.' : 'Valutazione rimossa.', 'ok');
+      });
+    });
 
     container.querySelectorAll('[data-hist-open]').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -1904,7 +2066,7 @@
   function sendReadingTextToOracle(readingPlainText) {
     const txt = (readingPlainText || '').trim();
     if (!txt) {
-      alert('Esegui prima una lettura della Croce Celtica oppure incolla un testo nell’Oracolo.');
+      showToast('Esegui prima una lettura della Croce Celtica oppure incolla un testo nell’Oracolo.', 'err');
       return;
     }
     $('inputOracleReadingText').value = txt;
@@ -2261,7 +2423,7 @@
   function sendOracleTextToPanel(oraclePlain) {
     const txt = (oraclePlain || '').trim();
     if (!txt) {
-      alert("Incolla prima una situazione o esegui una consultazione nell'Oracolo o nei Tarocchi.");
+      showToast("Incolla prima una situazione o esegui una consultazione nell'Oracolo o nei Tarocchi.", 'err');
       return;
     }
     $('inputPanelOracleData').value = txt;
@@ -2805,7 +2967,7 @@
   function setupPwaAndServiceWorker() {
     if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.protocol === 'http:')) {
       navigator.serviceWorker
-        .register('./sw.js?v=22')
+        .register('./sw.js?v=23')
         .then((reg) => {
           reg.update().catch(() => {});
         })
@@ -2893,6 +3055,74 @@
 
     // REGOLA RICHIESTA: all'avvio la pagina iniziale deve essere SEMPRE "Il tuo Registro"
     switchMainMenu('registro', false);
+
+    // Sync silenzioso del dizionario remoto (lexicon.json su GitHub) quando online
+    if (window.NescLexicon && NescLexicon.syncRemoteLexicon && navigator.onLine) {
+      NescLexicon.syncRemoteLexicon().catch(() => {});
+    }
+
+    // Promemoria backup Drive & promemoria mattutino Oracolo
+    refreshBackupReminderUi();
+    const mrPrefs = loadMorningReminderPrefs();
+    if ($('chkMorningReminder')) $('chkMorningReminder').checked = Boolean(mrPrefs.enabled);
+    if ($('inputMorningTime')) $('inputMorningTime').value = mrPrefs.time || '08:30';
+    checkMorningReminderNotification();
+
+    $('chkMorningReminder')?.addEventListener('change', async (e) => {
+      const enabled = Boolean(e.target.checked);
+      const time = $('inputMorningTime')?.value || '08:30';
+      if (enabled && typeof Notification !== 'undefined' && Notification.permission === 'default') {
+        try { await Notification.requestPermission(); } catch (_) {}
+      }
+      saveMorningReminderPrefs({ ...loadMorningReminderPrefs(), enabled, time });
+      showToast(enabled ? `Promemoria mattutino attivato (${time}).` : 'Promemoria mattutino disattivato.', 'ok');
+    });
+    $('inputMorningTime')?.addEventListener('change', (e) => {
+      saveMorningReminderPrefs({ ...loadMorningReminderPrefs(), time: e.target.value || '08:30' });
+    });
+
+    // Pulsanti Riformula (Cambia taglio lessicale), TTS (Ascolta) e Condividi
+    $('btnRerollDay')?.addEventListener('click', () => {
+      if (window.NescLexicon) NescLexicon.bumpRoll();
+      runDayMode();
+      showToast('Lettura riformulata con nuove parole.', 'ok');
+    });
+    $('btnTtsDay')?.addEventListener('click', (e) => {
+      speakItalianText($('dayNarrative')?.innerText || '', e.currentTarget);
+    });
+    $('btnRerollCeltic')?.addEventListener('click', () => {
+      if (window.NescLexicon) NescLexicon.bumpRoll();
+      runCelticCrossLocal();
+      showToast('Croce Celtica riformulata.', 'ok');
+    });
+    $('btnTtsCeltic')?.addEventListener('click', (e) => {
+      speakItalianText($('celticNarrative')?.innerText || '', e.currentTarget);
+    });
+    $('btnShareCeltic')?.addEventListener('click', () => {
+      shareReadingText('Croce Celtica — NESC', lastCelticResult?.plainText || $('celticNarrative')?.innerText || '');
+    });
+    $('btnRerollOracleToday')?.addEventListener('click', () => {
+      if (window.NescLexicon) NescLexicon.bumpRoll();
+      renderTodayOraclePanel();
+      showToast('Previsione di oggi riformulata.', 'ok');
+    });
+    $('btnTtsOracleToday')?.addEventListener('click', (e) => {
+      speakItalianText($('oracleTodayNarrative')?.innerText || '', e.currentTarget);
+    });
+    $('btnShareOracleToday')?.addEventListener('click', () => {
+      shareReadingText('Oracolo di Oggi — NESC', lastTodayOracleForecast?.plainText || $('oracleTodayNarrative')?.innerText || '');
+    });
+    $('btnRerollPanel')?.addEventListener('click', () => {
+      if (window.NescLexicon) NescLexicon.bumpRoll();
+      runAdvisoryPanelLocal();
+      showToast('Pareri del Consiglio riformulati.', 'ok');
+    });
+    $('btnTtsPanel')?.addEventListener('click', (e) => {
+      speakItalianText($('panelReviewOutput')?.innerText || '', e.currentTarget);
+    });
+    $('btnSharePanel')?.addEventListener('click', () => {
+      shareReadingText('Consiglio degli Esperti — NESC', lastPanelResult?.plainSummary || $('panelReviewOutput')?.innerText || '');
+    });
 
     // Tema Chiaro / Scuro
     const toggleThemeFn = () => {
@@ -3083,9 +3313,15 @@
         $('accountFeedback').textContent = 'Preparazione backup per Google Drive...';
         const res = await NescAuthSync.shareOrDownloadBackupForDrive();
         if (res.method === 'share') {
+          if (NescAuthSync.recordBackupTimestamp) NescAuthSync.recordBackupTimestamp();
+          refreshBackupReminderUi();
           $('accountFeedback').textContent = `File "${res.fileName}" inviato al selettore Android (scegli Salva su Drive).`;
+          showToast('Backup inviato a Google Drive.', 'ok');
         } else if (res.method === 'download') {
+          if (NescAuthSync.recordBackupTimestamp) NescAuthSync.recordBackupTimestamp();
+          refreshBackupReminderUi();
           $('accountFeedback').textContent = `Backup "${res.fileName}" scaricato! Puoi trascinarlo nel tuo Google Drive.`;
+          showToast('Copia .json scaricata.', 'ok');
         } else {
           $('accountFeedback').textContent = 'Condivisione annullata.';
         }
@@ -3175,6 +3411,9 @@
       a.download = `nesc-profili-backup-${todayIso()}.json`;
       a.click();
       URL.revokeObjectURL(url);
+      if (NescAuthSync.recordBackupTimestamp) NescAuthSync.recordBackupTimestamp();
+      refreshBackupReminderUi();
+      showToast('Backup .json esportato.', 'ok');
     });
 
     $('inputImportBackup')?.addEventListener('change', (e) => {
@@ -3306,7 +3545,7 @@
           refreshContextualTarot('oracolo');
           saveCurrentDraftState();
         } else {
-          alert('Nessuna Croce Celtica recente trovata.');
+          showToast('Nessuna Croce Celtica recente trovata.', 'err');
         }
       }
     });
@@ -3341,7 +3580,7 @@
           refreshContextualTarot('consiglio');
           saveCurrentDraftState();
         } else {
-          alert("Nessun responso dell'Oracolo trovato.");
+          showToast("Nessun responso dell'Oracolo trovato.", 'err');
         }
       }
     });
@@ -3358,7 +3597,7 @@
           refreshContextualTarot('consiglio');
           saveCurrentDraftState();
         } else {
-          alert('Nessuna Croce Celtica recente trovata.');
+          showToast('Nessuna Croce Celtica recente trovata.', 'err');
         }
       }
     });
@@ -3370,7 +3609,7 @@
       const name = $('inputCustomAdvName').value.trim();
       const role = $('inputCustomAdvRole').value.trim();
       if (!name || !role) {
-        alert('Inserisci sia il titolo del Consigliere sia il suo angolo di valutazione.');
+        showToast('Inserisci sia il titolo del Consigliere sia il suo angolo di valutazione.', 'err');
         return;
       }
       activeAdvisorsList.push({
@@ -3606,7 +3845,7 @@
         if (onSuccessText) onSuccessText(reply);
       } catch (err) {
         if (err.message !== 'OUT_OF_BAND_OFFLINE') {
-          alert(`Avviso Motore AI: ${err.message}`);
+          showToast(`Avviso Motore AI: ${err.message}`, 'err');
         }
       } finally {
         buttonEl.textContent = origText;
@@ -3661,7 +3900,7 @@
         return;
       }
       if (!ids.length && !/^\s*rituale\b/i.test(rawQ)) {
-        alert('Pesca o seleziona prima da 1 a 3 carte dei Tarocchi RWS nello slot qui sopra.');
+        showToast('Pesca o seleziona prima da 1 a 3 carte dei Tarocchi RWS nello slot qui sopra.', 'err');
         return;
       }
       $('dayBallisticCardPanel')?.classList.remove('hidden');
@@ -3686,7 +3925,7 @@
         return;
       }
       if (!ids.length && !/^\s*rituale\b/i.test(rawGoal)) {
-        alert('Pesca o seleziona prima da 1 a 3 carte dei Tarocchi RWS nella Finestra Tattica.');
+        showToast('Pesca o seleziona prima da 1 a 3 carte dei Tarocchi RWS nella Finestra Tattica.', 'err');
         return;
       }
       triggerAiPanel(

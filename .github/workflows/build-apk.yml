@@ -20,6 +20,33 @@ jobs:
         with:
           node-version: '20'
 
+      - name: Controllo sintassi JS e smoke test motore
+        run: |
+          if [ -f "nesc-protocol/package.json" ] && [ ! -f "package.json" ]; then
+            cd nesc-protocol
+          fi
+          for f in www/*.js; do
+            echo "Check sintassi: $f"
+            node --check "$f"
+          done
+          if [ -f "api/nesc.js" ]; then
+            node --input-type=module --check < api/nesc.js
+          fi
+          node -e "
+            require('./www/lexicon.js');
+            require('./www/engine.js');
+            require('./www/tarot-art.js');
+            require('./www/charts.js');
+            const p = global.NescEngine.buildProfile('Mario Rossi', '1990-05-14', 'Mario');
+            const ora = global.NescEngine.buildTodayOracleForecast(p, '2026-12-19');
+            const bal = global.NescEngine.buildBallisticTarotReading(['D8', 'B5', 'S1'], 'lavoro', '', '2026-12-19');
+            const rit = global.NescEngine.buildBallisticTarotReading(['M09'], 'salute', 'rituale', '2026-12-19');
+            if (!ora || !ora.blocks || !bal || !bal.energyLine || !rit.isRitual) {
+              throw new Error('Smoke test motore fallito');
+            }
+            console.log('SMOKE_TEST_OK', { phraseCount: global.NescLexicon.getPhraseStats().total, prob: bal.probability });
+          "
+
       - name: Setup Java JDK 21
         uses: actions/setup-java@v4
         with:
@@ -40,6 +67,15 @@ jobs:
           if [ ! -d "android" ]; then
             npx cap add android
           fi
+          npx cap sync android
+
+      - name: Genera icone Android Adaptive senza bianco (Google Pixel / Android)
+        run: |
+          if [ -f "nesc-protocol/package.json" ] && [ ! -f "package.json" ]; then
+            cd nesc-protocol
+          fi
+          python3 -m pip install --quiet pillow
+          python3 scripts/generate-android-icons.py
           npx cap sync android
 
       - name: Compila APK installabile

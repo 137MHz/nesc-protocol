@@ -1513,6 +1513,84 @@ label { font-size: 0.79rem; font-weight: 600; }
   color: var(--glitch-cyan);
 }
 
+/* Toast M3 Cyberpunk + Diario Accuratezza + Promemoria Backup */
+.nesc-toast-container {
+  position: fixed;
+  left: 50%;
+  bottom: 18px;
+  transform: translateX(-50%);
+  z-index: 2500;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  width: min(92vw, 440px);
+  pointer-events: none;
+}
+.nesc-toast {
+  padding: 0.68rem 0.95rem;
+  border-radius: 14px;
+  background: rgba(18, 22, 34, 0.96);
+  border: 1px solid var(--glitch-cyan);
+  color: #eaf6ff;
+  font-size: 0.82rem;
+  font-weight: 600;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(10px);
+  opacity: 0;
+  transform: translateY(10px);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+  pointer-events: auto;
+}
+.nesc-toast.show {
+  opacity: 1;
+  transform: translateY(0);
+}
+.nesc-toast.is-err {
+  border-color: #ff3b5c;
+  color: #ffdce2;
+}
+.nesc-toast.is-ok {
+  border-color: #39ff88;
+}
+
+.backup-reminder-line.is-stale {
+  color: #ffc857;
+  font-weight: 600;
+}
+
+.outcome-rate-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  margin-top: 0.3rem;
+}
+.outcome-chip {
+  font-size: 0.68rem;
+  font-weight: 700;
+  padding: 0.18rem 0.5rem;
+  border-radius: 999px;
+  border: 1px solid var(--md-outline-variant);
+  background: var(--md-surface-high);
+  color: var(--md-on-surface-variant);
+  cursor: pointer;
+}
+.outcome-chip.active-hit {
+  background: rgba(57, 255, 136, 0.18);
+  border-color: #39ff88;
+  color: #39ff88;
+}
+.outcome-chip.active-partial {
+  background: rgba(255, 200, 87, 0.18);
+  border-color: #ffc857;
+  color: #ffc857;
+}
+.outcome-chip.active-miss {
+  background: rgba(255, 59, 92, 0.18);
+  border-color: #ff3b5c;
+  color: #ff3b5c;
+}
+
 /* Previsione Oracolo di Oggi & Pagina Info Manuale Operativo */
 .oracle-today-card {
   background: linear-gradient(145deg, var(--md-surface-container), rgba(0, 240, 255, 0.06));

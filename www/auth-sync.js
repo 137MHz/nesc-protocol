@@ -255,6 +255,58 @@
     return updated;
   }
 
+  function updateHistoryOutcome(id, outcome) {
+    const valid = ['hit', 'partial', 'miss'].includes(outcome) ? outcome : null;
+    const list = loadLocalHistory();
+    const updated = list.map((item) => (item.id === id ? { ...item, outcome: valid, outcomeAt: valid ? new Date().toISOString() : null } : item));
+    try {
+      localStorage.setItem(STORAGE_HISTORY_LIST, JSON.stringify(updated));
+    } catch (_) {}
+    scheduleCloudPush();
+    return updated;
+  }
+
+  function getHistoryAccuracyStats() {
+    const list = loadLocalHistory();
+    let hit = 0;
+    let partial = 0;
+    let miss = 0;
+    list.forEach((it) => {
+      if (it.outcome === 'hit') hit++;
+      else if (it.outcome === 'partial') partial++;
+      else if (it.outcome === 'miss') miss++;
+    });
+    const rated = hit + partial + miss;
+    const score = rated > 0 ? Math.round(((hit + partial * 0.5) / rated) * 100) : null;
+    return { total: list.length, rated, hit, partial, miss, score };
+  }
+
+  const STORAGE_LAST_BACKUP = 'nesc_last_drive_backup_at';
+
+  function recordBackupTimestamp() {
+    const iso = new Date().toISOString();
+    try {
+      localStorage.setItem(STORAGE_LAST_BACKUP, iso);
+    } catch (_) {}
+    return iso;
+  }
+
+  function getLastBackupInfo() {
+    try {
+      const raw = localStorage.getItem(STORAGE_LAST_BACKUP);
+      if (!raw) return { iso: null, daysAgo: null, isStale: true, label: 'Mai salvato su Google Drive' };
+      const dt = new Date(raw);
+      if (Number.isNaN(dt.getTime())) return { iso: null, daysAgo: null, isStale: true, label: 'Mai salvato su Google Drive' };
+      const daysAgo = Math.floor((Date.now() - dt.getTime()) / 86400000);
+      const isStale = daysAgo >= 7;
+      const dateStr = dt.toLocaleDateString('it-IT', { day: '2-digit', month: '2-digit', year: 'numeric' });
+      const label = daysAgo === 0 ? `Ultimo backup: oggi (${dateStr})` : `Ultimo backup: ${daysAgo} giorni fa (${dateStr})`;
+      return { iso: raw, daysAgo, isStale, label };
+    } catch (_) {
+      return { iso: null, daysAgo: null, isStale: true, label: 'Backup locale attivo' };
+    }
+  }
+
   function scheduleCloudPush() {
     if (!currentUser || !fbDb || !fbModules) return;
     clearTimeout(syncTimer);
@@ -469,6 +521,10 @@
     loadLocalHistory,
     addHistoryEntry,
     deleteHistoryEntry,
+    updateHistoryOutcome,
+    getHistoryAccuracyStats,
+    recordBackupTimestamp,
+    getLastBackupInfo,
     pushStateToCloud,
     pullStateFromCloud,
     exportFullBackupJson,

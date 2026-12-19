@@ -8,6 +8,8 @@
   'use strict';
 
   let sessionRoll = 0;
+  const STORAGE_REMOTE_LEXICON = 'nesc_remote_lexicon_v1';
+  const DEFAULT_REMOTE_LEXICON_URL = 'https://raw.githubusercontent.com/137MHz/nesc-protocol/main/www/lexicon.json';
 
   function hashStr(str) {
     const s = String(str || '');
@@ -385,15 +387,183 @@
     ]
   };
 
+  /* ==========================================================================
+     5. VARIANTI LESSICALI PER SINGOLE CARTE (MAGGIORI & SEMI MINORI)
+     ========================================================================== */
+  const CARD_VARIANTS = {
+    M00: {
+      open: ['partenza a foglio bianco, zero paracadute ma massima libertà', 'inizio fuori dagli schemi, senza garanzie scritte né catene', 'salto lucido nel nuovo terreno prima che gli altri capiscano il gioco'],
+      lever: ['muoverti leggero senza difendere ruoli vecchi', 'sfruttare l’imprevedibilità come vantaggio tattico']
+    },
+    M01: {
+      open: ['tutti gli strumenti sono già sul tavolo, devi solo impugnarli', 'hai iniziativa, tecnica e voce per dettare l’avvio', 'condizione favorevole per aprire la partita alle tue regole'],
+      lever: ['iniziare subito con le risorse già disponibili invece di rimandare', 'trasformare un’idea in un primo gesto verificabile']
+    },
+    M02: {
+      open: ['carte coperte, attesa vigile e dati ancora sotto la superficie', 'momento di osservazione silenziosa senza scoprire la mano', 'informazioni non ancora dichiarate che pesano più di ciò che vedi'],
+      lever: ['ascoltare in silenzio e raccogliere prove prima di parlare', 'tenere riservate le tue mosse finché il quadro si apre']
+    },
+    M04: {
+      open: ['confini netti, struttura rigida e comando diretto della posizione', 'terreno che premia regole chiare, metodo e presidio concreto', 'assetto stabile costruito su disciplina e controllo dei passaggi'],
+      lever: ['mettere regole e scadenze nero su bianco senza cedere sulla forma', 'difendere il perimetro con fermezza fredda']
+    },
+    M07: {
+      open: ['spinta frontale decisa e marcia innestata verso l’obiettivo', 'volontà compatta che forza lo stallo e prende terreno', 'direzione netta: vince chi tiene le redini dritte senza sbandare'],
+      lever: ['allineare tutte le risorse su un unico bersaglio alla volta', 'mantenere velocità costante senza litigare coi lati']
+    },
+    M08: {
+      open: ['alta pressione governata con nervi freddi e zero reazioni scomposte', 'prova di tenuta dove vince la fermezza calma sopra la rabbia', 'energia forte da domare con lucidità invece che con la forza bruta'],
+      lever: ['reggere l’urto senza scattare di nervi', 'usare disciplina calma per disinnescare la provocazione']
+    },
+    M09: {
+      open: ['verifica lenta, ritiro utile dal rumore e luce accesa sul dettaglio', 'tempo di analisi autonoma senza ascoltare il coro esterno', 'pausa lucida che serve a capire dove poggiano davvero i piedi'],
+      lever: ['rallentare quel tanto che basta per verificare ogni dato da solo', 'staccare il rumore esterno e riflettere con freddezza']
+    },
+    M10: {
+      open: ['cambio di vento già in corso, finestra mobile che premia chi è pronto', 'giro di ciclo che rimette in movimento ciò che era fermo', 'fase di transizione veloce dove le vecchie certezze scorrono'],
+      lever: ['cogliere il momento giusto senza pretendere che tutto resti immobile', 'adattarti al giro nuovo prima di restarci sotto']
+    },
+    M11: {
+      open: ['conti sul tavolo, cause ed effetti pesati al millimetro', 'giudizio freddo basato solo su fatti dimostrabili e impegni presi', 'clausole, equilibri e responsabilità che chiedono simmetria reale'],
+      lever: ['mettere sul tavolo solo fatti documentati e cifre chiare', 'pretendere patti proporzionati senza zone grigie']
+    },
+    M13: {
+      open: ['chiusura netta di un ciclo già esaurito, taglio senza anestesia', 'fine necessaria di un assetto vecchio per liberare spazio vivo', 'svolta irreversibile che archivia ciò che non regge più'],
+      lever: ['chiudere definitivamente ciò che è finito invece di rattopparlo', 'accettare il taglio rapido per ripartire pulito']
+    },
+    M16: {
+      open: ['rottura brusca di ciò che si reggeva su tensioni o facciate rigide', 'scossa improvvisa che butta giù la sovrastruttura e mostra l’osso', 'imprevisto diretto che costringe a ricostruire su base vera'],
+      lever: ['lasciar crollare ciò che era già crepato per salvare le fondamenta', 'guardare in faccia la verità nuda senza salvare l’apparenza']
+    },
+    M18: {
+      open: ['visibilità ridotta, non detti e percezioni che vanno filtrate', 'clima ambiguo dove immaginazione e realtà tendono a mescolarsi', 'zona d’ombra che sconsiglia mosse definitive al buio'],
+      lever: ['pretendere prove concrete prima di firmare o credere alle impressioni', 'muoverti piano finché la nebbia non si alza']
+    },
+    M19: {
+      open: ['piena luce, chiarezza scoperta e intesa leggibile davanti a tutti', 'slancio vitale pulito e terreno finalmente privo di ombre', 'situazione trasparente dove la verità gioca a tuo favore'],
+      lever: ['portare tutto allo scoperto senza lasciare angoli nascosti', 'capitalizzare la chiarezza attuale per consolidare il risultato']
+    },
+    M21: {
+      open: ['chiusura piena di un ciclo maturo e risultato consolidato', 'sintesi riuscita di tutti i pezzi messi in moto fin qui', 'traguardo solido che ti lascia libero di aprire il capitolo successivo'],
+      lever: ['incassare e sigillare il risultato senza riaprire tavoli già chiusi', 'chiudere l’ultimo miglio con ordine']
+    }
+  };
+
+  function getCardVariant(card, field, seed) {
+    if (!card) return '';
+    const baseVal = card[field] || '';
+    const bank = CARD_VARIANTS[card.id]?.[field];
+    if (Array.isArray(bank) && bank.length > 0) {
+      return pick([baseVal, ...bank].filter(Boolean), seed, `cv_${card.id}_${field}`);
+    }
+    return baseVal;
+  }
+
+  /* ==========================================================================
+     6. SYNC REMOTO OPZIONALE (lexicon.json da GitHub — zero rebuild APK!)
+     ========================================================================== */
+  function mergeRemotePack(pack) {
+    if (!pack || typeof pack !== 'object') return false;
+    const mergeArrayMap = (target, incoming) => {
+      if (!target || !incoming || typeof incoming !== 'object') return;
+      Object.keys(incoming).forEach((k) => {
+        if (!Array.isArray(incoming[k])) return;
+        if (Array.isArray(target[k])) {
+          const seen = new Set(target[k]);
+          incoming[k].forEach((s) => {
+            if (typeof s === 'string' && s.trim() && !seen.has(s)) {
+              target[k].push(s.trim());
+              seen.add(s);
+            }
+          });
+        } else if (target[k] && typeof target[k] === 'object') {
+          mergeArrayMap(target[k], incoming[k]);
+        }
+      });
+    };
+    const mergeSection = (target, incoming) => {
+      if (!target || !incoming || typeof incoming !== 'object') return;
+      Object.keys(incoming).forEach((k) => {
+        if (Array.isArray(incoming[k]) && Array.isArray(target[k])) {
+          const seen = new Set(target[k]);
+          incoming[k].forEach((s) => {
+            if (typeof s === 'string' && s.trim() && !seen.has(s)) {
+              target[k].push(s.trim());
+              seen.add(s);
+            }
+          });
+        } else if (incoming[k] && typeof incoming[k] === 'object' && target[k] && typeof target[k] === 'object') {
+          mergeArrayMap(target[k], incoming[k]);
+        }
+      });
+    };
+
+    mergeSection(BALLISTIC, pack.BALLISTIC);
+    mergeSection(DAY, pack.DAY);
+    mergeSection(CELTIC, pack.CELTIC);
+    mergeSection(PANEL, pack.PANEL);
+    if (pack.CARD_VARIANTS && typeof pack.CARD_VARIANTS === 'object') {
+      Object.keys(pack.CARD_VARIANTS).forEach((cid) => {
+        if (!CARD_VARIANTS[cid]) CARD_VARIANTS[cid] = {};
+        mergeArrayMap(CARD_VARIANTS[cid], pack.CARD_VARIANTS[cid]);
+      });
+    }
+    return true;
+  }
+
+  function loadCachedRemoteLexicon() {
+    try {
+      const raw = localStorage.getItem(STORAGE_REMOTE_LEXICON);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        mergeRemotePack(parsed);
+      }
+    } catch (_) {}
+  }
+
+  async function syncRemoteLexicon(customUrl) {
+    if (typeof fetch !== 'function') return { updated: false };
+    const url = customUrl || DEFAULT_REMOTE_LEXICON_URL;
+    try {
+      const res = await fetch(url, { cache: 'no-cache' });
+      if (!res.ok) return { updated: false };
+      const pack = await res.json();
+      const ok = mergeRemotePack(pack);
+      if (ok) {
+        try {
+          localStorage.setItem(STORAGE_REMOTE_LEXICON, JSON.stringify(pack));
+        } catch (_) {}
+        return { updated: true, version: pack.version || 'remote' };
+      }
+    } catch (_) {}
+    return { updated: false };
+  }
+
+  function getPhraseStats() {
+    const countObj = (o) =>
+      Object.values(o || {}).reduce((acc, v) => acc + (Array.isArray(v) ? v.length : typeof v === 'object' ? countObj(v) : 0), 0);
+    return {
+      total: countObj(BALLISTIC) + countObj(DAY) + countObj(CELTIC) + countObj(PANEL) + countObj(CARD_VARIANTS),
+      cardsWithVariants: Object.keys(CARD_VARIANTS).length
+    };
+  }
+
+  // Applica subito eventuali varianti remote salvate in cache offline
+  loadCachedRemoteLexicon();
+
   global.NescLexicon = {
-    version: 'v22-extended',
+    version: 'v23-extended',
     pick,
     applyVars,
     bumpRoll,
     getRoll,
+    getCardVariant,
+    syncRemoteLexicon,
+    getPhraseStats,
     BALLISTIC,
     DAY,
     CELTIC,
-    PANEL
+    PANEL,
+    CARD_VARIANTS
   };
 })(typeof window !== 'undefined' ? window : globalThis);

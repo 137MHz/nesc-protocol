@@ -2390,41 +2390,48 @@ ${challengesXml}
     let narrative = '';
     if (cards.length === 1) {
       const c1 = cards[0];
+      const o1 = global.NescLexicon?.getCardVariant ? global.NescLexicon.getCardVariant(c1, 'open', bSeed) : c1.open;
+      const l1 = global.NescLexicon?.getCardVariant ? global.NescLexicon.getCardVariant(c1, 'lever', bSeed) : c1.lever;
       const isShadow1 = c1.tone === 'hard' || c1.tone === 'wait';
       narrative = isShadow1
         ? lxB(
             lexB?.singleShadow,
-            `${qPrefix}, **${c1.name}** (${c1.element}) espone subito una polarità d’ombra da governare (${c1.friction}), fissando senza giri di parole il baricentro immediato della scena su ${c1.result}. La partita si decide applicando una sola leva chirurgica sul campo: ${c1.lever}, tagliando ogni esitazione collaterale.`,
+            `${qPrefix}, **${c1.name}** (${c1.element}) espone subito una polarità d’ombra da governare (${c1.friction}), fissando senza giri di parole il baricentro immediato della scena su ${c1.result}. La partita si decide applicando una sola leva chirurgica sul campo: ${l1}, tagliando ogni esitazione collaterale.`,
             's1s',
-            { prefix: qPrefix, c1: c1.name, el1: c1.element, fric1: c1.friction, res1: c1.result, lev1: c1.lever }
+            { prefix: qPrefix, c1: c1.name, el1: c1.element, fric1: c1.friction, res1: c1.result, lev1: l1 }
           )
         : lxB(
             lexB?.singleLight,
-            `${qPrefix}, **${c1.name}** (${c1.element}) apre un vettore diretto di luce operativa (${c1.open}), fissando senza giri di parole il baricentro immediato della scena su ${c1.result}. La partita si decide applicando una sola leva chirurgica sul campo: ${c1.lever}, tagliando ogni esitazione collaterale.`,
+            `${qPrefix}, **${c1.name}** (${c1.element}) apre un vettore diretto di luce operativa (${o1}), fissando senza giri di parole il baricentro immediato della scena su ${c1.result}. La partita si decide applicando una sola leva chirurgica sul campo: ${l1}, tagliando ogni esitazione collaterale.`,
             's1l',
-            { prefix: qPrefix, c1: c1.name, el1: c1.element, open1: c1.open, res1: c1.result, lev1: c1.lever }
+            { prefix: qPrefix, c1: c1.name, el1: c1.element, open1: o1, res1: c1.result, lev1: l1 }
           );
     } else if (cards.length === 2) {
       const [c1, c2] = cards;
+      const o1 = global.NescLexicon?.getCardVariant ? global.NescLexicon.getCardVariant(c1, 'open', bSeed) : c1.open;
+      const l2 = global.NescLexicon?.getCardVariant ? global.NescLexicon.getCardVariant(c2, 'lever', bSeed) : c2.lever;
       const useShadow2 = pair12.mode === 'shadow' || c2.tone === 'hard';
       const end2 = useShadow2 ? `emerge l’attrito critico di ${c2.friction}` : `si consolida ${c2.result}`;
       narrative = lxB(
         lexB?.double,
-        `${qPrefix}, la radice parte da **${c1.name}**, che imposta il terreno su ${c1.open}, mentre ${pair12.text} conducendo l’impatto dritto su **${c2.name}**, dove ${end2}. Il verdetto pratico chiede di ${c2.lever} senza concedere spazio a mosse dispersive.`,
+        `${qPrefix}, la radice parte da **${c1.name}**, che imposta il terreno su ${o1}, mentre ${pair12.text} conducendo l’impatto dritto su **${c2.name}**, dove ${end2}. Il verdetto pratico chiede di ${l2} senza concedere spazio a mosse dispersive.`,
         's2',
-        { prefix: qPrefix, c1: c1.name, open1: c1.open, pair12: pair12.text, c2: c2.name, end2, lev2: c2.lever }
+        { prefix: qPrefix, c1: c1.name, open1: o1, pair12: pair12.text, c2: c2.name, end2, lev2: l2 }
       );
     } else {
       const [c1, c2, c3] = cards;
+      const o1 = global.NescLexicon?.getCardVariant ? global.NescLexicon.getCardVariant(c1, 'open', bSeed) : c1.open;
+      const o2 = global.NescLexicon?.getCardVariant ? global.NescLexicon.getCardVariant(c2, 'open', bSeed) : c2.open;
+      const l3 = global.NescLexicon?.getCardVariant ? global.NescLexicon.getCardVariant(c3, 'lever', bSeed) : c3.lever;
       const midShadow = pair12.mode === 'shadow' || c2.tone === 'hard' || c2.tone === 'cut';
       const endShadow = pair23.mode === 'shadow' && (c3.tone === 'hard' || c3.tone === 'wait');
-      const mid2 = midShadow ? c2.friction : c2.open;
+      const mid2 = midShadow ? c2.friction : o2;
       const end3 = endShadow ? `${c3.result} solo a patto di disinnescare ${c3.shadow}` : c3.result;
       narrative = lxB(
         lexB?.triple,
-        `${qPrefix}, l’innesco nasce con **${c1.name}**, che fissa la causa reale su ${c1.open}, ma ${pair12.text} quando entra in gioco **${c2.name}**, portando al centro della scena ${mid2}. Nella transizione finale ${pair23.text} fino al punto di caduta governato da **${c3.name}**, che sigilla la traiettoria su ${end3}. La manovra concreta si chiude a tuo vantaggio nel momento esatto in cui scegli di ${c3.lever}.`,
+        `${qPrefix}, l’innesco nasce con **${c1.name}**, che fissa la causa reale su ${o1}, ma ${pair12.text} quando entra in gioco **${c2.name}**, portando al centro della scena ${mid2}. Nella transizione finale ${pair23.text} fino al punto di caduta governato da **${c3.name}**, che sigilla la traiettoria su ${end3}. La manovra concreta si chiude a tuo vantaggio nel momento esatto in cui scegli di ${l3}.`,
         's3',
-        { prefix: qPrefix, c1: c1.name, open1: c1.open, pair12: pair12.text, c2: c2.name, mid2, pair23: pair23.text, c3: c3.name, end3, lev3: c3.lever }
+        { prefix: qPrefix, c1: c1.name, open1: o1, pair12: pair12.text, c2: c2.name, mid2, pair23: pair23.text, c3: c3.name, end3, lev3: l3 }
       );
     }
 
