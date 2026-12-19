@@ -6,7 +6,7 @@
 (function () {
   'use strict';
 
-  const CACHE_VERSION = 'nesc-m3-v21';
+  const CACHE_VERSION = 'nesc-m3-v22';
   const STORAGE_AI_KEY = 'nesc_ai_settings_v1';
   const STORAGE_AI_LIVE_MODELS_KEY = 'nesc_ai_live_models_v1';
   const STORAGE_PROFILE_KEY = 'nesc_active_profile_v1';
@@ -2805,7 +2805,7 @@
   function setupPwaAndServiceWorker() {
     if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.protocol === 'http:')) {
       navigator.serviceWorker
-        .register('./sw.js?v=21')
+        .register('./sw.js?v=22')
         .then((reg) => {
           reg.update().catch(() => {});
         })

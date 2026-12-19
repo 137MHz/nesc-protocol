@@ -765,17 +765,42 @@
 
     blocks.push({ title: '🧮 I numeri di oggi', lines: numLines });
 
+    const lex = global.NescLexicon;
+    const daySeed = `${profile.fullName}|${dateStr}|${pdVal}|${udVal}`;
+    const lx = (list, fallback, salt, vars) => {
+      if (lex && Array.isArray(list) && list.length) {
+        return lex.applyVars(lex.pick(list, daySeed, salt), vars || {});
+      }
+      return fallback;
+    };
+
     const hits = [];
-    calc.activeDebts.forEach((d) => {
+    calc.activeDebts.forEach((d, idx) => {
       if (profile.personalDebts.includes(d.code)) {
-        hits.push(`⚠️ ${profile.callName}, suona la tua mina personale sul ${d.where.toLowerCase()}: ${MEANINGS.debts[d.code].hit}`);
+        hits.push(
+          lx(
+            lex?.DAY?.debtPersonal,
+            `⚠️ ${profile.callName}, suona la tua mina personale sul ${d.where.toLowerCase()}: ${MEANINGS.debts[d.code].hit}`,
+            `dp_${idx}`,
+            { name: profile.callName, where: d.where.toLowerCase(), hit: MEANINGS.debts[d.code].hit }
+          )
+        );
       } else {
-        hits.push(`⚠️ ${MEANINGS.debts[d.code].hit}`);
+        hits.push(
+          lx(lex?.DAY?.debtOther, `⚠️ ${MEANINGS.debts[d.code].hit}`, `do_${idx}`, { hit: MEANINGS.debts[d.code].hit })
+        );
       }
     });
 
     if (profile.nameData.missingLessons.includes(pdSingle)) {
-      hits.push(`Il giorno personale ${pdVal} picchia dritto sulla tua lezione mancante ${pdSingle}: ${MEANINGS.base[pdSingle].missing}`);
+      hits.push(
+        lx(
+          lex?.DAY?.missingHit,
+          `Il giorno personale ${pdVal} picchia dritto sulla tua lezione mancante ${pdSingle}: ${MEANINGS.base[pdSingle].missing}`,
+          'miss',
+          { pd: pdVal, s: pdSingle, txt: MEANINGS.base[pdSingle].missing }
+        )
+      );
     }
     if (profile.nameData.missingLessons.includes(pyVal) && pyVal !== pdSingle) {
       hits.push(`Sullo sfondo l’anno personale ${pyVal} lavora già su un tuo punto scoperto: zero margine per scatti di nervi.`);
@@ -787,25 +812,67 @@
     const fastNums = [1, 3, 5, 8];
     const slowNums = [2, 7, 9];
     if (fastNums.includes(udSingle) && slowNums.includes(pdSingle)) {
-      hits.push(`Scontro tra fuori e dentro: il mondo spinge col ${udVal}, ma il tuo giorno personale ${pdVal} ti impone freno e verifica. Se corri dietro alla fretta altrui, vai fuori strada.`);
+      hits.push(
+        lx(
+          lex?.DAY?.clashFastSlow,
+          `Scontro tra fuori e dentro: il mondo spinge col ${udVal}, ma il tuo giorno personale ${pdVal} ti impone freno e verifica. Se corri dietro alla fretta altrui, vai fuori strada.`,
+          'cfs',
+          { ud: udVal, pd: pdVal }
+        )
+      );
     } else if (slowNums.includes(udSingle) && fastNums.includes(pdSingle)) {
-      hits.push(`Tu hai spinta da giorno ${pdVal}, ma fuori domina il ${udVal}: gente lenta, attese e porte gommose. Muoviti sui fatti tuoi senza aspettare sponde.`);
+      hits.push(
+        lx(
+          lex?.DAY?.clashSlowFast,
+          `Tu hai spinta da giorno ${pdVal}, ma fuori domina il ${udVal}: gente lenta, attese e porte gommose. Muoviti sui fatti tuoi senza aspettare sponde.`,
+          'csf',
+          { ud: udVal, pd: pdVal }
+        )
+      );
     } else if (udSingle === pdSingle) {
-      hits.push(`Giorno universale e giorno personale coincidono sul ${pdSingle}: frequenza raddoppiata, niente mezze misure.`);
+      hits.push(
+        lx(
+          lex?.DAY?.doubleFreq,
+          `Giorno universale e giorno personale coincidono sul ${pdSingle}: frequenza raddoppiata, niente mezze misure.`,
+          'dbl',
+          { s: pdSingle }
+        )
+      );
     }
 
     if (hits.length === 0) {
-      hits.push(`Nessun impatto diretto sui tuoi buchi anagrafici, l’attrito del giorno ${pdVal} sta qui: ${pdMeaning.risk}`);
+      hits.push(
+        lx(
+          lex?.DAY?.noDirectHit,
+          `Nessun impatto diretto sui tuoi buchi anagrafici, l’attrito del giorno ${pdVal} sta qui: ${pdMeaning.risk}`,
+          'ndh',
+          { pd: pdVal, risk: pdMeaning.risk }
+        )
+      );
     }
 
     blocks.push({ title: '🎯 Dove picchia', lines: hits });
 
     const favors = [];
     if (pdSingle === profile.lifePath.single || pdVal === profile.lifePath.value) {
-      favors.push(`Terreno di casa: il ${pdVal} parla la stessa lingua del tuo Cammino di vita. Qui hai presa concreta.`);
+      favors.push(
+        lx(
+          lex?.DAY?.homeTerrain,
+          `Terreno di casa: il ${pdVal} parla la stessa lingua del tuo Cammino di vita. Qui hai presa concreta.`,
+          'home',
+          { pd: pdVal }
+        )
+      );
     }
     if (pdSingle === phase.pinnacle.num.single) {
-      favors.push(`Allineamento col tuo Picco attuale ${phase.pinnacle.num.value}: quello che chiudi oggi regge nel tempo.`);
+      favors.push(
+        lx(
+          lex?.DAY?.pinnacleAlign,
+          `Allineamento col tuo Picco attuale ${phase.pinnacle.num.value}: quello che chiudi oggi regge nel tempo.`,
+          'pin',
+          { p: phase.pinnacle.num.value }
+        )
+      );
     }
     favors.push(pdMeaning.favor);
     blocks.push({ title: '💡 Cosa ti gira a favore', lines: favors });
@@ -816,7 +883,14 @@
       selfHarm.push(`Il tuo ${hyperMatch.number} ipertrofico nel nome oggi va su di giri: ${MEANINGS.base[hyperMatch.number].hyper}`);
     }
     if (profile.personalDebts.includes('16/7')) {
-      selfHarm.push('Col debito 16/7 nel registro, ti fai male appena irrigidisci il collo per salvare l’immagine invece di guardare la realtà nuda.');
+      selfHarm.push(
+        lx(
+          lex?.DAY?.debt167Warn,
+          'Col debito 16/7 nel registro, ti fai male appena irrigidisci il collo per salvare l’immagine invece di guardare la realtà nuda.',
+          'd167',
+          {}
+        )
+      );
     }
     selfHarm.push(`L’errore tipico del giorno ${pdVal}: ${pdMeaning.risk}`);
     blocks.push({ title: '🌑 Dove ti fai male da solo', lines: selfHarm });
@@ -1113,24 +1187,66 @@
     };
 
     const [c1, c2, c3, c4, c5, c6, c7, c8, c9, c10] = cards;
+    const lexC = global.NescLexicon;
+    const cSeed = `${q}|${cards.map((c) => c.id + (c.reversed ? 'R' : 'U')).join('-')}`;
+    const lxC = (list, fallback, salt, vars) => {
+      if (lexC && Array.isArray(list) && list.length) {
+        return lexC.applyVars(lexC.pick(list, cSeed, salt), vars || {});
+      }
+      return fallback;
+    };
 
     // Blocco 1: ⚔️ Il cuore della contesa e la croce centrale (Carte 1-6)
-    const b1 = [
-      `Al centro del tavolo la questione si pianta su ${c1.boldLabel}, che fotografa il presente senza filtri: ${c1.activeOpen}. A mettersi di traverso direttamente sul baricentro c’è però ${c2.boldLabel}, ed è qui il vero nodo d’attrito immediato: ${c2.activeFriction}.`,
+    const heartLine = lxC(
+      lexC?.CELTIC?.heartOpeners,
+      `Al centro del tavolo la questione si pianta su ${c1.boldLabel}, che fotografa il presente senza filtri: ${c1.activeOpen}.`,
+      'ch',
+      { c1: c1.boldLabel, o1: c1.activeOpen }
+    );
+    const crossLine = lxC(
+      lexC?.CELTIC?.crossConnectors,
+      `A mettersi di traverso direttamente sul baricentro c’è però ${c2.boldLabel}, ed è qui il vero nodo d’attrito immediato: ${c2.activeFriction}.`,
+      'cc',
+      { c2: c2.boldLabel, f2: c2.activeFriction }
+    );
+    const rootLine = lxC(
+      lexC?.CELTIC?.rootBridges,
       `Sotto la superficie, dove spesso non si guarda, la radice vera della dinamica è governata da ${c3.boldLabel} (${c3.activeOpen}), figlia diretta di ciò che ti stai lasciando alle spalle nel passato recente con ${c4.boldLabel} (${c4.activeResult}).`,
+      'cr',
+      { c3: c3.boldLabel, o3: c3.activeOpen, c4: c4.boldLabel, r4: c4.activeResult }
+    );
+    const b1 = [
+      `${heartLine} ${crossLine}`,
+      rootLine,
       `Lo scarto da sorvegliare sta tra quello che la testa proietta in alto con ${c5.boldLabel} — ${c5.activeOpen} — e la prima forza reale che sta per entrare in scena a breve con ${c6.boldLabel}, che porta ${c6.activeOpen}. ${majorCount >= 5 ? `Con ${majorCount} Arcani Maggiori su 10 in campo, non siamo davanti a un piccolo intoppo tattico ma a forze strutturali che non si lasciano aggirare con mezze misure.` : `La prevalenza di lame operative e di ${domElem[0]} (${elemFlavor[domElem[0]]}) dice che la partita si gioca sulle scelte pratiche di tutti i giorni, mentre la scarsità di ${weakElem[0]} segnala dove manca copertura.`}`
     ];
 
     // Blocco 2: 🏛️ Il banco di prova: tu contro l'esterno (Carte 7-9)
+    const envLine = lxC(
+      lexC?.CELTIC?.envBridges,
+      `Dall’altra parte del tavolo, l’ambiente e le persone coinvolte rispondono con ${c8.boldLabel}: fuori trovi ${c8.activeOpen}, con il rischio concreto di ${c8.activeFriction}.`,
+      'ce',
+      { c8: c8.boldLabel, o8: c8.activeOpen, f8: c8.activeFriction }
+    );
     const b2 = [
       `Guardando come stai in campo tu, ${c7.boldLabel} mette a nudo il tuo assetto reale: ${c7.reversed ? `c’è un attrito interno o un rischio di autosabotaggio legato a ${c7.shadow}` : `entri nella partita con ${c7.open}, ma devi evitare ${c7.friction}`}.`,
-      `Dall’altra parte del tavolo, l’ambiente e le persone coinvolte rispondono con ${c8.boldLabel}: fuori trovi ${c8.activeOpen}, con il rischio concreto di ${c8.activeFriction}. Tra la tua postura e il mondo esterno si infila il filtro emotivo di ${c9.boldLabel}, dove speranze e timori si confondono attorno a ${c9.activeOpen}: se lasci che questa lente deformi i fatti, perdi lucidità proprio nel punto in cui serve freddezza.`
+      `${envLine} Tra la tua postura e il mondo esterno si infila il filtro emotivo di ${c9.boldLabel}, dove speranze e timori si confondono attorno a ${c9.activeOpen}: se lasci che questa lente deformi i fatti, perdi lucidità proprio nel punto in cui serve freddezza.`
     ];
 
     // Blocco 3: 🎯 Il punto di caduta e l'esito (Carta 10 intrecciata con la stesa)
     const outcomeTone = c10.reversed
-      ? `Con ${c10.boldLabel} in polarità d’ombra al vertice dell’asta, se le forze continuano a muoversi sugli attuali binari senza correzioni la traiettoria va a impattare su ${c10.shadow}. Non è una condanna scritta nella pietra, ma il segnale netto che l’attrito centrale di ${c2.boldLabel} e la postura di ${c7.boldLabel} stanno frenando o distorcendo la chiusura.`
-      : `Il punto di caduta su ${c10.boldLabel} parla chiaro: ${c10.result}. La traiettoria che parte dal nodo tra ${c1.boldLabel} e ${c2.boldLabel} e passa per l’ingresso ravvicinato di ${c6.boldLabel} porta verso questo sbocco concreto, a patto di reggere l’impatto con l’ambiente mostrato da ${c8.boldLabel}.`;
+      ? lxC(
+          lexC?.CELTIC?.outcomeShadow,
+          `Con ${c10.boldLabel} in polarità d’ombra al vertice dell’asta, se le forze continuano a muoversi sugli attuali binari senza correzioni la traiettoria va a impattare su ${c10.shadow}. Non è una condanna scritta nella pietra, ma il segnale netto che l’attrito centrale di ${c2.boldLabel} e la postura di ${c7.boldLabel} stanno frenando o distorcendo la chiusura.`,
+          'cos',
+          { c10: c10.boldLabel, s10: c10.shadow, c2: c2.boldLabel, c7: c7.boldLabel }
+        )
+      : lxC(
+          lexC?.CELTIC?.outcomeLight,
+          `Il punto di caduta su ${c10.boldLabel} parla chiaro: ${c10.result}. La traiettoria che parte dal nodo tra ${c1.boldLabel} e ${c2.boldLabel} e passa per l’ingresso ravvicinato di ${c6.boldLabel} porta verso questo sbocco concreto, a patto di reggere l’impatto con l’ambiente mostrato da ${c8.boldLabel}.`,
+          'col',
+          { c10: c10.boldLabel, r10: c10.result, c1: c1.boldLabel, c2: c2.boldLabel, c6: c6.boldLabel, c8: c8.boldLabel }
+        );
 
     const b3 = [
       outcomeTone,
@@ -1561,19 +1677,30 @@
       heaviestAdvisor = panel.find((a) => a.id === 'skeptic' || a.id === 'operator') || panel[0];
     }
 
-    // Genera la presa di posizione netta per ogni membro attivo del Consiglio
+    // Genera la presa di posizione netta per ogni membro attivo del Consiglio (con dizionario variato)
+    const lexP = global.NescLexicon;
+    const pSeed = `${decisionLine}|${bestDateLabel}|${stance}|${panel.map((a) => a.id).join(',')}`;
+    const lxP = (list, fallback, salt, vars) => {
+      if (lexP && Array.isArray(list) && list.length) {
+        return lexP.applyVars(lexP.pick(list, pSeed, salt), vars || {});
+      }
+      return fallback;
+    };
+
     const takes = panel.map((adv) => {
       let vote = 'cond'; // 'yes' | 'no' | 'cond'
       let voteLabel = 'SÌ CON CONDIZIONI';
       let body = '';
+      const avoidClause = avoidDateLabel ? ` e tieni tutto fermo il ${avoidDateLabel}, dove l'attrito operativo ti farebbe saltare i tempi` : '';
+      const avoidShort = avoidDateLabel ? ` come il ${avoidDateLabel}` : '';
 
       if (adv.id === 'operator') {
         vote = signals.pushesAction || stance === 'aggressive' ? 'cond' : 'no';
         if (stance === 'aggressive' && signals.pushesAction) vote = 'yes';
         voteLabel = vote === 'yes' ? 'FAVOREVOLE' : vote === 'no' ? 'CONTRARIO' : 'SÌ CON CONDIZIONI';
         body = vote === 'no'
-          ? `Sulla carta suona bene, ma l'Oracolo mostra un terreno pieno di attrito operativo su ${signals.domain}. Se parti adesso a testa bassa ti incastri nell'esecuzione al primo imprevisto: ferma le macchine finché non hai i passaggi tecnici blindati.`
-          : `L'operazione è fattibile sul campo, ma solo se smetti di improvvisare e concentri l'esecuzione attorno a ${bestDateLabel}. Spezza la mossa in un singolo passo verificabile${avoidDateLabel ? ` e tieni tutto fermo il ${avoidDateLabel}, dove l'attrito operativo ti farebbe saltare i tempi` : ''}.`;
+          ? lxP(lexP?.PANEL?.operatorNo, `Sulla carta suona bene, ma l'Oracolo mostra un terreno pieno di attrito operativo su ${signals.domain}. Se parti adesso a testa bassa ti incastri nell'esecuzione al primo imprevisto: ferma le macchine finché non hai i passaggi tecnici blindati.`, 'op_no', { domain: signals.domain })
+          : lxP(lexP?.PANEL?.operatorGo, `L'operazione è fattibile sul campo, ma solo se smetti di improvvisare e concentri l'esecuzione attorno a ${bestDateLabel}. Spezza la mossa in un singolo passo verificabile${avoidClause}.`, 'op_go', { bestDate: bestDateLabel, avoidClause });
       } else if (adv.id === 'skeptic') {
         vote = stance === 'aggressive' && signals.pushesAction && !hasHeavyFriction ? 'cond' : 'no';
         voteLabel = vote === 'no' ? 'CONTRARIO' : 'SÌ CON CONDIZIONI';
@@ -1581,37 +1708,36 @@
           ? ` Il tuo registro porta già il debito ${profile.personalDebts[0]}, che punisce ogni mossa fatta per orgoglio o fretta.`
           : '';
         body = vote === 'no'
-          ? `Tutti guardano a cosa puoi vincere, io guardo a quanto ti costa se l'Oracolo ha ragione sugli attriti.${debtWarn} Alle condizioni attuali il rischio di scoprire il fianco supera il guadagno: per me è no finché non hai una via d'uscita scritta.`
-          : `Non mi fido dell'entusiasmo facile: anche con semaforo verde, il punto cieco resta scoperto.${debtWarn} Approvo solo se metti un tetto massimo alle perdite prima ancora di sederti al tavolo.`;
+          ? lxP(lexP?.PANEL?.skepticNo, `Tutti guardano a cosa puoi vincere, io guardo a quanto ti costa se l'Oracolo ha ragione sugli attriti.${debtWarn} Alle condizioni attuali il rischio di scoprire il fianco supera il guadagno: per me è no finché non hai una via d'uscita scritta.`, 'sk_no', { debtWarn, domain: signals.domain })
+          : lxP(lexP?.PANEL?.skepticCond, `Non mi fido dell'entusiasmo facile: anche con semaforo verde, il punto cieco resta scoperto.${debtWarn} Approvo solo se metti un tetto massimo alle perdite prima ancora di sederti al tavolo.`, 'sk_cond', { debtWarn });
       } else if (adv.id === 'visionary') {
         vote = stance === 'cautious' && !signals.pushesAction ? 'cond' : 'yes';
         voteLabel = vote === 'yes' ? 'FAVOREVOLE' : 'SÌ CON CONDIZIONI';
-        body = `Stai ragionando troppo in piccolo, come se dovessi solo sopravvivere alla settimana prossima. L'incrocio dell'Oracolo su ${signals.domain} apre una leva che nei prossimi 2-3 anni ti cambia posizione: usa la finestra del ${bestDateLabel} per prenderti spazio strategico invece di giocare in difesa.`;
+        body = lxP(lexP?.PANEL?.visionary, `Stai ragionando troppo in piccolo, come se dovessi solo sopravvivere alla settimana prossima. L'incrocio dell'Oracolo su ${signals.domain} apre una leva che nei prossimi 2-3 anni ti cambia posizione: usa la finestra del ${bestDateLabel} per prenderti spazio strategico invece di giocare in difesa.`, 'vis', { domain: signals.domain, bestDate: bestDateLabel });
       } else if (adv.id === 'customer') {
         vote = signals.domain.includes('comunicazione') || signals.pushesAction ? 'cond' : (stance === 'cautious' ? 'no' : 'cond');
         if (stance === 'aggressive' && signals.pushesAction) vote = 'yes';
         voteLabel = vote === 'yes' ? 'FAVOREVOLE' : vote === 'no' ? 'CONTRARIO' : 'SÌ CON CONDIZIONI';
-        body = `Ti sei chiesto cosa vuole davvero chi hai dall'altra parte del tavolo o stai ascoltando solo la tua urgenza? Nelle dinamiche su ${signals.domain} la controparte compra chiarezza e affidabilità, non pressione: verifica l'interesse reale con una domanda secca prima di impegnarti.`;
+        body = lxP(lexP?.PANEL?.customer, `Ti sei chiesto cosa vuole davvero chi hai dall'altra parte del tavolo o stai ascoltando solo la tua urgenza? Nelle dinamiche su ${signals.domain} la controparte compra chiarezza e affidabilità, non pressione: verifica l'interesse reale con una domanda secca prima di impegnarti.`, 'cust', { domain: signals.domain });
       } else if (adv.id === 'finance') {
         vote = signals.pushesAction && stance !== 'cautious' ? 'cond' : 'no';
         if (stance === 'aggressive' && signals.pushesAction && !avoidDateLabel) vote = 'yes';
         voteLabel = vote === 'yes' ? 'FAVOREVOLE' : vote === 'no' ? 'CONTRARIO' : 'SÌ CON CONDIZIONI';
         body = vote === 'no'
-          ? `Mostrami i numeri veri: tra tempo bruciato, energia mentale e rischio di stallo segnalato dall'Oracolo, oggi il ritorno sull'investimento non ripaga l'esposizione. Proteggi cassa e margini, non muovere un euro finché il quadro non si pulisce.`
-          : `I conti possono tornare solo se proteggi il margine e non svendi le tue condizioni pur di chiudere in fretta. Muoviti su ${bestDateLabel} fissando cifre e scadenze nette in anticipo: se i numeri non reggono nero su bianco, ci si alza dal tavolo.`;
+          ? lxP(lexP?.PANEL?.financeNo, `Mostrami i numeri veri: tra tempo bruciato, energia mentale e rischio di stallo segnalato dall'Oracolo, oggi il ritorno sull'investimento non ripaga l'esposizione. Proteggi cassa e margini, non muovere un euro finché il quadro non si pulisce.`, 'fin_no', {})
+          : lxP(lexP?.PANEL?.financeGo, `I conti possono tornare solo se proteggi il margine e non svendi le tue condizioni pur di chiudere in fretta. Muoviti su ${bestDateLabel} fissando cifre e scadenze nette in anticipo: se i numeri non reggono nero su bianco, ci si alza dal tavolo.`, 'fin_go', { bestDate: bestDateLabel });
       } else if (adv.id === 'legal') {
         vote = 'cond';
         voteLabel = 'SÌ CON CONDIZIONI';
-        body = `Le strette di mano e le promesse verbali su ${signals.domain} valgono zero quando l'aria gira. Procedi esclusivamente con clausole scritte, responsabilità delimitate e nessuna firma nei giorni segnati in rosso dall'Oracolo${avoidDateLabel ? ` come il ${avoidDateLabel}` : ''}.`;
+        body = lxP(lexP?.PANEL?.legal, `Le strette di mano e le promesse verbali su ${signals.domain} valgono zero quando l'aria gira. Procedi esclusivamente con clausole scritte, responsabilità delimitate e nessuna firma nei giorni segnati in rosso dall'Oracolo${avoidShort}.`, 'leg', { domain: signals.domain, avoidShort });
       } else if (adv.id === 'pragmatist') {
         vote = 'yes';
         voteLabel = 'FAVOREVOLE';
-        body = `Inutile paralizzarsi tra massimi sistemi: fai un test piccolo, reversibile e a costo quasi zero il ${bestDateLabel}. Se la porta si apre allarghi il passo, se trovi muro hai speso pochissimo e hai il dato reale in mano.`;
+        body = lxP(lexP?.PANEL?.pragmatist, `Inutile paralizzarsi tra massimi sistemi: fai un test piccolo, reversibile e a costo quasi zero il ${bestDateLabel}. Se la porta si apre allarghi il passo, se trovi muro hai speso pochissimo e hai il dato reale in mano.`, 'prag', { bestDate: bestDateLabel });
       } else {
-        // Consiglieri extra o personalizzati dall'utente
         vote = signals.pushesAction ? (stance === 'aggressive' ? 'yes' : 'cond') : (stance === 'cautious' ? 'no' : 'cond');
         voteLabel = vote === 'yes' ? 'FAVOREVOLE' : vote === 'no' ? 'CONTRARIO' : 'SÌ CON CONDIZIONI';
-        body = `Valutando dal punto di vista di ${adv.role.toLowerCase()}, i segnali dell'Oracolo su ${signals.domain} impongono una scelta netta senza mezze misure. Sfrutta la finestra di trazione (${bestDateLabel}) solo tenendo sotto controllo stretto i rischi evidenziati nel tuo registro.`;
+        body = lxP(lexP?.PANEL?.customDefault, `Valutando dal punto di vista di ${adv.role.toLowerCase()}, i segnali dell'Oracolo su ${signals.domain} impongono una scelta netta senza mezze misure. Sfrutta la finestra di trazione (${bestDateLabel}) solo tenendo sotto controllo stretto i rischi evidenziati nel tuo registro.`, `cust_${adv.id}`, { role: adv.role.toLowerCase(), domain: signals.domain, bestDate: bestDateLabel });
       }
 
       return {
@@ -1628,11 +1754,11 @@
 
     let consensusLine;
     if (yesCount + condCount > noCount && noCount > 0) {
-      consensusLine = `Il Consiglio raccomanda di procedere con una mossa mirata e controllata (puntando sulla finestra attorno a ${bestDateLabel}), ma rifiuta qualsiasi passo al buio senza garanzie preliminari.`;
+      consensusLine = lxP(lexP?.PANEL?.consensusMixed, `Il Consiglio raccomanda di procedere con una mossa mirata e controllata (puntando sulla finestra attorno a ${bestDateLabel}), ma rifiuta qualsiasi passo al buio senza garanzie preliminari.`, 'con_m', { bestDate: bestDateLabel });
     } else if (noCount >= yesCount + condCount) {
-      consensusLine = `Il Consiglio frena l'operazione alle condizioni attuali: troppi attriti tra carte e calendario, serve mettere in sicurezza i punti scoperti prima di esporsi.`;
+      consensusLine = lxP(lexP?.PANEL?.consensusNo, `Il Consiglio frena l'operazione alle condizioni attuali: troppi attriti tra carte e calendario, serve mettere in sicurezza i punti scoperti prima di esporsi.`, 'con_n', {});
     } else {
-      consensusLine = `Raro accordo unanime a procedere — o la strada indicata dall'Oracolo è nettamente quella giusta, oppure stai sottovalutando un angolo cieco esterno.`;
+      consensusLine = lxP(lexP?.PANEL?.consensusYes, `Raro accordo unanime a procedere — o la strada indicata dall'Oracolo è nettamente quella giusta, oppure stai sottovalutando un angolo cieco esterno.`, 'con_y', {});
     }
 
     const keyCondition = avoidDateLabel
@@ -2024,52 +2150,59 @@ ${challengesXml}
     return { name: 'Luna calante', action: 'taglio netto dei rami secchi, scarico delle scorie e scioglimento dei blocchi' };
   }
 
-  function describeElementPair(elA, elB) {
+  function describeElementPair(elA, elB, seed = '') {
     if (!elA || !elB) return { mode: 'neutral', text: '' };
+    const lexB = global.NescLexicon?.BALLISTIC?.elementPairs;
+    const pickPair = (key, fallback, vars) => {
+      if (lexB && lexB[key]) {
+        return global.NescLexicon.applyVars(global.NescLexicon.pick(lexB[key], seed, `ep_${key}`), vars || {});
+      }
+      return fallback;
+    };
     if (elA === elB) {
       return {
         mode: 'amplify',
-        text: `la doppia frequenza di ${elA} amplifica la spinta senza filtri intermedi`
+        text: pickPair('same', `la doppia frequenza di ${elA} amplifica la spinta senza filtri intermedi`, { el: elA })
       };
     }
     const pair = [elA, elB].sort().join('+');
     if (pair === 'Aria+Fuoco') {
       return {
         mode: 'light',
-        text: 'Fuoco e Aria si alimentano a vicenda trasformando l’intenzione in taglio rapido e manovra incisiva'
+        text: pickPair('Aria+Fuoco', 'Fuoco e Aria si alimentano a vicenda trasformando l’intenzione in taglio rapido e manovra incisiva')
       };
     }
     if (pair === 'Acqua+Terra') {
       return {
         mode: 'light',
-        text: 'Acqua e Terra si fecondano dando radice concreta e continuità materiale all’intuizione'
+        text: pickPair('Acqua+Terra', 'Acqua e Terra si fecondano dando radice concreta e continuità materiale all’intuizione')
       };
     }
     if (pair === 'Acqua+Fuoco') {
       return {
         mode: 'shadow',
-        text: 'l’impatto tra Fuoco e Acqua alza vapore e attrito drammatico tra urgenza d’azione e reazione emotiva'
+        text: pickPair('Acqua+Fuoco', 'l’impatto tra Fuoco e Acqua alza vapore e attrito drammatico tra urgenza d’azione e reazione emotiva')
       };
     }
     if (pair === 'Aria+Terra') {
       return {
         mode: 'shadow',
-        text: 'lo scontro tra Aria e Terra mette a nudo la frizione secca tra calcolo mentale e resistenza dei fatti materiali'
+        text: pickPair('Aria+Terra', 'lo scontro tra Aria e Terra mette a nudo la frizione secca tra calcolo mentale e resistenza dei fatti materiali')
       };
     }
     if (pair === 'Fuoco+Terra') {
       return {
         mode: 'mixed',
-        text: 'il Fuoco spinge sull’inerzia della Terra chiedendo disciplina pratica per non bruciare a vuoto'
+        text: pickPair('Fuoco+Terra', 'il Fuoco spinge sull’inerzia della Terra chiedendo disciplina pratica per non bruciare a vuoto')
       };
     }
     return {
       mode: 'mixed',
-      text: 'Aria e Acqua incrociano analisi fredda e sottocorrenti sensibili richiedendo lucidità senza irrigidimento'
+      text: pickPair('Aria+Acqua', 'Aria e Acqua incrociano analisi fredda e sottocorrenti sensibili richiedendo lucidità senza irrigidimento')
     };
   }
 
-  function computeBallisticTiming(cards, hasShadowDominance) {
+  function computeBallisticTiming(cards, hasShadowDominance, seed = '') {
     const fastMajors = new Set(['M01', 'M07', 'M10', 'M16', 'M19', 'M20', 'M21']);
     const slowMajors = new Set(['M02', 'M09', 'M12', 'M14', 'M18']);
 
@@ -2100,26 +2233,29 @@ ${challengesXml}
       }
     });
 
+    const tBank = global.NescLexicon?.BALLISTIC?.timing;
+    const pickT = (key, fallback) => (tBank && tBank[key] ? global.NescLexicon.pick(tBank[key], seed, `tm_${key}`) : fallback);
+
     const avg = speedScore / Math.max(1, cards.length);
     if (hasSlowMajor && avg < -1.1) {
-      return 'Sospensione attiva o gestazione lenta: sblocco concreto tra 1 e 3 mesi solo dopo verifica dei punti fermi.';
+      return pickT('suspended', 'Sospensione attiva o gestazione lenta: sblocco concreto tra 1 e 3 mesi solo dopo verifica dei punti fermi.');
     }
     if (hasFastMajor && avg >= 1.2) {
-      return 'Scatto rapido entro 3-12 giorni, con assestamento operativo nelle 2 settimane successive.';
+      return pickT('flash', 'Scatto rapido entro 3-12 giorni, con assestamento operativo nelle 2 settimane successive.');
     }
     if (avg >= 1.1) {
-      return 'Movimenti rapidi e svolta netta entro 7-21 giorni.';
+      return pickT('fast', 'Movimenti rapidi e svolta netta entro 7-21 giorni.');
     }
     if (avg >= 0.1) {
-      return 'Sviluppo progressivo entro 2-4 settimane, con consolidamento pratico nel mese successivo.';
+      return pickT('progressive', 'Sviluppo progressivo entro 2-4 settimane, con consolidamento pratico nel mese successivo.');
     }
     if (avg >= -1.0) {
-      return 'Maturazione medio-lenta distribuita su 4-8 settimane; forzare i tempi adesso genera solo attrito.';
+      return pickT('slow', 'Maturazione medio-lenta distribuita su 4-8 settimane; forzare i tempi adesso genera solo attrito.');
     }
-    return 'Sedimentazione materiale lenta su 2-3 mesi (ciclo stagionale stabile).';
+    return pickT('seasonal', 'Sedimentazione materiale lenta su 2-3 mesi (ciclo stagionale stabile).');
   }
 
-  function computeBallisticProbabilityAndRegime(cards, pair12, pair23) {
+  function computeBallisticProbabilityAndRegime(cards, pair12, pair23, seed = '') {
     const toneScore = { good: 84, open: 72, neutral: 56, wait: 40, cut: 36, hard: 24 };
     let weightedSum = 0;
     let totalWeight = 0;
@@ -2140,13 +2276,16 @@ ${challengesXml}
     if (pair23?.mode === 'shadow') pct -= 8;
     pct = Math.max(14, Math.min(94, pct));
 
+    const eBank = global.NescLexicon?.BALLISTIC?.energy;
+    const pickE = (key, fallback) => (eBank && eBank[key] ? global.NescLexicon.pick(eBank[key], seed, `en_${key}`) : fallback);
+
     let regime;
     if (pct >= 68) {
-      regime = 'Spinta alta — energia pulita e traiettoria aperta; affronta subito il nodo decisivo e fissa confini scritti mentre hai trazione.';
+      regime = pickE('high', 'Spinta alta — energia pulita e traiettoria aperta; affronta subito il nodo decisivo e fissa confini scritti mentre hai trazione.');
     } else if (pct >= 45) {
-      regime = 'Regime controllato — tenuta discreta ma attriti laterali attivi; consolida l’ordinario, chiudi le falle e non aprire fronti superflui.';
+      regime = pickE('mid', 'Regime controllato — tenuta discreta ma attriti laterali attivi; consolida l’ordinario, chiudi le falle e non aprire fronti superflui.');
     } else {
-      regime = 'Scarico e recupero — sistema sotto pressione o bloccato; taglia il superfluo, rimanda forzature irreversibili e ripristina margine vitale.';
+      regime = pickE('low', 'Scarico e recupero — sistema sotto pressione o bloccato; taglia il superfluo, rimanda forzature irreversibili e ripristina margine vitale.');
     }
     return { probability: pct, regime };
   }
@@ -2208,46 +2347,89 @@ ${challengesXml}
       throw new Error('Seleziona o pesca almeno 1 carta dei Tarocchi RWS (massimo 3 carte) per generare la lettura balistica.');
     }
 
-    const pair12 = cards.length >= 2 ? describeElementPair(cards[0].element, cards[1].element) : null;
-    const pair23 = cards.length >= 3 ? describeElementPair(cards[1].element, cards[2].element) : null;
+    const bSeed = `${domKey}|${cleanQ}|${dateIso || ''}|${cards.map((c) => c.id).join('-')}`;
+    const lexB = global.NescLexicon?.BALLISTIC;
+    const lxB = (list, fallback, salt, vars) => {
+      if (global.NescLexicon && Array.isArray(list) && list.length) {
+        return global.NescLexicon.applyVars(global.NescLexicon.pick(list, bSeed, salt), vars || {});
+      }
+      return fallback;
+    };
+
+    const pair12 = cards.length >= 2 ? describeElementPair(cards[0].element, cards[1].element, `${bSeed}_12`) : null;
+    const pair23 = cards.length >= 3 ? describeElementPair(cards[1].element, cards[2].element, `${bSeed}_23`) : null;
     const hasShadowDominance =
       (pair12 && pair12.mode === 'shadow') ||
       (pair23 && pair23.mode === 'shadow') ||
-      cards.filter((c) => c.tone === 'hard' || c.tone === 'cut' || c.tone === 'wait').length >= Math.ceil(cards.length / 2) + (cards.length === 1 ? 0 : 0);
+      cards.filter((c) => c.tone === 'hard' || c.tone === 'cut' || c.tone === 'wait').length >= Math.ceil(cards.length / 2);
 
-    const domainContextNote =
-      domainObj.key === 'salute'
-        ? 'Sul piano dell’energia vitale, della tenuta nervosa e dei ritmi di recupero quotidiano'
-        : domainObj.key === 'soldi'
-          ? 'Sul terreno concreto dei conti, della liquidità e dei margini materiali'
-          : domainObj.key === 'lavoro'
-            ? 'Sul fronte operativo del lavoro, del metodo e dei rapporti di esecuzione'
-            : domainObj.key === 'sesso'
-              ? 'Nella dinamica magnetica del desiderio, della presenza fisica e dell’attrazione reale'
-              : 'Dentro il perimetro pratico della decisione messa sul tavolo';
+    const fallbackOpeners = {
+      salute: 'Sul piano dell’energia vitale, della tenuta nervosa e dei ritmi di recupero quotidiano',
+      soldi: 'Sul terreno concreto dei conti, della liquidità e dei margini materiali',
+      lavoro: 'Sul fronte operativo del lavoro, del metodo e dei rapporti di esecuzione',
+      sesso: 'Nella dinamica magnetica del desiderio, della presenza fisica e dell’attrazione reale',
+      decisione: 'Dentro il perimetro pratico della decisione messa sul tavolo'
+    };
 
-    const qPrefix = cleanQ ? `Rispetto al quesito posto ("${cleanQ}"), ${domainContextNote.charAt(0).toLowerCase()}${domainContextNote.slice(1)}` : domainContextNote;
+    const domainContextNote = lxB(
+      lexB?.domainOpeners?.[domainObj.key],
+      fallbackOpeners[domainObj.key] || fallbackOpeners.decisione,
+      'dom',
+      {}
+    );
+
+    const qPrefix = cleanQ
+      ? lxB(
+          lexB?.questionBridges,
+          `Rispetto al quesito posto ("${cleanQ}"), ${domainContextNote.charAt(0).toLowerCase()}${domainContextNote.slice(1)}`,
+          'qb',
+          { q: cleanQ, domLower: `${domainContextNote.charAt(0).toLowerCase()}${domainContextNote.slice(1)}` }
+        )
+      : domainContextNote;
 
     let narrative = '';
     if (cards.length === 1) {
       const c1 = cards[0];
-      const pol1 = c1.tone === 'hard' || c1.tone === 'wait'
-        ? `espone subito una polarità d’ombra da governare (${c1.friction})`
-        : `apre un vettore diretto di luce operativa (${c1.open})`;
-      narrative = `${qPrefix}, **${c1.name}** (${c1.element}) ${pol1}, fissando senza giri di parole il baricentro immediato della scena su ${c1.result}. La partita si decide applicando una sola leva chirurgica sul campo: ${c1.lever}, tagliando ogni esitazione collaterale.`;
+      const isShadow1 = c1.tone === 'hard' || c1.tone === 'wait';
+      narrative = isShadow1
+        ? lxB(
+            lexB?.singleShadow,
+            `${qPrefix}, **${c1.name}** (${c1.element}) espone subito una polarità d’ombra da governare (${c1.friction}), fissando senza giri di parole il baricentro immediato della scena su ${c1.result}. La partita si decide applicando una sola leva chirurgica sul campo: ${c1.lever}, tagliando ogni esitazione collaterale.`,
+            's1s',
+            { prefix: qPrefix, c1: c1.name, el1: c1.element, fric1: c1.friction, res1: c1.result, lev1: c1.lever }
+          )
+        : lxB(
+            lexB?.singleLight,
+            `${qPrefix}, **${c1.name}** (${c1.element}) apre un vettore diretto di luce operativa (${c1.open}), fissando senza giri di parole il baricentro immediato della scena su ${c1.result}. La partita si decide applicando una sola leva chirurgica sul campo: ${c1.lever}, tagliando ogni esitazione collaterale.`,
+            's1l',
+            { prefix: qPrefix, c1: c1.name, el1: c1.element, open1: c1.open, res1: c1.result, lev1: c1.lever }
+          );
     } else if (cards.length === 2) {
       const [c1, c2] = cards;
       const useShadow2 = pair12.mode === 'shadow' || c2.tone === 'hard';
-      narrative = `${qPrefix}, la radice parte da **${c1.name}**, che imposta il terreno su ${c1.open}, mentre ${pair12.text} conducendo l’impatto dritto su **${c2.name}**, dove ${useShadow2 ? `emerge l’attrito critico di ${c2.friction}` : `si consolida ${c2.result}`}. Il verdetto pratico chiede di ${c2.lever} senza concedere spazio a mosse dispersive.`;
+      const end2 = useShadow2 ? `emerge l’attrito critico di ${c2.friction}` : `si consolida ${c2.result}`;
+      narrative = lxB(
+        lexB?.double,
+        `${qPrefix}, la radice parte da **${c1.name}**, che imposta il terreno su ${c1.open}, mentre ${pair12.text} conducendo l’impatto dritto su **${c2.name}**, dove ${end2}. Il verdetto pratico chiede di ${c2.lever} senza concedere spazio a mosse dispersive.`,
+        's2',
+        { prefix: qPrefix, c1: c1.name, open1: c1.open, pair12: pair12.text, c2: c2.name, end2, lev2: c2.lever }
+      );
     } else {
       const [c1, c2, c3] = cards;
       const midShadow = pair12.mode === 'shadow' || c2.tone === 'hard' || c2.tone === 'cut';
       const endShadow = pair23.mode === 'shadow' && (c3.tone === 'hard' || c3.tone === 'wait');
-      narrative = `${qPrefix}, l’innesco nasce con **${c1.name}**, che fissa la causa reale su ${c1.open}, ma ${pair12.text} quando entra in gioco **${c2.name}**, portando al centro della scena ${midShadow ? c2.friction : c2.open}. Nella transizione finale ${pair23.text} fino al punto di caduta governato da **${c3.name}**, che sigilla la traiettoria su ${endShadow ? `${c3.result} solo a patto di disinnescare ${c3.shadow}` : c3.result}. La manovra concreta si chiude a tuo vantaggio nel momento esatto in cui scegli di ${c3.lever}.`;
+      const mid2 = midShadow ? c2.friction : c2.open;
+      const end3 = endShadow ? `${c3.result} solo a patto di disinnescare ${c3.shadow}` : c3.result;
+      narrative = lxB(
+        lexB?.triple,
+        `${qPrefix}, l’innesco nasce con **${c1.name}**, che fissa la causa reale su ${c1.open}, ma ${pair12.text} quando entra in gioco **${c2.name}**, portando al centro della scena ${mid2}. Nella transizione finale ${pair23.text} fino al punto di caduta governato da **${c3.name}**, che sigilla la traiettoria su ${end3}. La manovra concreta si chiude a tuo vantaggio nel momento esatto in cui scegli di ${c3.lever}.`,
+        's3',
+        { prefix: qPrefix, c1: c1.name, open1: c1.open, pair12: pair12.text, c2: c2.name, mid2, pair23: pair23.text, c3: c3.name, end3, lev3: c3.lever }
+      );
     }
 
-    const timingLine = `⏱️ Tempistica balistica: ${computeBallisticTiming(cards, hasShadowDominance)}`;
-    const { probability, regime } = computeBallisticProbabilityAndRegime(cards, pair12, pair23);
+    const timingLine = `⏱️ Tempistica balistica: ${computeBallisticTiming(cards, hasShadowDominance, bSeed)}`;
+    const { probability, regime } = computeBallisticProbabilityAndRegime(cards, pair12, pair23, bSeed);
     const probLine = `🎯 Probabilità di impatto: ${probability}%`;
 
     const headerLine = `${domainObj.emoji} Lettura operativa — ${domainObj.label}`;
