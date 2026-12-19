@@ -6,7 +6,7 @@
 (function () {
   'use strict';
 
-  const CACHE_VERSION = 'nesc-m3-v23';
+  const CACHE_VERSION = 'nesc-m3-v24';
   const STORAGE_MORNING_REMINDER = 'nesc_morning_reminder_v1';
   const STORAGE_AI_KEY = 'nesc_ai_settings_v1';
   const STORAGE_AI_LIVE_MODELS_KEY = 'nesc_ai_live_models_v1';
@@ -210,7 +210,18 @@
   }
 
   let activeTtsBtn = null;
+  let isNativeTtsSpeaking = false;
+
+  function getNativeTtsPlugin() {
+    return (typeof window !== 'undefined' && window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.TextToSpeech) || null;
+  }
+
   function stopSpeech() {
+    const nativeTts = getNativeTtsPlugin();
+    if (nativeTts && isNativeTtsSpeaking) {
+      isNativeTtsSpeaking = false;
+      nativeTts.stop().catch(() => {});
+    }
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       try { window.speechSynthesis.cancel(); } catch (_) {}
     }
@@ -220,25 +231,64 @@
     }
   }
 
-  function speakItalianText(rawText, btnEl) {
-    if (!('speechSynthesis' in window)) {
-      showToast('Sintesi vocale non supportata su questo dispositivo.', 'err');
-      return;
-    }
-    if (activeTtsBtn === btnEl && window.speechSynthesis.speaking) {
+  async function speakItalianText(rawText, btnEl) {
+    const nativeTts = getNativeTtsPlugin();
+    const hasWebSpeech = typeof window !== 'undefined' && 'speechSynthesis' in window;
+
+    // Se l'utente ripreme lo stesso pulsante mentre sta leggendo -> Stop
+    if (activeTtsBtn === btnEl && (isNativeTtsSpeaking || (hasWebSpeech && window.speechSynthesis.speaking))) {
       stopSpeech();
       return;
     }
     stopSpeech();
+
     const clean = String(rawText || '')
       .replace(/\*\*/g, '')
       .replace(/[^\p{L}\p{N}\s.,;:!?'"()\-/%]/gu, ' ')
       .replace(/\s+/g, ' ')
       .trim();
+
     if (!clean) {
       showToast('Nessun testo disponibile da leggere.', 'err');
       return;
     }
+
+    // 1. Android APK Nativo (Capacitor TextToSpeech Plugin — offline, usa voce Google italiana del telefono)
+    if (nativeTts) {
+      try {
+        if (btnEl) {
+          activeTtsBtn = btnEl;
+          btnEl.textContent = '⏹ Stop';
+        }
+        isNativeTtsSpeaking = true;
+        // Spezza eventuali testi molto lunghi sotto il limite Android (~3200 caratteri per chiamata)
+        const chunks = clean.match(/.{1,3000}(?:\s|$)/g) || [clean];
+        for (const chunk of chunks) {
+          if (!isNativeTtsSpeaking) break;
+          await nativeTts.speak({
+            text: chunk.trim(),
+            lang: 'it-IT',
+            rate: 1.0,
+            pitch: 1.0,
+            volume: 1.0,
+            category: 'playback'
+          });
+        }
+        if (activeTtsBtn === btnEl) stopSpeech();
+        return;
+      } catch (err) {
+        stopSpeech();
+        showToast(`Errore voce Android: ${err?.message || 'voce italiana non disponibile'}`, 'err');
+        return;
+      }
+    }
+
+    // 2. Fallback Web Browser (Chrome / Safari / Edge)
+    if (!hasWebSpeech) {
+      showToast('Sintesi vocale nativa attiva dopo il nuovo APK (non supportata in questa WebView).', 'err');
+      return;
+    }
+
     const utter = new SpeechSynthesisUtterance(clean);
     utter.lang = 'it-IT';
     utter.rate = 1.02;
@@ -2967,7 +3017,7 @@
   function setupPwaAndServiceWorker() {
     if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.protocol === 'http:')) {
       navigator.serviceWorker
-        .register('./sw.js?v=23')
+        .register('./sw.js?v=24')
         .then((reg) => {
           reg.update().catch(() => {});
         })
