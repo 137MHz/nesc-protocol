@@ -6,7 +6,7 @@
 (function () {
   'use strict';
 
-  const CACHE_VERSION = 'nesc-m3-v33';
+  const CACHE_VERSION = 'nesc-m3-v34';
   const AI_BUTTON_IDS = [
     'btnAiEnrichRegistro',
     'btnAiDayBallisticCards',
@@ -870,7 +870,7 @@
       });
     }
 
-    renderDeckGallery('majors');
+    renderDeckGallery('all');
 
     document.querySelectorAll('[data-deck-filter]').forEach((btn) => {
       btn.addEventListener('click', () => renderDeckGallery(btn.dataset.deckFilter));
@@ -3082,7 +3082,7 @@
       }
     } else if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.protocol === 'http:')) {
       navigator.serviceWorker
-        .register('./sw.js?v=33')
+        .register('./sw.js?v=34')
         .then((reg) => {
           reg.update().catch(() => {});
         })
@@ -3193,7 +3193,7 @@
 
     if ($('settingsMetaInfo') && window.NescLexicon?.getPhraseStats) {
       const st = NescLexicon.getPhraseStats();
-      $('settingsMetaInfo').textContent = `NESC v33 • ${st.total} varianti offline nel dizionario (${NescLexicon.version})`;
+      $('settingsMetaInfo').textContent = `NESC v34 • ${st.total} varianti offline nel dizionario (${NescLexicon.version})`;
     }
 
     // REGOLA RICHIESTA: all'avvio la pagina iniziale deve essere SEMPRE "Il tuo Registro"
@@ -3224,18 +3224,21 @@
       saveMorningReminderPrefs({ ...loadMorningReminderPrefs(), time: e.target.value || '08:30' });
     });
 
-    // Schema visuale Stesa Croce Celtica a 10 carte
+    // Schema visuale Stesa Croce Celtica a 10 carte (usa le carte estratte, oppure carte di esempio reali se il tavolo è vuoto)
     const renderCelticSpreadDiagram = () => {
       const box = $('celticSpreadDiagram');
       if (!box) return;
+      const sampleIds = ['M00', 'M01', 'M02', 'M03', 'M04', 'M06', 'M07', 'M08', 'M09', 'M21'];
+      const hasAnyDrawn = celticSlotsState.some((s) => s && s.id);
       const cell = (idx, extraCls = '') => {
         const st = celticSlotsState[idx] || { id: '', reversed: false };
         const pos = NescEngine.CELTIC_POSITIONS[idx];
-        const cardObj = st.id ? findCardById(st.id) : null;
+        const cardId = st.id || (!hasAnyDrawn ? sampleIds[idx] : '');
+        const cardObj = cardId ? findCardById(cardId) : null;
         const inner = cardObj && window.NescTarotArt
           ? NescTarotArt.renderTarotCardSvg(cardObj, Boolean(st.reversed))
           : `${pos.pos}`;
-        return `<div class="cc-slot-cell ${extraCls}" data-cc-idx="${idx}">
+        return `<div class="cc-slot-cell ${extraCls}" data-cc-idx="${idx}" data-cc-card-id="${escapeHtml(cardId)}">
           <div class="cc-slot-art">${inner}</div>
           <div class="cc-slot-caption">${pos.pos}. ${escapeHtml(pos.name.split('/')[0].trim())}</div>
         </div>`;
@@ -3255,8 +3258,9 @@
       box.querySelectorAll('[data-cc-idx]').forEach((el) => {
         el.addEventListener('click', () => {
           const i = parseInt(el.dataset.ccIdx, 10);
+          const cid = el.dataset.ccCardId;
           const st = celticSlotsState[i];
-          if (st && st.id) openArcanaDetailModal(findCardById(st.id), Boolean(st.reversed));
+          if (cid) openArcanaDetailModal(findCardById(cid), Boolean(st && st.id ? st.reversed : false));
         });
       });
     };
@@ -3381,6 +3385,7 @@
         setDrawerOpen(false);
         $('accountDrawer')?.classList.add('hidden');
         $('arcanaModal')?.classList.add('hidden');
+        $('celticSpreadModal')?.classList.add('hidden');
       }
     });
 
@@ -3500,7 +3505,7 @@
         const res = await NescLexicon.syncRemoteLexicon();
         if (res.updated) {
           const st = NescLexicon.getPhraseStats();
-          if ($('settingsMetaInfo')) $('settingsMetaInfo').textContent = `NESC v33 • ${st.total} varianti (${res.version} • ${res.source || 'OK'})`;
+          if ($('settingsMetaInfo')) $('settingsMetaInfo').textContent = `NESC v34 • ${st.total} varianti (${res.version} • ${res.source || 'OK'})`;
           if (res.added > 0) {
             showToast(`Dizionario aggiornato: +${res.added} nuove varianti (${res.total} totali).`, 'ok');
           } else {
