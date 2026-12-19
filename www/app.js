@@ -6,7 +6,7 @@
 (function () {
   'use strict';
 
-  const CACHE_VERSION = 'nesc-m3-v30';
+  const CACHE_VERSION = 'nesc-m3-v31';
   const STORAGE_MORNING_REMINDER = 'nesc_morning_reminder_v1';
   const STORAGE_AI_KEY = 'nesc_ai_settings_v1';
   const STORAGE_AI_LIVE_MODELS_KEY = 'nesc_ai_live_models_v1';
@@ -3052,7 +3052,7 @@
       }
     } else if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.protocol === 'http:')) {
       navigator.serviceWorker
-        .register('./sw.js?v=30')
+        .register('./sw.js?v=31')
         .then((reg) => {
           reg.update().catch(() => {});
         })
@@ -3163,7 +3163,7 @@
 
     if ($('settingsMetaInfo') && window.NescLexicon?.getPhraseStats) {
       const st = NescLexicon.getPhraseStats();
-      $('settingsMetaInfo').textContent = `NESC v30 • ${st.total} varianti offline nel dizionario (${NescLexicon.version})`;
+      $('settingsMetaInfo').textContent = `NESC v31 • ${st.total} varianti offline nel dizionario (${NescLexicon.version})`;
     }
 
     // REGOLA RICHIESTA: all'avvio la pagina iniziale deve essere SEMPRE "Il tuo Registro"
@@ -3206,6 +3206,12 @@
     });
     $('btnTtsDay')?.addEventListener('click', (e) => {
       speakItalianText($('dayNarrative')?.innerText || '', e.currentTarget);
+    });
+    $('btnTtsDayCards')?.addEventListener('click', (e) => {
+      speakItalianText($('dayBallisticOutput')?.innerText || '', e.currentTarget);
+    });
+    $('btnTtsTactic')?.addEventListener('click', (e) => {
+      speakItalianText($('tacticNarrative')?.innerText || '', e.currentTarget);
     });
     $('btnRerollCeltic')?.addEventListener('click', () => {
       if (isAiModeActive()) {
@@ -3421,7 +3427,7 @@
         const res = await NescLexicon.syncRemoteLexicon();
         if (res.updated) {
           const st = NescLexicon.getPhraseStats();
-          if ($('settingsMetaInfo')) $('settingsMetaInfo').textContent = `NESC v30 • ${st.total} varianti (${res.version})`;
+          if ($('settingsMetaInfo')) $('settingsMetaInfo').textContent = `NESC v31 • ${st.total} varianti (${res.version})`;
           showToast('Dizionario frasi aggiornato!', 'ok');
         } else {
           showToast('Nessun aggiornamento disponibile (oppure offline).', 'info');
@@ -3569,26 +3575,34 @@
     });
 
     const daySlotSelects = ['dayCard1Select', 'dayCard2Select', 'dayCard3Select'];
+    const triggerDayCardsAfterPick = () => {
+      renderDayTriadVisualCards();
+      if (getDayQuickCardIds().length > 0) {
+        if (isAiModeActive()) {
+          $('dayBallisticCardPanel')?.classList.remove('hidden');
+          $('btnAiDayBallisticCards')?.click();
+        } else {
+          runDayBallisticCardsLocal(false);
+        }
+      } else {
+        $('dayBallisticCardPanel')?.classList.add('hidden');
+        lastDayBallisticReading = null;
+      }
+      saveCurrentDraftState();
+    };
+
     daySlotSelects.forEach((id) => {
-      $(id)?.addEventListener('change', () => {
-        renderDayTriadVisualCards();
-        runDayBallisticCardsLocal(false);
-        saveCurrentDraftState();
-      });
+      $(id)?.addEventListener('change', triggerDayCardsAfterPick);
     });
 
     $('btnDrawOneDayCard')?.addEventListener('click', () => {
       drawOneCardIntoSlotGroup(daySlotSelects);
-      renderDayTriadVisualCards();
-      runDayBallisticCardsLocal(false);
-      saveCurrentDraftState();
+      triggerDayCardsAfterPick();
     });
 
     $('btnDrawThreeDayCards')?.addEventListener('click', () => {
       drawThreeCardsIntoSlotGroup(daySlotSelects);
-      renderDayTriadVisualCards();
-      runDayBallisticCardsLocal(false);
-      saveCurrentDraftState();
+      triggerDayCardsAfterPick();
     });
 
     $('btnClearDayCards')?.addEventListener('click', () => {
@@ -3635,6 +3649,12 @@
     });
 
     const tacticSlotSelects = ['card1Select', 'card2Select', 'card3Select'];
+    const triggerTacticCardsAfterPick = () => {
+      runTacticMode(false);
+      if (isAiModeActive() && getTacticCardIds().length > 0) {
+        $('btnAiTacticCards')?.click();
+      }
+    };
     $('btnScanTactic')?.addEventListener('click', () => {
       runTacticMode(false);
       if (isAiModeActive()) {
@@ -3642,15 +3662,15 @@
         else $('btnAiRunTactic')?.click();
       }
     });
-    tacticSlotSelects.forEach((id) => $(id)?.addEventListener('change', () => runTacticMode(false)));
+    tacticSlotSelects.forEach((id) => $(id)?.addEventListener('change', triggerTacticCardsAfterPick));
 
     $('btnDrawOneTacticCard')?.addEventListener('click', () => {
       drawOneCardIntoSlotGroup(tacticSlotSelects);
-      runTacticMode(false);
+      triggerTacticCardsAfterPick();
     });
     $('btnDrawTriad')?.addEventListener('click', () => {
       drawThreeCardsIntoSlotGroup(tacticSlotSelects);
-      runTacticMode(false);
+      triggerTacticCardsAfterPick();
     });
     $('btnClearTacticCards')?.addEventListener('click', () => {
       clearSlotGroup(tacticSlotSelects);

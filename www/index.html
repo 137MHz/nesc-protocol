@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Roboto+Mono:wght@400;500;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=30" />
+  <link rel="stylesheet" href="styles.css?v=31" />
 </head>
 <body>
   <!-- LIBRERIA ICONE VETTORIALI M3 -->
@@ -519,6 +519,10 @@
                 </div>
                 <div class="triad-visual-row hidden" id="dayTriadVisualRow"></div>
                 <div id="dayBallisticCardPanel" class="m3-surface-box hidden" style="margin-top:0.65rem;">
+                  <div class="card-header-row" style="margin-bottom:0.4rem;">
+                    <span class="m3-overline" style="margin:0;">Lettura delle carte</span>
+                    <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnTtsDayCards" title="Ascolta la lettura delle carte">🔊 Ascolta</button>
+                  </div>
                   <div id="dayBallisticOutput" class="nesc-prose"></div>
                 </div>
               </div>
@@ -610,7 +614,10 @@
             <div class="m3-card">
               <div class="card-header-row">
                 <span class="m3-overline">Piano d'ingaggio</span>
-                <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm" id="btnAiRunTactic">Voce AI</button>
+                <div class="bar-btns">
+                  <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnTtsTactic" title="Ascolta il piano tattico">🔊 Ascolta</button>
+                  <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm" id="btnAiRunTactic">Voce AI</button>
+                </div>
               </div>
               <div id="tacticNarrative" class="nesc-prose"></div>
             </div>
@@ -729,7 +736,6 @@
               <div class="bar-btns">
                 <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnRerollCeltic" title="Riformula con sinonimi diversi">↻ Riformula</button>
                 <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnTtsCeltic" title="Ascolta il verdetto">🔊 Ascolta</button>
-                <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnShareCeltic" title="Condividi o copia la lettura">Condividi</button>
                 <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnAiRunCeltic">Analisi AI</button>
                 <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm" id="btnSendCelticToPanel">Prospettive →</button>
                 <button type="button" class="m3-btn m3-btn-filled m3-btn-sm" id="btnSendToOracle">Passa all'Oracolo →</button>
@@ -832,7 +838,6 @@
               <div class="bar-btns">
                 <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnRerollOracleToday" title="Riformula la previsione di oggi">↻ Riformula</button>
                 <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnTtsOracleToday" title="Ascolta la previsione di oggi">🔊 Ascolta</button>
-                <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnShareOracleToday" title="Condividi la previsione">Condividi</button>
                 <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm" id="btnAiOracleToday">Voce AI su Oggi</button>
                 <button type="button" class="m3-btn m3-btn-filled m3-btn-sm" id="btnSendTodayOracleToPanel">Passa Oggi a Prospettive →</button>
               </div>
@@ -1024,7 +1029,6 @@
               <div class="bar-btns">
                 <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnRerollPanel" title="Riformula i pareri con altre frasi">↻ Riformula</button>
                 <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnTtsPanel" title="Ascolta il verdetto del Consiglio">🔊 Ascolta</button>
-                <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnSharePanel" title="Condividi il Consiglio">Condividi</button>
                 <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm" id="btnAiRunPanel">Convoca con AI</button>
               </div>
             </div>
@@ -1739,7 +1743,7 @@
           </div>
 
           <div class="card-header-row" style="margin-top:0.75rem;margin-bottom:0;padding-top:0.65rem;border-top:1px solid var(--md-outline-variant);">
-            <span class="m3-helper-text" id="settingsMetaInfo">NESC v30 • Motore offline attivo</span>
+            <span class="m3-helper-text" id="settingsMetaInfo">NESC v31 • Motore offline attivo</span>
             <button type="button" class="m3-btn m3-btn-text m3-btn-sm" id="btnSyncRemoteLexicon">↻ Aggiorna dizionario</button>
           </div>
         </div>
@@ -1784,11 +1788,11 @@
     </div>
   </nav>
 
-  <script src="auth-sync.js?v=30"></script>
-  <script src="lexicon.js?v=30"></script>
-  <script src="engine.js?v=30"></script>
-  <script src="tarot-art.js?v=30"></script>
-  <script src="charts.js?v=30"></script>
-  <script src="app.js?v=30"></script>
+  <script src="auth-sync.js?v=31"></script>
+  <script src="lexicon.js?v=31"></script>
+  <script src="engine.js?v=31"></script>
+  <script src="tarot-art.js?v=31"></script>
+  <script src="charts.js?v=31"></script>
+  <script src="app.js?v=31"></script>
 </body>
 </html>
