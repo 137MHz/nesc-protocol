@@ -6,7 +6,7 @@
 (function () {
   'use strict';
 
-  const CACHE_VERSION = 'nesc-m3-v29';
+  const CACHE_VERSION = 'nesc-m3-v30';
   const STORAGE_MORNING_REMINDER = 'nesc_morning_reminder_v1';
   const STORAGE_AI_KEY = 'nesc_ai_settings_v1';
   const STORAGE_AI_LIVE_MODELS_KEY = 'nesc_ai_live_models_v1';
@@ -1779,6 +1779,10 @@
     $('aiCloudEditorCard')?.classList.toggle('hidden', modeValue !== 'cloud');
   }
 
+  function isAiModeActive() {
+    return (aiSettings.mode === 'byok' && Boolean(aiSettings.apiKey && aiSettings.apiKey.trim())) || aiSettings.mode === 'cloud';
+  }
+
   function syncAiUi() {
     document.querySelectorAll('input[name="aiModePage"]').forEach((r) => {
       r.checked = r.value === aiSettings.mode;
@@ -1801,9 +1805,17 @@
     const pTitle = PROVIDER_LABELS[prov] || prov.toUpperCase();
     const activeMod = aiSettings.customModel || DEFAULT_MODELS[prov];
 
-    const isLive = (aiSettings.mode === 'byok' && Boolean(aiSettings.apiKey)) || aiSettings.mode === 'cloud';
+    const isLive = isAiModeActive();
     topDot?.classList.toggle('ai-live', isLive);
     drawerDot?.classList.toggle('ai-live', isLive);
+
+    // Cambia la scritta nella barra in alto: "NESC" -> "Nesc AI" quando la chiave AI è attiva
+    const brandEl = $('brandTitleText');
+    if (brandEl) {
+      const nextBrand = isLive ? 'Nesc AI' : 'NESC';
+      brandEl.textContent = nextBrand;
+      brandEl.setAttribute('data-text', nextBrand);
+    }
 
     if (aiSettings.mode === 'byok' && aiSettings.apiKey) {
       if (topLabel) topLabel.textContent = `AI: ${pTitle.split(' ')[0]}`;
@@ -3040,7 +3052,7 @@
       }
     } else if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.protocol === 'http:')) {
       navigator.serviceWorker
-        .register('./sw.js?v=29')
+        .register('./sw.js?v=30')
         .then((reg) => {
           reg.update().catch(() => {});
         })
@@ -3151,7 +3163,7 @@
 
     if ($('settingsMetaInfo') && window.NescLexicon?.getPhraseStats) {
       const st = NescLexicon.getPhraseStats();
-      $('settingsMetaInfo').textContent = `NESC v29 • ${st.total} varianti offline nel dizionario (${NescLexicon.version})`;
+      $('settingsMetaInfo').textContent = `NESC v30 • ${st.total} varianti offline nel dizionario (${NescLexicon.version})`;
     }
 
     // REGOLA RICHIESTA: all'avvio la pagina iniziale deve essere SEMPRE "Il tuo Registro"
@@ -3182,8 +3194,12 @@
       saveMorningReminderPrefs({ ...loadMorningReminderPrefs(), time: e.target.value || '08:30' });
     });
 
-    // Pulsanti Riformula (Cambia taglio lessicale), TTS (Ascolta) e Condividi
+    // Pulsanti Riformula (Cambia taglio lessicale / rigenera AI se attiva), TTS (Ascolta) e Condividi
     $('btnRerollDay')?.addEventListener('click', () => {
+      if (isAiModeActive()) {
+        $('btnAiRunDay')?.click();
+        return;
+      }
       if (window.NescLexicon) NescLexicon.bumpRoll();
       runDayMode();
       showToast('Lettura riformulata con nuove parole.', 'ok');
@@ -3192,6 +3208,10 @@
       speakItalianText($('dayNarrative')?.innerText || '', e.currentTarget);
     });
     $('btnRerollCeltic')?.addEventListener('click', () => {
+      if (isAiModeActive()) {
+        $('btnAiRunCeltic')?.click();
+        return;
+      }
       if (window.NescLexicon) NescLexicon.bumpRoll();
       runCelticCrossLocal();
       showToast('Croce Celtica riformulata.', 'ok');
@@ -3200,9 +3220,13 @@
       speakItalianText($('celticNarrative')?.innerText || '', e.currentTarget);
     });
     $('btnShareCeltic')?.addEventListener('click', () => {
-      shareReadingText('Croce Celtica — NESC', lastCelticResult?.plainText || $('celticNarrative')?.innerText || '');
+      shareReadingText(isAiModeActive() ? 'Croce Celtica — Nesc AI' : 'Croce Celtica — NESC', lastCelticResult?.plainText || $('celticNarrative')?.innerText || '');
     });
     $('btnRerollOracleToday')?.addEventListener('click', () => {
+      if (isAiModeActive()) {
+        $('btnAiOracleToday')?.click();
+        return;
+      }
       if (window.NescLexicon) NescLexicon.bumpRoll();
       renderTodayOraclePanel();
       showToast('Previsione di oggi riformulata.', 'ok');
@@ -3211,9 +3235,13 @@
       speakItalianText($('oracleTodayNarrative')?.innerText || '', e.currentTarget);
     });
     $('btnShareOracleToday')?.addEventListener('click', () => {
-      shareReadingText('Oracolo di Oggi — NESC', lastTodayOracleForecast?.plainText || $('oracleTodayNarrative')?.innerText || '');
+      shareReadingText(isAiModeActive() ? 'Oracolo di Oggi — Nesc AI' : 'Oracolo di Oggi — NESC', lastTodayOracleForecast?.plainText || $('oracleTodayNarrative')?.innerText || '');
     });
     $('btnRerollPanel')?.addEventListener('click', () => {
+      if (isAiModeActive()) {
+        $('btnAiRunPanel')?.click();
+        return;
+      }
       if (window.NescLexicon) NescLexicon.bumpRoll();
       runAdvisoryPanelLocal();
       showToast('Pareri del Consiglio riformulati.', 'ok');
@@ -3342,6 +3370,9 @@
         flashAutosavePill();
         showToast(`Profilo "${profile.callName}" salvato sul telefono.`, 'ok');
         runDecodingSequence(profile);
+        if (isAiModeActive()) {
+          setTimeout(() => $('btnAiEnrichRegistro')?.click(), 900);
+        }
       } catch (err) {
         $('onboardingError').textContent = err.message;
         $('onboardingError').classList.remove('hidden');
@@ -3390,7 +3421,7 @@
         const res = await NescLexicon.syncRemoteLexicon();
         if (res.updated) {
           const st = NescLexicon.getPhraseStats();
-          if ($('settingsMetaInfo')) $('settingsMetaInfo').textContent = `NESC v29 • ${st.total} varianti (${res.version})`;
+          if ($('settingsMetaInfo')) $('settingsMetaInfo').textContent = `NESC v30 • ${st.total} varianti (${res.version})`;
           showToast('Dizionario frasi aggiornato!', 'ok');
         } else {
           showToast('Nessun aggiornamento disponibile (oppure offline).', 'info');
@@ -3532,7 +3563,10 @@
     // =========================================================================
     // CALENDARIO: GIORNO (SLOT MAX 3 CARTE BALISTICHE), ANNO, MAPPA & FINESTRA TATTICA
     // =========================================================================
-    $('btnRunDay')?.addEventListener('click', runDayMode);
+    $('btnRunDay')?.addEventListener('click', () => {
+      runDayMode();
+      if (isAiModeActive()) $('btnAiRunDay')?.click();
+    });
 
     const daySlotSelects = ['dayCard1Select', 'dayCard2Select', 'dayCard3Select'];
     daySlotSelects.forEach((id) => {
@@ -3566,10 +3600,26 @@
       saveCurrentDraftState();
     });
 
-    $('btnRunDayBallisticCards')?.addEventListener('click', () => runDayBallisticCardsLocal(false));
-    $('btnDayCardsRitual')?.addEventListener('click', () => runDayBallisticCardsLocal(true));
+    $('btnRunDayBallisticCards')?.addEventListener('click', () => {
+      if (isAiModeActive()) {
+        $('btnAiDayBallisticCards')?.click();
+      } else {
+        runDayBallisticCardsLocal(false);
+      }
+    });
+    $('btnDayCardsRitual')?.addEventListener('click', () => {
+      if (isAiModeActive()) {
+        if ($('dayCardsQuestion')) $('dayCardsQuestion').value = 'rituale';
+        $('btnAiDayBallisticCards')?.click();
+      } else {
+        runDayBallisticCardsLocal(true);
+      }
+    });
 
-    $('btnRunYear')?.addEventListener('click', () => runYearMode('age'));
+    $('btnRunYear')?.addEventListener('click', () => {
+      runYearMode('age');
+      if (isAiModeActive()) $('btnAiRunYear')?.click();
+    });
     $('inputTargetYear')?.addEventListener('change', () => runYearMode('year'));
     $('inputTargetAge')?.addEventListener('change', () => runYearMode('age'));
 
@@ -3585,7 +3635,13 @@
     });
 
     const tacticSlotSelects = ['card1Select', 'card2Select', 'card3Select'];
-    $('btnScanTactic')?.addEventListener('click', () => runTacticMode(false));
+    $('btnScanTactic')?.addEventListener('click', () => {
+      runTacticMode(false);
+      if (isAiModeActive()) {
+        if (getTacticCardIds().length > 0) $('btnAiTacticCards')?.click();
+        else $('btnAiRunTactic')?.click();
+      }
+    });
     tacticSlotSelects.forEach((id) => $(id)?.addEventListener('change', () => runTacticMode(false)));
 
     $('btnDrawOneTacticCard')?.addEventListener('click', () => {
@@ -3600,7 +3656,14 @@
       clearSlotGroup(tacticSlotSelects);
       runTacticMode(false);
     });
-    $('btnTacticCardsRitual')?.addEventListener('click', () => runTacticMode(true));
+    $('btnTacticCardsRitual')?.addEventListener('click', () => {
+      if (isAiModeActive()) {
+        if ($('inputTacticGoal')) $('inputTacticGoal').value = 'rituale';
+        $('btnAiTacticCards')?.click();
+      } else {
+        runTacticMode(true);
+      }
+    });
 
     // Croce Celtica 10 Carte
     $('btnDrawCeltic10')?.addEventListener('click', drawRandomCeltic10);
@@ -3611,7 +3674,13 @@
       refreshContextualTarot('tarocchi');
       saveCurrentDraftState();
     });
-    $('btnRunCeltic')?.addEventListener('click', runCelticCrossLocal);
+    $('btnRunCeltic')?.addEventListener('click', () => {
+      if (isAiModeActive()) {
+        $('btnAiRunCeltic')?.click();
+      } else {
+        runCelticCrossLocal();
+      }
+    });
     $('btnSendToOracle')?.addEventListener('click', () => {
       sendReadingTextToOracle(lastCelticResult?.plainText || '');
     });
@@ -3641,7 +3710,13 @@
         }
       }
     });
-    $('btnRunOracle')?.addEventListener('click', runOracleLocal);
+    $('btnRunOracle')?.addEventListener('click', () => {
+      if (isAiModeActive()) {
+        $('btnAiRunOracle')?.click();
+      } else {
+        runOracleLocal();
+      }
+    });
 
     $('btnSendOracleToPanel')?.addEventListener('click', () => {
       sendOracleTextToPanel(lastOraclePlainText || $('inputOracleReadingText').value || lastTodayOracleForecast?.plainText || '');
@@ -3694,7 +3769,13 @@
       }
     });
 
-    $('btnRunPanel')?.addEventListener('click', runAdvisoryPanelLocal);
+    $('btnRunPanel')?.addEventListener('click', () => {
+      if (isAiModeActive()) {
+        $('btnAiRunPanel')?.click();
+      } else {
+        runAdvisoryPanelLocal();
+      }
+    });
 
     $('btnAddCustomAdvisor')?.addEventListener('click', () => {
       const icon = ($('inputCustomAdvIcon').value || '⟁').trim();

@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Roboto+Mono:wght@400;500;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=29" />
+  <link rel="stylesheet" href="styles.css?v=30" />
 </head>
 <body>
   <!-- LIBRERIA ICONE VETTORIALI M3 -->
@@ -99,7 +99,7 @@
           <img src="icons/logo-source.webp" alt="NESC" class="brand-logo-img" />
         </div>
         <div class="brand-text-col">
-          <div class="brand-title m3-glitch" data-text="NESC">NESC</div>
+          <div class="brand-title m3-glitch" id="brandTitleText" data-text="NESC">NESC</div>
           <div class="brand-sub" id="topbarSectionSubtitle">Il tuo Registro Pitagorico</div>
         </div>
       </div>
@@ -1332,6 +1332,13 @@
         </div>
 
         <div id="aiGuidesSection">
+          <div class="m3-card info-ai-recommend-banner" style="margin-bottom:0.9rem;">
+            <span class="m3-overline">Come funziona la modalità Nesc AI</span>
+            <h3 style="margin-bottom:0.35rem;">Con la chiave inserita, tutti i dati narrativi li genera l'AI</h3>
+            <p class="m3-helper-text">
+              Una volta inserita una chiave AI valida (o attivato un Server Cloud proprio), la barra in alto cambia da <strong>NESC</strong> a <strong>Nesc AI</strong> e l'app smette di usare le frasi preimpostate locali: <strong>ogni lettura in tutti i menù</strong> (Registro, Calendario, Tarocchi Balistici 1–3 carte, Croce Celtica, Oracolo di Oggi, Incrocio Oracolo, Più Prospettive e Chat) viene generata direttamente dall'AI. I calcoli numerici restano verificati alla base così l'AI non sbaglia mai i conti. Se rimuovi la chiave, l'app torna automaticamente alla modalità locale offline.
+            </p>
+          </div>
           <div class="guide-cards-grid">
             <article class="m3-card guide-provider-card recommended-guide">
               <div class="card-header-row" style="margin-bottom:0.45rem;">
@@ -1732,7 +1739,7 @@
           </div>
 
           <div class="card-header-row" style="margin-top:0.75rem;margin-bottom:0;padding-top:0.65rem;border-top:1px solid var(--md-outline-variant);">
-            <span class="m3-helper-text" id="settingsMetaInfo">NESC v29 • Motore offline attivo</span>
+            <span class="m3-helper-text" id="settingsMetaInfo">NESC v30 • Motore offline attivo</span>
             <button type="button" class="m3-btn m3-btn-text m3-btn-sm" id="btnSyncRemoteLexicon">↻ Aggiorna dizionario</button>
           </div>
         </div>
@@ -1777,11 +1784,11 @@
     </div>
   </nav>
 
-  <script src="auth-sync.js?v=29"></script>
-  <script src="lexicon.js?v=29"></script>
-  <script src="engine.js?v=29"></script>
-  <script src="tarot-art.js?v=29"></script>
-  <script src="charts.js?v=29"></script>
-  <script src="app.js?v=29"></script>
+  <script src="auth-sync.js?v=30"></script>
+  <script src="lexicon.js?v=30"></script>
+  <script src="engine.js?v=30"></script>
+  <script src="tarot-art.js?v=30"></script>
+  <script src="charts.js?v=30"></script>
+  <script src="app.js?v=30"></script>
 </body>
 </html>
