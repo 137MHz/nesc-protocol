@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Roboto+Mono:wght@400;500;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=20" />
+  <link rel="stylesheet" href="styles.css?v=21" />
 </head>
 <body>
   <!-- LIBRERIA ICONE VETTORIALI M3 -->
@@ -70,6 +70,15 @@
       <symbol id="ico-tema" viewBox="0 0 24 24">
         <circle cx="12" cy="12" r="8" />
         <path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor" stroke="none" />
+      </symbol>
+      <symbol id="ico-info" viewBox="0 0 24 24">
+        <polygon points="12,2.5 20.5,7.4 20.5,16.6 12,21.5 3.5,16.6 3.5,7.4" />
+        <circle cx="12" cy="8.2" r="1" fill="currentColor" stroke="none" />
+        <path d="M12 11.2v5.3" />
+      </symbol>
+      <symbol id="ico-drive" viewBox="0 0 24 24">
+        <path d="M7 18.5h10.5a4 4 0 0 0 .7-7.9A5.5 5.5 0 0 0 7.5 9 3.8 3.8 0 0 0 7 18.5z" />
+        <path d="M12 11v5.5M9.5 14L12 11.5 14.5 14" />
       </symbol>
     </defs>
   </svg>
@@ -181,6 +190,13 @@
           <div class="drawer-item-sub">Gemini, ChatGPT, Claude, Groq</div>
         </div>
       </button>
+      <button type="button" class="drawer-item" data-menu="info">
+        <span class="drawer-icon"><svg class="eso-ico"><use href="#ico-info" /></svg></span>
+        <div class="drawer-item-body">
+          <div class="drawer-item-title">Info &amp; Guida App</div>
+          <div class="drawer-item-sub">Come funziona ogni pagina</div>
+        </div>
+      </button>
 
       <div class="drawer-divider"></div>
       <div class="drawer-section-label">Sistema</div>
@@ -229,39 +245,80 @@
         <div id="savedProfilesList" class="saved-profiles-list"></div>
       </div>
 
+      <!-- SALVATAGGIO IMMEDIATO SU GOOGLE DRIVE DEL TELEFONO (ZERO CONFIGURAZIONI!) -->
+      <div class="m3-surface-box">
+        <div class="card-header-row" style="margin-bottom:0.5rem;">
+          <div>
+            <div class="m3-box-title">Salva nel tuo Google Drive (Consigliato su APK)</div>
+            <div class="m3-box-sub">Usa direttamente il tuo account Google del telefono senza configurare server: tocca "Salva su Google Drive" e scegli l'app <strong>Drive</strong>.</div>
+          </div>
+        </div>
+        <div class="bar-btns">
+          <button type="button" class="m3-btn m3-btn-filled m3-btn-sm" id="btnShareGoogleDrive">
+            <svg class="eso-ico eso-ico-sm"><use href="#ico-drive" /></svg>
+            <span>Salva su Google Drive</span>
+          </button>
+          <label class="m3-btn m3-btn-tonal m3-btn-sm" style="cursor:pointer;">
+            <span>Ripristina da Drive / File</span>
+            <input type="file" id="inputImportBackup" accept=".json,application/json" class="hidden" />
+          </label>
+          <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnExportBackup">Scarica copia .json</button>
+        </div>
+      </div>
+
+      <!-- SINCRONIZZAZIONE DATABASE CLOUD IN TEMPO REALE (EMAIL/PASSWORD SU APK + GOOGLE SU WEB) -->
       <div class="m3-surface-box" id="googleAuthBox">
         <div id="googleLocalFileNotice" class="m3-notice-warn hidden">
-          <strong>Perché "Accedi con Google" richiede la messa online:</strong> al momento stai aprendo l'app come file locale (<code>file://</code>). Google sblocca il login solo su <code>https://</code> o <code>localhost</code>. I tuoi profili locali restano comunque salvati.
+          <strong>Nota tecnica APK / File locale:</strong> dentro le app Android APK (WebView) e sui file locali <code>file://</code> Google blocca per sicurezza i popup web <em>"Accedi con Google"</em>. Usa <strong>Salva su Google Drive</strong> qui sopra (immediato!) oppure accedi al Cloud con <strong>Email e Password</strong> dopo aver collegato Firebase qui sotto.
         </div>
 
-        <div id="googleLoggedOutView" class="google-row">
-          <div>
-            <div class="m3-box-title">Sincronizzazione Cloud con Google</div>
-            <div class="m3-box-sub">Per sincronizzare i dati tra PC e telefono quando l'app è online.</div>
+        <div id="googleLoggedOutView">
+          <div class="google-row" style="margin-bottom:0.7rem;">
+            <div>
+              <div class="m3-box-title">Cloud Sync Automatico (Multi-Dispositivo)</div>
+              <div class="m3-box-sub">Sincronizza in tempo reale tra APK Android e PC tramite progetto Firebase gratuito.</div>
+            </div>
+            <button type="button" class="m3-google-btn" id="btnGoogleSignIn" title="Disponibile quando l'app è aperta su sito web https://">
+              <span class="g-badge">G</span> Accedi con Google (Web)
+            </button>
           </div>
-          <button type="button" class="m3-google-btn" id="btnGoogleSignIn">
-            <span class="g-badge">G</span> Accedi con Google
-          </button>
+
+          <div class="field-row align-end" style="padding-top:0.6rem;border-top:1px solid var(--md-outline-variant);">
+            <div class="field-group field-grow">
+              <label for="cloudEmailInput">Email Account Cloud <span class="field-hint">(funziona anche su APK!)</span></label>
+              <input type="email" id="cloudEmailInput" class="m3-input" placeholder="tua-email@gmail.com" autocomplete="email" />
+            </div>
+            <div class="field-group field-grow">
+              <label for="cloudPassInput">Password Cloud <span class="field-hint">(min. 6 caratteri)</span></label>
+              <input type="password" id="cloudPassInput" class="m3-input" placeholder="••••••••" autocomplete="current-password" />
+            </div>
+            <div class="bar-btns">
+              <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm" id="btnCloudEmailLogin">Accedi</button>
+              <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnCloudEmailRegister">Registrati</button>
+            </div>
+          </div>
         </div>
 
         <div id="googleLoggedInView" class="google-row hidden">
           <div>
-            <div class="m3-box-title" id="googleUserName">Connesso con Google</div>
+            <div class="m3-box-title" id="googleUserName">Account Cloud connesso</div>
             <div class="m3-box-sub" id="googleUserEmail">—</div>
           </div>
           <div class="bar-btns">
-            <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm" id="btnForceCloudSync">Sincronizza</button>
+            <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm" id="btnForceCloudSync">Sincronizza ora</button>
             <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnGoogleSignOut">Esci</button>
           </div>
         </div>
       </div>
 
       <details class="m3-details" id="firebaseSetupDetails">
-        <summary>Collega progetto Firebase (per messa online)</summary>
+        <summary>Configura database Firebase gratuito (guida in 3 passi per Cloud Sync)</summary>
         <div class="m3-details-body">
-          <p class="m3-helper-text" style="margin-bottom:0.45rem;">
-            Incolla <code>firebaseConfig</code> da <a href="https://console.firebase.google.com" target="_blank" rel="noopener" style="color:var(--md-primary);">Firebase Console</a>:
-          </p>
+          <ol class="guide-steps-list" style="margin-bottom:0.55rem;">
+            <li>Vai su <a href="https://console.firebase.google.com" target="_blank" rel="noopener">console.firebase.google.com</a> → <strong>Aggiungi progetto</strong> → clicca l'icona Web <code>&lt;/&gt;</code> per ottenere il codice <code>firebaseConfig</code>.</li>
+            <li>Nel menù a sinistra apri <strong>Authentication → Sign-in method</strong> e abilita <strong>Email/Password</strong> (per l'APK) e <strong>Google</strong> (per il Web).</li>
+            <li>Apri <strong>Firestore Database → Crea database</strong> (modalità produzione/test) e incolla qui sotto il tuo <code>firebaseConfig</code>:</li>
+          </ol>
           <textarea id="inputFirebaseConfig" class="m3-textarea" rows="3" placeholder='{ "apiKey": "...", "authDomain": "...", "projectId": "...", "appId": "..." }'></textarea>
           <div class="bar-btns" style="margin-top:0.55rem;">
             <button type="button" class="m3-btn m3-btn-filled m3-btn-sm" id="btnSaveFirebaseCfg">Salva Firebase</button>
@@ -271,14 +328,7 @@
       </details>
 
       <div class="m3-dialog-footer">
-        <span class="m3-helper-text" id="accountFeedback">Dati salvati sul dispositivo.</span>
-        <div class="bar-btns">
-          <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnExportBackup">Esporta file</button>
-          <label class="m3-btn m3-btn-outlined m3-btn-sm" style="cursor:pointer;">
-            Importa file
-            <input type="file" id="inputImportBackup" accept=".json" class="hidden" />
-          </label>
-        </div>
+        <span class="m3-helper-text" id="accountFeedback">Dati salvati automaticamente sul dispositivo.</span>
       </div>
     </div>
   </section>
@@ -574,19 +624,63 @@
           <div class="sub-pane active" id="sub-cal-giorno">
             <div class="m3-card m3-form" style="margin-bottom:0.85rem;">
               <div class="field-row align-end">
-                <div class="field-group">
+                <div class="field-group field-grow">
                   <label for="inputDayDate">Data da analizzare</label>
                   <input type="date" id="inputDayDate" class="m3-input" />
                 </div>
-                <div class="field-group field-grow">
-                  <label for="inputDayCards">Carta rapida opzionale</label>
-                  <div class="input-with-btn">
-                    <input type="text" id="inputDayCards" class="m3-input" placeholder="Es. Il Matto, La Torre..." />
-                    <button type="button" class="m3-btn m3-btn-tonal" id="btnDrawSingleCard">Pesca</button>
-                  </div>
-                </div>
                 <div class="field-group">
                   <button type="button" class="m3-btn m3-btn-filled" id="btnRunDay">Leggi giorno</button>
+                </div>
+              </div>
+
+              <!-- SLOT CARTE RAPIDE DEL GIORNO (MASSIMO 3 CARTE TAROCCHI RWS — SOLO DRITTE, MOTORE BALISTICO) -->
+              <div class="tarot-triad-box">
+                <div class="triad-head">
+                  <span class="m3-overline">Stesa rapida Tarocchi RWS (1-3 carte • motore balistico)</span>
+                  <div class="bar-btns">
+                    <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm" id="btnDrawOneDayCard">+ Pesca 1 carta</button>
+                    <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm" id="btnDrawThreeDayCards">Mischia 3 carte</button>
+                    <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnClearDayCards">Svuota</button>
+                  </div>
+                </div>
+                <div class="field-row">
+                  <div class="field-group field-grow">
+                    <label for="dayCard1Select">1ª Carta (Causa / Radice)</label>
+                    <select id="dayCard1Select" class="m3-input"></select>
+                  </div>
+                  <div class="field-group field-grow">
+                    <label for="dayCard2Select">2ª Carta (Movimento / Leva)</label>
+                    <select id="dayCard2Select" class="m3-input"></select>
+                  </div>
+                  <div class="field-group field-grow">
+                    <label for="dayCard3Select">3ª Carta (Esito / Caduta)</label>
+                    <select id="dayCard3Select" class="m3-input"></select>
+                  </div>
+                </div>
+                <div class="field-row align-end" style="margin-top:0.45rem;">
+                  <div class="field-group">
+                    <label for="dayCardsDomain">Ambito lettura carte</label>
+                    <select id="dayCardsDomain" class="m3-input">
+                      <option value="lavoro">Lavoro (con Assetto operativo)</option>
+                      <option value="soldi">Soldi</option>
+                      <option value="salute">Salute (energia &amp; recupero)</option>
+                      <option value="sesso">Sesso</option>
+                      <option value="decisione">Decisione / Giornata</option>
+                    </select>
+                  </div>
+                  <div class="field-group field-grow">
+                    <label for="dayCardsQuestion">Domanda mirata <span class="field-hint">(opzionale — oppure scrivi "rituale")</span></label>
+                    <input type="text" id="dayCardsQuestion" class="m3-input" placeholder="Lascia vuoto per radiografia ambito, scrivi una domanda o 'rituale'..." />
+                  </div>
+                  <div class="bar-btns">
+                    <button type="button" class="m3-btn m3-btn-filled m3-btn-sm" id="btnRunDayBallisticCards">Leggi carte</button>
+                    <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnDayCardsRitual" title="Attiva modulo rituale simbolico">🌙 Rituale</button>
+                    <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm" id="btnAiDayBallisticCards">Voce AI Carte</button>
+                  </div>
+                </div>
+                <div class="triad-visual-row hidden" id="dayTriadVisualRow"></div>
+                <div id="dayBallisticCardPanel" class="m3-surface-box hidden" style="margin-top:0.65rem;">
+                  <div id="dayBallisticOutput" class="nesc-prose"></div>
                 </div>
               </div>
             </div>
@@ -612,7 +706,10 @@
                 <div class="field-group field-grow">
                   <label for="inputTacticCategory">Ambito dell'azione</label>
                   <select id="inputTacticCategory" class="m3-input">
-                    <option value="materiale">Materiale / Soldi / Azione / Firma (1, 4, 8)</option>
+                    <option value="lavoro">Lavoro / Esecuzione / Struttura (1, 4, 8)</option>
+                    <option value="soldi">Soldi / Affari / Trattativa economica (1, 4, 8)</option>
+                    <option value="salute">Salute simbolica / Energia &amp; Recupero (4, 6, 7)</option>
+                    <option value="sesso">Sesso / Chimica / Attrazione (3, 5, 6)</option>
                     <option value="parola">Parola / Chiamata / Vendita / Contatti (3)</option>
                     <option value="trattativa">Trattativa / Accordo / Mediazione (2, 6)</option>
                     <option value="chiusura">Chiusura / Taglio / Verifica / Studio (7, 9, 11)</option>
@@ -640,22 +737,30 @@
 
               <div class="tarot-triad-box">
                 <div class="triad-head">
-                  <span class="m3-overline">Validazione 3 carte (opzionale)</span>
-                  <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm" id="btnDrawTriad">Mischia 3 carte</button>
+                  <span class="m3-overline">Stesa balistica Tarocchi RWS (1-3 carte • solo dritte)</span>
+                  <div class="bar-btns">
+                    <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm" id="btnDrawOneTacticCard">+ Pesca 1 carta</button>
+                    <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm" id="btnDrawTriad">Mischia 3 carte</button>
+                    <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnClearTacticCards">Svuota</button>
+                  </div>
                 </div>
                 <div class="field-row">
                   <div class="field-group field-grow">
-                    <label for="card1Select">1ª — Apertura</label>
+                    <label for="card1Select">1ª — Causa / Apertura</label>
                     <select id="card1Select" class="m3-input"></select>
                   </div>
                   <div class="field-group field-grow">
-                    <label for="card2Select">2ª — Attrito</label>
+                    <label for="card2Select">2ª — Movimento / Attrito</label>
                     <select id="card2Select" class="m3-input"></select>
                   </div>
                   <div class="field-group field-grow">
-                    <label for="card3Select">3ª — Risultato</label>
+                    <label for="card3Select">3ª — Esito / Caduta</label>
                     <select id="card3Select" class="m3-input"></select>
                   </div>
+                </div>
+                <div class="bar-btns" style="margin-top:0.45rem;">
+                  <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnTacticCardsRitual" title="Genera rituale simbolico sulle carte estratte">🌙 Rituale sulle carte</button>
+                  <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm" id="btnAiTacticCards">Voce AI Carte Balistiche</button>
                 </div>
                 <div class="triad-visual-row hidden" id="triadVisualRow"></div>
               </div>
@@ -873,11 +978,35 @@
         </div>
 
         <div class="sub-pane active" id="sub-ora-incrocio">
+          <!-- PREVISIONE AUTOMATICA DELL'ORACOLO DI OGGI (PER L'UTENTE ATTIVO — MAI VUOTA!) -->
+          <div class="m3-card oracle-today-card" id="oracleTodayPanel" style="margin-bottom:0.9rem;">
+            <div class="card-header-row">
+              <div>
+                <span class="m3-overline" id="oracleTodayOverline">Bollettino Sincronico Giornaliero</span>
+                <h2 id="oracleTodayTitle">Previsione dell'Oracolo di Oggi</h2>
+              </div>
+              <div class="bar-btns">
+                <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm" id="btnAiOracleToday">Voce AI su Oggi</button>
+                <button type="button" class="m3-btn m3-btn-filled m3-btn-sm" id="btnSendTodayOracleToPanel">Passa Oggi a Prospettive →</button>
+              </div>
+            </div>
+
+            <div class="oracle-today-hero">
+              <div class="oracle-today-art glitch-card-hover" id="oracleTodayCardArt" title="Tocca per ispezionare l'Arcano di Oggi"></div>
+              <div class="oracle-today-meta">
+                <div class="subject-quick-badges" id="oracleTodayBadges" style="margin-bottom:0.65rem;"></div>
+                <div id="oracleTodayWeekTimeline"></div>
+              </div>
+            </div>
+
+            <div id="oracleTodayNarrative" class="nesc-prose" style="margin-top:0.85rem;"></div>
+          </div>
+
           <div class="m3-card m3-form" style="margin-bottom:0.85rem;">
             <div class="card-header-row">
               <div>
-                <span class="m3-overline">Carte × Numeri Pitagorici</span>
-                <h2>L'Oracolo</h2>
+                <span class="m3-overline">Incrocio Stesa × Numeri Pitagorici</span>
+                <h2>Incrocia una Lettura dei Tarocchi nell'Oracolo</h2>
               </div>
               <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm" id="btnPullLastCeltic">Carica ultima Croce Celtica</button>
             </div>
@@ -1302,10 +1431,24 @@
               </div>
             </div>
 
-            <div class="field-row" style="margin-top:0.65rem;">
+            <div class="field-row align-end" style="margin-top:0.65rem;">
               <div class="field-group field-grow">
-                <label for="aiCustomModelPage">Modello specifico <span class="field-hint">(opzionale)</span></label>
-                <input type="text" id="aiCustomModelPage" class="m3-input" placeholder="Automatico (gemini-2.5-flash / gpt-4o-mini / claude-sonnet-4-20250514)" />
+                <label for="aiModelSelectPage">Modello AI attivo <span class="field-hint">(default Gemini: gemini-3.1-flash-lite)</span></label>
+                <select id="aiModelSelectPage" class="m3-input">
+                  <option value="gemini-3.1-flash-lite" selected>gemini-3.1-flash-lite (Predefinito • Veloce &amp; Quota Ampia)</option>
+                </select>
+              </div>
+              <div class="field-group">
+                <button type="button" class="m3-btn m3-btn-tonal" id="btnFetchModelsPage" title="Interroga la tua API Key per elencare tutti i modelli abilitati">
+                  🔄 Carica tutti i modelli dalla chiave
+                </button>
+              </div>
+            </div>
+
+            <div class="field-row hidden" id="aiCustomModelWrap" style="margin-top:0.55rem;">
+              <div class="field-group field-grow">
+                <label for="aiCustomModelPage">ID Modello personalizzato</label>
+                <input type="text" id="aiCustomModelPage" class="m3-input" placeholder="Es. gemini-3.1-flash-lite / gpt-4.1-mini / claude-sonnet-4-20250514" />
               </div>
             </div>
           </div>
@@ -1399,17 +1542,184 @@
           </div>
         </div>
       </div>
+
+      <!-- ==================================================================
+           MENÙ 8: INFO & GUIDA COMPLETA DELL'APP (PAGINA PER PAGINA)
+           ================================================================== -->
+      <div class="menu-screen hidden" id="menu-info">
+        <div class="section-esoteric-header">
+          <div class="sec-sigil-left">
+            <div class="sec-sigil-badge">
+              <svg class="sec-sigil-svg" viewBox="0 0 48 48">
+                <polygon points="24,4 42,14 42,34 24,44 6,34 6,14" fill="none" stroke="var(--md-primary)" stroke-width="1.4" class="anim-spin-cw" />
+                <circle cx="24" cy="24" r="9" fill="none" stroke="var(--md-secondary)" stroke-width="1.4" class="anim-pulse-core" />
+                <circle cx="24" cy="24" r="2.5" fill="var(--md-tertiary)" />
+              </svg>
+            </div>
+            <div class="sec-sigil-meta">
+              <span class="sec-sigil-code">SIGILLO 08 • MANUALE OPERATIVO</span>
+              <div class="sec-sigil-title m3-glitch" data-text="Info & Guida dell'App">Info &amp; Guida dell'App</div>
+              <div class="sec-tarot-reason" data-tarot-reason="info">La lanterna dell'Eremita: come usare ogni modulo di NESC</div>
+            </div>
+          </div>
+          <button type="button" class="ctx-tarot-btn" data-ctx-tarot="info" title="Tocca per ispezionare l'Arcano della Guida">
+            <div class="ctx-tarot-info">
+              <span class="ctx-tarot-kicker">ARCANO GUIDA</span>
+              <span class="ctx-tarot-name" data-tarot-label="info">IX • L'Eremita</span>
+            </div>
+            <div class="ctx-tarot-frame" data-tarot-frame="info"></div>
+          </button>
+        </div>
+
+        <!-- Flusso consigliato in 4 passi -->
+        <div class="m3-card info-workflow-banner" style="margin-bottom:0.9rem;">
+          <span class="m3-overline">Architettura del Protocollo NESC</span>
+          <h2>Come funziona l'applicazione in sintesi</h2>
+          <p class="m3-helper-text" style="margin-top:0.3rem;">
+            <strong>NESC</strong> unisce quattro motori complementari — <strong>Numerologia Pitagorica rigorosa</strong>, <strong>Tarocchi Rider-Waite-Smith a 78 carte</strong>, <strong>Oracolo sincronico</strong> e <strong>Consiglio degli Esperti</strong> — in un unico flusso operativo che funziona <strong>100% gratis e offline</strong> (con possibilità opzionale di collegare la tua chiave AI personale per risposte generative su misura).
+          </p>
+          <div class="info-flow-steps">
+            <div class="info-flow-chip"><strong>1. Registro</strong><span>Inserisci nome di nascita e data</span></div>
+            <div class="info-flow-chip"><strong>2. Calendario / Tarocchi</strong><span>Leggi le date o stendi le 10 carte</span></div>
+            <div class="info-flow-chip"><strong>3. L'Oracolo</strong><span>Vedi la previsione di oggi o incrocia le carte</span></div>
+            <div class="info-flow-chip"><strong>4. Prospettive &amp; Grafici</strong><span>Fai votare i 5 esperti e analizza i grafici</span></div>
+          </div>
+        </div>
+
+        <!-- Spiegazione Pagina per Pagina -->
+        <div class="info-pages-grid">
+          <article class="m3-card info-page-card">
+            <div class="info-card-head">
+              <span class="drawer-icon"><svg class="eso-ico"><use href="#ico-registro" /></svg></span>
+              <div>
+                <span class="m3-overline">Pagina 1</span>
+                <h3>Il tuo Registro</h3>
+              </div>
+            </div>
+            <p class="m3-helper-text">
+              È il punto di partenza personale. Inserendo <strong>nome e cognome completi all'anagrafe di nascita</strong> (inclusi eventuali secondi nomi) e la <strong>data di nascita</strong>, NESC calcola i tuoi 4 Pilastri (<em>Cammino di Vita, Espressione, Anima, Personalità</em>), rileva eventuali <strong>Debiti Karmici</strong> (13/4, 14/5, 16/7, 19/1), costruisce la <strong>Matrice 1–9</strong> (evidenziando i numeri mancanti dove picchia l'attrito e quelli ipertrofici) e traccia <strong>Cicli, Picchi, Sfide e Mappa da 0 a 100 anni</strong>.
+            </p>
+            <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm" data-menu="registro">Apri Il tuo Registro →</button>
+          </article>
+
+          <article class="m3-card info-page-card">
+            <div class="info-card-head">
+              <span class="drawer-icon"><svg class="eso-ico"><use href="#ico-calendario" /></svg></span>
+              <div>
+                <span class="m3-overline">Pagina 2</span>
+                <h3>Calendario &amp; Tattica</h3>
+              </div>
+            </div>
+            <p class="m3-helper-text">
+              Analizza come il tempo impatta sul tuo registro in 3 sotto-schede:
+              <br>• <strong>Oggi / Data:</strong> mostra i 4 Gauge del giorno e ti permette di abbinare fino a <strong>3 Carte Rapide</strong> dal mazzo da 78 carte.
+              <br>• <strong>Finestra Tattica:</strong> scegli un obiettivo (soldi/firma, chiamata, trattativa, chiusura) e un intervallo di date per trovare i 1–2 giorni migliori, validandoli con una terna di Tarocchi.
+              <br>• <strong>Anno Personale:</strong> legge il ciclo annuale che scatta a ogni tuo compleanno.
+            </p>
+            <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm" data-menu="calendario">Apri Calendario &amp; Tattica →</button>
+          </article>
+
+          <article class="m3-card info-page-card">
+            <div class="info-card-head">
+              <span class="drawer-icon"><svg class="eso-ico"><use href="#ico-tarocchi" /></svg></span>
+              <div>
+                <span class="m3-overline">Pagina 3</span>
+                <h3>Arcani &amp; Tarocchi (78 Carte)</h3>
+              </div>
+            </div>
+            <p class="m3-helper-text">
+              Ospita due strumenti visivi completi in stile cyberpunk RWS:
+              <br>• <strong>Croce Celtica a 10 Carte:</strong> opera con <em>Muro Tagliafuoco</em> (valuta solo la tua domanda e le 10 carte estratte, leggendo le rovesciate come polarità d'Ombra e mai come superstizione). Con 1 tocco invii l'esito all'Oracolo o al Consiglio.
+              <br>• <strong>0 Il Matto &amp; Mazzo 78 Carte:</strong> galleria interattiva filtrabile per Maggiori e per i 4 Semi (Bastoni, Coppe, Spade, Denari).
+            </p>
+            <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm" data-menu="tarocchi">Apri Arcani &amp; Tarocchi →</button>
+          </article>
+
+          <article class="m3-card info-page-card">
+            <div class="info-card-head">
+              <span class="drawer-icon"><svg class="eso-ico"><use href="#ico-oracolo" /></svg></span>
+              <div>
+                <span class="m3-overline">Pagina 4</span>
+                <h3>L'Oracolo &amp; Dossier</h3>
+              </div>
+            </div>
+            <p class="m3-helper-text">
+              È il ponte tra carte e numeri:
+              <br>• <strong>Previsione di Oggi:</strong> appena apri la scheda trovi subito la previsione giornaliera dell'Oracolo calcolata per il profilo attivo, con l'Arcano Guardiano di oggi e la timeline della settimana.
+              <br>• <strong>Incrocio Stesa:</strong> prende una lettura della Croce Celtica (o incollata) e vi sovrappone il tuo calendario numerico per dirti in quali giorni agire (🟢) e quali evitare (🔴).
+              <br>• Include inoltre la <strong>Chat diretta con Nesc</strong> e l'archivio <strong>Dossier Salvati</strong>.
+            </p>
+            <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm" data-menu="oracolo">Apri L'Oracolo &amp; Dossier →</button>
+          </article>
+
+          <article class="m3-card info-page-card">
+            <div class="info-card-head">
+              <span class="drawer-icon"><svg class="eso-ico"><use href="#ico-consiglio" /></svg></span>
+              <div>
+                <span class="m3-overline">Pagina 5</span>
+                <h3>Più Prospettive (Consiglio)</h3>
+              </div>
+            </div>
+            <p class="m3-helper-text">
+              Simula un comitato strategico di 5 esperti (<em>L'Operativo, Lo Scettico, Il Visionario, Controparte &amp; Persone, Mente Finanziaria</em>) che valuta i dati dell'Oracolo o una tua decisione difficile. Ogni esperto è obbligato a votare <strong>Favorevole, Con condizioni o Contrario</strong> senza mezze misure, mostrando subito in alto conteggio voti, consenso, condizione chiave e faglia di disaccordo. Puoi anche aggiungere specialisti su misura (es. Legale, Negoziatore).
+            </p>
+            <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm" data-menu="consiglio">Apri Più Prospettive →</button>
+          </article>
+
+          <article class="m3-card info-page-card">
+            <div class="info-card-head">
+              <span class="drawer-icon"><svg class="eso-ico"><use href="#ico-grafici" /></svg></span>
+              <div>
+                <span class="m3-overline">Pagina 6</span>
+                <h3>Grafici &amp; Telemetria</h3>
+              </div>
+            </div>
+            <p class="m3-helper-text">
+              Trasforma tutti i dati dell'app (o qualsiasi testo incollato) in <strong>6 grafici SVG animati con glitch</strong>: <em>Radar Firma Karmica &amp; 4 Elementi</em>, <em>Spettro Barre 1–9</em>, <em>4 Gauge circolari del giorno</em>, <em>Donut Voti del Consiglio</em>, <em>Onda Anni Personali 0–100 con indicatore ORA</em> e <em>Timeline Finestra Oracolo</em>, accompagnati dalla Tabella Telemetrica riassuntiva.
+            </p>
+            <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm" data-menu="grafici">Apri Grafici &amp; Telemetria →</button>
+          </article>
+
+          <article class="m3-card info-page-card">
+            <div class="info-card-head">
+              <span class="drawer-icon"><svg class="eso-ico"><use href="#ico-chiavi" /></svg></span>
+              <div>
+                <span class="m3-overline">Pagina 7</span>
+                <h3>Chiavi AI &amp; Guide</h3>
+              </div>
+            </div>
+            <p class="m3-helper-text">
+              L'app funziona già completa offline col <strong>Motore Interno</strong>. Se vuoi sbloccare i pulsanti <em>"Voce AI"</em> e dialoghi generativi su misura, in questa pagina puoi incollare una chiave API personale (<strong>Google Gemini gratuita</strong> consigliata, oppure ChatGPT, Claude, Groq o OpenRouter). La chiave viene testata, attivata automaticamente con fallback intelligente tra modelli e resta salvata <strong>solo sul tuo dispositivo</strong>.
+            </p>
+            <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm" data-menu="aikeys">Apri Chiavi AI &amp; Guide →</button>
+          </article>
+
+          <article class="m3-card info-page-card">
+            <div class="info-card-head">
+              <span class="drawer-icon"><svg class="eso-ico"><use href="#ico-profilo" /></svg></span>
+              <div>
+                <span class="m3-overline">Memoria &amp; Cloud</span>
+                <h3>Profili &amp; Google Drive</h3>
+              </div>
+            </div>
+            <p class="m3-helper-text">
+              Toccando il pulsante <strong>Profili</strong> nella barra fissa in alto puoi: creare e passare tra più persone diverse, salvare tutti i tuoi dati direttamente nel tuo <strong>Google Drive</strong> con 1 tocco (tramite la condivisione nativa Android, senza configurare alcun server) o collegare un database Firebase per la sincronizzazione Cloud in tempo reale tra telefono e PC.
+            </p>
+            <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnOpenProfilesFromInfo">Apri Gestione Profili &amp; Drive →</button>
+          </article>
+        </div>
+      </div>
     </section>
   </main>
 
   <!-- Hook invisibile per piena compatibilità con app.js (il menù in basso resta eliminato) -->
   <nav class="hidden" id="bottomNavBar" aria-hidden="true"></nav>
 
-  <script src="firebase-config.js?v=20"></script>
-  <script src="auth-sync.js?v=20"></script>
-  <script src="engine.js?v=20"></script>
-  <script src="tarot-art.js?v=20"></script>
-  <script src="charts.js?v=20"></script>
-  <script src="app.js?v=20"></script>
+  <script src="firebase-config.js?v=21"></script>
+  <script src="auth-sync.js?v=21"></script>
+  <script src="engine.js?v=21"></script>
+  <script src="tarot-art.js?v=21"></script>
+  <script src="charts.js?v=21"></script>
+  <script src="app.js?v=21"></script>
 </body>
 </html>

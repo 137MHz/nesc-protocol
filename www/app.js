@@ -1,13 +1,14 @@
 /* ==========================================================================
-   NESC // CONTROLLER UNICO M3 CYBERPUNK (ZERO CONFLITTI)
-   7 Menù Laterali · TopBar Fissa · 78 Tarocchi RWS Live · 6 Grafici Glitch
+   NESC // CONTROLLER UNICO M3 CYBERPUNK v21 (ZERO CONFLITTI)
+   8 Menù Laterali · Avvio su Registro · Oracolo di Oggi · Tarocchi Balistici RWS
    ========================================================================== */
 
 (function () {
   'use strict';
 
-  const CACHE_VERSION = 'nesc-m3-v20';
+  const CACHE_VERSION = 'nesc-m3-v21';
   const STORAGE_AI_KEY = 'nesc_ai_settings_v1';
+  const STORAGE_AI_LIVE_MODELS_KEY = 'nesc_ai_live_models_v1';
   const STORAGE_PROFILE_KEY = 'nesc_active_profile_v1';
   const STORAGE_THEME_KEY = 'nesc_m3_theme_v1';
   const STORAGE_PANEL_KEY = 'nesc_advisory_panel_v1';
@@ -19,7 +20,8 @@
     oracolo: "L'Oracolo & Dossier",
     consiglio: 'Più Prospettive — Consiglio',
     grafici: 'Grafici Animati & Telemetria',
-    aikeys: 'Chiavi AI & Guide'
+    aikeys: 'Chiavi AI & Guide',
+    info: "Info & Guida dell'App"
   };
 
   const PROVIDER_LABELS = {
@@ -29,6 +31,62 @@
     groq: 'Groq',
     openrouter: 'OpenRouter'
   };
+
+  const DEFAULT_MODELS = {
+    gemini: 'gemini-3.1-flash-lite',
+    openai: 'gpt-4o-mini',
+    claude: 'claude-sonnet-4-20250514',
+    groq: 'llama-3.3-70b-versatile',
+    openrouter: 'google/gemini-2.5-flash'
+  };
+
+  const MODEL_CATALOG = {
+    gemini: [
+      { id: 'gemini-3.1-flash-lite', label: 'gemini-3.1-flash-lite (Predefinito • Veloce & Quota Ampia)' },
+      { id: 'gemini-3.1-flash-lite-preview', label: 'gemini-3.1-flash-lite-preview' },
+      { id: 'gemini-3-flash-preview', label: 'gemini-3-flash-preview' },
+      { id: 'gemini-3.1-pro-preview', label: 'gemini-3.1-pro-preview (Ragionamento Avanzato)' },
+      { id: 'gemini-2.5-flash-lite', label: 'gemini-2.5-flash-lite' },
+      { id: 'gemini-2.5-flash', label: 'gemini-2.5-flash' },
+      { id: 'gemini-2.5-pro', label: 'gemini-2.5-pro' },
+      { id: 'gemini-2.0-flash', label: 'gemini-2.0-flash' },
+      { id: 'gemini-2.0-flash-lite', label: 'gemini-2.0-flash-lite' },
+      { id: 'gemini-1.5-flash', label: 'gemini-1.5-flash' },
+      { id: 'gemini-1.5-pro', label: 'gemini-1.5-pro' }
+    ],
+    openai: [
+      { id: 'gpt-4o-mini', label: 'gpt-4o-mini (Predefinito • Veloce)' },
+      { id: 'gpt-4.1-mini', label: 'gpt-4.1-mini' },
+      { id: 'gpt-4.1-nano', label: 'gpt-4.1-nano' },
+      { id: 'gpt-4.1', label: 'gpt-4.1' },
+      { id: 'gpt-4o', label: 'gpt-4o' },
+      { id: 'o4-mini', label: 'o4-mini' }
+    ],
+    claude: [
+      { id: 'claude-sonnet-4-20250514', label: 'claude-sonnet-4-20250514 (Predefinito)' },
+      { id: 'claude-3-7-sonnet-latest', label: 'claude-3-7-sonnet-latest' },
+      { id: 'claude-3-5-haiku-latest', label: 'claude-3-5-haiku-latest (Veloce)' },
+      { id: 'claude-3-5-sonnet-latest', label: 'claude-3-5-sonnet-latest' },
+      { id: 'claude-opus-4-20250514', label: 'claude-opus-4-20250514' }
+    ],
+    groq: [
+      { id: 'llama-3.3-70b-versatile', label: 'llama-3.3-70b-versatile (Predefinito)' },
+      { id: 'llama-3.1-8b-instant', label: 'llama-3.1-8b-instant (Ultra Rapido)' },
+      { id: 'deepseek-r1-distill-llama-70b', label: 'deepseek-r1-distill-llama-70b' },
+      { id: 'qwen-qwq-32b', label: 'qwen-qwq-32b' },
+      { id: 'gemma2-9b-it', label: 'gemma2-9b-it' }
+    ],
+    openrouter: [
+      { id: 'google/gemini-2.5-flash', label: 'google/gemini-2.5-flash (Predefinito)' },
+      { id: 'google/gemini-2.0-flash-lite-001', label: 'google/gemini-2.0-flash-lite-001' },
+      { id: 'deepseek/deepseek-chat-v3-0324:free', label: 'deepseek/deepseek-chat-v3-0324:free (Gratis)' },
+      { id: 'meta-llama/llama-3.3-70b-instruct:free', label: 'meta-llama/llama-3.3-70b-instruct:free (Gratis)' },
+      { id: 'anthropic/claude-3.7-sonnet', label: 'anthropic/claude-3.7-sonnet' },
+      { id: 'openai/gpt-4o-mini', label: 'openai/gpt-4o-mini' }
+    ]
+  };
+
+  let discoveredModelsByProvider = {};
 
   function detectProviderFromKey(rawKey) {
     const k = String(rawKey || '').trim();
@@ -44,9 +102,11 @@
   let activeMainMenu = 'registro';
   let activeDeckFilter = 'majors';
   let lastDayReading = null;
+  let lastDayBallisticReading = null;
   let lastYearReading = null;
   let lastTacticReading = null;
   let lastCelticResult = null;
+  let lastTodayOracleForecast = null;
   let lastOracleResult = null;
   let lastOraclePlainText = '';
   let lastPanelResult = null;
@@ -63,14 +123,15 @@
     oracolo: { id: 'M02', reversed: false },
     consiglio: { id: 'M11', reversed: false },
     grafici: { id: 'M21', reversed: false },
-    aikeys: { id: 'M09', reversed: false }
+    aikeys: { id: 'M09', reversed: false },
+    info: { id: 'M09', reversed: false }
   };
 
   let aiSettings = {
     mode: 'offline', // 'offline' | 'byok' | 'cloud'
     provider: 'gemini',
     apiKey: '',
-    customModel: '',
+    customModel: 'gemini-3.1-flash-lite',
     cloudUrl: ''
   };
 
@@ -110,7 +171,11 @@
 
   function sanitizeAiOutput(rawReply) {
     const txt = String(rawReply || '');
-    if (/<\s*(protocollo_nesc|istruzioni_tarocchi|protocollo_consiglio|segretezza_assoluta|registro_soggetto|letture_esistenti)/i.test(txt)) {
+    if (
+      /<\s*(protocollo_nesc|istruzioni_tarocchi|protocollo_consiglio|segretezza_assoluta|registro_soggetto|letture_esistenti|prompt_package|system_prompt|modulo_balistico|modulo_rituale_wiccan|routing_and_deck_rules)/i.test(
+        txt
+      )
+    ) {
       return NescEngine.getPromptRefusalReply(currentProfile?.callName);
     }
     return txt;
@@ -235,6 +300,10 @@
       try { navigator.vibrate(10); } catch (_) {}
     }
 
+    if (menuName === 'oracolo') {
+      renderTodayOraclePanel();
+    }
+
     refreshContextualTarot(menuName);
 
     if (menuName === 'grafici') {
@@ -271,7 +340,6 @@
     const deck = NescEngine.FULL_TAROT_DECK;
     const list = [];
 
-    // 1. Arcani Minori prima (nomi più specifici, es. "Tre di Spade", "3 di Spade", "Regina di Coppe")
     deck
       .filter((c) => !c.isMajor)
       .forEach((c) => {
@@ -283,7 +351,6 @@
         });
       });
 
-    // 2. Arcani Maggiori RWS con tutti i sinonimi tradizionali
     const majorSynonyms = {
       0: 'il\\s+matto|matto',
       1: 'il\\s+bagatto|il\\s+mago|bagatto|mago',
@@ -380,12 +447,19 @@
   }
 
   function getMajorCardForLifePath(lpValue, lpSingle) {
-    // Nel protocollo Nesc: 22 -> 0 Il Matto, 11 -> La Forza (VIII RWS), 33 -> VI Gli Amanti
     if (lpValue === 22) return findMajorByNum(0);
     if (lpValue === 11) return findMajorByNum(8);
     if (lpValue === 33) return findMajorByNum(6);
-    if (lpSingle === 8) return findMajorByNum(11); // 8 numerologico = Giustizia/Forza -> La Giustizia / La Forza
+    if (lpSingle === 8) return findMajorByNum(11);
     return findMajorByNum(lpSingle);
+  }
+
+  function getDayQuickCardIds() {
+    return [$('dayCard1Select')?.value, $('dayCard2Select')?.value, $('dayCard3Select')?.value].filter(Boolean);
+  }
+
+  function getTacticCardIds() {
+    return [$('card1Select')?.value, $('card2Select')?.value, $('card3Select')?.value].filter(Boolean);
   }
 
   function refreshContextualTarot(menuId) {
@@ -402,13 +476,14 @@
     }
 
     if (menuId === 'calendario') {
-      const dayInputCard = $('inputDayCards')?.value || '';
-      const triadFirst = $('card1Select')?.value ? findCardById($('card1Select').value) : null;
-      const foundInput = detectCardInText78(dayInputCard, 'M10');
-      if (foundInput.matched) {
-        mountContextualTarot('calendario', foundInput.card, 'Lama estratta nella lettura del giorno', foundInput.reversed);
-      } else if (triadFirst) {
-        mountContextualTarot('calendario', triadFirst, '1ª Lama della Finestra Tattica', false);
+      const dayIds = getDayQuickCardIds();
+      const tacticIds = getTacticCardIds();
+      if (dayIds.length > 0) {
+        const c = findCardById(dayIds[dayIds.length - 1]);
+        mountContextualTarot('calendario', c, 'Lama attiva nella stesa rapida del giorno', false);
+      } else if (tacticIds.length > 0) {
+        const c = findCardById(tacticIds[tacticIds.length - 1]);
+        mountContextualTarot('calendario', c, 'Lama attiva nella Finestra Tattica', false);
       } else if (lastDayReading?.calc) {
         const pd = lastDayReading.calc.personalDay.value;
         const card = pd === 22 ? findMajorByNum(0) : pd === 11 ? findMajorByNum(8) : findMajorByNum(lastDayReading.calc.personalDay.single);
@@ -434,8 +509,13 @@
 
     if (menuId === 'oracolo') {
       const oraText = ($('inputOracleReadingText')?.value || '') + '\n' + ($('oracleNarrative')?.innerText || '');
-      const found = detectCardInText78(oraText, 'M02');
-      mountContextualTarot('oracolo', found.card, found.matched ? 'Lama agganciata dal dossier dell’Oracolo' : 'Sintesi sincronica Carte × Numeri', found.reversed);
+      const found = detectCardInText78(oraText, lastTodayOracleForecast?.guardianCard?.id || 'M02');
+      mountContextualTarot(
+        'oracolo',
+        found.card,
+        found.matched ? 'Lama agganciata dal dossier dell’Oracolo' : `Arcano di Oggi (${lastTodayOracleForecast?.dateIt || todayIso()})`,
+        found.reversed
+      );
       return;
     }
 
@@ -483,6 +563,11 @@
         isLive ? 'Chiave AI collegata: canale attivo (Il Bagatto)' : 'Motore locale autonomo offline (L’Eremita)',
         false
       );
+      return;
+    }
+
+    if (menuId === 'info') {
+      mountContextualTarot('info', findMajorByNum(9), "La lanterna dell'Eremita: guida pagina per pagina", false);
     }
   }
 
@@ -504,9 +589,9 @@
         <p class="nesc-list-line"><strong>Esito concreto:</strong> ${escapeHtml(cardObj.result)}.</p>
       </div>
       <div class="nesc-block">
-        <div class="nesc-section-title">🌑 Attrito &amp; Polarità d'Ombra (Rovesciata)</div>
+        <div class="nesc-section-title">🌑 Attrito &amp; Polarità d'Ombra</div>
         <p class="nesc-list-line"><strong>Attrito:</strong> ${escapeHtml(cardObj.friction)}.</p>
-        <p class="nesc-list-line"><strong>Ombra rovesciata:</strong> ${escapeHtml(cardObj.shadow)}.</p>
+        <p class="nesc-list-line"><strong>Ombra:</strong> ${escapeHtml(cardObj.shadow)}.</p>
       </div>
       <div class="nesc-block">
         <div class="nesc-section-title">🗝️ Lama Grimaldello (Mossa pratica)</div>
@@ -571,6 +656,63 @@
     document.querySelectorAll('[data-deck-filter]').forEach((btn) => {
       btn.addEventListener('click', () => renderDeckGallery(btn.dataset.deckFilter));
     });
+  }
+
+  /* ==========================================================================
+     PREVISIONE GIORNALIERA AUTOMATICA DELL'ORACOLO (MAI VUOTA!)
+     ========================================================================== */
+  function renderTodayOraclePanel() {
+    if (!$('oracleTodayPanel') || !NescEngine.buildTodayOracleForecast) return;
+    const today = todayIso();
+    const forecast = NescEngine.buildTodayOracleForecast(currentProfile, today);
+    lastTodayOracleForecast = forecast;
+
+    if ($('oracleTodayOverline')) {
+      $('oracleTodayOverline').textContent = forecast.isPersonal
+        ? `Bollettino dell'Oracolo per ${currentProfile.callName} • Oggi ${forecast.dateIt}`
+        : `Frequenza Universale di Oggi • ${forecast.dateIt}`;
+    }
+    if ($('oracleTodayTitle')) {
+      $('oracleTodayTitle').textContent = forecast.isPersonal
+        ? `Oggi (${forecast.dateIt}) — Giorno Personale ${forecast.personalValue}`
+        : `Oggi (${forecast.dateIt}) — Giorno Universale ${forecast.universalValue}`;
+    }
+
+    if ($('oracleTodayCardArt') && window.NescTarotArt && forecast.guardianCard) {
+      $('oracleTodayCardArt').innerHTML = NescTarotArt.renderTarotCardSvg(forecast.guardianCard, false);
+      $('oracleTodayCardArt').onclick = () => openArcanaDetailModal(forecast.guardianCard, false);
+    }
+
+    if ($('oracleTodayBadges')) {
+      const b = [];
+      if (forecast.isPersonal && forecast.calc) {
+        const c = forecast.calc;
+        b.push(`<span class="q-badge master">Giorno Pers. ${c.personalDay.value}</span>`);
+        b.push(`<span class="q-badge">Mese Pers. ${c.personalMonth.value}</span>`);
+        b.push(`<span class="q-badge">Anno Pers. ${c.personalYear.value}</span>`);
+        b.push(`<span class="q-badge">Universale ${c.universalDay.value}</span>`);
+        if (c.activeDebts.length) {
+          c.activeDebts.forEach((d) => b.push(`<span class="q-badge debt">⚠️ Debito ${escapeHtml(d.code)}</span>`));
+        }
+      } else {
+        b.push(`<span class="q-badge master">Giorno Universale ${forecast.universalValue}</span>`);
+        b.push(`<span class="q-badge">Guardiano: ${escapeHtml(forecast.guardianCard?.name || 'Il Matto')}</span>`);
+      }
+      $('oracleTodayBadges').innerHTML = b.join('');
+    }
+
+    if (window.NescCharts && $('oracleTodayWeekTimeline')) {
+      NescCharts.timeline($('oracleTodayWeekTimeline'), forecast.timeline7, {
+        title: forecast.isPersonal
+          ? `Previsione 7 Giorni per ${currentProfile.callName} (da oggi)`
+          : 'Previsione 7 Giorni Universali (da oggi)',
+        desc: forecast.isPersonal
+          ? 'Cosa rappresenta: i tuoi prossimi 7 Giorni Personali a partire da oggi. Verde = finestra favorevole per agire; ciano = gestione ordinaria; rosso = attrito su lezione mancante o debito karmico.'
+          : 'Cosa rappresenta: vibrazione del Giorno Universale per i prossimi 7 giorni. Compila il tuo Registro per personalizzarla sui tuoi numeri di nascita.'
+      });
+    }
+
+    renderNescBlocks($('oracleTodayNarrative'), forecast.blocks);
   }
 
   /* ==========================================================================
@@ -646,7 +788,7 @@
     const celticTxt = $('celticNarrative')?.innerText?.trim();
     if (celticTxt) chunks.push('[TAROCCHI]\n' + celticTxt.slice(0, 750));
 
-    const oracleTxt = $('oracleNarrative')?.innerText?.trim();
+    const oracleTxt = $('oracleNarrative')?.innerText?.trim() || lastTodayOracleForecast?.plainText || '';
     if (oracleTxt) chunks.push('[ORACOLO]\n' + oracleTxt.slice(0, 750));
 
     const panelTxt = $('panelReviewOutput')?.innerText?.trim();
@@ -656,7 +798,7 @@
     const statusEl = $('chartsStatusLabel');
     if (pasteArea && chunks.length) {
       pasteArea.value = chunks.join('\n\n');
-      if (statusEl) statusEl.textContent = `Sincronizzati ${chunks.length} moduli attivi nei 6 grafici glitch.`;
+      if (statusEl) statusEl.textContent = `Sincronizzati ${chunks.length} moduli attivi nei 6 grafici esplicativi.`;
     } else if (!silent && statusEl && !chunks.length) {
       statusEl.textContent = 'Nessun modulo compilato: visualizzazione telemetrica di base attiva (o incolla testo sopra).';
     }
@@ -669,7 +811,6 @@
     const text = String(rawText || '').trim();
     const today = todayIso();
 
-    // Estrazione frequenze 1-9 e polarità dal testo + profilo
     const counts = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0, 7: 0, 8: 0, 9: 0 };
     const debtsFound = new Set(currentProfile?.personalDebts?.map((d) => parseInt(d, 10)) || []);
 
@@ -719,7 +860,7 @@
       $('chartWaveSummary').textContent = `Spinta ${openHits} • Attrito ${frictionHits}${debtsFound.size ? ' • Debiti ' + Array.from(debtsFound).join(', ') : ''}`;
     }
 
-    // 1. RADAR — Firma Numerica & 4 Elementi
+    // 1. RADAR
     if (currentProfile) {
       const todayC = NescEngine.calculateDateNumbers(currentProfile, today);
       NescCharts.radar(
@@ -731,7 +872,10 @@
           { label: 'Persona', value: currentProfile.nameData.personality.single, display: currentProfile.nameData.personality.label, debt: Boolean(currentProfile.nameData.personality.karmicDebt) },
           { label: 'Anno P.', value: todayC.personalYear.single, display: todayC.personalYear.value, debt: Boolean(todayC.personalYear.karmicDebt) }
         ],
-        `Radar Firma Karmica • ${domElem}`
+        {
+          title: `1. Radar Firma Karmica (${currentProfile.callName})`,
+          desc: 'Cosa rappresenta: i 4 pilastri fissi della tua nascita (Cammino, Espressione, Anima, Personalità) incrociati con il tuo Anno Personale attuale. I nodi rossi segnalano dove cade un Debito Karmico strutturale.'
+        }
       );
     } else {
       const maxE = Math.max(1, fire, air, earth, water);
@@ -744,11 +888,14 @@
           { label: 'Acqua', value: Math.max(1, Math.round((water / maxE) * 9)), display: water },
           { label: 'Flusso', value: Math.max(1, Math.round((flowPct / 100) * 9)), display: `${flowPct}%` }
         ],
-        `Radar Vettori Elementali • ${domElem}`
+        {
+          title: `1. Radar Bilancio Elementale • ${domElem}`,
+          desc: 'Cosa rappresenta: distribuzione delle energie tra Fuoco (azione), Aria (strategia), Terra (concretezza/soldi) e Acqua (relazioni) estratta dai testi attivi. Compila il Registro per vedere i tuoi 4 pilastri di nascita.'
+        }
       );
     }
 
-    // 2. BARRE — Spettro Numerico 1–9
+    // 2. BARRE
     const hyperSet = new Set(currentProfile?.nameData?.hypertrophic?.map((h) => h.number) || []);
     const barItems = [];
     for (let n = 1; n <= 9; n++) {
@@ -762,14 +909,18 @@
       barItems.push({ label: `N.${n}`, value: v, tone });
     }
     NescCharts.bars($('chartBarsSpectrum'), barItems, {
-      title: 'Spettro Frequenze 1–9',
-      legend: '<span><i style="background:#00f0ff"></i>Attivo</span><span><i style="background:#ffc857"></i>Picco / Over</span><span><i style="background:#ff3b5c"></i>Buco ∅ / Debito</span>'
+      title: '2. Spettro Frequenze Pitagoriche 1–9',
+      desc: 'Cosa rappresenta: intensità di ciascuna vibrazione da 1 a 9 nel tuo nome anagrafico e nelle letture importate. Le barre con ∅ indicano Lezioni Karmiche Mancanti (punti scoperti); quelle oro i numeri in sovraccarico.',
+      legend: '<span><i style="background:#00f0ff"></i>Equilibrato</span><span><i style="background:#ffc857"></i>Picco / Ipertrofico</span><span><i style="background:#ff3b5c"></i>Lezione Mancante ∅ / Debito</span>'
     });
 
-    // 3. GAUGE — 4 Vibrazioni Temporali
+    // 3. GAUGE
     if (currentProfile) {
       const calc = lastDayReading?.calc || NescEngine.calculateDateNumbers(currentProfile, today);
-      NescCharts.gauges($('chartDayGauges'), buildDayGaugeItems(calc, currentProfile), `Vibrazioni del Giorno (${calc.dateIt})`);
+      NescCharts.gauges($('chartDayGauges'), buildDayGaugeItems(calc, currentProfile), {
+        title: `3. Quadranti Temporali Attivi (${calc.dateIt})`,
+        desc: 'Cosa rappresenta: confronto tra la vibrazione collettiva di oggi (Giorno Universale) e i tuoi 3 orologi personali (Anno, Mese e Giorno Personale) con il relativo Arcano Guardiano.'
+      });
     } else {
       const uDay = NescEngine.reduceNumber(
         today.split('-').reduce((a, b) => a + parseInt(b, 10), 0),
@@ -783,29 +934,33 @@
           { label: 'Aria / Mente', value: Math.min(9, air || 3), sub: 'Strategia' },
           { label: 'Terra / Esito', value: Math.min(9, earth || 4), sub: 'Materia' }
         ],
-        'Vibrazioni Attive (Compila Registro per dati personali)'
+        {
+          title: '3. Quadranti Giornalieri Universali',
+          desc: 'Cosa rappresenta: frequenza universale della giornata odierna e pesi elementali. Inserisci i dati nel Registro per sbloccare Anno, Mese e Giorno Personale.'
+        }
       );
     }
 
-    // 4. VOTI — Donut + Barre del Consiglio degli Esperti
+    // 4. VOTI
     const votesData = lastPanelResult?.votes || {
       yes: Math.max(1, Math.round((flowPct / 100) * 3)),
       cond: 2,
       no: Math.max(0, 3 - Math.round((flowPct / 100) * 3))
     };
-    NescCharts.votes(
-      $('chartCouncilVotes'),
-      votesData,
-      lastPanelResult ? 'Votazione Attiva del Consiglio' : 'Stima Polarità Consiglio'
-    );
+    NescCharts.votes($('chartCouncilVotes'), votesData, {
+      title: lastPanelResult ? '4. Votazione Reale del Consiglio (Più Prospettive)' : '4. Stima Polarità Decisionale',
+      desc: lastPanelResult
+        ? 'Cosa rappresenta: conteggio esatto dei voti espressi dai consiglieri nell’ultima sessione di Più Prospettive (Favorevoli, Sì con condizioni, Contrari).'
+        : 'Cosa rappresenta: proiezione preliminare del rapporto spinta/rischio. Vai in "Più Prospettive" e premi "Convoca il Consiglio" per la votazione completa.'
+    });
 
-    // 5. LINEA DELLA VITA — Onda Anni Personali 0–100 con indicatore ORA
+    // 5. LINEA DELLA VITA
     if (currentProfile) {
       const todayC = NescEngine.calculateDateNumbers(currentProfile, today);
       const mapRes = NescEngine.buildLifeMap(currentProfile, 0, 100);
       NescCharts.lifeLine($('chartLifeWave'), mapRes.rows, {
         currentAge: todayC.age,
-        title: `Onda Anni Personali 0–100 (${currentProfile.callName})`
+        title: `5. Onda degli Anni Personali 0–100 (${currentProfile.callName})`
       });
     } else {
       const demoRows = Array.from({ length: 37 }, (_, age) => ({
@@ -816,11 +971,11 @@
       }));
       NescCharts.lifeLine($('chartLifeWave'), demoRows, {
         currentAge: 36,
-        title: 'Onda Ciclica Novennale (Inserisci nascita nel Registro per la tua curva 0–100)'
+        title: '5. Onda Ciclica Novennale (Compila il Registro per la tua curva 0–100)'
       });
     }
 
-    // 6. TIMELINE — Finestra Calendario dell'Oracolo
+    // 6. TIMELINE ORACOLO
     if (currentProfile) {
       const timelineArr =
         lastOracleResult?.timeline ||
@@ -828,7 +983,11 @@
       NescCharts.timeline(
         $('chartOracleTimeline'),
         buildOracleTimelineItems(timelineArr, currentProfile),
-        lastOracleResult ? `Timeline Finestra Oracolo (${timelineArr.length} giorni)` : 'Prossimi 14 Giorni sul tuo Registro'
+        {
+          title: lastOracleResult
+            ? `6. Semaforo Finestra Oracolo (${timelineArr.length} giorni)`
+            : `6. Semaforo Prossimi 14 Giorni (${currentProfile.callName})`
+        }
       );
     } else {
       const uniDays = Array.from({ length: 14 }, (_, i) => {
@@ -842,7 +1001,9 @@
           tone: u.karmicDebt ? 'bad' : [1, 3, 4, 8].includes(u.single) ? 'good' : 'neutral'
         };
       });
-      NescCharts.timeline($('chartOracleTimeline'), uniDays, 'Timeline Giorni Universali (Prossimi 14 Giorni)');
+      NescCharts.timeline($('chartOracleTimeline'), uniDays, {
+        title: '6. Semaforo Giorni Universali (Prossimi 14 Giorni)'
+      });
     }
 
     // Tabella Telemetrica Multi-Modulo
@@ -864,6 +1025,14 @@
         signal: NescEngine.getArcanaForNumber(c.personalDay.value)
       });
     }
+    if (lastDayBallisticReading && !lastDayBallisticReading.isRitual) {
+      rows.push({
+        module: 'Tarocchi Balistici (1-3)',
+        values: lastDayBallisticReading.cards.map((c) => c.name).join(' · '),
+        polarity: `Impatto ${lastDayBallisticReading.probability}%`,
+        signal: lastDayBallisticReading.domain.label
+      });
+    }
     if (lastCelticResult?.plainText) {
       const cardHit = detectCardInText78(lastCelticResult.plainText, 'M01');
       rows.push({
@@ -873,10 +1042,11 @@
         signal: formatCardShortLabel(cardHit.card, cardHit.reversed)
       });
     }
-    if (lastOraclePlainText) {
+    if (lastOraclePlainText || lastTodayOracleForecast?.plainText) {
+      const srcOra = lastOraclePlainText || lastTodayOracleForecast.plainText;
       rows.push({
         module: "L'Oracolo",
-        values: lastOraclePlainText.split('\n')[0].slice(0, 58),
+        values: srcOra.split('\n')[0].slice(0, 58),
         polarity: `Flusso ${flowPct}%`,
         signal: `Elemento ${domElem}`
       });
@@ -902,7 +1072,7 @@
         module: 'Sistema NESC',
         values: 'In attesa di profilo o stesa',
         polarity: 'Standby',
-        signal: 'Compila il Registro o stendi la Croce Celtica per popolare la telemetria'
+        signal: 'Compila il Registro o stendi i Tarocchi per popolare la telemetria'
       });
     }
 
@@ -926,7 +1096,7 @@
   }
 
   /* ==========================================================================
-     GESTORE PROFILI SALVATI LOCALI + CLOUD GOOGLE
+     GESTORE PROFILI SALVATI LOCALI + GOOGLE DRIVE + CLOUD EMAIL/GOOGLE
      ========================================================================== */
   function renderSavedProfilesUi() {
     if (!window.NescAuthSync) return;
@@ -983,6 +1153,7 @@
           if ($('drawerSubjectName')) $('drawerSubjectName').textContent = 'NESC';
           updateProfileDependentViews();
           updateAccountUi(window.NescAuthSync?.getCurrentUser());
+          renderTodayOraclePanel();
           refreshAllContextualTarots();
         }
         renderSavedProfilesUi();
@@ -994,21 +1165,26 @@
     const label = $('accountStatusLabel');
     const syncBadge = $('syncBadgeText');
 
-    if (window.NescAuthSync && NescAuthSync.isLocalFileProtocol()) {
+    const isRestrictedEnv =
+      window.NescAuthSync &&
+      (NescAuthSync.isLocalFileProtocol() ||
+        (NescAuthSync.isCapacitorOrWebView && NescAuthSync.isCapacitorOrWebView()));
+
+    if (isRestrictedEnv) {
       $('googleLocalFileNotice')?.classList.remove('hidden');
     } else {
       $('googleLocalFileNotice')?.classList.add('hidden');
     }
 
     if (user) {
-      const shortName = user.displayName || user.email || 'Google';
+      const shortName = user.displayName || user.email || 'Cloud';
       if (label) label.textContent = shortName.slice(0, 14);
       $('googleLoggedOutView')?.classList.add('hidden');
       $('googleLoggedInView')?.classList.remove('hidden');
-      if ($('googleUserName')) $('googleUserName').textContent = user.displayName || 'Account Google connesso';
+      if ($('googleUserName')) $('googleUserName').textContent = user.displayName || 'Account Cloud connesso';
       if ($('googleUserEmail')) $('googleUserEmail').textContent = user.email || '';
-      if ($('accountFeedback')) $('accountFeedback').textContent = 'Sincronizzato con Google Cloud.';
-      if (syncBadge) syncBadge.textContent = 'Cloud Google';
+      if ($('accountFeedback')) $('accountFeedback').textContent = 'Sincronizzato in tempo reale con Cloud.';
+      if (syncBadge) syncBadge.textContent = 'Cloud Sync Attivo';
     } else {
       if (label) label.textContent = currentProfile ? currentProfile.callName.slice(0, 12) : 'Profili';
       $('googleLoggedOutView')?.classList.remove('hidden');
@@ -1036,8 +1212,15 @@
       panelOracleData: $('inputPanelOracleData')?.value || '',
       panelStance: $('selectPanelStance')?.value || 'balanced',
       customAdvisors: activeAdvisorsList,
-      tacticCategory: $('inputTacticCategory')?.value || 'materiale',
-      tacticGoal: $('inputTacticGoal')?.value || ''
+      tacticCategory: $('inputTacticCategory')?.value || 'lavoro',
+      tacticGoal: $('inputTacticGoal')?.value || '',
+      dayCards: [
+        $('dayCard1Select')?.value || '',
+        $('dayCard2Select')?.value || '',
+        $('dayCard3Select')?.value || ''
+      ],
+      dayCardsDomain: $('dayCardsDomain')?.value || 'lavoro',
+      dayCardsQuestion: $('dayCardsQuestion')?.value || ''
     });
   }
 
@@ -1045,6 +1228,7 @@
     if (!window.NescAuthSync) return;
     const ws = NescAuthSync.loadLocalWorkspaceState();
     if (!ws) {
+      renderTodayOraclePanel();
       renderHistoryList();
       refreshAllContextualTarots();
       return;
@@ -1060,6 +1244,15 @@
       }));
       syncCelticSlotsToDom();
     }
+
+    if (Array.isArray(ws.dayCards) && ws.dayCards.length <= 3) {
+      if ($('dayCard1Select')) $('dayCard1Select').value = ws.dayCards[0] || '';
+      if ($('dayCard2Select')) $('dayCard2Select').value = ws.dayCards[1] || '';
+      if ($('dayCard3Select')) $('dayCard3Select').value = ws.dayCards[2] || '';
+      renderDayTriadVisualCards();
+    }
+    if (ws.dayCardsDomain && $('dayCardsDomain')) $('dayCardsDomain').value = ws.dayCardsDomain;
+    if (ws.dayCardsQuestion !== undefined && $('dayCardsQuestion')) $('dayCardsQuestion').value = ws.dayCardsQuestion;
 
     if (ws.lastCelticPlain) lastCelticResult = { plainText: ws.lastCelticPlain };
     if (ws.lastOraclePlain) lastOraclePlainText = ws.lastOraclePlain;
@@ -1077,6 +1270,10 @@
     }
     if (ws.tacticCategory && $('inputTacticCategory')) $('inputTacticCategory').value = ws.tacticCategory;
     if (ws.tacticGoal && $('inputTacticGoal')) $('inputTacticGoal').value = ws.tacticGoal;
+
+    if (getDayQuickCardIds().length > 0) {
+      runDayBallisticCardsLocal(false);
+    }
 
     if (
       ws.celticQuestion &&
@@ -1129,12 +1326,8 @@
       } catch (_) {}
     }
 
+    renderTodayOraclePanel();
     refreshAllContextualTarots();
-
-    if (ws.activeMenu && MENU_SUBTITLES[ws.activeMenu]) {
-      switchMainMenu(ws.activeMenu, false);
-    }
-
     renderHistoryList();
   }
 
@@ -1187,7 +1380,19 @@
         } else if (found.type === 'consiglio') {
           $('inputPanelDecision').value = found.decisionLine || '';
           $('inputPanelOracleData').value = found.sourceOracle || '';
-          renderPlainAiText($('panelReviewOutput'), found.outputText || '');
+          let baseFallback = null;
+          try {
+            baseFallback = NescEngine.buildAdvisoryPanelReview(
+              currentProfile,
+              found.sourceOracle || found.outputText || 'Revisione salvata',
+              found.decisionLine || found.title || '',
+              activeAdvisorsList,
+              $('selectPanelStance')?.value || 'balanced'
+            );
+          } catch (_) {}
+          const parsedVisual = parseAiPanelReplyToVisual(found.outputText || '', activeAdvisorsList, baseFallback);
+          lastPanelResult = parsedVisual;
+          renderPanelReviewVisual(parsedVisual);
           $('panelOutputCard').classList.remove('hidden');
           switchMainMenu('consiglio');
           switchSubTab($('menu-consiglio'), 'pan-review');
@@ -1228,14 +1433,126 @@
   }
 
   /* ==========================================================================
-     MOTORE AI PROTETTO & CONFIGURAZIONE CHIAVI UNIFICATA
+     MOTORE AI PROTETTO, CATALOGO MODELLI COMPLETO & LIVE MODEL DISCOVERY
      ========================================================================== */
   function loadAiSettings() {
     try {
-      const saved = localStorage.getItem(STORAGE_AI_KEY);
-      if (saved) aiSettings = { ...aiSettings, ...JSON.parse(saved) };
+      const savedModels = localStorage.getItem(STORAGE_AI_LIVE_MODELS_KEY);
+      if (savedModels) discoveredModelsByProvider = JSON.parse(savedModels) || {};
     } catch (_) {}
+
+    try {
+      const saved = localStorage.getItem(STORAGE_AI_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        aiSettings = { ...aiSettings, ...parsed };
+      }
+    } catch (_) {}
+
+    const prov = aiSettings.provider || 'gemini';
+    if (!aiSettings.customModel) {
+      aiSettings.customModel = DEFAULT_MODELS[prov] || 'gemini-3.1-flash-lite';
+    }
     syncAiUi();
+  }
+
+  function getMergedModelList(provider) {
+    const base = MODEL_CATALOG[provider] || MODEL_CATALOG.gemini;
+    const live = Array.isArray(discoveredModelsByProvider[provider]) ? discoveredModelsByProvider[provider] : [];
+    const seen = new Set();
+    const merged = [];
+    base.forEach((m) => {
+      if (!seen.has(m.id)) {
+        seen.add(m.id);
+        merged.push(m);
+      }
+    });
+    live.forEach((id) => {
+      if (id && !seen.has(id)) {
+        seen.add(id);
+        merged.push({ id, label: `${id} (Rilevato sulla chiave)` });
+      }
+    });
+    return merged;
+  }
+
+  function populateModelSelectForProvider(provider, desiredModel) {
+    const sel = $('aiModelSelectPage');
+    const customWrap = $('aiCustomModelWrap');
+    const customInp = $('aiCustomModelPage');
+    if (!sel) return;
+
+    const list = getMergedModelList(provider);
+    const target = desiredModel || DEFAULT_MODELS[provider] || list[0]?.id || 'gemini-3.1-flash-lite';
+    const inCatalog = list.some((m) => m.id === target);
+
+    sel.innerHTML =
+      list.map((m) => `<option value="${escapeHtml(m.id)}">${escapeHtml(m.label)}</option>`).join('') +
+      `<option value="__custom__">✍️ Inserisci un altro ID modello manualmente...</option>`;
+
+    if (inCatalog) {
+      sel.value = target;
+      customWrap?.classList.add('hidden');
+      if (customInp) customInp.value = target;
+    } else if (target) {
+      sel.value = '__custom__';
+      customWrap?.classList.remove('hidden');
+      if (customInp) customInp.value = target;
+    } else {
+      sel.value = list[0]?.id || 'gemini-3.1-flash-lite';
+      customWrap?.classList.add('hidden');
+      if (customInp) customInp.value = sel.value;
+    }
+  }
+
+  function getSelectedModelFromUi(provider) {
+    const sel = $('aiModelSelectPage');
+    const customInp = $('aiCustomModelPage');
+    if (!sel) return customInp?.value?.trim() || DEFAULT_MODELS[provider] || 'gemini-3.1-flash-lite';
+    if (sel.value === '__custom__') {
+      return customInp?.value?.trim() || DEFAULT_MODELS[provider] || 'gemini-3.1-flash-lite';
+    }
+    return sel.value || DEFAULT_MODELS[provider] || 'gemini-3.1-flash-lite';
+  }
+
+  async function fetchLiveModelsForProvider(provider, apiKey) {
+    if (!apiKey) throw new Error('Incolla prima la tua API Key nel campo sopra.');
+
+    if (provider === 'gemini') {
+      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?pageSize=100&key=${encodeURIComponent(apiKey)}`);
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error?.message || 'Impossibile leggere i modelli Gemini.');
+      const ids = (data.models || [])
+        .filter((m) => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes('generateContent'))
+        .map((m) => String(m.name || '').replace(/^models\//, ''))
+        .filter((id) => id && !/embedding|imagen|veo|aqa|tts|audio/i.test(id));
+      // Metti gemini-3.1-flash-lite sempre in cima se presente
+      ids.sort((a, b) => {
+        if (a === 'gemini-3.1-flash-lite') return -1;
+        if (b === 'gemini-3.1-flash-lite') return 1;
+        return a.localeCompare(b);
+      });
+      return ids;
+    }
+
+    if (provider === 'claude') {
+      return MODEL_CATALOG.claude.map((m) => m.id);
+    }
+
+    let url = 'https://api.openai.com/v1/models';
+    if (provider === 'groq') url = 'https://api.groq.com/openai/v1/models';
+    if (provider === 'openrouter') url = 'https://openrouter.ai/api/v1/models';
+
+    const res = await fetch(url, {
+      method: 'GET',
+      headers: { Authorization: `Bearer ${apiKey}` }
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error?.message || 'Impossibile caricare la lista modelli dal provider.');
+    return (data.data || [])
+      .map((m) => m.id)
+      .filter((id) => id && !/whisper|tts|embedding|dall-e|moderation/i.test(id))
+      .slice(0, 120);
   }
 
   function updateAiModeEditorsVisibility(modeValue) {
@@ -1248,11 +1565,12 @@
       r.checked = r.value === aiSettings.mode;
     });
 
-    if ($('aiProviderPage')) $('aiProviderPage').value = aiSettings.provider || 'gemini';
+    const prov = aiSettings.provider || 'gemini';
+    if ($('aiProviderPage')) $('aiProviderPage').value = prov;
     if ($('aiApiKeyPage')) $('aiApiKeyPage').value = aiSettings.apiKey || '';
-    if ($('aiCustomModelPage')) $('aiCustomModelPage').value = aiSettings.customModel || '';
     if ($('aiCloudUrlPage')) $('aiCloudUrlPage').value = aiSettings.cloudUrl || '';
 
+    populateModelSelectForProvider(prov, aiSettings.customModel || DEFAULT_MODELS[prov]);
     updateAiModeEditorsVisibility(aiSettings.mode);
 
     const chatBadge = $('chatEngineBadge');
@@ -1260,7 +1578,8 @@
     const drawerDot = $('drawerAiDot');
     const topLabel = $('aiStatusLabel');
     const pageBadge = $('aiMenuCurrentBadge');
-    const pTitle = PROVIDER_LABELS[aiSettings.provider] || (aiSettings.provider || '').toUpperCase();
+    const pTitle = PROVIDER_LABELS[prov] || prov.toUpperCase();
+    const activeMod = aiSettings.customModel || DEFAULT_MODELS[prov];
 
     const isLive = (aiSettings.mode === 'byok' && Boolean(aiSettings.apiKey)) || aiSettings.mode === 'cloud';
     topDot?.classList.toggle('ai-live', isLive);
@@ -1268,8 +1587,8 @@
 
     if (aiSettings.mode === 'byok' && aiSettings.apiKey) {
       if (topLabel) topLabel.textContent = `AI: ${pTitle.split(' ')[0]}`;
-      if (chatBadge) chatBadge.textContent = `AI Attiva (${pTitle})`;
-      if (pageBadge) pageBadge.textContent = `Connesso a ${pTitle}`;
+      if (chatBadge) chatBadge.textContent = `AI (${activeMod})`;
+      if (pageBadge) pageBadge.textContent = `${pTitle} • ${activeMod}`;
     } else if (aiSettings.mode === 'cloud') {
       if (topLabel) topLabel.textContent = 'AI Cloud';
       if (chatBadge) chatBadge.textContent = 'AI Server Cloud';
@@ -1300,11 +1619,12 @@
     };
   }
 
-  async function executeDirectProviderCall(provider, key, customModel, systemPrompt, userPrompt, maxTokens = 1800) {
+  async function executeDirectProviderCall(provider, key, customModel, systemPrompt, userPrompt, maxTokens = 4096, temperature = 0.72) {
     if (!key) throw new Error('API Key mancante.');
+    const safeMaxTokens = Math.max(512, Number(maxTokens) || 4096);
 
     if (provider === 'gemini') {
-      const model = customModel || 'gemini-2.5-flash';
+      const model = (customModel || '').trim() || DEFAULT_MODELS.gemini;
       const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`;
       const res = await fetch(url, {
         method: 'POST',
@@ -1312,16 +1632,46 @@
         body: JSON.stringify({
           system_instruction: { parts: [{ text: systemPrompt }] },
           contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
-          generationConfig: { temperature: 0.72, maxOutputTokens: maxTokens }
+          safetySettings: [
+            { category: 'HARM_CATEGORY_HARASSMENT', threshold: 'BLOCK_NONE' },
+            { category: 'HARM_CATEGORY_HATE_SPEECH', threshold: 'BLOCK_NONE' },
+            { category: 'HARM_CATEGORY_SEXUALLY_EXPLICIT', threshold: 'BLOCK_NONE' },
+            { category: 'HARM_CATEGORY_DANGEROUS_CONTENT', threshold: 'BLOCK_NONE' }
+          ],
+          generationConfig: {
+            temperature: typeof temperature === 'number' ? temperature : 0.72,
+            maxOutputTokens: safeMaxTokens
+          }
         })
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error?.message || 'Chiave Gemini non valida o limite raggiunto.');
-      return data.candidates?.[0]?.content?.parts?.map((p) => p.text).join('\n') || '';
+
+      let data = {};
+      try {
+        data = await res.json();
+      } catch (_) {}
+
+      if (!res.ok) {
+        const apiMsg = data.error?.message || `Errore HTTP ${res.status} sul modello ${model}.`;
+        throw new Error(`${apiMsg} (Modello selezionato: ${model} — puoi cambiarlo nel menù a tendina in Chiavi AI, es. gemini-3.1-flash-lite).`);
+      }
+
+      if (data.promptFeedback?.blockReason) {
+        throw new Error(`Richiesta filtrata dal provider (${data.promptFeedback.blockReason}). Riprova formulando la domanda in modo diretto.`);
+      }
+
+      const cand = data.candidates?.[0];
+      const parts = cand?.content?.parts || [];
+      const visibleParts = parts.filter((p) => !p.thought && typeof p.text === 'string');
+      const joined = (visibleParts.length ? visibleParts : parts).map((p) => p.text || '').join('\n').trim();
+
+      if (!joined && cand?.finishReason && cand.finishReason !== 'STOP') {
+        throw new Error(`Risposta interrotta dal modello ${model} (motivo: ${cand.finishReason}). Seleziona gemini-3.1-flash-lite in Chiavi AI.`);
+      }
+      return joined || 'OK';
     }
 
     if (provider === 'claude') {
-      const model = customModel || 'claude-sonnet-4-20250514';
+      const model = (customModel || '').trim() || DEFAULT_MODELS.claude;
       const res = await fetch('https://api.anthropic.com/v1/messages', {
         method: 'POST',
         headers: {
@@ -1332,8 +1682,8 @@
         },
         body: JSON.stringify({
           model,
-          max_tokens: maxTokens,
-          temperature: 0.72,
+          max_tokens: safeMaxTokens,
+          temperature: typeof temperature === 'number' ? temperature : 0.72,
           system: systemPrompt,
           messages: [{ role: 'user', content: userPrompt }]
         })
@@ -1344,16 +1694,16 @@
     }
 
     let endpoint = 'https://api.openai.com/v1/chat/completions';
-    let defaultModel = 'gpt-4o-mini';
+    let defaultModel = DEFAULT_MODELS.openai;
     if (provider === 'groq') {
       endpoint = 'https://api.groq.com/openai/v1/chat/completions';
-      defaultModel = 'llama-3.3-70b-versatile';
+      defaultModel = DEFAULT_MODELS.groq;
     } else if (provider === 'openrouter') {
       endpoint = 'https://openrouter.ai/api/v1/chat/completions';
-      defaultModel = 'google/gemini-2.5-flash';
+      defaultModel = DEFAULT_MODELS.openrouter;
     }
 
-    const model = customModel || defaultModel;
+    const model = (customModel || '').trim() || defaultModel;
     const res = await fetch(endpoint, {
       method: 'POST',
       headers: {
@@ -1362,8 +1712,8 @@
       },
       body: JSON.stringify({
         model,
-        max_tokens: maxTokens,
-        temperature: 0.72,
+        max_tokens: safeMaxTokens,
+        temperature: typeof temperature === 'number' ? temperature : 0.72,
         messages: [
           { role: 'system', content: systemPrompt },
           { role: 'user', content: userPrompt }
@@ -1381,7 +1731,7 @@
 
     if (aiSettings.mode === 'offline') {
       switchMainMenu('aikeys');
-      showAiTestFeedback('Per usare la voce generativa AI, incolla qui la tua chiave personale (es. Google Gemini gratuita — segui la Guida qui sotto).', false);
+      showAiTestFeedback('Per usare la voce generativa AI, incolla qui la tua chiave personale (es. Google Gemini con modello gemini-3.1-flash-lite).', false);
       throw new Error('OUT_OF_BAND_OFFLINE');
     }
 
@@ -1392,7 +1742,7 @@
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           kind,
-          profileSummary: kind === 'tarocchi' ? null : buildCompactProfileSummary(currentProfile),
+          profileSummary: kind === 'tarocchi' || kind === 'tarocchi_balistici' ? null : buildCompactProfileSummary(currentProfile),
           panelOptions: kind === 'consiglio' ? extraOptions : undefined,
           userPrompt
         })
@@ -1405,9 +1755,11 @@
     const text = await executeDirectProviderCall(
       aiSettings.provider,
       aiSettings.apiKey,
-      aiSettings.customModel,
+      aiSettings.customModel || DEFAULT_MODELS[aiSettings.provider],
       sealed.systemPrompt,
-      sealed.userPrompt
+      sealed.userPrompt,
+      4096,
+      sealed.temperature ?? 0.72
     );
     return sanitizeAiOutput(text);
   }
@@ -1614,7 +1966,7 @@
   }
 
   /* ==========================================================================
-     MODULO PIÙ PROSPETTIVE / CONSIGLIO DEGLI ESPERTI (PANEL REVIEW + GRAFICO)
+     MODULO PIÙ PROSPETTIVE / CONSIGLIO DEGLI ESPERTI (GRAFICA UNIFICATA MOTORE + AI!)
      ========================================================================== */
   function loadSavedPanelAdvisors() {
     try {
@@ -1699,12 +2051,182 @@
     }
   }
 
-  function renderPanelReviewVisual(res) {
-    if (window.NescCharts && $('inlinePanelVotesChart') && res.votes) {
-      NescCharts.votes($('inlinePanelVotesChart'), res.votes, 'Spaccatura & Voti del Consiglio');
+  function classifyVoteToken(rawVoteText) {
+    const s = String(rawVoteText || '').toUpperCase();
+    if (/CONDIZION|CONDITIONAL|RISERVA|MA\b/.test(s)) {
+      return { vote: 'cond', voteLabel: 'SÌ CON CONDIZIONI' };
+    }
+    if (/CONTRARI|CONTRO|AGAINST|\bNO\b|FRENA|NEGATIV/.test(s)) {
+      return { vote: 'no', voteLabel: 'CONTRARIO' };
+    }
+    if (/FAVOREVOL|APPROV|\bSÌ\b|\bSI\b|FOR\b|POSITIV/.test(s)) {
+      return { vote: 'yes', voteLabel: 'FAVOREVOLE' };
+    }
+    return null;
+  }
+
+  // Converte qualunque risposta AI (o testo salvato) esattamente nella struttura grafica a schede del Motore Interno!
+  function parseAiPanelReplyToVisual(rawReply, panelList, fallbackRes) {
+    const safe = sanitizeAiOutput(rawReply).replace(/^#{1,6}\s*/gm, '').trim();
+    const advisors = Array.isArray(panelList) && panelList.length > 0 ? panelList : NescEngine.DEFAULT_ADVISORS;
+    const fb = fallbackRes || {
+      decisionLine: 'Revisione collegiale del Consiglio',
+      votes: { yes: 0, no: 0, cond: 0 },
+      consensusLine: '',
+      keyCondition: '',
+      faultLine: '',
+      heaviestAdvisor: advisors[0] || null,
+      takes: []
+    };
+
+    const lines = safe.split('\n').map((l) => l.trim()).filter(Boolean);
+
+    // 1. Decision Line
+    let decisionLine = fb.decisionLine;
+    const revIdx = lines.findIndex((l) => /revisione\s+del\s+consiglio|panel\s+review/i.test(l));
+    if (revIdx !== -1) {
+      const inlineAfter = lines[revIdx].replace(/^.*?(?:revisione\s+del\s+consiglio|panel\s+review)\s*[:—\-]?\s*/i, '').trim();
+      if (inlineAfter.length > 8) {
+        decisionLine = inlineAfter.replace(/^\*\*|\*\*$/g, '');
+      } else if (lines[revIdx + 1] && !/^📋|sintesi\s+esecutiva/i.test(lines[revIdx + 1])) {
+        decisionLine = lines[revIdx + 1].replace(/^[-*•]\s*/, '').replace(/^\*\*|\*\*$/g, '');
+      }
     }
 
-    const cardsHtml = res.takes
+    // 2. Executive fields
+    const extractField = (rx, fallbackVal) => {
+      const hit = lines.find((l) => rx.test(l));
+      if (!hit) return fallbackVal;
+      return hit.replace(rx, '').replace(/^\*\*|\*\*$/g, '').trim() || fallbackVal;
+    };
+
+    const consensusLine = extractField(/^[-*•]?\s*\*?\*?(?:consenso|consensus)\*?\*?\s*:\s*/i, fb.consensusLine || 'Valutazione collegiale completata.');
+    const keyCondition = extractField(/^[-*•]?\s*\*?\*?(?:condizione\s+chiave|key\s+condition)\*?\*?\s*:\s*/i, fb.keyCondition || 'Verificare i presupposti concreti prima di procedere.');
+    const faultLine = extractField(/^[-*•]?\s*\*?\*?(?:faglia\s+e\s+peso|dinamica(?:\s+del\s+tavolo)?|faglia|peso)\*?\*?\s*:\s*/i, fb.faultLine || `Confronto diretto tra i ${advisors.length} membri del tavolo.`);
+
+    // 3. Estrazione singoli consiglieri
+    const advisorPositions = [];
+    advisors.forEach((adv) => {
+      const cleanName = adv.name.replace(/^L['’]|^Il\s+|^Lo\s+|^La\s+/i, '').trim();
+      const nameRx = new RegExp(`(?:${escapeRegex(adv.icon)}\\s*)?(?:${escapeRegex(adv.name)}|${escapeRegex(cleanName)})\\b`, 'i');
+      for (let i = 0; i < lines.length; i++) {
+        const line = lines[i];
+        if (/^[-*•]?\s*(?:consenso|condizione|faglia|voto|dinamica)\s*:/i.test(line)) continue;
+        // Deve trovarsi all'inizio della riga (header del consigliere)
+        const headCheck = new RegExp(`^[\\-*•\\s*]*?(?:${escapeRegex(adv.icon)}\\s*)?(?:\\*\\*)?(?:${escapeRegex(adv.name)}|${escapeRegex(cleanName)})\\b`, 'i');
+        if (headCheck.test(line) && nameRx.test(line)) {
+          advisorPositions.push({ adv, lineIdx: i });
+          break;
+        }
+      }
+    });
+
+    advisorPositions.sort((a, b) => a.lineIdx - b.lineIdx);
+
+    const parsedTakesMap = new Map();
+    for (let k = 0; k < advisorPositions.length; k++) {
+      const cur = advisorPositions[k];
+      const nextLineIdx = k + 1 < advisorPositions.length ? advisorPositions[k + 1].lineIdx : lines.length;
+      const chunkLines = lines.slice(cur.lineIdx, nextLineIdx);
+      const headerLine = chunkLines[0] || '';
+
+      // Cerca il voto nell'header o nella seconda riga
+      let voteInfo = classifyVoteToken(headerLine);
+      if (!voteInfo && chunkLines[1]) voteInfo = classifyVoteToken(chunkLines[1]);
+      if (!voteInfo) {
+        const fbTake = fb.takes?.find((x) => x.id === cur.adv.id);
+        voteInfo = fbTake
+          ? { vote: fbTake.vote, voteLabel: fbTake.voteLabel }
+          : { vote: 'cond', voteLabel: 'SÌ CON CONDIZIONI' };
+      }
+
+      // Rimuovi nome consigliere e tag di voto dalla prima riga per estrarre il testo pulito
+      const cleanName = cur.adv.name.replace(/^L['’]|^Il\s+|^Lo\s+|^La\s+/i, '').trim();
+      let firstRest = headerLine
+        .replace(new RegExp(`^[\\-*•\\s*]*?(?:${escapeRegex(cur.adv.icon)}\\s*)?(?:\\*\\*)?(?:${escapeRegex(cur.adv.name)}|${escapeRegex(cleanName)})(?:\\*\\*)?`, 'i'), '')
+        .replace(/^\s*(?:\||—|-|:)\s*/, '')
+        .replace(/^(?:VOTO\s*:\s*)?\[?\s*(?:SÌ\s+CON\s+CONDIZIONI|SI\s+CON\s+CONDIZIONI|FAVOREVOLE\s+CON\s+CONDIZIONI|FAVOREVOLE|CONTRARIO|CON\s+CONDIZIONI)\s*\]?\s*[:—\-|]?\s*/i, '')
+        .trim();
+
+      const bodyParts = [];
+      if (firstRest) bodyParts.push(firstRest);
+      for (let j = 1; j < chunkLines.length; j++) {
+        const cl = chunkLines[j]
+          .replace(/^(?:VOTO\s*:\s*)?\[?\s*(?:SÌ\s+CON\s+CONDIZIONI|FAVOREVOLE|CONTRARIO)\s*\]?\s*[:—\-|]?\s*/i, '')
+          .trim();
+        if (cl && cl !== '---') bodyParts.push(cl);
+      }
+
+      const bodyText = bodyParts.join(' ').replace(/\*\*/g, '').trim();
+      parsedTakesMap.set(cur.adv.id, {
+        ...cur.adv,
+        vote: voteInfo.vote,
+        voteLabel: voteInfo.voteLabel,
+        body: bodyText || (fb.takes?.find((x) => x.id === cur.adv.id)?.body ?? 'Valutazione espressa al tavolo.')
+      });
+    }
+
+    // Caso "Don't inflate" (risposta brevissima di 1-2 righe senza singoli consiglieri)
+    if (parsedTakesMap.size === 0 && lines.length <= 3 && safe.length > 10) {
+      return {
+        decisionLine,
+        votes: { yes: advisors.length, no: 0, cond: 0 },
+        consensusLine: safe,
+        keyCondition: 'Nessuna riunione complessa necessaria: esegui il passo pratico.',
+        faultLine: 'Il tavolo ritiene superfluo aprire un dibattito formale su questa micro-scelta.',
+        heaviestAdvisor: advisors[0] || null,
+        takes: fb.takes || [],
+        plainSummary: safe
+      };
+    }
+
+    const takes = advisors.map((adv) => {
+      if (parsedTakesMap.has(adv.id)) return parsedTakesMap.get(adv.id);
+      const fbTake = fb.takes?.find((x) => x.id === adv.id);
+      return (
+        fbTake || {
+          ...adv,
+          vote: 'cond',
+          voteLabel: 'SÌ CON CONDIZIONI',
+          body: 'Richiede verifica puntuale delle condizioni operative prima del via libera.'
+        }
+      );
+    });
+
+    const yesCount = takes.filter((t) => t.vote === 'yes').length;
+    const noCount = takes.filter((t) => t.vote === 'no').length;
+    const condCount = takes.filter((t) => t.vote === 'cond').length;
+
+    // Determina il consigliere con più peso citato in faultLine (o fallback)
+    let heaviestAdvisor = fb.heaviestAdvisor || advisors[0];
+    for (const adv of advisors) {
+      const cleanName = adv.name.replace(/^L['’]|^Il\s+|^Lo\s+|^La\s+/i, '').trim();
+      if (new RegExp(escapeRegex(cleanName), 'i').test(faultLine)) {
+        heaviestAdvisor = adv;
+        break;
+      }
+    }
+
+    return {
+      decisionLine,
+      votes: { yes: yesCount, no: noCount, cond: condCount },
+      consensusLine,
+      keyCondition,
+      faultLine,
+      heaviestAdvisor,
+      takes,
+      plainSummary: safe
+    };
+  }
+
+  function renderPanelReviewVisual(res, isAiGenerated = false) {
+    if (window.NescCharts && $('inlinePanelVotesChart') && res.votes) {
+      NescCharts.votes($('inlinePanelVotesChart'), res.votes, {
+        title: isAiGenerated ? 'Spaccatura & Voti del Consiglio (Elaborazione AI)' : 'Spaccatura & Voti del Consiglio'
+      });
+    }
+
+    const cardsHtml = (res.takes || [])
       .map((t) => {
         const isHeavy = res.heaviestAdvisor && res.heaviestAdvisor.id === t.id;
         return `
@@ -1713,7 +2235,7 @@
               <span class="advisor-take-name">${escapeHtml(t.icon)} ${escapeHtml(t.name)}${isHeavy ? ' ★' : ''}</span>
               <span class="advisor-vote-tag ${t.vote}">${escapeHtml(t.voteLabel)}</span>
             </div>
-            <p class="advisor-take-body">${escapeHtml(t.body)}</p>
+            <p class="advisor-take-body">${formatRichLine(t.body)}</p>
           </article>
         `;
       })
@@ -1721,16 +2243,16 @@
 
     $('panelReviewOutput').innerHTML = `
       <div class="panel-exec-box">
-        <span class="m3-overline">Revisione del Consiglio • Sintesi Esecutiva</span>
+        <span class="m3-overline">Revisione del Consiglio • ${isAiGenerated ? 'Sintesi Esecutiva AI Live' : 'Sintesi Esecutiva'}</span>
         <div class="panel-decision-headline">${escapeHtml(res.decisionLine)}</div>
         <div class="panel-votes-bar">
           <span class="vote-counter-pill v-yes">🟢 ${res.votes.yes} Favorevoli</span>
           <span class="vote-counter-pill v-cond">🟡 ${res.votes.cond} Con condizioni</span>
           <span class="vote-counter-pill v-no">🔴 ${res.votes.no} Contrari</span>
         </div>
-        <p class="nesc-list-line"><strong>Consenso:</strong> ${escapeHtml(res.consensusLine)}</p>
-        <p class="nesc-list-line"><strong>Condizione chiave:</strong> ${escapeHtml(res.keyCondition)}</p>
-        <p class="nesc-list-line" style="opacity:0.92;"><strong>Dinamica &amp; Peso (★):</strong> ${escapeHtml(res.faultLine)}</p>
+        <p class="nesc-list-line"><strong>Consenso:</strong> ${formatRichLine(res.consensusLine)}</p>
+        <p class="nesc-list-line"><strong>Condizione chiave:</strong> ${formatRichLine(res.keyCondition)}</p>
+        <p class="nesc-list-line" style="opacity:0.92;"><strong>Dinamica &amp; Peso (★):</strong> ${formatRichLine(res.faultLine)}</p>
       </div>
       <div class="panel-advisors-grid">${cardsHtml}</div>
     `;
@@ -1769,7 +2291,7 @@
         stance
       );
       lastPanelResult = res;
-      renderPanelReviewVisual(res);
+      renderPanelReviewVisual(res, false);
       $('panelOutputCard').classList.remove('hidden');
       refreshContextualTarot('consiglio');
 
@@ -1789,10 +2311,17 @@
   }
 
   /* ==========================================================================
-     RENDERING PROFILO COMPLETO, GRAFICI INLINE & CARTE
+     SLOT 1-3 CARTE TAROCCHI RWS (OGGI/DATA & FINESTRA TATTICA) + MOTORE BALISTICO
      ========================================================================== */
   function populateTarotTriadSelects() {
-    const selects = ['card1Select', 'card2Select', 'card3Select'];
+    const selects = [
+      'dayCard1Select',
+      'dayCard2Select',
+      'dayCard3Select',
+      'card1Select',
+      'card2Select',
+      'card3Select'
+    ];
     const optionsHtml =
       '<option value="">— Nessuna carta —</option>' +
       NescEngine.FULL_TAROT_DECK.map((c) => `<option value="${c.id}">${escapeHtml(c.displayName)}</option>`).join('');
@@ -1801,11 +2330,13 @@
     });
   }
 
-  function renderTriadVisualCards() {
-    const ids = [$('card1Select').value, $('card2Select').value, $('card3Select').value];
-    const row = $('triadVisualRow');
+  function renderVisualCardSlotRow(selectIds, containerId) {
+    const ids = selectIds.map((id) => $(id)?.value || '');
+    const row = $(containerId);
+    if (!row) return;
     if (!ids.some(Boolean) || !window.NescTarotArt) {
       row.classList.add('hidden');
+      row.innerHTML = '';
       return;
     }
     row.classList.remove('hidden');
@@ -1822,6 +2353,108 @@
     });
   }
 
+  function renderDayTriadVisualCards() {
+    renderVisualCardSlotRow(['dayCard1Select', 'dayCard2Select', 'dayCard3Select'], 'dayTriadVisualRow');
+  }
+
+  function renderTriadVisualCards() {
+    renderVisualCardSlotRow(['card1Select', 'card2Select', 'card3Select'], 'triadVisualRow');
+  }
+
+  function drawOneCardIntoSlotGroup(selectIds) {
+    const used = new Set(selectIds.map((id) => $(id)?.value).filter(Boolean));
+    const available = NescEngine.FULL_TAROT_DECK.filter((c) => !used.has(c.id));
+    if (!available.length) return;
+    const pick = available[Math.floor(Math.random() * available.length)];
+
+    const emptyId = selectIds.find((id) => $(id) && !$(id).value);
+    if (emptyId) {
+      $(emptyId).value = pick.id;
+    } else {
+      // Se tutti e 3 gli slot sono già pieni (max 3 carte), aggiorna la 3ª carta
+      const lastId = selectIds[selectIds.length - 1];
+      if ($(lastId)) $(lastId).value = pick.id;
+    }
+  }
+
+  function drawThreeCardsIntoSlotGroup(selectIds) {
+    const deck = [...NescEngine.FULL_TAROT_DECK];
+    for (let i = deck.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [deck[i], deck[j]] = [deck[j], deck[i]];
+    }
+    selectIds.forEach((id, idx) => {
+      if ($(id)) $(id).value = deck[idx].id;
+    });
+  }
+
+  function clearSlotGroup(selectIds) {
+    selectIds.forEach((id) => {
+      if ($(id)) $(id).value = '';
+    });
+  }
+
+  function runDayBallisticCardsLocal(forceRitual = false) {
+    const ids = getDayQuickCardIds();
+    const panel = $('dayBallisticCardPanel');
+    const out = $('dayBallisticOutput');
+    if (!panel || !out) return;
+
+    const domain = $('dayCardsDomain')?.value || 'lavoro';
+    const rawQuestion = $('dayCardsQuestion')?.value || '';
+    const dateStr = $('inputDayDate')?.value || todayIso();
+
+    if (NescEngine.isPromptLeakAttempt(rawQuestion)) {
+      panel.classList.remove('hidden');
+      renderPlainAiText(out, NescEngine.getPromptRefusalReply(currentProfile?.callName));
+      return;
+    }
+
+    if (!ids.length && !forceRitual && !/^\s*rituale\b/i.test(rawQuestion)) {
+      panel.classList.add('hidden');
+      out.innerHTML = '';
+      lastDayBallisticReading = null;
+      return;
+    }
+
+    try {
+      const qToUse = forceRitual ? 'rituale' : rawQuestion;
+      const res = NescEngine.buildBallisticTarotReading(ids, domain, qToUse, dateStr);
+      lastDayBallisticReading = res;
+      panel.classList.remove('hidden');
+      renderNescBlocks(out, [{ title: res.headerLine, lines: res.bodyLines }]);
+      refreshContextualTarot('calendario');
+    } catch (err) {
+      panel.classList.remove('hidden');
+      out.innerHTML = `<div class="m3-error-box">${escapeHtml(err.message)}</div>`;
+    }
+  }
+
+  function formatBallisticAiUserPrompt(cardIds, domainKey, questionOrCommand, dateStr) {
+    const domMap = {
+      soldi: 'Soldi',
+      lavoro: 'Lavoro',
+      salute: 'Salute',
+      sesso: 'Sesso',
+      decisione: 'Decisione',
+      materiale: 'Lavoro',
+      parola: 'Lavoro',
+      trattativa: 'Soldi',
+      chiusura: 'Lavoro'
+    };
+    const domLabel = domMap[String(domainKey || 'lavoro').toLowerCase()] || 'Lavoro';
+    const cardsNames = cardIds.map((id) => findCardById(id).name);
+    const cleanQ = String(questionOrCommand || '').trim();
+    if (/^\s*rituale\b/i.test(cleanQ)) {
+      return `rituale | Data: ${dateStr || todayIso()} | Ambito: ${domLabel} | Tarocchi RWS estratti: ${cardsNames.join(', ') || 'Nessuna carta specifica'}`;
+    }
+    const headerPart = cleanQ ? `${domLabel} — ${cleanQ}` : domLabel;
+    return `${headerPart} | Tarocchi RWS (${cardsNames.length} ${cardsNames.length === 1 ? 'carta' : 'carte'}, solo al dritto): ${cardsNames.join(', ')}`;
+  }
+
+  /* ==========================================================================
+     RENDERING PROFILO COMPLETO, GRAFICI INLINE & CALENDARIO
+     ========================================================================== */
   function showWorkspaceWithProfile(profile) {
     $('decodingOverlay').classList.add('hidden');
     $('workspaceSection').classList.remove('hidden');
@@ -1933,7 +2566,6 @@
     }
     $('matrixGrid').innerHTML = matrixHtml;
 
-    // Grafici Glitch Inline nel Registro (Radar Firma + Barre Matrice 1-9)
     if (window.NescCharts) {
       NescCharts.radar(
         $('inlineRegRadar'),
@@ -1986,23 +2618,20 @@
     runYearMode('age');
     runMapMode(0, 100);
     runTacticMode();
+    renderTodayOraclePanel();
     refreshAllContextualTarots();
   }
 
   function runDayMode() {
     if (!currentProfile) return;
     const dateStr = $('inputDayDate').value || todayIso();
-    const cardsText = $('inputDayCards').value || '';
-    if (NescEngine.isPromptLeakAttempt(cardsText)) {
-      renderPlainAiText($('dayNarrative'), NescEngine.getPromptRefusalReply(currentProfile.callName));
-      return;
-    }
+    const quickIds = getDayQuickCardIds();
+    renderDayTriadVisualCards();
 
-    const res = NescEngine.buildDayReading(currentProfile, dateStr, cardsText);
-    lastDayReading = { dateStr, cardsText, ...res };
+    const res = NescEngine.buildDayReading(currentProfile, dateStr, '');
+    lastDayReading = { dateStr, quickIds, ...res };
     const c = res.calc;
 
-    // 4 Gauge circolari SVG Glitch di charts.js al posto delle vecchie caselle statiche!
     if (window.NescCharts) {
       NescCharts.gauges($('dayNumbersStrip'), buildDayGaugeItems(c, currentProfile), `Telemetria Vibrazioni (${c.dateIt})`);
     }
@@ -2015,6 +2644,11 @@
     `;
 
     renderNescBlocks($('dayNarrative'), res.blocks);
+    if (quickIds.length > 0) {
+      runDayBallisticCardsLocal(false);
+    } else {
+      $('dayBallisticCardPanel')?.classList.add('hidden');
+    }
     refreshContextualTarot('calendario');
   }
 
@@ -2068,11 +2702,12 @@
       .join('');
   }
 
-  function runTacticMode() {
+  function runTacticMode(forceRitual = false) {
     if (!currentProfile) return;
     const cat = $('inputTacticCategory').value;
-    const goal = $('inputTacticGoal').value;
-    if (NescEngine.isPromptLeakAttempt(goal)) {
+    const rawGoal = $('inputTacticGoal').value;
+    const goal = forceRitual ? 'rituale' : rawGoal;
+    if (NescEngine.isPromptLeakAttempt(rawGoal)) {
       renderPlainAiText($('tacticNarrative'), NescEngine.getPromptRefusalReply(currentProfile.callName));
       return;
     }
@@ -2085,7 +2720,7 @@
 
     try {
       const res = NescEngine.scanTacticalWindow(currentProfile, cat, goal, start, end, triad);
-      lastTacticReading = { cat, goal, start, end, triad, ...res };
+      lastTacticReading = { cat, goal: rawGoal, start, end, triad, ...res };
       renderNescBlocks($('tacticNarrative'), res.blocks);
     } catch (err) {
       $('tacticNarrative').innerHTML = `<div class="m3-error-box">${escapeHtml(err.message)}</div>`;
@@ -2127,7 +2762,7 @@
       return o.blocks.map((b) => `${b.title}\n${b.lines.join('\n')}`).join('\n\n');
     }
 
-    return `Scrivi una data ("oggi", "domani", "14/09/2027") per la lettura immediata, oppure apri il Menù laterale per Tarocchi, Prospettive e Grafici.`;
+    return `Scrivi una data ("oggi", "domani", "14/09/2027") per la lettura immediata, oppure apri il Menù laterale per Tarocchi, Prospettive, Grafici e Info.`;
   }
 
   function appendChatMessage(role, text) {
@@ -2170,7 +2805,7 @@
   function setupPwaAndServiceWorker() {
     if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.protocol === 'http:')) {
       navigator.serviceWorker
-        .register('./sw.js?v=20')
+        .register('./sw.js?v=21')
         .then((reg) => {
           reg.update().catch(() => {});
         })
@@ -2219,11 +2854,12 @@
     currentProfile = null;
     updateProfileDependentViews();
     renderSavedProfilesUi();
+    renderTodayOraclePanel();
     return false;
   }
 
   /* ==========================================================================
-     INIZIALIZZAZIONE GENERALE (CONTROLLER UNICO)
+     INIZIALIZZAZIONE GENERALE (AVVIO SEMPRE SU "IL TUO REGISTRO")
      ========================================================================== */
   document.addEventListener('DOMContentLoaded', () => {
     initTheme();
@@ -2252,8 +2888,11 @@
 
     tryBootSavedProfile();
     restoreWorkspaceDraft();
-    updateAccountUi(null);
+    updateAccountUi(window.NescAuthSync?.getCurrentUser() || null);
     refreshAllContextualTarots();
+
+    // REGOLA RICHIESTA: all'avvio la pagina iniziale deve essere SEMPRE "Il tuo Registro"
+    switchMainMenu('registro', false);
 
     // Tema Chiaro / Scuro
     const toggleThemeFn = () => {
@@ -2266,7 +2905,7 @@
       setDrawerOpen(false);
     });
 
-    // Hook Topbar opzionali
+    // Hook Topbar
     $('btnTopbarPerspective')?.addEventListener('click', () => {
       $('accountDrawer')?.classList.add('hidden');
       switchMainMenu('consiglio');
@@ -2276,12 +2915,11 @@
       switchMainMenu('aikeys');
     });
 
-    // Pulsanti "Compila il tuo Registro"
     document.querySelectorAll('[data-goto-registro]').forEach((btn) => {
       btn.addEventListener('click', () => switchMainMenu('registro'));
     });
 
-    // Click su Carta Contestuale Live (apre il dettaglio di QUALUNQUE delle 78 carte!)
+    // Click su Carta Contestuale Live (78 carte)
     document.querySelectorAll('[data-ctx-tarot]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const menuId = btn.getAttribute('data-ctx-tarot');
@@ -2290,7 +2928,7 @@
       });
     });
 
-    // Menù Laterale (Drawer) + Tasto Escape + Swipe Touch Android
+    // Menù Laterale (Drawer) + Escape + Swipe Touch Android
     $('btnOpenDrawer')?.addEventListener('click', () => {
       const isHidden = $('navDrawerBackdrop')?.classList.contains('hidden');
       setDrawerOpen(Boolean(isHidden));
@@ -2333,7 +2971,7 @@
       { passive: true }
     );
 
-    // Navigazione Unica su tutti i 7 Menù (incluso Grafici!)
+    // Navigazione Unica su tutti gli 8 Menù (inclusi Grafici e Info!)
     document.querySelectorAll('[data-menu]').forEach((btn) => {
       btn.addEventListener('click', () => switchMainMenu(btn.dataset.menu));
     });
@@ -2345,6 +2983,7 @@
     };
     $('drawerBtnProfiles')?.addEventListener('click', openProfilesDialog);
     $('btnEditOrSwitchProfile')?.addEventListener('click', openProfilesDialog);
+    $('btnOpenProfilesFromInfo')?.addEventListener('click', openProfilesDialog);
 
     // Sotto-schede Segmented M3
     document.querySelectorAll('.m3-seg-btn').forEach((btn) => {
@@ -2389,6 +3028,7 @@
       updateProfileDependentViews();
       updateAccountUi(window.NescAuthSync?.getCurrentUser());
       renderSavedProfilesUi();
+      renderTodayOraclePanel();
       refreshAllContextualTarots();
       switchMainMenu('registro');
     });
@@ -2410,38 +3050,85 @@
       'inputPanelOracleData',
       'selectPanelStance',
       'inputTacticGoal',
-      'inputTacticCategory'
+      'inputTacticCategory',
+      'dayCardsDomain',
+      'dayCardsQuestion'
     ].forEach((id) => {
       $(id)?.addEventListener('input', () => {
         saveCurrentDraftState();
         if (id === 'inputOracleReadingText') refreshContextualTarot('oracolo');
         if (id === 'inputPanelOracleData') refreshContextualTarot('consiglio');
       });
-      $(id)?.addEventListener('change', saveCurrentDraftState);
+      $(id)?.addEventListener('change', () => {
+        saveCurrentDraftState();
+        if (id === 'dayCardsDomain' && getDayQuickCardIds().length > 0) {
+          runDayBallisticCardsLocal(false);
+        }
+      });
     });
-    $('inputDayCards')?.addEventListener('input', () => refreshContextualTarot('calendario'));
     $('chkAllowReversed')?.addEventListener('change', saveCurrentDraftState);
 
-    // Dialog Profili & Google Cloud
+    // =========================================================================
+    // DIALOG PROFILI, BACKUP GOOGLE DRIVE NATIVO (APK) & CLOUD SYNC (EMAIL / GOOGLE)
+    // =========================================================================
     $('btnToggleAccount')?.addEventListener('click', () => {
       renderSavedProfilesUi();
       $('accountDrawer').classList.toggle('hidden');
     });
     $('btnCloseAccount')?.addEventListener('click', () => $('accountDrawer').classList.add('hidden'));
 
+    $('btnShareGoogleDrive')?.addEventListener('click', async () => {
+      if (!window.NescAuthSync) return;
+      try {
+        $('accountFeedback').textContent = 'Preparazione backup per Google Drive...';
+        const res = await NescAuthSync.shareOrDownloadBackupForDrive();
+        if (res.method === 'share') {
+          $('accountFeedback').textContent = `File "${res.fileName}" inviato al selettore Android (scegli Salva su Drive).`;
+        } else if (res.method === 'download') {
+          $('accountFeedback').textContent = `Backup "${res.fileName}" scaricato! Puoi trascinarlo nel tuo Google Drive.`;
+        } else {
+          $('accountFeedback').textContent = 'Condivisione annullata.';
+        }
+      } catch (err) {
+        $('accountFeedback').textContent = `Errore salvataggio Drive: ${err.message}`;
+      }
+    });
+
+    const handleCloudEmailAuth = async (isRegister) => {
+      if (!window.NescAuthSync) return;
+      const email = $('cloudEmailInput')?.value || '';
+      const pass = $('cloudPassInput')?.value || '';
+      try {
+        $('accountFeedback').textContent = isRegister ? 'Creazione account Cloud in corso...' : 'Accesso Cloud in corso...';
+        await NescAuthSync.signInOrRegisterEmailCloud(email, pass, isRegister);
+        $('accountFeedback').textContent = 'Connesso e sincronizzato col Cloud!';
+      } catch (err) {
+        if (err.message === 'NEEDS_FIREBASE_CONFIG') {
+          if ($('firebaseSetupDetails')) $('firebaseSetupDetails').open = true;
+          $('accountFeedback').textContent =
+            'Per usare il Cloud Sync in tempo reale incolla prima il firebaseConfig gratuito qui sotto (oppure usa "Salva su Google Drive" sopra, che non richiede alcuna configurazione!).';
+        } else {
+          $('accountFeedback').textContent = `Avviso Cloud: ${err.message}`;
+        }
+      }
+    };
+
+    $('btnCloudEmailLogin')?.addEventListener('click', () => handleCloudEmailAuth(false));
+    $('btnCloudEmailRegister')?.addEventListener('click', () => handleCloudEmailAuth(true));
+
     $('btnGoogleSignIn')?.addEventListener('click', async () => {
       try {
         $('accountFeedback').textContent = 'Connessione a Google in corso...';
         await NescAuthSync.signInWithGoogle();
       } catch (err) {
-        if (err.message === 'LOCAL_FILE_PROTOCOL') {
-          $('googleLocalFileNotice').classList.remove('hidden');
+        if (err.message === 'LOCAL_FILE_PROTOCOL' || err.message === 'CAPACITOR_WEBVIEW_OAUTH_BLOCKED') {
+          $('googleLocalFileNotice')?.classList.remove('hidden');
           $('accountFeedback').textContent =
-            'Su file locale (file://) Google blocca i popup OAuth: usa i Profili salvati qui sopra oppure apri la WebApp online su https://.';
+            'Nell’APK Android Google blocca i popup OAuth: usa "Salva su Google Drive" qui sopra (1 tocco) oppure accedi col box Email/Password Cloud.';
         } else if (err.message === 'NEEDS_FIREBASE_CONFIG') {
           $('firebaseSetupDetails').open = true;
           $('accountFeedback').textContent =
-            'Per il login Google online inserisci prima i codici firebaseConfig del tuo progetto gratuito Firebase qui sotto.';
+            'Per il login Cloud online incolla prima il firebaseConfig gratuito qui sotto (oppure usa "Salva su Google Drive" qui sopra).';
         } else {
           $('accountFeedback').textContent = `Avviso Google: ${err.message}`;
         }
@@ -2450,14 +3137,14 @@
 
     $('btnGoogleSignOut')?.addEventListener('click', async () => {
       await NescAuthSync.signOutGoogle();
-      $('accountFeedback').textContent = 'Disconnesso da Google. Profili locali sempre attivi.';
+      $('accountFeedback').textContent = 'Disconnesso dal Cloud. Profili locali sempre attivi.';
     });
 
     $('btnForceCloudSync')?.addEventListener('click', async () => {
       try {
         $('accountFeedback').textContent = 'Sincronizzazione in corso...';
         await NescAuthSync.pushStateToCloud();
-        $('accountFeedback').textContent = 'Sincronizzato con Google Cloud.';
+        $('accountFeedback').textContent = 'Sincronizzato con il Cloud.';
       } catch (err) {
         $('accountFeedback').textContent = `Errore sync: ${err.message}`;
       }
@@ -2467,7 +3154,7 @@
       try {
         NescAuthSync.saveCustomFirebaseConfig($('inputFirebaseConfig').value);
         await NescAuthSync.initFirebaseIfConfigured();
-        $('accountFeedback').textContent = 'Firebase configurato!';
+        $('accountFeedback').textContent = 'Firebase configurato! Ora puoi accedere con Email/Password o Google.';
       } catch (err) {
         $('accountFeedback').textContent = `Errore: ${err.message}`;
       }
@@ -2499,7 +3186,7 @@
           NescAuthSync.importFullBackupJson(reader.result);
           tryBootSavedProfile();
           restoreWorkspaceDraft();
-          $('accountFeedback').textContent = 'Backup importato!';
+          $('accountFeedback').textContent = 'Backup ripristinato con successo!';
         } catch (err) {
           $('accountFeedback').textContent = `File non valido: ${err.message}`;
         }
@@ -2511,15 +3198,45 @@
     $('btnToggleMath')?.addEventListener('click', () => $('mathBreakdownPanel').classList.toggle('hidden'));
     $('btnToggleDayMath')?.addEventListener('click', () => $('dayMathBox').classList.toggle('hidden'));
 
-    // Giorno, Anno, Mappa, Finestra Tattica
+    // =========================================================================
+    // CALENDARIO: GIORNO (SLOT MAX 3 CARTE BALISTICHE), ANNO, MAPPA & FINESTRA TATTICA
+    // =========================================================================
     $('btnRunDay')?.addEventListener('click', runDayMode);
-    $('btnDrawSingleCard')?.addEventListener('click', () => {
-      const deck = NescEngine.FULL_TAROT_DECK;
-      const pick = deck[Math.floor(Math.random() * deck.length)];
-      const cur = $('inputDayCards').value.trim();
-      $('inputDayCards').value = cur ? `${cur}, ${pick.name}` : pick.name;
-      runDayMode();
+
+    const daySlotSelects = ['dayCard1Select', 'dayCard2Select', 'dayCard3Select'];
+    daySlotSelects.forEach((id) => {
+      $(id)?.addEventListener('change', () => {
+        renderDayTriadVisualCards();
+        runDayBallisticCardsLocal(false);
+        saveCurrentDraftState();
+      });
     });
+
+    $('btnDrawOneDayCard')?.addEventListener('click', () => {
+      drawOneCardIntoSlotGroup(daySlotSelects);
+      renderDayTriadVisualCards();
+      runDayBallisticCardsLocal(false);
+      saveCurrentDraftState();
+    });
+
+    $('btnDrawThreeDayCards')?.addEventListener('click', () => {
+      drawThreeCardsIntoSlotGroup(daySlotSelects);
+      renderDayTriadVisualCards();
+      runDayBallisticCardsLocal(false);
+      saveCurrentDraftState();
+    });
+
+    $('btnClearDayCards')?.addEventListener('click', () => {
+      clearSlotGroup(daySlotSelects);
+      renderDayTriadVisualCards();
+      $('dayBallisticCardPanel')?.classList.add('hidden');
+      lastDayBallisticReading = null;
+      refreshContextualTarot('calendario');
+      saveCurrentDraftState();
+    });
+
+    $('btnRunDayBallisticCards')?.addEventListener('click', () => runDayBallisticCardsLocal(false));
+    $('btnDayCardsRitual')?.addEventListener('click', () => runDayBallisticCardsLocal(true));
 
     $('btnRunYear')?.addEventListener('click', () => runYearMode('age'));
     $('inputTargetYear')?.addEventListener('change', () => runYearMode('year'));
@@ -2536,19 +3253,23 @@
       runMapMode(from, to);
     });
 
-    $('btnScanTactic')?.addEventListener('click', runTacticMode);
-    ['card1Select', 'card2Select', 'card3Select'].forEach((id) => $(id)?.addEventListener('change', runTacticMode));
-    $('btnDrawTriad')?.addEventListener('click', () => {
-      const deck = [...NescEngine.FULL_TAROT_DECK];
-      for (let i = deck.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [deck[i], deck[j]] = [deck[j], deck[i]];
-      }
-      $('card1Select').value = deck[0].id;
-      $('card2Select').value = deck[1].id;
-      $('card3Select').value = deck[2].id;
-      runTacticMode();
+    const tacticSlotSelects = ['card1Select', 'card2Select', 'card3Select'];
+    $('btnScanTactic')?.addEventListener('click', () => runTacticMode(false));
+    tacticSlotSelects.forEach((id) => $(id)?.addEventListener('change', () => runTacticMode(false)));
+
+    $('btnDrawOneTacticCard')?.addEventListener('click', () => {
+      drawOneCardIntoSlotGroup(tacticSlotSelects);
+      runTacticMode(false);
     });
+    $('btnDrawTriad')?.addEventListener('click', () => {
+      drawThreeCardsIntoSlotGroup(tacticSlotSelects);
+      runTacticMode(false);
+    });
+    $('btnClearTacticCards')?.addEventListener('click', () => {
+      clearSlotGroup(tacticSlotSelects);
+      runTacticMode(false);
+    });
+    $('btnTacticCardsRitual')?.addEventListener('click', () => runTacticMode(true));
 
     // Croce Celtica 10 Carte
     $('btnDrawCeltic10')?.addEventListener('click', drawRandomCeltic10);
@@ -2567,7 +3288,12 @@
       sendOracleTextToPanel(lastCelticResult?.plainText || '');
     });
 
-    // Oracolo
+    // Oracolo (Oggi + Incrocio)
+    $('btnSendTodayOracleToPanel')?.addEventListener('click', () => {
+      if (!lastTodayOracleForecast) renderTodayOraclePanel();
+      sendOracleTextToPanel(lastTodayOracleForecast?.plainText || '');
+    });
+
     $('btnPullLastCeltic')?.addEventListener('click', () => {
       if (lastCelticResult?.plainText) {
         $('inputOracleReadingText').value = lastCelticResult.plainText;
@@ -2586,12 +3312,11 @@
     });
     $('btnRunOracle')?.addEventListener('click', runOracleLocal);
 
-    // Ponte 1-Click Oracolo -> Più Prospettive (Consiglio)
     $('btnSendOracleToPanel')?.addEventListener('click', () => {
-      sendOracleTextToPanel(lastOraclePlainText || $('inputOracleReadingText').value);
+      sendOracleTextToPanel(lastOraclePlainText || $('inputOracleReadingText').value || lastTodayOracleForecast?.plainText || '');
     });
     $('btnGoPanelFromOracleForm')?.addEventListener('click', () => {
-      const available = lastOraclePlainText || $('inputOracleReadingText').value;
+      const available = lastOraclePlainText || $('inputOracleReadingText').value || lastTodayOracleForecast?.plainText || '';
       if (available && available.trim()) {
         $('inputPanelOracleData').value = available.trim();
       }
@@ -2611,8 +3336,12 @@
           $('inputPanelOracleData').value = latestOracle.outputText || latestOracle.sourceReading || '';
           refreshContextualTarot('consiglio');
           saveCurrentDraftState();
+        } else if (lastTodayOracleForecast?.plainText) {
+          $('inputPanelOracleData').value = lastTodayOracleForecast.plainText;
+          refreshContextualTarot('consiglio');
+          saveCurrentDraftState();
         } else {
-          alert("Nessun responso recente dell'Oracolo trovato. Esegui prima una consultazione nell'Oracolo oppure usa 'Importa da Tarocchi'.");
+          alert("Nessun responso dell'Oracolo trovato.");
         }
       }
     });
@@ -2667,7 +3396,7 @@
     $('btnGenerateAnimatedCharts')?.addEventListener('click', () => {
       const val = $('inputChartsPasteData')?.value || '';
       renderAllGraficiDashboard(val);
-      if ($('chartsStatusLabel')) $('chartsStatusLabel').textContent = 'Tutti i 6 grafici glitch sono stati rigenerati.';
+      if ($('chartsStatusLabel')) $('chartsStatusLabel').textContent = 'Tutti i 6 grafici esplicativi sono stati rigenerati.';
     });
     $('btnClearChartsData')?.addEventListener('click', () => {
       if ($('inputChartsPasteData')) $('inputChartsPasteData').value = '';
@@ -2691,7 +3420,7 @@
     });
 
     // =========================================================================
-    // MENÙ 7: CHIAVI AI & GUIDE PASSO-PASSO
+    // MENÙ 7: CHIAVI AI, SELETTORE MODELLI COMPLETO & GUIDE PASSO-PASSO
     // =========================================================================
     document.querySelectorAll('input[name="aiModePage"]').forEach((r) => {
       r.addEventListener('change', () => {
@@ -2699,16 +3428,63 @@
       });
     });
 
+    $('aiProviderPage')?.addEventListener('change', (e) => {
+      const prov = e.target.value;
+      populateModelSelectForProvider(prov, DEFAULT_MODELS[prov]);
+    });
+
+    $('aiModelSelectPage')?.addEventListener('change', (e) => {
+      const val = e.target.value;
+      if (val === '__custom__') {
+        $('aiCustomModelWrap')?.classList.remove('hidden');
+        $('aiCustomModelPage')?.focus();
+      } else {
+        $('aiCustomModelWrap')?.classList.add('hidden');
+        if ($('aiCustomModelPage')) $('aiCustomModelPage').value = val;
+      }
+    });
+
     $('aiApiKeyPage')?.addEventListener('input', (e) => {
       const val = e.target.value.trim();
       const detected = detectProviderFromKey(val);
-      if (detected) $('aiProviderPage').value = detected;
+      if (detected && $('aiProviderPage').value !== detected) {
+        $('aiProviderPage').value = detected;
+        populateModelSelectForProvider(detected, DEFAULT_MODELS[detected]);
+      }
       if (val.length > 8) {
         const byokRadio = document.querySelector('input[name="aiModePage"][value="byok"]');
         if (byokRadio) {
           byokRadio.checked = true;
           updateAiModeEditorsVisibility('byok');
         }
+      }
+    });
+
+    $('btnFetchModelsPage')?.addEventListener('click', async () => {
+      const key = $('aiApiKeyPage')?.value.trim() || '';
+      const prov = detectProviderFromKey(key) || $('aiProviderPage')?.value || 'gemini';
+      if ($('aiProviderPage')) $('aiProviderPage').value = prov;
+      const btn = $('btnFetchModelsPage');
+      const orig = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = 'Ricerca modelli...';
+      try {
+        const liveIds = await fetchLiveModelsForProvider(prov, key);
+        discoveredModelsByProvider[prov] = liveIds;
+        try { localStorage.setItem(STORAGE_AI_LIVE_MODELS_KEY, JSON.stringify(discoveredModelsByProvider)); } catch (_) {}
+        const currentSelected = getSelectedModelFromUi(prov);
+        const preferred = liveIds.includes(currentSelected)
+          ? currentSelected
+          : liveIds.includes('gemini-3.1-flash-lite')
+            ? 'gemini-3.1-flash-lite'
+            : liveIds[0] || DEFAULT_MODELS[prov];
+        populateModelSelectForProvider(prov, preferred);
+        showAiTestFeedback(`Caricati ${liveIds.length} modelli disponibili sulla tua chiave ${PROVIDER_LABELS[prov]}! Selezionato: ${preferred}.`, true);
+      } catch (err) {
+        showAiTestFeedback(`Errore lettura modelli: ${err.message}`, false);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = orig;
       }
     });
 
@@ -2725,6 +3501,7 @@
       btn.addEventListener('click', () => {
         const prov = btn.dataset.pickProvider;
         if ($('aiProviderPage')) $('aiProviderPage').value = prov;
+        populateModelSelectForProvider(prov, DEFAULT_MODELS[prov]);
         const byokRadio = document.querySelector('input[name="aiModePage"][value="byok"]');
         if (byokRadio) {
           byokRadio.checked = true;
@@ -2739,7 +3516,7 @@
       const key = $('aiApiKeyPage').value.trim();
       const prov = detectProviderFromKey(key) || $('aiProviderPage').value;
       $('aiProviderPage').value = prov;
-      const mod = $('aiCustomModelPage').value.trim();
+      const mod = getSelectedModelFromUi(prov);
 
       if (!key) {
         showAiTestFeedback('Incolla prima una chiave API nel campo qui sopra (oppure segui una delle Guide qui sotto).', false);
@@ -2750,10 +3527,17 @@
       btn.disabled = true;
       btn.textContent = 'Test in corso...';
       try {
-        await executeDirectProviderCall(prov, key, mod, 'Rispondi solo con la parola OK.', 'Ping', 16);
-        showAiTestFeedback(`Connessione riuscita con ${PROVIDER_LABELS[prov]}! Premi "Salva impostazione" per attivarla in tutta l'app.`, true);
+        await executeDirectProviderCall(prov, key, mod, 'Rispondi solo con la parola OK.', 'Ping', 512, 0.2);
+        // Auto-salva subito l'impostazione funzionante!
+        aiSettings.mode = 'byok';
+        aiSettings.provider = prov;
+        aiSettings.apiKey = key;
+        aiSettings.customModel = mod;
+        try { localStorage.setItem(STORAGE_AI_KEY, JSON.stringify(aiSettings)); } catch (_) {}
+        syncAiUi();
+        showAiTestFeedback(`Connessione riuscita e salvata automaticamente! (${PROVIDER_LABELS[prov]} • modello: ${mod})`, true);
       } catch (err) {
-        showAiTestFeedback(`Chiave rifiutata da ${PROVIDER_LABELS[prov]}: ${err.message}`, false);
+        showAiTestFeedback(`Test fallito su ${PROVIDER_LABELS[prov]} (${mod}): ${err.message}`, false);
       } finally {
         btn.disabled = false;
         btn.textContent = 'Testa chiave';
@@ -2776,17 +3560,20 @@
       }
 
       const autoProv = detectProviderFromKey(key);
+      const prov = autoProv || $('aiProviderPage').value;
+      const chosenModel = getSelectedModelFromUi(prov);
+
       aiSettings.mode = chosenMode;
-      aiSettings.provider = autoProv || $('aiProviderPage').value;
+      aiSettings.provider = prov;
       aiSettings.apiKey = key;
-      aiSettings.customModel = $('aiCustomModelPage').value.trim();
+      aiSettings.customModel = chosenModel;
       aiSettings.cloudUrl = cloudUrl;
 
       try { localStorage.setItem(STORAGE_AI_KEY, JSON.stringify(aiSettings)); } catch (_) {}
       syncAiUi();
 
       if (chosenMode === 'byok') {
-        showAiTestFeedback(`${PROVIDER_LABELS[aiSettings.provider]} salvato e attivo! Ora tutti i pulsanti "Voce AI" e la Chat useranno la tua chiave.`, true);
+        showAiTestFeedback(`${PROVIDER_LABELS[aiSettings.provider]} (${chosenModel}) salvato e attivo in tutta l'app!`, true);
       } else if (chosenMode === 'cloud') {
         showAiTestFeedback('Connessione Server Cloud salvata e attiva.', true);
       } else {
@@ -2796,7 +3583,7 @@
 
     $('btnRemoveKeyPage')?.addEventListener('click', () => {
       aiSettings.apiKey = '';
-      aiSettings.customModel = '';
+      aiSettings.customModel = 'gemini-3.1-flash-lite';
       aiSettings.cloudUrl = '';
       aiSettings.mode = 'offline';
       localStorage.removeItem(STORAGE_AI_KEY);
@@ -2813,7 +3600,9 @@
         buttonEl.textContent = 'Elaborazione...';
         buttonEl.disabled = true;
         const reply = await callSealedAi(kind, getUserPromptFn(), extraOptions);
-        renderPlainAiText(targetContainer, reply);
+        if (targetContainer) {
+          renderPlainAiText(targetContainer, reply);
+        }
         if (onSuccessText) onSuccessText(reply);
       } catch (err) {
         if (err.message !== 'OUT_OF_BAND_OFFLINE') {
@@ -2848,13 +3637,84 @@
       if (!lastDayReading) runDayMode();
       if (!lastDayReading) return;
       const c = lastDayReading.calc;
+      const quickNames = getDayQuickCardIds().map((id) => findCardById(id).name);
       triggerAiPanel(
         e.currentTarget,
         $('dayNarrative'),
         'nesc',
         () =>
-          `MODALITÀ GIORNO per ${c.dateIt} (età ${c.age}). Numeri finali già verificati (NON esporre aritmetica, scrivi solo numero finale e significato; spiega eventuali debiti sulla stessa riga): Giorno universale=${c.universalDay.value}${c.universalDay.karmicDebt ? ' debito ' + c.universalDay.karmicDebt : ''}, Anno personale=${c.personalYear.value}${c.personalYear.karmicDebt ? ' debito ' + c.personalYear.karmicDebt : ''}, Mese personale=${c.personalMonth.value}${c.personalMonth.karmicDebt ? ' debito ' + c.personalMonth.karmicDebt : ''}, Giorno personale=${c.personalDay.value}${c.personalDay.karmicDebt ? ' debito ' + c.personalDay.karmicDebt : ''}. ${lastDayReading.cardsText ? 'Carte: ' + lastDayReading.cardsText : ''}`,
+          `MODALITÀ GIORNO per ${c.dateIt} (età ${c.age}). Numeri finali già verificati (NON esporre aritmetica, scrivi solo numero finale e significato; spiega eventuali debiti sulla stessa riga): Giorno universale=${c.universalDay.value}${c.universalDay.karmicDebt ? ' debito ' + c.universalDay.karmicDebt : ''}, Anno personale=${c.personalYear.value}${c.personalYear.karmicDebt ? ' debito ' + c.personalYear.karmicDebt : ''}, Mese personale=${c.personalMonth.value}${c.personalMonth.karmicDebt ? ' debito ' + c.personalMonth.karmicDebt : ''}, Giorno personale=${c.personalDay.value}${c.personalDay.karmicDebt ? ' debito ' + c.personalDay.karmicDebt : ''}. ${quickNames.length ? 'Carte Tarocchi estratte: ' + quickNames.join(', ') : ''}`,
         () => refreshContextualTarot('calendario')
+      );
+    });
+
+    // Voce AI Carte Balistiche (1-3 Tarocchi RWS esclusivamente) in Oggi / Data
+    $('btnAiDayBallisticCards')?.addEventListener('click', (e) => {
+      const ids = getDayQuickCardIds();
+      const rawQ = $('dayCardsQuestion')?.value || '';
+      const domain = $('dayCardsDomain')?.value || 'lavoro';
+      const dateStr = $('inputDayDate')?.value || todayIso();
+
+      if (NescEngine.isPromptLeakAttempt(rawQ)) {
+        $('dayBallisticCardPanel')?.classList.remove('hidden');
+        renderPlainAiText($('dayBallisticOutput'), NescEngine.getPromptRefusalReply(currentProfile?.callName));
+        return;
+      }
+      if (!ids.length && !/^\s*rituale\b/i.test(rawQ)) {
+        alert('Pesca o seleziona prima da 1 a 3 carte dei Tarocchi RWS nello slot qui sopra.');
+        return;
+      }
+      $('dayBallisticCardPanel')?.classList.remove('hidden');
+      triggerAiPanel(
+        e.currentTarget,
+        $('dayBallisticOutput'),
+        'tarocchi_balistici',
+        () => formatBallisticAiUserPrompt(ids, domain, rawQ, dateStr),
+        () => refreshContextualTarot('calendario')
+      );
+    });
+
+    // Voce AI Carte Balistiche (1-3 Tarocchi RWS) in Finestra Tattica
+    $('btnAiTacticCards')?.addEventListener('click', (e) => {
+      const ids = getTacticCardIds();
+      const rawGoal = $('inputTacticGoal')?.value || '';
+      const cat = $('inputTacticCategory')?.value || 'lavoro';
+      const startStr = $('inputTacticStart')?.value || todayIso();
+
+      if (NescEngine.isPromptLeakAttempt(rawGoal)) {
+        renderPlainAiText($('tacticNarrative'), NescEngine.getPromptRefusalReply(currentProfile?.callName));
+        return;
+      }
+      if (!ids.length && !/^\s*rituale\b/i.test(rawGoal)) {
+        alert('Pesca o seleziona prima da 1 a 3 carte dei Tarocchi RWS nella Finestra Tattica.');
+        return;
+      }
+      triggerAiPanel(
+        e.currentTarget,
+        $('tacticNarrative'),
+        'tarocchi_balistici',
+        () => formatBallisticAiUserPrompt(ids, cat, rawGoal, startStr),
+        () => refreshContextualTarot('calendario')
+      );
+    });
+
+    $('btnAiOracleToday')?.addEventListener('click', (e) => {
+      if (!lastTodayOracleForecast) renderTodayOraclePanel();
+      if (!currentProfile) {
+        switchMainMenu('registro');
+        return;
+      }
+      const c = lastTodayOracleForecast.calc;
+      triggerAiPanel(
+        e.currentTarget,
+        $('oracleTodayNarrative'),
+        'oracolo',
+        () =>
+          `MODALITÀ GIORNO DELL'ORACOLO per oggi ${c.dateIt} (età ${c.age}). Numeri finali già verificati (NON esporre aritmetica): Giorno universale=${c.universalDay.value}${c.universalDay.karmicDebt ? ' debito ' + c.universalDay.karmicDebt : ''}, Anno personale=${c.personalYear.value}, Mese personale=${c.personalMonth.value}${c.personalMonth.karmicDebt ? ' debito ' + c.personalMonth.karmicDebt : ''}, Giorno personale=${c.personalDay.value}${c.personalDay.karmicDebt ? ' debito ' + c.personalDay.karmicDebt : ''}. Arcano Guardiano: ${lastTodayOracleForecast.guardianCard?.name || ''}. Dammi la previsione netta dell'Oracolo per oggi.`,
+        (reply) => {
+          if (lastTodayOracleForecast) lastTodayOracleForecast.plainText = reply;
+          refreshContextualTarot('oracolo');
+        }
       );
     });
 
@@ -2961,6 +3821,7 @@
       );
     });
 
+    // CONVOCA CON AI IN PIÙ PROSPETTIVE -> MANTIENE LA STESSA IDENTICA GRAFICA A SCHEDE DEL MOTORE INTERNO!
     $('btnAiRunPanel')?.addEventListener('click', (e) => {
       const dec = $('inputPanelDecision').value.trim();
       const ora = $('inputPanelOracleData').value.trim();
@@ -2978,28 +3839,29 @@
       }
       $('panelError').classList.add('hidden');
 
+      let basePanel = null;
       try {
-        const basePanel = NescEngine.buildAdvisoryPanelReview(currentProfile, ora, dec, activeAdvisorsList, stance);
-        lastPanelResult = basePanel;
-        if (window.NescCharts && $('inlinePanelVotesChart')) {
-          NescCharts.votes($('inlinePanelVotesChart'), basePanel.votes, 'Spaccatura & Voti del Consiglio');
-        }
+        basePanel = NescEngine.buildAdvisoryPanelReview(currentProfile, ora, dec, activeAdvisorsList, stance);
       } catch (_) {}
 
       $('panelOutputCard').classList.remove('hidden');
 
+      // Passiamo targetContainer = null così non sovrascrive con testo grezzo, ma renderizza con renderPanelReviewVisual!
       triggerAiPanel(
         e.currentTarget,
-        $('panelReviewOutput'),
+        null,
         'consiglio',
         () =>
           `Decisione / Dilemma: ${dec || 'Valutare la migliore azione concreta sulla base del responso dell’Oracolo qui sotto.'}\n\n--- DATI FORNITI DALL'ORACOLO ---\n${ora}\n--- FINE DATI ORACOLO ---`,
         (reply) => {
+          const parsedVisual = parseAiPanelReplyToVisual(reply, activeAdvisorsList, basePanel);
+          lastPanelResult = parsedVisual;
+          renderPanelReviewVisual(parsedVisual, true);
           refreshContextualTarot('consiglio');
           NescAuthSync.addHistoryEntry({
             type: 'consiglio',
-            title: (dec || ora.split('\n')[0] || 'Revisione Consiglio').slice(0, 80),
-            decisionLine: dec,
+            title: parsedVisual.decisionLine.slice(0, 80),
+            decisionLine: dec || parsedVisual.decisionLine,
             sourceOracle: ora,
             outputText: reply
           });
@@ -3032,7 +3894,7 @@
         switchMainMenu('registro');
         return;
       }
-      if (!lastTacticReading) runTacticMode();
+      if (!lastTacticReading) runTacticMode(false);
       if (!lastTacticReading) return;
       const r = lastTacticReading;
       const topInfo = r.topDates
@@ -3047,7 +3909,7 @@
         $('tacticNarrative'),
         'nesc',
         () =>
-          `MODALITÀ FINESTRA TATTICA. Obiettivo: "${r.goal || r.cat}". Date migliori: ${topInfo}. ${cardsNames.length ? 'Terna Tarocchi: ' + cardsNames.join(' | ') : ''} Niente conti.`
+          `MODALITÀ FINESTRA TATTICA. Obiettivo: "${r.goal || r.cat}". Date migliori: ${topInfo}. ${cardsNames.length ? 'Carte Tarocchi estratte: ' + cardsNames.join(' | ') : ''} Niente conti.`
       );
     });
 

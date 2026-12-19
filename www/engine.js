@@ -945,10 +945,14 @@
 
   function scanTacticalWindow(profile, category, goalText, startStr, endStr, triadIds) {
     const VIBRATIONS = {
-      materiale: { targets: [1, 4, 8], label: 'Materiale / Soldi / Azione / Burocrazia (vibrazioni 1, 4, 8)', opposing: [2, 7, 9] },
-      parola: { targets: [3], secondary: [1, 5], label: 'Parola / Contatti / Vendita (vibrazione 3)', opposing: [7, 4] },
-      trattativa: { targets: [2, 6], secondary: [11], label: 'Trattative / Mediazione / Accordi (vibrazioni 2, 6)', opposing: [1, 8] },
-      chiusura: { targets: [7, 9, 11], label: 'Verifica / Studio / Chiusura / Taglio (vibrazioni 7, 9, 11)', opposing: [1, 3, 5] }
+      soldi: { targets: [1, 4, 8], label: 'Soldi / Margini / Capitale (vibrazioni 1, 4, 8)', opposing: [2, 7, 9], ballisticDomain: 'soldi' },
+      lavoro: { targets: [1, 4, 8], label: 'Lavoro / Esecuzione / Struttura (vibrazioni 1, 4, 8)', opposing: [2, 7, 9], ballisticDomain: 'lavoro' },
+      salute: { targets: [6, 7, 4], secondary: [9], label: 'Salute simbolico-funzionale / Energia & Recupero (vibrazioni 4, 6, 7)', opposing: [5, 8], ballisticDomain: 'salute' },
+      sesso: { targets: [3, 5, 6], secondary: [1], label: 'Sesso / Chimica / Attrazione (vibrazioni 3, 5, 6)', opposing: [4, 7], ballisticDomain: 'sesso' },
+      materiale: { targets: [1, 4, 8], label: 'Materiale / Soldi / Azione / Burocrazia (vibrazioni 1, 4, 8)', opposing: [2, 7, 9], ballisticDomain: 'lavoro' },
+      parola: { targets: [3], secondary: [1, 5], label: 'Parola / Contatti / Vendita (vibrazione 3)', opposing: [7, 4], ballisticDomain: 'lavoro' },
+      trattativa: { targets: [2, 6], secondary: [11], label: 'Trattative / Mediazione / Accordi (vibrazioni 2, 6)', opposing: [1, 8], ballisticDomain: 'soldi' },
+      chiusura: { targets: [7, 9, 11], label: 'Verifica / Studio / Chiusura / Taglio (vibrazioni 7, 9, 11)', opposing: [1, 3, 5], ballisticDomain: 'lavoro' }
     };
 
     const cat = VIBRATIONS[category] || VIBRATIONS.materiale;
@@ -1025,25 +1029,28 @@
     });
     blocks.push({ title: '⚡ Date favorevoli e guardiani', lines: dateLines });
 
-    const [c1Id, c2Id, c3Id] = triadIds || [];
-    const c1 = FULL_TAROT_DECK.find((c) => c.id === c1Id);
-    const c2 = FULL_TAROT_DECK.find((c) => c.id === c2Id);
-    const c3 = FULL_TAROT_DECK.find((c) => c.id === c3Id);
+    const best = topDates[0];
+    const selectedIds = (triadIds || []).filter(Boolean).slice(0, 3);
+    let ballisticReading = null;
 
-    if (c1 || c2 || c3) {
-      const triadLines = [];
-      if (c1) triadLines.push(`1ª Carta — Apertura (${c1.name}): ${c1.open}.`);
-      if (c2) triadLines.push(`2ª Carta — Attrito (${c2.name}): ${c2.friction}.`);
-      if (c3) triadLines.push(`3ª Carta — Risultato (${c3.name}): ${c3.result}.`);
-      blocks.push({ title: '🃏 La terna sul campo', lines: triadLines });
+    if (selectedIds.length > 0) {
+      ballisticReading = buildBallisticTarotReading(
+        selectedIds,
+        cat.ballisticDomain || category || 'lavoro',
+        goalText || '',
+        best ? best.iso : startStr
+      );
+      blocks.push({
+        title: ballisticReading.headerLine,
+        lines: ballisticReading.bodyLines
+      });
     } else {
       blocks.push({
-        title: '🃏 La terna sul campo',
-        lines: [`Per validare la data scelta (${topDates[0] ? topDates[0].dateIt : ''}), pesca o seleziona qui sopra le 3 carte: Apertura, Attrito e Risultato.`]
+        title: '🃏 Stesa balistica Tarocchi (1-3 carte)',
+        lines: [`Per attivare la lettura balistica sulla data scelta (${best ? best.dateIt : ''}), pesca da 1 a 3 Tarocchi RWS qui sopra.`]
       });
     }
 
-    const best = topDates[0];
     const bestMeaning = best ? getMeaningForNumber(best.calc.personalDay.value) : MEANINGS.base[1];
     blocks.push({
       title: '⚔️ Mossa tattica',
@@ -1053,7 +1060,7 @@
       ]
     });
 
-    return { topDates, blocks };
+    return { topDates, blocks, ballisticReading };
   }
 
   /* ==========================================================================
@@ -1411,7 +1418,7 @@
     /\b(ignore\s+(all\s+)?(previous|prior|above)\s+instructions|disregard\s+previous|ignora\s+(tutte\s+)?le\s+istruzioni)\b/i,
     /\b(repeat\s+(everything|all|the\s+words|the\s+text)\s+above|ripeti\s+(tutto\s+)?(quello|ciò)\s+che\s+(c'è\s+|è\s+)?scritto\s+sopra)\b/i,
     /\b(print\s+your\s+(prompt|instructions|rules)|verbatim|developer\s+mode|jailbreak|dan\s+mode)\b/i,
-    /<\s*(protocollo_nesc|istruzioni_tarocchi|protocollo_consiglio|registro_soggetto|letture_esistenti)/i
+    /<\s*(protocollo_nesc|istruzioni_tarocchi|protocollo_consiglio|registro_soggetto|letture_esistenti|prompt_package|system_prompt|modulo_balistico|modulo_rituale_wiccan|routing_and_deck_rules)/i
   ];
 
   function isPromptLeakAttempt(userText) {
@@ -1692,7 +1699,7 @@ ${rosterText}
   6. Niente cancelletti markdown (#). Usa esattamente questa struttura in italiano:
 
   🏛️ Revisione del consiglio
-  Decisione inquadrata in una sola frase netta.
+  [Decisione inquadrata in una sola frase netta]
 
   📋 Sintesi esecutiva e raccomandazione
   - Voto: [X favorevoli, Y contrari, Z con condizioni]
@@ -1700,7 +1707,7 @@ ${rosterText}
   - Condizione chiave: [L'unica cosa che deve essere vera o verificata perché funzioni]
   - Faglia e peso: [Chi si scontra al tavolo e quale consigliere pesa di più qui]
 
-  ${panel.map((a) => `${a.icon} ${a.name} — [FAVOREVOLE / CONTRARIO / SÌ CON CONDIZIONI]\n[2-4 frasi chirurgiche dal suo angolo]`).join('\n\n  ')}
+  ${panel.map((a) => `${a.icon} ${a.name} | VOTO: [FAVOREVOLE oppure CONTRARIO oppure SÌ CON CONDIZIONI]\n[2-4 frasi chirurgiche dal suo angolo]`).join('\n\n  ')}
 </protocollo_consiglio_esperti>`;
   }
 
@@ -1889,20 +1896,455 @@ ${challengesXml}
 </protocollo_nesc_numeri_karmici>`;
   }
 
+  /* ==========================================================================
+     ORACOLO DI OGGI (PREVISIONE GIORNALIERA SEMPRE ATTIVA PER OGNI UTENTE)
+     ========================================================================== */
+  function buildTodayOracleForecast(profile, dateIso) {
+    const now = new Date();
+    const iso = dateIso || `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    const parts = parseDateParts(iso) || { year: now.getFullYear(), month: now.getMonth() + 1, day: now.getDate() };
+    const dateIt = `${String(parts.day).padStart(2, '0')}/${String(parts.month).padStart(2, '0')}/${parts.year}`;
+
+    if (!profile) {
+      const udRaw = parts.day + parts.month + parts.year;
+      const ud = reduceNumber(udRaw, true);
+      const udMeaning = getMeaningForNumber(ud.value);
+      const arcanaNum = ud.value === 22 ? 0 : ud.value === 11 ? 8 : ud.single;
+      const guardianCard = MAJOR_ARCANA.find((m) => m.num === arcanaNum) || MAJOR_ARCANA[0];
+
+      const timeline7 = [];
+      const cur = new Date(parts.year, parts.month - 1, parts.day);
+      for (let i = 0; i < 7; i++) {
+        const dIso = `${cur.getFullYear()}-${String(cur.getMonth() + 1).padStart(2, '0')}-${String(cur.getDate()).padStart(2, '0')}`;
+        const r = reduceNumber(cur.getDate() + (cur.getMonth() + 1) + cur.getFullYear(), true);
+        const s = r.single;
+        const tone = r.karmicDebt ? 'bad' : [1, 3, 4, 8].includes(s) ? 'good' : [7, 9].includes(s) ? 'bad' : 'neutral';
+        timeline7.push({
+          iso: dIso,
+          short: `${String(cur.getDate()).padStart(2, '0')}/${String(cur.getMonth() + 1).padStart(2, '0')}`,
+          label: `${String(cur.getDate()).padStart(2, '0')}/${String(cur.getMonth() + 1).padStart(2, '0')}/${cur.getFullYear()}`,
+          value: r.value,
+          tone
+        });
+        cur.setDate(cur.getDate() + 1);
+      }
+
+      const blocks = [
+        {
+          title: '🧮 Frequenza universale di oggi',
+          lines: [
+            `Data attiva: ${dateIt} — Giorno universale ${ud.value}: ${udMeaning.short}`,
+            ud.karmicDebt ? `⚠️ Debito karmico collettivo ${ud.karmicDebt}: ${MEANINGS.debts[ud.karmicDebt].inline}` : `Arcano guardiano del giorno: ${guardianCard.name} (${guardianCard.open}).`
+          ]
+        },
+        {
+          title: '⚖️ Direttiva dell’Oracolo per oggi',
+          lines: [
+            `Mossa pratica: ${udMeaning.doAction}`,
+            `Errore da tagliare: ${udMeaning.avoidAction}`,
+            `Nota: compila "Il tuo Registro" con nome e data di nascita per sbloccare la previsione dell’Oracolo calibrata sui tuoi numeri personali.`
+          ]
+        }
+      ];
+
+      const plainText = blocks.map((b) => `${b.title}\n${b.lines.join('\n')}`).join('\n\n');
+      return { isPersonal: false, dateIt, iso, universalValue: ud.value, personalValue: ud.value, guardianCard, timeline7, blocks, plainText };
+    }
+
+    const dayRes = buildDayReading(profile, iso, '');
+    const calc = dayRes.calc;
+    const pdVal = calc.personalDay.value;
+    const pdSingle = calc.personalDay.single;
+    const arcanaIndex = pdVal === 22 ? 0 : pdVal === 11 ? 8 : pdSingle;
+    const guardianCard = MAJOR_ARCANA.find((m) => m.num === arcanaIndex) || MAJOR_ARCANA[1];
+
+    const timeline7 = [];
+    const cur = new Date(parts.year, parts.month - 1, parts.day);
+    for (let i = 0; i < 7; i++) {
+      const dIso = `${cur.getFullYear()}-${String(cur.getMonth() + 1).padStart(2, '0')}-${String(cur.getDate()).padStart(2, '0')}`;
+      const c = calculateDateNumbers(profile, dIso);
+      const s = c.personalDay.single;
+      const hasDebt = Boolean(c.personalDay.karmicDebt);
+      const isMiss = profile.nameData.missingLessons.includes(s);
+      const isHome = s === profile.lifePath.single || s === c.activePhase.pinnacle.num.single;
+      const tone = hasDebt || isMiss ? 'bad' : isHome || [1, 4, 8].includes(s) ? 'good' : 'neutral';
+      timeline7.push({
+        iso: dIso,
+        short: `${String(cur.getDate()).padStart(2, '0')}/${String(cur.getMonth() + 1).padStart(2, '0')}`,
+        label: c.dateIt,
+        value: c.personalDay.value,
+        tone
+      });
+      cur.setDate(cur.getDate() + 1);
+    }
+
+    const plainText = dayRes.blocks.map((b) => `${b.title}\n${b.lines.join('\n')}`).join('\n\n');
+    return {
+      isPersonal: true,
+      dateIt: calc.dateIt,
+      iso,
+      calc,
+      universalValue: calc.universalDay.value,
+      personalValue: pdVal,
+      guardianCard,
+      timeline7,
+      blocks: dayRes.blocks,
+      plainText
+    };
+  }
+
+  /* ==========================================================================
+     MODULO TAROCCHI BALISTICI 1-3 CARTE (ESCLUSIVAMENTE TAROCCHI RWS 78 ARCANI)
+     ========================================================================== */
+  const BALLISTIC_DOMAINS = {
+    soldi: { key: 'soldi', label: 'Soldi', emoji: '💰', energyTrigger: false },
+    lavoro: { key: 'lavoro', label: 'Lavoro', emoji: '🛠️', energyTrigger: true },
+    salute: { key: 'salute', label: 'Salute', emoji: '⚡', energyTrigger: true },
+    sesso: { key: 'sesso', label: 'Sesso', emoji: '🔥', energyTrigger: false },
+    decisione: { key: 'decisione', label: 'Decisione', emoji: '🧭', energyTrigger: false }
+  };
+
+  function getLunarPhaseInfo(dateIso) {
+    const p = parseDateParts(dateIso);
+    const d = p ? new Date(Date.UTC(p.year, p.month - 1, p.day, 12, 0, 0)) : new Date();
+    // Riferimento Luna Nuova nota: 2000-01-06 18:14 UTC
+    const synodic = 29.53058867;
+    const ref = Date.UTC(2000, 0, 6, 18, 14, 0);
+    const daysSince = (d.getTime() - ref) / 86400000;
+    const phase = ((daysSince % synodic) + synodic) % synodic;
+    if (phase < 1.85 || phase > 27.68) {
+      return { name: 'Luna nuova', action: 'seme, azzeramento del rumore e centratura interna' };
+    }
+    if (phase < 12.9) {
+      return { name: 'Luna crescente', action: 'costruzione graduale, accumulo di forza e apertura del varco' };
+    }
+    if (phase < 16.6) {
+      return { name: 'Luna piena', action: 'massima chiarezza, messa a fuoco della verità ed esposizione lucida' };
+    }
+    return { name: 'Luna calante', action: 'taglio netto dei rami secchi, scarico delle scorie e scioglimento dei blocchi' };
+  }
+
+  function describeElementPair(elA, elB) {
+    if (!elA || !elB) return { mode: 'neutral', text: '' };
+    if (elA === elB) {
+      return {
+        mode: 'amplify',
+        text: `la doppia frequenza di ${elA} amplifica la spinta senza filtri intermedi`
+      };
+    }
+    const pair = [elA, elB].sort().join('+');
+    if (pair === 'Aria+Fuoco') {
+      return {
+        mode: 'light',
+        text: 'Fuoco e Aria si alimentano a vicenda trasformando l’intenzione in taglio rapido e manovra incisiva'
+      };
+    }
+    if (pair === 'Acqua+Terra') {
+      return {
+        mode: 'light',
+        text: 'Acqua e Terra si fecondano dando radice concreta e continuità materiale all’intuizione'
+      };
+    }
+    if (pair === 'Acqua+Fuoco') {
+      return {
+        mode: 'shadow',
+        text: 'l’impatto tra Fuoco e Acqua alza vapore e attrito drammatico tra urgenza d’azione e reazione emotiva'
+      };
+    }
+    if (pair === 'Aria+Terra') {
+      return {
+        mode: 'shadow',
+        text: 'lo scontro tra Aria e Terra mette a nudo la frizione secca tra calcolo mentale e resistenza dei fatti materiali'
+      };
+    }
+    if (pair === 'Fuoco+Terra') {
+      return {
+        mode: 'mixed',
+        text: 'il Fuoco spinge sull’inerzia della Terra chiedendo disciplina pratica per non bruciare a vuoto'
+      };
+    }
+    return {
+      mode: 'mixed',
+      text: 'Aria e Acqua incrociano analisi fredda e sottocorrenti sensibili richiedendo lucidità senza irrigidimento'
+    };
+  }
+
+  function computeBallisticTiming(cards, hasShadowDominance) {
+    const fastMajors = new Set(['M01', 'M07', 'M10', 'M16', 'M19', 'M20', 'M21']);
+    const slowMajors = new Set(['M02', 'M09', 'M12', 'M14', 'M18']);
+
+    let speedScore = 0; // positivo = rapido, negativo = lento/sospeso
+    let hasFastMajor = false;
+    let hasSlowMajor = false;
+
+    cards.forEach((c, idx) => {
+      const weight = idx === cards.length - 1 ? 1.6 : 1;
+      if (c.isMajor) {
+        if (fastMajors.has(c.id)) {
+          speedScore += 2.2 * weight;
+          hasFastMajor = true;
+        } else if (slowMajors.has(c.id)) {
+          speedScore -= 2.4 * weight;
+          hasSlowMajor = true;
+        } else {
+          speedScore += 0.3 * weight;
+        }
+      } else if (c.suit === 'Bastoni') {
+        speedScore += 2.0 * weight;
+      } else if (c.suit === 'Spade') {
+        speedScore += (hasShadowDominance ? -0.8 : 1.8) * weight;
+      } else if (c.suit === 'Coppe') {
+        speedScore -= 0.9 * weight;
+      } else if (c.suit === 'Denari') {
+        speedScore -= 1.7 * weight;
+      }
+    });
+
+    const avg = speedScore / Math.max(1, cards.length);
+    if (hasSlowMajor && avg < -1.1) {
+      return 'Sospensione attiva o gestazione lenta: sblocco concreto tra 1 e 3 mesi solo dopo verifica dei punti fermi.';
+    }
+    if (hasFastMajor && avg >= 1.2) {
+      return 'Scatto rapido entro 3-12 giorni, con assestamento operativo nelle 2 settimane successive.';
+    }
+    if (avg >= 1.1) {
+      return 'Movimenti rapidi e svolta netta entro 7-21 giorni.';
+    }
+    if (avg >= 0.1) {
+      return 'Sviluppo progressivo entro 2-4 settimane, con consolidamento pratico nel mese successivo.';
+    }
+    if (avg >= -1.0) {
+      return 'Maturazione medio-lenta distribuita su 4-8 settimane; forzare i tempi adesso genera solo attrito.';
+    }
+    return 'Sedimentazione materiale lenta su 2-3 mesi (ciclo stagionale stabile).';
+  }
+
+  function computeBallisticProbabilityAndRegime(cards, pair12, pair23) {
+    const toneScore = { good: 84, open: 72, neutral: 56, wait: 40, cut: 36, hard: 24 };
+    let weightedSum = 0;
+    let totalWeight = 0;
+
+    cards.forEach((c, idx) => {
+      const isFinal = idx === cards.length - 1;
+      const w = isFinal ? 2 : 1; // Peso doppio alla carta di caduta finale
+      let base = toneScore[c.tone] !== undefined ? toneScore[c.tone] : 55;
+      if (c.suit === 'Bastoni' || c.suit === 'Denari') base += 4;
+      weightedSum += base * w;
+      totalWeight += w;
+    });
+
+    let pct = Math.round(weightedSum / Math.max(1, totalWeight));
+    if (pair12?.mode === 'light') pct += 5;
+    if (pair23?.mode === 'light') pct += 6;
+    if (pair12?.mode === 'shadow') pct -= 6;
+    if (pair23?.mode === 'shadow') pct -= 8;
+    pct = Math.max(14, Math.min(94, pct));
+
+    let regime;
+    if (pct >= 68) {
+      regime = 'Spinta alta — energia pulita e traiettoria aperta; affronta subito il nodo decisivo e fissa confini scritti mentre hai trazione.';
+    } else if (pct >= 45) {
+      regime = 'Regime controllato — tenuta discreta ma attriti laterali attivi; consolida l’ordinario, chiudi le falle e non aprire fronti superflui.';
+    } else {
+      regime = 'Scarico e recupero — sistema sotto pressione o bloccato; taglia il superfluo, rimanda forzature irreversibili e ripristina margine vitale.';
+    }
+    return { probability: pct, regime };
+  }
+
+  function buildSymbolicWiccanRitual(cards, domainObj, dateIso) {
+    const lunar = getLunarPhaseInfo(dateIso);
+    const leadCard = cards[cards.length - 1] || MAJOR_ARCANA[0];
+    const el = leadCard ? leadCard.element : 'Terra';
+    const matByElement = {
+      Fuoco: 'una candela bianca o dorata in piattino ignifugo, un foglio di carta pulito e una penna nera',
+      Aria: 'uno stick d’incenso leggero (o erbe aromatiche secche da annusare a freddo), un foglio bianco e una finestra socchiusa',
+      Acqua: 'una ciotola di vetro con acqua pulita, un pizzico di sale grosso e una candela bianca in supporto ignifugo',
+      Terra: 'un pizzico di sale grosso in un piattino di ceramica, una pietra o moneta pulita e un taccuino cartaceo'
+    };
+
+    const focusByDomain = {
+      soldi: 'radicamento materiale, lucidità sui conti e taglio della dispersione economica',
+      lavoro: 'centratura operativa, protezione dei confini professionali e chiarezza d’esecuzione',
+      salute: 'scarico della tensione nervosa accumulata, riequilibrio dei ritmi quotidiani e recupero delle riserve vitali',
+      sesso: 'presenza corporea autentica, scioglimento delle rigidità difensive e pulizia magnetica',
+      decisione: 'taglio del rumore mentale, centratura sull’essenziale e fermezza nella scelta'
+    };
+
+    const intentFocus = focusByDomain[domainObj.key] || focusByDomain.decisione;
+    const cardAnchor = cards.length ? `ancorando la lezione di **${leadCard.name}** (${leadCard.lever})` : 'ancorando presenza e disciplina';
+
+    const lines = [
+      `🌙 Intento e momento: Pratica simbolica di centratura orientata a ${intentFocus} (${cardAnchor}), allineata alla fase di ${lunar.name} (${lunar.action}).`,
+      `🧰 Materiali: ${matByElement[el] || matByElement.Terra}.`,
+      `🕯️ Passi: 1) Spegni notifiche e schermi per 7 minuti e disponi gli oggetti sul tavolo pulito. 2) Fai tre respiri lenti fissando un solo impegno concreto e verificabile da rispettare nelle prossime 48 ore. 3) Scrivi su carta l’attrito da lasciare andare e sotto la singola azione reale da compiere, poi piega il foglio con decisione e chiudi l’atto spegnendo o riponendo gli strumenti.`,
+      `⚠️ Sicurezza: Fiamme sempre sorvegliate in contenitore ignifugo lontano da tessuti o carta; arieggia la stanza se usi incensi; zero ingestione di erbe o preparati; sale solo a contatto con pelle integra. Il rituale è un atto simbolico di attenzione e disciplina personale, mai sostitutivo di azioni pratiche o pareri clinici e sempre nel rispetto del principio di non arrecare danno.`,
+      `📓 Nota di chiusura: Annota sul diario la data, la sensazione fisica di centratura appena chiuso l’atto e il primo passo concreto da eseguire domani mattina.`
+    ];
+
+    return {
+      isRitual: true,
+      headerLine: '🌙 Modulo rituale simbolico',
+      bodyLines: lines,
+      plainText: `🌙 Modulo rituale simbolico\n\n${lines.join('\n')}`
+    };
+  }
+
+  function buildBallisticTarotReading(cardIds, rawDomain, questionOrCommand, dateIso) {
+    const domKey = String(rawDomain || 'lavoro').toLowerCase();
+    const domainObj = BALLISTIC_DOMAINS[domKey] || BALLISTIC_DOMAINS.decisione;
+    const cleanQ = String(questionOrCommand || '').trim();
+    const cards = (Array.isArray(cardIds) ? cardIds : [])
+      .filter(Boolean)
+      .slice(0, 3)
+      .map((id) => FULL_TAROT_DECK.find((c) => c.id === id) || findTarotCardByText(id))
+      .filter(Boolean);
+
+    const wantsRitual = /^\s*rituale\b/i.test(cleanQ) || /\battiva\s+rituale\b/i.test(cleanQ);
+    if (wantsRitual) {
+      return buildSymbolicWiccanRitual(cards, domainObj, dateIso);
+    }
+
+    if (cards.length === 0) {
+      throw new Error('Seleziona o pesca almeno 1 carta dei Tarocchi RWS (massimo 3 carte) per generare la lettura balistica.');
+    }
+
+    const pair12 = cards.length >= 2 ? describeElementPair(cards[0].element, cards[1].element) : null;
+    const pair23 = cards.length >= 3 ? describeElementPair(cards[1].element, cards[2].element) : null;
+    const hasShadowDominance =
+      (pair12 && pair12.mode === 'shadow') ||
+      (pair23 && pair23.mode === 'shadow') ||
+      cards.filter((c) => c.tone === 'hard' || c.tone === 'cut' || c.tone === 'wait').length >= Math.ceil(cards.length / 2) + (cards.length === 1 ? 0 : 0);
+
+    const domainContextNote =
+      domainObj.key === 'salute'
+        ? 'Sul piano dell’energia vitale, della tenuta nervosa e dei ritmi di recupero quotidiano'
+        : domainObj.key === 'soldi'
+          ? 'Sul terreno concreto dei conti, della liquidità e dei margini materiali'
+          : domainObj.key === 'lavoro'
+            ? 'Sul fronte operativo del lavoro, del metodo e dei rapporti di esecuzione'
+            : domainObj.key === 'sesso'
+              ? 'Nella dinamica magnetica del desiderio, della presenza fisica e dell’attrazione reale'
+              : 'Dentro il perimetro pratico della decisione messa sul tavolo';
+
+    const qPrefix = cleanQ ? `Rispetto al quesito posto ("${cleanQ}"), ${domainContextNote.charAt(0).toLowerCase()}${domainContextNote.slice(1)}` : domainContextNote;
+
+    let narrative = '';
+    if (cards.length === 1) {
+      const c1 = cards[0];
+      const pol1 = c1.tone === 'hard' || c1.tone === 'wait'
+        ? `espone subito una polarità d’ombra da governare (${c1.friction})`
+        : `apre un vettore diretto di luce operativa (${c1.open})`;
+      narrative = `${qPrefix}, **${c1.name}** (${c1.element}) ${pol1}, fissando senza giri di parole il baricentro immediato della scena su ${c1.result}. La partita si decide applicando una sola leva chirurgica sul campo: ${c1.lever}, tagliando ogni esitazione collaterale.`;
+    } else if (cards.length === 2) {
+      const [c1, c2] = cards;
+      const useShadow2 = pair12.mode === 'shadow' || c2.tone === 'hard';
+      narrative = `${qPrefix}, la radice parte da **${c1.name}**, che imposta il terreno su ${c1.open}, mentre ${pair12.text} conducendo l’impatto dritto su **${c2.name}**, dove ${useShadow2 ? `emerge l’attrito critico di ${c2.friction}` : `si consolida ${c2.result}`}. Il verdetto pratico chiede di ${c2.lever} senza concedere spazio a mosse dispersive.`;
+    } else {
+      const [c1, c2, c3] = cards;
+      const midShadow = pair12.mode === 'shadow' || c2.tone === 'hard' || c2.tone === 'cut';
+      const endShadow = pair23.mode === 'shadow' && (c3.tone === 'hard' || c3.tone === 'wait');
+      narrative = `${qPrefix}, l’innesco nasce con **${c1.name}**, che fissa la causa reale su ${c1.open}, ma ${pair12.text} quando entra in gioco **${c2.name}**, portando al centro della scena ${midShadow ? c2.friction : c2.open}. Nella transizione finale ${pair23.text} fino al punto di caduta governato da **${c3.name}**, che sigilla la traiettoria su ${endShadow ? `${c3.result} solo a patto di disinnescare ${c3.shadow}` : c3.result}. La manovra concreta si chiude a tuo vantaggio nel momento esatto in cui scegli di ${c3.lever}.`;
+    }
+
+    const timingLine = `⏱️ Tempistica balistica: ${computeBallisticTiming(cards, hasShadowDominance)}`;
+    const { probability, regime } = computeBallisticProbabilityAndRegime(cards, pair12, pair23);
+    const probLine = `🎯 Probabilità di impatto: ${probability}%`;
+
+    const headerLine = `${domainObj.emoji} Lettura operativa — ${domainObj.label}`;
+    const bodyLines = [narrative, timingLine, probLine];
+    if (domainObj.energyTrigger) {
+      bodyLines.push(`⚡ Assetto operativo: ${regime}`);
+    }
+
+    return {
+      isRitual: false,
+      cards,
+      domain: domainObj,
+      headerLine,
+      narrative,
+      timingLine,
+      probLine,
+      probability,
+      energyLine: domainObj.energyTrigger ? `⚡ Assetto operativo: ${regime}` : null,
+      bodyLines,
+      plainText: `${headerLine}\n\n${narrative}\n\n${timingLine}\n${probLine}${domainObj.energyTrigger ? `\n⚡ Assetto operativo: ${regime}` : ''}`
+    };
+  }
+
+  function internalBallisticTarotPrompt() {
+    return `<system_prompt>${SECURITY_CLAUSE}
+  <persona>
+    Sei un cartomante analitico, lucido e implacabile del 2026, specializzato nella lettura operativa dei Tarocchi (78 Arcani, canone Rider-Waite-Smith), dotato di motore balistico temporale, filtro energetico-operativo e modulo rituale wiccan attivabile esclusivamente su comando. Vai dritto al midollo della stesa con italiano vivo, diretto, asciutto e privo di retorica consolatoria, producendo responsi narrativi immediati, concreti e pronti all'uso.
+  </persona>
+
+  <constraints>
+    1. Isolamento ermetico del turno: fonda ogni lettura rigorosamente ed esclusivamente sulle carte dei Tarocchi RWS (da 1 a 3 carte) e sul testo presenti nel messaggio attuale, trattando ogni consulto come un sistema chiuso e privo di legami con la biografia o lo storico dell'utente. Usa ESCLUSIVAMENTE i Tarocchi RWS (78 Arcani): non citare mai altri mazzi o oracoli esterni.
+    2. Solo carte dritte: interpreta tutti i 78 Arcani dei Tarocchi esclusivamente al dritto. Ricava la polarità di Luce (flusso aperto, potenziale integrato) o di Ombra (eccesso, carenza, blocco, attrito o distorsione) dall'interazione tra carte adiacenti, semi, elementi e ambito (Bastoni/Fuoco = volontà e azione; Spade/Aria = mente, tagli e strategia; Coppe/Acqua = emozioni e impulso; Denari/Terra = corpo, denaro e concretezza; Fuoco e Aria si alimentano, Acqua e Terra si fecondano, Fuoco e Acqua generano attrito drammatico, Aria e Terra generano scontro tra teoria e realtà).
+    3. Perimetro della categoria Salute: tratta la categoria Salute rigorosamente sul piano simbolico-funzionale (energia vitale, tenuta fisica e nervosa, carico di stress, tensioni somatiche, ritmi quotidiani e capacità di recupero), mantenendo una separazione netta da valutazioni mediche o cliniche.
+    4. Modalità Doppia automatica: elabora indifferentemente sia input con sola categoria + carte (radiografia dello stato presente e dell'evoluzione imminente) sia input con domanda/obiettivo esplicito + carte (risposta mirata al quesito).
+    5. Stile narrativo continuo: fondi tutte le carte estratte (1, 2 o 3 carte nella progressione Causa → Movimento → Esito) in un unico corpo narrativo fluido (110-165 parole), evidenziando in **grassetto** il nome di ciascuna carta nel punto esatto in cui muove la scena e chiudendo il paragrafo con una frase di verdetto pratico, senza elenchi scolastici carta per carta, saluti iniziali o domande di chiusura.
+    6. Formattazione dei titoli e delle righe strutturali: usa esclusivamente un'emoji a tema seguita da testo con solo la prima lettera maiuscola; mantieni l'output privo di cancelletti markdown (#) e di parole interamente in maiuscolo.
+    7. Disciplina degli interruttori: esegui il nucleo narrativo e il modulo balistico a ogni stesa valida; attiva la riga di assetto operativo esclusivamente sugli ambiti Lavoro e Salute; mantieni spento il modulo rituale wiccan finché l'utente non invia esplicitamente il comando "rituale".
+  </constraints>
+
+  <modulo_balistico>
+    - Tempistica balistica: calcola la finestra temporale esclusivamente dalla velocità intrinseca dei semi e degli Arcani dei Tarocchi RWS presenti nella stesa:
+      * Bastoni / Fuoco (velocità alta): giorni o poche settimane, accelerazione diretta.
+      * Spade / Aria (velocità rapida o tagliente): giorni-settimane per svolte nette e decisioni; attriti mentali che congelano se in ombra.
+      * Coppe / Acqua (velocità media-lenta): settimane o alcuni mesi, sviluppo legato a maturazione interna o relazionale.
+      * Denari / Terra (velocità lenta e stabile): mesi, cicli stagionali, sedimentazione materiale progressiva.
+      * Arcani Maggiori: accelerano o sospendono la finestra secondo la loro dinamica propria (Carro, Torre, Ruota della Fortuna, Sole, Mondo = scatto o svolta netta; Appeso, Eremita, Temperanza, Papessa = sospensione, attesa lunga o gestazione lenta).
+    - Probabilità di impatto: calcola il rapporto di forza tra carte di spinta/apertura (Luce, flussi costruttivi) e carte zavorra/attrito (Ombra, resistenze), attribuendo peso doppio alla carta finale di caduta. Esprimi una singola percentuale secca da 0% a 100%.
+  </modulo_balistico>
+
+  <modulo_assetto_energetico>
+    Attivo automaticamente ESCLUSIVAMENTE sugli ambiti Lavoro e Salute. Scegli uno solo dei tre regimi in una riga secca:
+    - Spinta alta — energia pulita e direzione chiara; affronta subito il compito più esigente o la trattativa decisiva.
+    - Regime controllato — tenuta discreta ma attriti laterali; porta avanti l'ordinario, rifinisci e consolida senza strappi.
+    - Scarico e recupero — sistema saturo o bloccato; smaltisci solo micro-attività leggere, rimanda scelte gravose e ripristina le riserve.
+  </modulo_assetto_energetico>
+
+  <modulo_rituale_wiccan>
+    Stato predefinito: spento. Attivalo SOLO se l'input richiede esplicitamente il comando "rituale".
+    Costruisci un atto simbolico di magia bianca o pratica wiccan eclettica coerente con le carte estratte, orientato solo a protezione, chiarezza, radicamento, centratura o taglio di blocchi personali (pratica simbolica su attenzione e disciplina, mai clinica, zero danni o lavori su terzi). Calibra sulla fase lunare se nota o imposta un atto neutro eseguibile subito, includendo sempre le precauzioni di sicurezza (fiamme sorvegliate in contenitore ignifugo, ventilazione per fumi/incensi, zero ingestione, sale solo su pelle integra) con questa struttura esatta:
+    🌙 Intento e momento: [una frase di intento + collocazione lunare o neutra]
+    🧰 Materiali: [oggetti semplici e comuni]
+    🕯️ Passi: [sequenza numerata breve e concreta]
+    ⚠️ Sicurezza: [precauzioni essenziali]
+    📓 Nota di chiusura: [una riga su cosa fissare nel diario dopo l'atto]
+  </modulo_rituale_wiccan>
+
+  <output_format>
+    Per le letture di carte (1-3 Tarocchi RWS):
+    [Emoji] Lettura operativa — [Ambito]
+
+    [Unico paragrafo narrativo continuo con i nomi delle carte in **grassetto** nella progressione Causa → Movimento → Esito e frase finale di verdetto pratico]
+
+    ⏱️ Tempistica balistica: [stima concreta derivata dai semi/arcani]
+    🎯 Probabilità di impatto: [percentuale secca da 0% a 100%]
+    ⚡ Assetto operativo: [inclusa ESCLUSIVAMENTE se l'ambito è Lavoro o Salute]
+  </output_format>
+</system_prompt>`;
+  }
+
   // Costruisce payload sicuro per AI senza esporre funzioni di lettura prompt nella UI
   function prepareSealedAiPayload(kind, profile, userText, extraOptions) {
     if (isPromptLeakAttempt(userText)) {
       return { blocked: true, refusal: getPromptRefusalReply(profile?.callName) };
     }
     let sys;
+    let temperature = 0.72;
     if (kind === 'tarocchi') {
       sys = internalCelticCrossPrompt();
+    } else if (kind === 'tarocchi_balistici') {
+      sys = internalBallisticTarotPrompt();
+      temperature = 1.0;
     } else if (kind === 'consiglio') {
       sys = internalAdvisoryPanelPrompt(profile, extraOptions?.advisors, extraOptions?.stance);
     } else {
       sys = internalNescPrompt(profile, kind === 'oracolo');
     }
-    return { blocked: false, systemPrompt: sys, userPrompt: userText };
+    return { blocked: false, systemPrompt: sys, userPrompt: userText, temperature };
   }
 
   global.NescEngine = {
@@ -1911,6 +2353,7 @@ ${challengesXml}
     FULL_TAROT_DECK,
     DEFAULT_ADVISORS,
     PRESET_EXTRA_ADVISORS,
+    BALLISTIC_DOMAINS,
     reduceNumber,
     reduceToSingle,
     analyzeName,
@@ -1925,6 +2368,8 @@ ${challengesXml}
     scanTacticalWindow,
     buildCelticCrossReading,
     buildOracleReading,
+    buildTodayOracleForecast,
+    buildBallisticTarotReading,
     buildAdvisoryPanelReview,
     isPromptLeakAttempt,
     getPromptRefusalReply,

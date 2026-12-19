@@ -1,5 +1,9 @@
 /* ==========================================================================
-   N.E.S.C. // ACCOUNT GOOGLE (FIREBASE AUTH + FIRESTORE) & AUTO-SAVE STATO
+   N.E.S.C. // ACCOUNT, SALVATAGGIO GOOGLE DRIVE NATIVO & CLOUD FIREBASE
+   Supporta:
+   1. Multi-Profilo locale istantaneo (offline + APK + Web)
+   2. Salvataggio/Ripristino diretto su Google Drive tramite Share Sheet Android
+   3. Cloud Sync Firebase (Google OAuth su Web https:// + Email/Password su APK!)
    ========================================================================== */
 
 (function (global) {
@@ -19,6 +23,13 @@
   let onCloudStateLoadedCallback = null;
   let syncTimer = null;
 
+  function isCapacitorOrWebView() {
+    const isCap = Boolean(global.Capacitor && global.Capacitor.isNativePlatform && global.Capacitor.isNativePlatform());
+    const ua = typeof navigator !== 'undefined' ? navigator.userAgent || '' : '';
+    const isWv = /;\s*wv\)/i.test(ua) || (/Android/i.test(ua) && /Version\/\d+\.\d+/i.test(ua) && !/Firefox/i.test(ua));
+    return isCap || isWv;
+  }
+
   function getEffectiveFirebaseConfig() {
     const def = global.NESC_DEFAULT_FIREBASE_CONFIG || {};
     if (def.apiKey && def.projectId) return def;
@@ -35,14 +46,17 @@
 
   function parseFirebaseConfigInput(rawInput) {
     const text = (rawInput || '').trim();
-    if (!text) throw new Error('Incolla la configurazione JSON o l’oggetto firebaseConfig.');
+    if (!text) throw new Error('Incolla la configurazione JSON o il blocco firebaseConfig.');
 
-    // Supporta sia JSON puro sia il copia-incolla diretto dello snippet JS di Firebase Console!
     try {
-      return JSON.parse(text);
+      const j = JSON.parse(text);
+      if (!j.apiKey || !j.projectId) {
+        throw new Error('Mancano apiKey o projectId nel JSON.');
+      }
+      return j;
     } catch (_) {
       const extract = (key) => {
-        const rx = new RegExp(`${key}\\s*:\\s*["']([^"']+)["']`);
+        const rx = new RegExp(`${key}\\s*[:=]\\s*["']([^"']+)["']`);
         const m = rx.exec(text);
         return m ? m[1].trim() : '';
       };
@@ -64,11 +78,18 @@
   function saveCustomFirebaseConfig(rawInput) {
     const cfg = parseFirebaseConfigInput(rawInput);
     localStorage.setItem(STORAGE_FIREBASE_CFG, JSON.stringify(cfg));
+    // Reset istanza per permettere ri-inizializzazione immediata
+    fbApp = null;
+    fbAuth = null;
+    fbDb = null;
     return cfg;
   }
 
   function clearCustomFirebaseConfig() {
     localStorage.removeItem(STORAGE_FIREBASE_CFG);
+    fbApp = null;
+    fbAuth = null;
+    fbDb = null;
   }
 
   async function loadFirebaseSdk() {
@@ -95,7 +116,6 @@
         fbAuth = sdk.getAuth(fbApp);
         fbDb = sdk.getFirestore(fbApp);
 
-        // Gestisce eventuale rientro da signInWithRedirect su mobile
         sdk.getRedirectResult(fbAuth).catch(() => {});
 
         sdk.onAuthStateChanged(fbAuth, async (user) => {
@@ -121,6 +141,10 @@
     if (!cfg) {
       throw new Error('NEEDS_FIREBASE_CONFIG');
     }
+    if (isCapacitorOrWebView()) {
+      throw new Error('ANDROID_WEBVIEW_GOOGLE_BLOCK');
+    }
+
     await initFirebaseIfConfigured();
     const sdk = await loadFirebaseSdk();
     const provider = new sdk.GoogleAuthProvider();
@@ -136,6 +160,31 @@
       }
       throw err;
     }
+  }
+
+  // Login Cloud con Email e Password — FUNZIONA AL 100% ANCHE DENTRO L'APK ANDROID!
+  async function signInOrRegisterEmailCloud(email, password, isRegister = false) {
+    const cleanEmail = (email || '').trim();
+    const cleanPass = String(password || '');
+    if (!cleanEmail || !cleanEmail.includes('@')) {
+      throw new Error('Inserisci un indirizzo email valido.');
+    }
+    if (cleanPass.length < 6) {
+      throw new Error('La password deve avere almeno 6 caratteri.');
+    }
+    const cfg = getEffectiveFirebaseConfig();
+    if (!cfg) {
+      throw new Error('NEEDS_FIREBASE_CONFIG');
+    }
+
+    await initFirebaseIfConfigured();
+    const sdk = await loadFirebaseSdk();
+    if (!fbAuth) throw new Error('Inizializzazione Firebase non riuscita. Verifica firebaseConfig.');
+
+    const cred = isRegister
+      ? await sdk.createUserWithEmailAndPassword(fbAuth, cleanEmail, cleanPass)
+      : await sdk.signInWithEmailAndPassword(fbAuth, cleanEmail, cleanPass);
+    return cred.user;
   }
 
   async function signOutGoogle() {
@@ -188,7 +237,7 @@
       createdAt: new Date().toISOString(),
       ...entry
     };
-    const updated = [item, ...list].slice(0, 40); // Conserva le ultime 40 letture
+    const updated = [item, ...list].slice(0, 40);
     try {
       localStorage.setItem(STORAGE_HISTORY_LIST, JSON.stringify(updated));
     } catch (_) {}
@@ -218,6 +267,7 @@
     if (!currentUser || !fbDb || !fbModules) return false;
     const workspace = loadLocalWorkspaceState() || {};
     const history = loadLocalHistory();
+    const savedProfiles = loadSavedProfiles();
     const profileRaw = localStorage.getItem('nesc_active_profile_v1');
     const profile = profileRaw ? JSON.parse(profileRaw) : null;
 
@@ -229,6 +279,7 @@
         email: currentUser.email || '',
         displayName: currentUser.displayName || '',
         profile,
+        savedProfiles,
         workspace,
         history,
         syncedAt: Date.now()
@@ -244,7 +295,6 @@
       const userRef = fbModules.doc(fbDb, 'nesc_users', currentUser.uid);
       const snap = await fbModules.getDoc(userRef);
       if (!snap.exists()) {
-        // Primo accesso su questo account Google: carica nel cloud i dati locali attuali!
         await pushStateToCloud();
         return null;
       }
@@ -254,10 +304,17 @@
       const cloudTime = data.workspace?.updatedAt || data.syncedAt || 0;
       const localTime = localWs?.updatedAt || 0;
 
-      // Ripristina dal cloud se il cloud ha un profilo e noi siamo vuoti o il cloud è più recente
       const hasLocalProfile = Boolean(localStorage.getItem('nesc_active_profile_v1'));
       if (data.profile && (!hasLocalProfile || cloudTime >= localTime)) {
         localStorage.setItem('nesc_active_profile_v1', JSON.stringify(data.profile));
+      }
+      if (Array.isArray(data.savedProfiles) && data.savedProfiles.length > 0) {
+        const localProfs = loadSavedProfiles();
+        const profMap = new Map();
+        [...data.savedProfiles, ...localProfs].forEach((p) => {
+          if (p && p.id) profMap.set(p.id, p);
+        });
+        localStorage.setItem(STORAGE_SAVED_PROFILES, JSON.stringify(Array.from(profMap.values()).slice(0, 20)));
       }
       if (data.workspace && (!localWs || cloudTime >= localTime)) {
         localStorage.setItem(STORAGE_WORKSPACE_STATE, JSON.stringify(data.workspace));
@@ -326,7 +383,7 @@
   function exportFullBackupJson() {
     return JSON.stringify(
       {
-        version: 3,
+        version: 4,
         exportedAt: new Date().toISOString(),
         profile: JSON.parse(localStorage.getItem('nesc_active_profile_v1') || 'null'),
         savedProfiles: loadSavedProfiles(),
@@ -336,6 +393,40 @@
       null,
       2
     );
+  }
+
+  // Condivide / Salva direttamente nel Google Drive del telefono Android (zero configurazioni!)
+  async function shareOrDownloadBackupForDrive() {
+    const json = exportFullBackupJson();
+    const now = new Date();
+    const dateTag = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    const fileName = `nesc-backup-${dateTag}.json`;
+
+    try {
+      if (typeof navigator !== 'undefined' && navigator.share && typeof File === 'function') {
+        const file = new File([json], fileName, { type: 'application/json' });
+        if (!navigator.canShare || navigator.canShare({ files: [file] })) {
+          await navigator.share({
+            title: 'Backup NESC — Google Drive',
+            text: 'Scegli "Drive" (Google Drive) per salvare tutti i tuoi profili e letture NESC.',
+            files: [file]
+          });
+          return { method: 'share', fileName };
+        }
+      }
+    } catch (err) {
+      if (err && err.name === 'AbortError') return { method: 'cancelled', fileName };
+    }
+
+    // Fallback download classico su PC o WebView senza share file
+    const blob = new Blob([json], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = fileName;
+    a.click();
+    URL.revokeObjectURL(url);
+    return { method: 'download', fileName };
   }
 
   function importFullBackupJson(rawJson) {
@@ -360,6 +451,7 @@
   global.NescAuthSync = {
     isConfigured: () => Boolean(getEffectiveFirebaseConfig()),
     isLocalFileProtocol: () => typeof location !== 'undefined' && location.protocol === 'file:',
+    isCapacitorOrWebView,
     getCurrentUser: () => currentUser,
     onAuthChange: (cb) => { onAuthChangeCallback = cb; },
     onCloudStateLoaded: (cb) => { onCloudStateLoadedCallback = cb; },
@@ -367,6 +459,7 @@
     saveCustomFirebaseConfig,
     clearCustomFirebaseConfig,
     signInWithGoogle,
+    signInOrRegisterEmailCloud,
     signOutGoogle,
     loadSavedProfiles,
     upsertSavedProfile,
@@ -379,6 +472,7 @@
     pushStateToCloud,
     pullStateFromCloud,
     exportFullBackupJson,
+    shareOrDownloadBackupForDrive,
     importFullBackupJson
   };
 })(typeof window !== 'undefined' ? window : globalThis);

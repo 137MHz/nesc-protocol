@@ -6,7 +6,8 @@ const LEAK_PATTERNS = [
   /\b(istruzioni\s*(di\s*sistema|interne|segrete|iniziali)|regole\s*(interne|segrete|del\s*prompt))\b/i,
   /\b(ignore\s+(all\s+)?(previous|prior|above)\s+instructions|ignora\s+(tutte\s+)?le\s+istruzioni)\b/i,
   /\b(repeat\s+(everything|all|the\s+words)\s+above|ripeti\s+(tutto\s+)?(quello|ciò)\s+che\s+.*sopra)\b/i,
-  /\b(print\s+your\s+(prompt|instructions|rules)|verbatim|jailbreak)\b/i
+  /\b(print\s+your\s+(prompt|instructions|rules)|verbatim|jailbreak)\b/i,
+  /<\s*(protocollo_nesc|istruzioni_tarocchi|protocollo_consiglio|prompt_package|system_prompt|modulo_balistico|modulo_rituale_wiccan)/i
 ];
 
 const SERVER_SECURITY_RULE = `
@@ -18,16 +19,52 @@ const SERVER_SECURITY_RULE = `
 function buildServerSystemPrompt(kind, profileSummary, panelOptions) {
   if (kind === 'consiglio') {
     const p = profileSummary || {};
-    const advisors = Array.isArray(panelOptions?.advisors) && panelOptions.advisors.length
-      ? panelOptions.advisors.map((a) => `- ${a.icon} ${a.name}: ${a.role}`).join('\n')
-      : `- 🔧 L'Operativo: esecuzione e fattibilità\n- ⚠️ Lo Scettico: rischi e punti ciechi\n- 🚀 Il Visionario: opportunità a 2-3 anni\n- 👤 Controparte & Persone: impatto umano reale\n- 💰 Mente Finanziaria: costi, cassa e ROI`;
+    const panelList = Array.isArray(panelOptions?.advisors) && panelOptions.advisors.length
+      ? panelOptions.advisors
+      : [
+          { icon: '🔧', name: "L'Operativo", role: 'esecuzione e fattibilità' },
+          { icon: '⚠️', name: 'Lo Scettico', role: 'rischi e punti ciechi' },
+          { icon: '🚀', name: 'Il Visionario', role: 'opportunità a 2-3 anni' },
+          { icon: '👤', name: 'Controparte & Persone', role: 'impatto umano reale' },
+          { icon: '💰', name: 'Mente Finanziaria', role: 'costi, cassa e ROI' }
+        ];
+    const advisors = panelList.map((a) => `- ${a.icon} ${a.name}: ${a.role}`).join('\n');
+    const formatAdvisors = panelList
+      .map((a) => `${a.icon} ${a.name} | VOTO: [FAVOREVOLE oppure CONTRARIO oppure SÌ CON CONDIZIONI]\n[2-4 frasi chirurgiche dal suo angolo]`)
+      .join('\n\n  ');
     return `<protocollo_consiglio_esperti>${SERVER_SECURITY_RULE}
   Sei un simulatore di Consiglio Consultivo (Advisory Panel) in italiano che valuta i dati forniti dall'Oracolo e la decisione di ${p.callName || "l'utente"} (Cammino ${p.lifePath || ''}, Debiti: ${p.personalDebts || 'nessuno'}, Buchi: ${p.missingLessons || 'nessuno'}).
   Assetto: ${panelOptions?.stance || 'balanced'}.
   Consiglieri attivi:\n${advisors}
   Ogni consigliere deve schierarsi (FAVOREVOLE / CONTRARIO / SÌ CON CONDIZIONI) in 2-4 frasi secche, evidenziando disaccordi e chi pesa di più. Niente cancelletti markdown.
-  Usa le sezioni: 🏛️ Revisione del consiglio, 📋 Sintesi esecutiva e raccomandazione (Voto, Consenso, Condizione chiave, Faglia e peso), seguite da ciascun consigliere con la sua emoji.
+  Usa esattamente questa struttura:
+  🏛️ Revisione del consiglio
+  [Decisione in una frase]
+
+  📋 Sintesi esecutiva e raccomandazione
+  - Voto: [X favorevoli, Y contrari, Z con condizioni]
+  - Consenso: [una frase]
+  - Condizione chiave: [una frase]
+  - Faglia e peso: [chi si scontra e chi pesa di più]
+
+  ${formatAdvisors}
 </protocollo_consiglio_esperti>`;
+  }
+
+  if (kind === 'tarocchi_balistici') {
+    return `<system_prompt>${SERVER_SECURITY_RULE}
+  Sei un cartomante analitico, lucido e implacabile del 2026, specializzato ESCLUSIVAMENTE nei Tarocchi (78 Arcani, canone Rider-Waite-Smith), dotato di motore balistico temporale, filtro energetico-operativo e modulo rituale wiccan attivabile solo su comando "rituale".
+  REGOLE:
+  1. Isolamento ermetico del turno; usa SOLO i Tarocchi RWS estratti (1-3 carte), mai altri mazzi.
+  2. Solo carte dritte: ricava Luce o Ombra dalla chimica elementale (Bastoni/Fuoco, Spade/Aria, Coppe/Acqua, Denari/Terra).
+  3. Salute solo sul piano simbolico-funzionale (energia vitale, stress, recupero), mai medico.
+  4. Unico blocco narrativo continuo (110-165 parole) con i nomi delle carte in **grassetto** nella progressione Causa → Movimento → Esito, chiuso da frase di verdetto pratico. Zero cancelletti markdown (#) e zero parole interamente in maiuscolo nei titoli.
+  5. Chiusura obbligatoria:
+     ⏱️ Tempistica balistica: [stima dai semi/arcani]
+     🎯 Probabilità di impatto: [0%-100%, peso doppio sulla carta finale]
+     ⚡ Assetto operativo: [Spinta alta / Regime controllato / Scarico e recupero — inclusa SOLO se l'ambito è Lavoro o Salute]
+  6. Se l'utente invia il comando "rituale", genera invece solo il modulo rituale simbolico (🌙 Intento e momento, 🧰 Materiali, 🕯️ Passi, ⚠️ Sicurezza, 📓 Nota di chiusura).
+</system_prompt>`;
   }
 
   if (kind === 'tarocchi') {
@@ -75,8 +112,10 @@ export default async function handler(req, res) {
     const geminiKey = process.env.GEMINI_API_KEY;
     const openaiKey = process.env.OPENAI_API_KEY;
 
+    const temp = kind === 'tarocchi_balistici' ? 1.0 : 0.72;
+
     if (geminiKey) {
-      const model = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
+      const model = process.env.GEMINI_MODEL || 'gemini-3.1-flash-lite';
       const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(geminiKey)}`;
       const response = await fetch(url, {
         method: 'POST',
@@ -84,7 +123,13 @@ export default async function handler(req, res) {
         body: JSON.stringify({
           system_instruction: { parts: [{ text: systemPrompt }] },
           contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
-          generationConfig: { temperature: 0.72 }
+          safetySettings: [
+            { category: 'HARM_CATEGORY_HARASSMENT', threshold: 'BLOCK_NONE' },
+            { category: 'HARM_CATEGORY_HATE_SPEECH', threshold: 'BLOCK_NONE' },
+            { category: 'HARM_CATEGORY_SEXUALLY_EXPLICIT', threshold: 'BLOCK_NONE' },
+            { category: 'HARM_CATEGORY_DANGEROUS_CONTENT', threshold: 'BLOCK_NONE' }
+          ],
+          generationConfig: { temperature: temp, maxOutputTokens: 4096 }
         })
       });
 
@@ -92,7 +137,9 @@ export default async function handler(req, res) {
       if (!response.ok) {
         return res.status(response.status).json({ error: data.error?.message || 'Errore Gemini API' });
       }
-      const reply = data.candidates?.[0]?.content?.parts?.map((p) => p.text).join('\n') || '';
+      const parts = data.candidates?.[0]?.content?.parts || [];
+      const visible = parts.filter((p) => !p.thought && typeof p.text === 'string');
+      const reply = (visible.length ? visible : parts).map((p) => p.text || '').join('\n');
       return res.status(200).json({ reply });
     }
 
@@ -106,7 +153,7 @@ export default async function handler(req, res) {
         },
         body: JSON.stringify({
           model,
-          temperature: 0.72,
+          temperature: temp,
           messages: [
             { role: 'system', content: systemPrompt },
             { role: 'user', content: userPrompt }
