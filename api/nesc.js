@@ -91,13 +91,95 @@ function buildServerSystemPrompt(kind, profileSummary, panelOptions) {
 </protocollo_nesc_numeri_karmici>`;
 }
 
+import crypto from 'node:crypto';
+
+const MAX_BODY_BYTES = 20 * 1024; // 20 KB
+const RATE_LIMIT_WINDOW_MS = 60 * 1000;
+const RATE_LIMIT_MAX = 20;
+const ipBuckets = new Map();
+
+function getAllowedOrigins() {
+  const list = ['https://localhost', 'capacitor://localhost'];
+  const envOrigin = (process.env.ALLOWED_ORIGIN || '').trim();
+  if (envOrigin) {
+    envOrigin.split(',').forEach((o) => {
+      const clean = o.trim().replace(/\/$/, '');
+      if (clean && !list.includes(clean)) list.push(clean);
+    });
+  }
+  return list;
+}
+
+function applyCors(req, res) {
+  const origin = String(req.headers?.origin || '').replace(/\/$/, '');
+  const allowed = getAllowedOrigins();
+  if (origin && allowed.includes(origin)) {
+    res.setHeader('Access-Control-Allow-Origin', origin);
+    res.setHeader('Vary', 'Origin');
+  }
+  res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, x-nesc-token');
+}
+
+function isRateLimited(req) {
+  const fwd = String(req.headers?.['x-forwarded-for'] || '');
+  const ip = (fwd.split(',')[0] || req.socket?.remoteAddress || 'unknown').trim();
+  const now = Date.now();
+  const entry = ipBuckets.get(ip);
+  if (!entry || now - entry.start > RATE_LIMIT_WINDOW_MS) {
+    ipBuckets.set(ip, { start: now, count: 1 });
+    // Pulizia leggera per evitare crescita indefinita in memoria
+    if (ipBuckets.size > 500) {
+      for (const [k, v] of ipBuckets.entries()) {
+        if (now - v.start > RATE_LIMIT_WINDOW_MS) ipBuckets.delete(k);
+      }
+    }
+    return false;
+  }
+  entry.count += 1;
+  return entry.count > RATE_LIMIT_MAX;
+}
+
+function isValidClientToken(provided, expected) {
+  const a = Buffer.from(String(provided || ''), 'utf8');
+  const b = Buffer.from(String(expected || ''), 'utf8');
+  if (a.length !== b.length) return false;
+  return crypto.timingSafeEqual(a, b);
+}
+
 export default async function handler(req, res) {
+  applyCors(req, res);
+
+  if (req.method === 'OPTIONS') {
+    return res.status(204).end();
+  }
+
   if (req.method !== 'POST') {
     return res.status(405).json({ error: 'Method Not Allowed' });
   }
 
+  // Controllo token segreto opzionale (obbligatorio solo se NESC_CLIENT_SECRET è impostato su Vercel)
+  const expectedSecret = process.env.NESC_CLIENT_SECRET;
+  if (expectedSecret) {
+    const providedToken = req.headers?.['x-nesc-token'];
+    if (!providedToken || !isValidClientToken(providedToken, expectedSecret)) {
+      return res.status(401).json({ error: 'Non autorizzato: token server mancante o non valido.' });
+    }
+  }
+
+  // Rate limiter leggero per IP in memoria
+  if (isRateLimited(req)) {
+    return res.status(429).json({ error: 'Troppe richieste. Riprova tra un minuto.' });
+  }
+
   try {
-    const { kind, profileSummary, panelOptions, userPrompt } = req.body || {};
+    const rawBodyStr = typeof req.body === 'string' ? req.body : JSON.stringify(req.body || {});
+    if (Buffer.byteLength(rawBodyStr, 'utf8') > MAX_BODY_BYTES) {
+      return res.status(413).json({ error: 'Payload Too Large (limite massimo 20 KB).' });
+    }
+
+    const bodyObj = typeof req.body === 'string' ? JSON.parse(req.body) : (req.body || {});
+    const { kind, profileSummary, panelOptions, userPrompt } = bodyObj;
     if (!userPrompt) {
       return res.status(400).json({ error: 'Parametro userPrompt mancante.' });
     }

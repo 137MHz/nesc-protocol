@@ -6,7 +6,7 @@
 (function () {
   'use strict';
 
-  const CACHE_VERSION = 'nesc-m3-v27';
+  const CACHE_VERSION = 'nesc-m3-v29';
   const STORAGE_MORNING_REMINDER = 'nesc_morning_reminder_v1';
   const STORAGE_AI_KEY = 'nesc_ai_settings_v1';
   const STORAGE_AI_LIVE_MODELS_KEY = 'nesc_ai_live_models_v1';
@@ -135,7 +135,8 @@
     provider: 'gemini',
     apiKey: '',
     customModel: 'gemini-3.1-flash-lite',
-    cloudUrl: ''
+    cloudUrl: '',
+    cloudToken: ''
   };
 
   const $ = (id) => document.getElementById(id);
@@ -1787,6 +1788,7 @@
     if ($('aiProviderPage')) $('aiProviderPage').value = prov;
     if ($('aiApiKeyPage')) $('aiApiKeyPage').value = aiSettings.apiKey || '';
     if ($('aiCloudUrlPage')) $('aiCloudUrlPage').value = aiSettings.cloudUrl || '';
+    if ($('aiCloudTokenPage')) $('aiCloudTokenPage').value = aiSettings.cloudToken || '';
 
     populateModelSelectForProvider(prov, aiSettings.customModel || DEFAULT_MODELS[prov]);
     updateAiModeEditorsVisibility(aiSettings.mode);
@@ -1958,9 +1960,13 @@
 
     if (aiSettings.mode === 'cloud') {
       const targetUrl = aiSettings.cloudUrl || '/api/nesc';
+      const cloudHeaders = { 'Content-Type': 'application/json' };
+      if (aiSettings.cloudToken && aiSettings.cloudToken.trim()) {
+        cloudHeaders['x-nesc-token'] = aiSettings.cloudToken.trim();
+      }
       const res = await fetch(targetUrl, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: cloudHeaders,
         body: JSON.stringify({
           kind,
           profileSummary: kind === 'tarocchi' || kind === 'tarocchi_balistici' ? null : buildCompactProfileSummary(currentProfile),
@@ -3024,9 +3030,17 @@
   }
 
   function setupPwaAndServiceWorker() {
-    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.protocol === 'http:')) {
+    if (isCapacitorNative()) {
+      // Nell'APK Capacitor disattiva eventuali Service Worker residui per evitare conflitti di cache dopo aggiornamenti
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker
+          .getRegistrations()
+          .then((regs) => regs.forEach((r) => r.unregister().catch(() => {})))
+          .catch(() => {});
+      }
+    } else if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.protocol === 'http:')) {
       navigator.serviceWorker
-        .register('./sw.js?v=27')
+        .register('./sw.js?v=29')
         .then((reg) => {
           reg.update().catch(() => {});
         })
@@ -3137,7 +3151,7 @@
 
     if ($('settingsMetaInfo') && window.NescLexicon?.getPhraseStats) {
       const st = NescLexicon.getPhraseStats();
-      $('settingsMetaInfo').textContent = `NESC v27 • ${st.total} varianti offline nel dizionario (${NescLexicon.version})`;
+      $('settingsMetaInfo').textContent = `NESC v29 • ${st.total} varianti offline nel dizionario (${NescLexicon.version})`;
     }
 
     // REGOLA RICHIESTA: all'avvio la pagina iniziale deve essere SEMPRE "Il tuo Registro"
@@ -3376,7 +3390,7 @@
         const res = await NescLexicon.syncRemoteLexicon();
         if (res.updated) {
           const st = NescLexicon.getPhraseStats();
-          if ($('settingsMetaInfo')) $('settingsMetaInfo').textContent = `NESC v27 • ${st.total} varianti (${res.version})`;
+          if ($('settingsMetaInfo')) $('settingsMetaInfo').textContent = `NESC v29 • ${st.total} varianti (${res.version})`;
           showToast('Dizionario frasi aggiornato!', 'ok');
         } else {
           showToast('Nessun aggiornamento disponibile (oppure offline).', 'info');
@@ -3866,6 +3880,7 @@
       const chosenMode = modeRadio ? modeRadio.value : 'offline';
       const key = $('aiApiKeyPage').value.trim();
       const cloudUrl = $('aiCloudUrlPage')?.value.trim() || '';
+      const cloudToken = $('aiCloudTokenPage')?.value.trim() || '';
 
       if (chosenMode === 'byok' && !key) {
         showAiTestFeedback('Per attivare "2. Chiave AI Personale" devi incollare una API Key valida (oppure scegli "1. Motore Interno").', false);
@@ -3885,6 +3900,7 @@
       aiSettings.apiKey = key;
       aiSettings.customModel = chosenModel;
       aiSettings.cloudUrl = cloudUrl;
+      aiSettings.cloudToken = cloudToken;
 
       try { localStorage.setItem(STORAGE_AI_KEY, JSON.stringify(aiSettings)); } catch (_) {}
       syncAiUi();
@@ -3902,6 +3918,7 @@
       aiSettings.apiKey = '';
       aiSettings.customModel = 'gemini-3.1-flash-lite';
       aiSettings.cloudUrl = '';
+      aiSettings.cloudToken = '';
       aiSettings.mode = 'offline';
       localStorage.removeItem(STORAGE_AI_KEY);
       syncAiUi();
