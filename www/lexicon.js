@@ -463,7 +463,8 @@
      6. SYNC REMOTO OPZIONALE (lexicon.json da GitHub — zero rebuild APK!)
      ========================================================================== */
   function mergeRemotePack(pack) {
-    if (!pack || typeof pack !== 'object') return false;
+    if (!pack || typeof pack !== 'object') return { ok: false, added: 0 };
+    let added = 0;
     const mergeArrayMap = (target, incoming) => {
       if (!target || !incoming || typeof incoming !== 'object') return;
       Object.keys(incoming).forEach((k) => {
@@ -474,6 +475,7 @@
             if (typeof s === 'string' && s.trim() && !seen.has(s)) {
               target[k].push(s.trim());
               seen.add(s);
+              added += 1;
             }
           });
         } else if (target[k] && typeof target[k] === 'object') {
@@ -490,6 +492,7 @@
             if (typeof s === 'string' && s.trim() && !seen.has(s)) {
               target[k].push(s.trim());
               seen.add(s);
+              added += 1;
             }
           });
         } else if (incoming[k] && typeof incoming[k] === 'object' && target[k] && typeof target[k] === 'object') {
@@ -508,7 +511,7 @@
         mergeArrayMap(CARD_VARIANTS[cid], pack.CARD_VARIANTS[cid]);
       });
     }
-    return true;
+    return { ok: true, added };
   }
 
   function loadCachedRemoteLexicon() {
@@ -522,21 +525,44 @@
   }
 
   async function syncRemoteLexicon(customUrl) {
-    if (typeof fetch !== 'function') return { updated: false };
-    const url = customUrl || DEFAULT_REMOTE_LEXICON_URL;
-    try {
-      const res = await fetch(url, { cache: 'no-cache' });
-      if (!res.ok) return { updated: false };
-      const pack = await res.json();
-      const ok = mergeRemotePack(pack);
-      if (ok) {
-        try {
-          localStorage.setItem(STORAGE_REMOTE_LEXICON, JSON.stringify(pack));
-        } catch (_) {}
-        return { updated: true, version: pack.version || 'remote' };
+    if (typeof fetch !== 'function') {
+      return { updated: false, added: 0, reason: 'Fetch non disponibile.' };
+    }
+    const candidates = customUrl
+      ? [customUrl]
+      : [DEFAULT_REMOTE_LEXICON_URL, './lexicon.json'];
+    let lastError = 'Offline o repository non raggiungibile';
+
+    for (const url of candidates) {
+      try {
+        const res = await fetch(`${url}${url.includes('?') ? '&' : '?'}t=${Date.now()}`, { cache: 'no-store' });
+        if (!res.ok) {
+          lastError = res.status === 404
+            ? 'File lexicon.json non trovato (o repository GitHub privato)'
+            : `Errore server HTTP ${res.status}`;
+          continue;
+        }
+        const pack = await res.json();
+        const mergeRes = mergeRemotePack(pack);
+        if (mergeRes.ok) {
+          try {
+            localStorage.setItem(STORAGE_REMOTE_LEXICON, JSON.stringify(pack));
+          } catch (_) {}
+          const source = url.startsWith('http') ? 'GitHub' : 'Locale';
+          return {
+            updated: true,
+            added: mergeRes.added,
+            total: getPhraseStats().total,
+            version: pack.version || 'remote',
+            source
+          };
+        }
+      } catch (err) {
+        lastError = err?.message || lastError;
       }
-    } catch (_) {}
-    return { updated: false };
+    }
+
+    return { updated: false, added: 0, total: getPhraseStats().total, reason: lastError };
   }
 
   function getPhraseStats() {

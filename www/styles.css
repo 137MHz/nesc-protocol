@@ -1735,6 +1735,117 @@ body {
   bottom: calc(84px + env(safe-area-inset-bottom, 0px)) !important;
 }
 
+/* ==========================================================================
+   V33: SCHEMA VISUALE STESA CROCE CELTICA (10 CARTE) + STATO PULSANTI AI
+   ========================================================================== */
+.m3-btn:disabled {
+  opacity: 0.42 !important;
+  cursor: not-allowed !important;
+  pointer-events: none;
+}
+
+.celtic-spread-dialog {
+  max-width: 760px !important;
+}
+
+.celtic-table-layout {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 1.1rem;
+  align-items: center;
+  padding: 0.65rem;
+  border-radius: 16px;
+  background: var(--md-surface-low);
+  border: 1px solid var(--md-outline-variant);
+}
+
+.cc-cross-zone {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(72px, 108px));
+  grid-template-rows: repeat(3, auto);
+  gap: 0.55rem;
+  justify-content: center;
+  align-items: center;
+}
+
+.cc-center-stack {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 112px;
+}
+
+.cc-center-stack .cc-card-crossing {
+  position: absolute;
+  width: 78%;
+  transform: rotate(90deg);
+  opacity: 0.92;
+  filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.55));
+}
+
+.cc-staff-zone {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.cc-slot-cell {
+  width: 100%;
+  max-width: 96px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.22rem;
+  cursor: pointer;
+}
+
+.cc-slot-art {
+  width: 100%;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1px solid rgba(0, 240, 255, 0.28);
+  background: #0d101b;
+  aspect-ratio: 2 / 3.2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'Roboto Mono', monospace;
+  font-size: 0.85rem;
+  font-weight: 800;
+  color: var(--glitch-cyan);
+}
+
+.cc-slot-art svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.cc-slot-caption {
+  font-family: 'Roboto Mono', monospace;
+  font-size: 0.61rem;
+  color: var(--md-on-surface-variant);
+  text-align: center;
+  line-height: 1.15;
+}
+
+@media (max-width: 620px) {
+  .celtic-table-layout {
+    grid-template-columns: 1fr;
+    gap: 1rem;
+  }
+  .cc-staff-zone {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .cc-slot-cell {
+    max-width: 78px;
+  }
+}
+
 /* Previsione Oracolo di Oggi & Pagina Info Manuale Operativo */
 .oracle-today-card {
   background: linear-gradient(145deg, var(--md-surface-container), rgba(0, 240, 255, 0.06));
