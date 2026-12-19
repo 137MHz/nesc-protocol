@@ -6,7 +6,7 @@
 (function () {
   'use strict';
 
-  const CACHE_VERSION = 'nesc-m3-v26';
+  const CACHE_VERSION = 'nesc-m3-v27';
   const STORAGE_MORNING_REMINDER = 'nesc_morning_reminder_v1';
   const STORAGE_AI_KEY = 'nesc_ai_settings_v1';
   const STORAGE_AI_LIVE_MODELS_KEY = 'nesc_ai_live_models_v1';
@@ -3026,7 +3026,7 @@
   function setupPwaAndServiceWorker() {
     if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.protocol === 'http:')) {
       navigator.serviceWorker
-        .register('./sw.js?v=26')
+        .register('./sw.js?v=27')
         .then((reg) => {
           reg.update().catch(() => {});
         })
@@ -3137,7 +3137,7 @@
 
     if ($('settingsMetaInfo') && window.NescLexicon?.getPhraseStats) {
       const st = NescLexicon.getPhraseStats();
-      $('settingsMetaInfo').textContent = `NESC v26 • ${st.total} varianti offline nel dizionario (${NescLexicon.version})`;
+      $('settingsMetaInfo').textContent = `NESC v27 • ${st.total} varianti offline nel dizionario (${NescLexicon.version})`;
     }
 
     // REGOLA RICHIESTA: all'avvio la pagina iniziale deve essere SEMPRE "Il tuo Registro"
@@ -3376,7 +3376,7 @@
         const res = await NescLexicon.syncRemoteLexicon();
         if (res.updated) {
           const st = NescLexicon.getPhraseStats();
-          if ($('settingsMetaInfo')) $('settingsMetaInfo').textContent = `NESC v26 • ${st.total} varianti (${res.version})`;
+          if ($('settingsMetaInfo')) $('settingsMetaInfo').textContent = `NESC v27 • ${st.total} varianti (${res.version})`;
           showToast('Dizionario frasi aggiornato!', 'ok');
         } else {
           showToast('Nessun aggiornamento disponibile (oppure offline).', 'info');

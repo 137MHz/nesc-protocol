@@ -78,15 +78,40 @@ jobs:
           python3 scripts/generate-android-icons.py
           npx cap sync android
 
-      - name: Compila APK installabile
+      - name: Configura firma release fissa (se GitHub Secrets presenti)
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -f "nesc-protocol/android/app/build.gradle" ] && [ ! -f "android/app/build.gradle" ]; then
+            cd nesc-protocol
+          fi
+          if [ -n "$KEYSTORE_B64" ] && [ -n "$KEYSTORE_PASS" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASS" ]; then
+            echo "RELEASE_MODE=true" >> "$GITHUB_ENV"
+            echo "$KEYSTORE_B64" | base64 -d > android/app/nesc-release.jks
+            printf "storeFile=nesc-release.jks\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n" "$KEYSTORE_PASS" "$KEY_ALIAS" "$KEY_PASS" > android/keystore.properties
+            python3 scripts/setup-release-signing.py
+          else
+            echo "RELEASE_MODE=false" >> "$GITHUB_ENV"
+            echo "GitHub Secrets di firma release non ancora impostati: compilo APK debug."
+          fi
+
+      - name: Compila APK installabile (Release firmato o Debug)
         run: |
           if [ -d "nesc-protocol/android" ] && [ ! -d "android" ]; then
             cd nesc-protocol
           fi
           cd android
           chmod +x gradlew
-          ./gradlew assembleDebug
-          cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/NESC-Protocollo-Karmico.apk"
+          if [ "$RELEASE_MODE" = "true" ]; then
+            ./gradlew assembleRelease
+            cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/NESC-Protocollo-Karmico.apk"
+          else
+            ./gradlew assembleDebug
+            cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/NESC-Protocollo-Karmico.apk"
+          fi
 
       - name: Carica file APK pronto al download
         uses: actions/upload-artifact@v4

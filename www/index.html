@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Roboto+Mono:wght@400;500;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=26" />
+  <link rel="stylesheet" href="styles.css?v=27" />
 </head>
 <body>
   <!-- LIBRERIA ICONE VETTORIALI M3 -->
@@ -1424,6 +1424,10 @@
           </button>
         </div>
 
+        <div style="margin-bottom:0.75rem;">
+          <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" data-menu="impostazioni">← Torna a Impostazioni</button>
+        </div>
+
         <!-- Avviso importante sulle potenzialità con chiave AI -->
         <div class="m3-card info-ai-recommend-banner" style="margin-bottom:0.9rem;">
           <div class="card-header-row" style="margin-bottom:0.35rem;">
@@ -1668,6 +1672,22 @@
               <button type="button" class="m3-btn m3-btn-outlined" id="btnSettingsNewProfile">+ Nuovo profilo</button>
             </div>
           </article>
+
+          <!-- Info & Guida dell'App (spostata qui dalla barra inferiore) -->
+          <article class="m3-card settings-card">
+            <div class="card-header-row" style="margin-bottom:0.4rem;">
+              <div>
+                <span class="m3-overline">Manuale Operativo</span>
+                <h3>Info &amp; Guida dell'App</h3>
+              </div>
+              <span class="m3-badge-tonal">Guida</span>
+            </div>
+            <p class="m3-helper-text" style="margin-bottom:0.75rem;">Scopri come funziona ogni pagina di NESC, i limiti della modalità senza chiave e come sbloccare l'app al 100% con una chiave AI.</p>
+            <button type="button" class="m3-btn m3-btn-tonal" data-menu="info">
+              <svg class="eso-ico eso-ico-sm"><use href="#ico-info" /></svg>
+              <span>Apri Info &amp; Guida →</span>
+            </button>
+          </article>
         </div>
 
         <!-- BACKUP & RESET AFFIANCATI (COME RICHIESTO) -->
@@ -1708,7 +1728,7 @@
           </div>
 
           <div class="card-header-row" style="margin-top:0.75rem;margin-bottom:0;padding-top:0.65rem;border-top:1px solid var(--md-outline-variant);">
-            <span class="m3-helper-text" id="settingsMetaInfo">NESC v26 • Motore offline attivo</span>
+            <span class="m3-helper-text" id="settingsMetaInfo">NESC v27 • Motore offline attivo</span>
             <button type="button" class="m3-btn m3-btn-text m3-btn-sm" id="btnSyncRemoteLexicon">↻ Aggiorna dizionario</button>
           </div>
         </div>
@@ -1750,18 +1770,14 @@
         <span class="pixel-dock-pill"><svg class="eso-ico"><use href="#ico-settings" /></svg></span>
         <span class="pixel-dock-label">Impostazioni</span>
       </button>
-      <button type="button" class="pixel-dock-item" data-menu="info">
-        <span class="pixel-dock-pill"><svg class="eso-ico"><use href="#ico-info" /></svg></span>
-        <span class="pixel-dock-label">Info</span>
-      </button>
     </div>
   </nav>
 
-  <script src="auth-sync.js?v=26"></script>
-  <script src="lexicon.js?v=26"></script>
-  <script src="engine.js?v=26"></script>
-  <script src="tarot-art.js?v=26"></script>
-  <script src="charts.js?v=26"></script>
-  <script src="app.js?v=26"></script>
+  <script src="auth-sync.js?v=27"></script>
+  <script src="lexicon.js?v=27"></script>
+  <script src="engine.js?v=27"></script>
+  <script src="tarot-art.js?v=27"></script>
+  <script src="charts.js?v=27"></script>
+  <script src="app.js?v=27"></script>
 </body>
 </html>
