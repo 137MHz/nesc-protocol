@@ -1,0 +1,9 @@
+{
+  "appId": "com.nesc.protocollokarmico",
+  "appName": "NESC",
+  "webDir": "www",
+  "backgroundColor": "#0a0c10",
+  "server": {
+    "androidScheme": "https"
+  }
+}
