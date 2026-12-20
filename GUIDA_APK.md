@@ -1,12 +1,10 @@
-# Come generare il file `.apk` di NESC v40 (Capacitor Offline)
+# Come generare il file `.apk` di NESC v42 (Capacitor Offline)
 
-Il progetto è già configurato per **Capacitor Android Offline**: tutti i file della WebApp sono incapsulati nella cartella `www/` e funzionano sul telefono **anche senza connessione internet (modalità aereo)**.
+Il progetto è già configurato per **Capacitor Android Offline** (con `@capacitor/preferences`, `@capacitor/local-notifications` e `@capacitor-community/text-to-speech`): tutti i file della WebApp sono incapsulati nella cartella `www/` e funzionano sul telefono **anche senza connessione internet**.
 
 ---
 
 ## Strada A — Zero installazioni sul PC (Compilazione automatica su GitHub)
-
-Nel repository è incluso il workflow `.github/workflows/build-apk.yml` che compila l'APK Android in cloud con Capacitor e Android SDK:
 
 1. Crea un repository su **GitHub** (anche **Privato**).
 2. Carica nel repository tutti i file della cartella `nesc-protocol` (inclusa la cartella `.github`).

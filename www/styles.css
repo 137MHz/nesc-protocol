@@ -2499,3 +2499,81 @@ h3, .nesc-section-title {
 .sub-pane.active {
   animation: menuSwitchGlitch 0.24s cubic-bezier(0.2, 0, 0, 1);
 }
+
+
+/* ==========================================================================
+   V42: INSERIMENTO RAPIDO MAZZO FISICO • TAVOLO REALE & 3 PILASTRI •
+        CHAT CONTEXT STRIP • NOTE ESITO DOSSIER • 60FPS GALLERIA 78 CARTE
+   ========================================================================== */
+.arcana-gallery-item {
+  content-visibility: auto;
+  contain-intrinsic-size: 130px 215px;
+}
+
+.quick-deck-paste-box {
+  padding: 0.72rem 0.85rem;
+  border-radius: 14px;
+  background: var(--md-surface-container);
+  border: 1px dashed var(--md-outline-variant);
+}
+
+.tree-pillars-board {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.65rem;
+  padding: 0.75rem;
+  border-radius: 16px;
+  background: var(--md-surface-low);
+  border: 1px solid var(--md-outline-variant);
+}
+.tree-pillar-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.55rem 0.4rem;
+  border-radius: 12px;
+  background: var(--md-surface-container);
+  border: 1px solid var(--md-outline-variant);
+}
+.tree-pillar-col.is-center {
+  border-color: rgba(0, 240, 255, 0.34);
+}
+.tree-pillar-head {
+  font-family: 'Roboto Mono', monospace;
+  font-size: 0.66rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--md-primary);
+  text-align: center;
+}
+
+.chat-context-strip {
+  padding: 0.45rem 0.75rem;
+  margin-bottom: 0.6rem;
+  border-radius: 12px;
+  background: var(--md-surface-container);
+  border: 1px solid var(--md-outline-variant);
+}
+
+.dossier-note-row {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-top: 0.35rem;
+  flex-wrap: wrap;
+}
+.dossier-note-input {
+  flex: 1 1 180px;
+  height: 30px;
+  padding: 0.2rem 0.6rem;
+  font-size: 0.75rem;
+  border-radius: 999px;
+}
+
+@media (max-width: 620px) {
+  .tree-pillars-board {
+    grid-template-columns: 1fr;
+  }
+}

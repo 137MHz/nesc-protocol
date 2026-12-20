@@ -12,10 +12,7 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" href="icons/logo-source.webp" type="image/webp" />
   <link rel="apple-touch-icon" href="icons/logo-source.webp" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Roboto+Mono:wght@400;500;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=41" />
+  <link rel="stylesheet" href="styles.css?v=42" />
 </head>
 <body>
   <svg width="0" height="0" style="position:absolute;visibility:hidden;" aria-hidden="true">
@@ -309,6 +306,7 @@
                 </div>
                 <div class="bar-btns">
                   <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnTtsRegistro" title="Ascolta la struttura karmica">🔊 Ascolta</button>
+                  <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnCopyRegistro" title="Copia testo">📋 Copia</button>
                   <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnToggleMath">Mostra i conti</button>
                   <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm nesc-ai-badge" id="btnAiEnrichRegistro">Nesc AI</button>
                 </div>
@@ -552,6 +550,7 @@
                   <div class="card-header-row" style="margin-bottom:0.4rem;">
                     <span class="m3-overline" style="margin:0;">Lettura delle carte</span>
                     <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnTtsDayCards" title="Ascolta la lettura delle carte">🔊 Ascolta</button>
+                    <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnCopyDayCards" title="Copia lettura carte">📋 Copia</button>
                   </div>
                   <div id="dayBallisticOutput" class="nesc-prose"></div>
                 </div>
@@ -565,6 +564,7 @@
                 <span class="m3-overline">Dove picchia la giornata</span>
                 <div class="bar-btns">
                   <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnTtsDay" title="Ascolta la lettura in italiano">🔊 Ascolta</button>
+                  <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnCopyDay" title="Copia lettura giorno">📋 Copia</button>
                   <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnToggleDayMath">Mostra i conti</button>
                   <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm nesc-ai-badge" id="btnAiRunDay">Nesc AI</button>
                 </div>
@@ -645,6 +645,7 @@
                 <span class="m3-overline">Piano d'ingaggio</span>
                 <div class="bar-btns">
                   <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnTtsTactic" title="Ascolta il piano tattico">🔊 Ascolta</button>
+                  <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnCopyTactic" title="Copia piano tattico">📋 Copia</button>
                   <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm nesc-ai-badge" id="btnAiRunTactic">Nesc AI</button>
                 </div>
               </div>
@@ -674,6 +675,7 @@
                 <span class="m3-overline">Ciclo annuale dal compleanno</span>
                 <div class="bar-btns">
                   <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnTtsYear" title="Ascolta l'analisi dell'anno">🔊 Ascolta</button>
+                  <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnCopyYear" title="Copia analisi anno">📋 Copia</button>
                   <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm nesc-ai-badge" id="btnAiRunYear">Nesc AI</button>
                 </div>
               </div>
@@ -707,6 +709,7 @@
               <span class="m3-overline">Bollettino Tattico</span>
               <div class="bar-btns">
                 <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnTtsKarmicRadar" title="Ascolta il bollettino">🔊 Ascolta</button>
+                <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnCopyKarmicRadar" title="Copia bollettino">📋 Copia</button>
                 <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm" id="btnSendRadarToPanel">Prospettive →</button>
                 <button type="button" class="m3-btn m3-btn-filled m3-btn-sm" id="btnSendRadarToOracle">Passa all'Oracolo →</button>
               </div>
@@ -747,6 +750,7 @@
               <span class="m3-overline">Piano di Guerra Energetico</span>
               <div class="bar-btns">
                 <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnTtsEnergy" title="Ascolta il piano">🔊 Ascolta</button>
+                <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnCopyEnergy" title="Copia piano energetico">📋 Copia</button>
                 <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm" id="btnSendEnergyToPanel">Prospettive →</button>
                 <button type="button" class="m3-btn m3-btn-filled m3-btn-sm" id="btnSendEnergyToOracle">Passa all'Oracolo →</button>
               </div>
@@ -817,7 +821,21 @@
               </label>
             </div>
 
-            <div class="celtic-layout-wrapper">
+            <div class="quick-deck-paste-box">
+              <div class="field-row align-end">
+                <div class="field-group field-grow">
+                  <label for="inputCelticQuickPaste">Inserimento rapido mazzo fisico <span class="field-hint">(scrivi le 10 carte separate da virgola, es. "matto, 3 spade rev, torre...")</span></label>
+                  <input type="text" id="inputCelticQuickPaste" class="m3-input" placeholder="Es. Matto, 3 di Spade rev, Torre, Asso di Denari, Papessa..." />
+                </div>
+                <div class="bar-btns">
+                  <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm" id="btnApplyCelticQuickPaste">Popola 10 slot</button>
+                  <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm active" id="btnCelticViewList">Lista Slot</button>
+                  <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnCelticViewTable">Tavolo Reale</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="celtic-layout-wrapper" id="celticListWrapper">
               <div>
                 <div class="phase-group-title">A. Il Centro e la Croce (Posizioni 1–6)</div>
                 <div class="celtic-slots-grid" id="celticCrossGridA"></div>
@@ -827,6 +845,8 @@
                 <div class="celtic-slots-grid" id="celticCrossGridB"></div>
               </div>
             </div>
+
+            <div class="celtic-table-layout hidden" id="celticTableVisualWrapper" aria-label="Disposizione reale Croce Celtica"></div>
 
             <div id="celticError" class="m3-error-box hidden"></div>
 
@@ -841,6 +861,7 @@
               <span class="m3-overline">Analisi della stesa</span>
               <div class="bar-btns">
                 <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnTtsCeltic" title="Ascolta il verdetto">🔊 Ascolta</button>
+                <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnCopyCeltic" title="Copia lettura Croce Celtica">📋 Copia</button>
                 <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm" id="btnSendCelticToPanel">Prospettive →</button>
                 <button type="button" class="m3-btn m3-btn-filled m3-btn-sm" id="btnSendToOracle">Passa all'Oracolo →</button>
               </div>
@@ -872,7 +893,21 @@
                 <span>Includi carte rovesciate (Ombra)</span>
               </label>
             </div>
+            <div class="quick-deck-paste-box">
+              <div class="field-row align-end">
+                <div class="field-group field-grow">
+                  <label for="inputTreeQuickPaste">Inserimento rapido mazzo fisico <span class="field-hint">(10 carte da Kether a Malkuth, es. "mago, papessa rev, imperatrice...")</span></label>
+                  <input type="text" id="inputTreeQuickPaste" class="m3-input" placeholder="Es. Mago, Papessa rev, Imperatrice, Imperatore..." />
+                </div>
+                <div class="bar-btns">
+                  <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm" id="btnApplyTreeQuickPaste">Popola 10 Sephiroth</button>
+                  <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm active" id="btnTreeViewList">Lista Sephiroth</button>
+                  <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnTreeViewPillars">Schema 3 Pilastri</button>
+                </div>
+              </div>
+            </div>
             <div class="celtic-slots-grid" id="treeOfLifeGrid"></div>
+            <div class="tree-pillars-board hidden" id="treePillarsVisualWrapper" aria-label="Schema 3 Pilastri Albero Della Vita"></div>
             <div class="field-row" style="justify-content:flex-end;gap:0.5rem;">
               <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm nesc-ai-badge" id="btnAiRunTree">Nesc AI</button>
               <button type="button" class="m3-btn m3-btn-filled m3-btn-lg" id="btnRunTreeOffline">Leggi Albero Della Vita</button>
@@ -883,6 +918,7 @@
               <span class="m3-overline">Analisi Albero Della Vita</span>
               <div class="bar-btns">
                 <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnTtsTree" title="Ascolta il responso">🔊 Ascolta</button>
+                <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnCopyTree" title="Copia lettura Albero">📋 Copia</button>
                 <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm" id="btnSendTreeToPanel">Prospettive →</button>
                 <button type="button" class="m3-btn m3-btn-filled m3-btn-sm" id="btnSendTreeToOracle">Passa all'Oracolo →</button>
               </div>
@@ -923,6 +959,7 @@
               <span class="m3-overline">Diagnosi Elementale &amp; Semi</span>
               <div class="bar-btns">
                 <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnTtsElements" title="Ascolta la diagnosi">🔊 Ascolta</button>
+                <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnCopyElements" title="Copia diagnosi elementi">📋 Copia</button>
                 <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm" id="btnSendElementsToPanel">Prospettive →</button>
                 <button type="button" class="m3-btn m3-btn-filled m3-btn-sm" id="btnSendElementsToOracle">Passa all'Oracolo →</button>
               </div>
@@ -1048,6 +1085,7 @@
                 <span class="m3-overline">Livello 1 • Taglio Simbolico (3 Lame RWS)</span>
                 <div class="bar-btns">
                   <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnTtsPipe1">🔊 Ascolta</button>
+                  <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnCopyPipe1">📋 Copia</button>
                 </div>
               </div>
               <div class="triad-visual-row" id="pipelineTriadRow" style="margin-bottom:0.75rem;"></div>
@@ -1059,6 +1097,7 @@
                 <span class="m3-overline">Livello 2 • Filtro Temporale (Oracolo 14 Giorni)</span>
                 <div class="bar-btns">
                   <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnTtsPipe2">🔊 Ascolta</button>
+                  <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnCopyPipe2">📋 Copia</button>
                 </div>
               </div>
               <div id="pipelineLevel2Out" class="nesc-prose"></div>
@@ -1069,6 +1108,7 @@
                 <span class="m3-overline">Livello 3 • Stress-Test Strategico (Consiglio)</span>
                 <div class="bar-btns">
                   <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnTtsPipe3">🔊 Ascolta</button>
+                  <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnCopyPipe3">📋 Copia</button>
                   <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm" id="btnCopyPipelineXml">📋 Copia XML</button>
                 </div>
               </div>
@@ -1097,6 +1137,7 @@
               </div>
               <div class="bar-btns">
                 <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnTtsOracleToday" title="Ascolta la previsione di oggi">🔊 Ascolta</button>
+                <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnCopyOracleToday" title="Copia previsione oggi">📋 Copia</button>
                 <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm nesc-ai-badge" id="btnAiOracleToday">Nesc AI</button>
                 <button type="button" class="m3-btn m3-btn-filled m3-btn-sm" id="btnSendTodayOracleToPanel">Passa a Prospettive →</button>
               </div>
@@ -1162,6 +1203,7 @@
               <span class="m3-overline">Verdetto dell'Oracolo</span>
               <div class="bar-btns">
                 <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnTtsOracle" title="Ascolta il verdetto dell'Oracolo">🔊 Ascolta</button>
+                <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnCopyOracle" title="Copia verdetto Oracolo">📋 Copia</button>
                 <button type="button" class="m3-btn m3-btn-filled m3-btn-sm" id="btnSendOracleToPanel">Passa a Prospettive →</button>
               </div>
             </div>
@@ -1246,6 +1288,7 @@
               <span class="m3-overline">Verdetto collegiale &amp; Votazione</span>
               <div class="bar-btns">
                 <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnTtsPanel" title="Ascolta il verdetto del Consiglio">🔊 Ascolta</button>
+                <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnCopyPanel" title="Copia verdetto Consiglio">📋 Copia</button>
               </div>
             </div>
             <div id="inlinePanelVotesChart" style="margin-bottom:0.85rem;"></div>
@@ -1270,9 +1313,17 @@
                 </div>
                 <span class="m3-badge-tonal">Negoziazione d'assalto</span>
               </div>
-              <div class="field-group">
-                <label for="inputDominioGoal">Il tuo obiettivo reale</label>
-                <input type="text" id="inputDominioGoal" class="m3-input" placeholder="Es. Chiudere l'accordo alle mie condizioni senza cedere sul prezzo" />
+              <div class="field-row">
+                <div class="field-group field-grow">
+                  <label for="inputDominioGoal">Il tuo obiettivo reale</label>
+                  <input type="text" id="inputDominioGoal" class="m3-input" placeholder="Es. Chiudere l'accordo alle mie condizioni senza cedere sul prezzo" />
+                </div>
+                <div class="field-group field-grow">
+                  <label for="selectDominioCounterpart">Sinastria controparte <span class="field-hint">(confronta con profilo salvato)</span></label>
+                  <select id="selectDominioCounterpart" class="m3-input">
+                    <option value="">— Nessuna controparte (solo scenario) —</option>
+                  </select>
+                </div>
               </div>
               <div class="field-group">
                 <label for="inputDominioScenario">Scenario, attrito o mossa subita</label>
@@ -1288,6 +1339,7 @@
                 <span class="m3-overline">Strategia &amp; Contromossa</span>
                 <div class="bar-btns">
                   <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnTtsDominio" title="Ascolta la contromossa">🔊 Ascolta</button>
+                  <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnCopyDominio" title="Copia contromossa">📋 Copia</button>
                   <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm" id="btnSendDominioToPanel">Prospettive →</button>
                   <button type="button" class="m3-btn m3-btn-filled m3-btn-sm" id="btnSendDominioToOracle">Passa all'Oracolo →</button>
                 </div>
@@ -1323,6 +1375,7 @@
                 <span class="m3-overline">Autopsia Messaggio</span>
                 <div class="bar-btns">
                   <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnTtsMsgTriage" title="Ascolta l'autopsia">🔊 Ascolta</button>
+                  <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnCopyMsgTriage" title="Copia autopsia messaggio">📋 Copia</button>
                   <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm" id="btnSendMsgTriageToPanel">Prospettive →</button>
                   <button type="button" class="m3-btn m3-btn-filled m3-btn-sm" id="btnSendMsgTriageToOracle">Passa all'Oracolo →</button>
                 </div>
@@ -1363,6 +1416,7 @@
                 <span class="m3-overline">Radiografia Onirica</span>
                 <div class="bar-btns">
                   <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnTtsDream" title="Ascolta la radiografia">🔊 Ascolta</button>
+                  <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnCopyDream" title="Copia radiografia sogno">📋 Copia</button>
                   <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm" id="btnSendDreamToPanel">Prospettive →</button>
                   <button type="button" class="m3-btn m3-btn-filled m3-btn-sm" id="btnSendDreamToOracle">Passa all'Oracolo →</button>
                 </div>
@@ -1397,6 +1451,7 @@
                 <span class="m3-overline">Protocollo del Portale</span>
                 <div class="bar-btns">
                   <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnTtsGate" title="Ascolta il protocollo">🔊 Ascolta</button>
+                  <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnCopyGate" title="Copia protocollo portale">📋 Copia</button>
                   <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm" id="btnSendGateToPanel">Prospettive →</button>
                   <button type="button" class="m3-btn m3-btn-filled m3-btn-sm" id="btnSendGateToOracle">Passa all'Oracolo →</button>
                 </div>
@@ -1422,10 +1477,19 @@
           <div class="m3-card chat-panel">
             <div class="card-header-row">
               <div>
-                <span class="m3-overline">Linea diretta</span>
+                <span class="m3-overline">Linea diretta • Memoria di turno attiva</span>
                 <h3>Parla con Nesc</h3>
               </div>
-              <span class="m3-badge-tonal" id="chatEngineBadge">Motore Integrato</span>
+              <div class="bar-btns">
+                <span class="m3-badge-tonal" id="chatEngineBadge">Motore Integrato</span>
+                <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnClearChat" title="Azzera cronologia chat">Pulisci chat</button>
+              </div>
+            </div>
+            <div class="chat-context-strip">
+              <label class="checkbox-inline">
+                <input type="checkbox" id="chkChatLinkActiveCase" checked />
+                <span id="chatActiveCaseLabel">Caso Attivo: nessuno sul tavolo</span>
+              </label>
             </div>
             <div class="chat-messages" id="chatMessages">
               <div class="chat-msg nesc">
@@ -1739,7 +1803,7 @@
             </div>
 
             <div class="card-header-row" style="margin-top:0.75rem;margin-bottom:0;padding-top:0.65rem;border-top:1px solid var(--md-outline-variant);">
-              <span class="m3-helper-text" id="settingsMetaInfo">NESC v41 • Motore offline attivo</span>
+              <span class="m3-helper-text" id="settingsMetaInfo">NESC v42 • Motore offline attivo</span>
               <button type="button" class="m3-btn m3-btn-text m3-btn-sm" id="btnSyncRemoteLexicon">↻ Aggiorna dizionario</button>
             </div>
           </div>
@@ -1747,7 +1811,7 @@
 
         <div class="sub-pane hidden" id="sub-sys-guida">
           <div class="m3-card info-workflow-banner" style="margin-bottom:0.9rem;">
-            <span class="m3-overline">Architettura a 5 Pilastri • Versione 41</span>
+            <span class="m3-overline">Architettura a 5 Pilastri • Versione 42</span>
             <h2>Come funziona NESC (Manuale Operativo)</h2>
             <p class="m3-helper-text" style="margin-top:0.35rem;">
               <strong>NESC</strong> unisce Numerologia Pitagorica rigorosa, 78 Tarocchi Rider-Waite-Smith, Oracolo sincronico, Consiglio degli Esperti e strumenti tattici di analisi. Funziona <strong>100% offline</strong> oppure con la tua chiave AI personale (<strong>Nesc AI</strong>).
@@ -1817,8 +1881,8 @@
                 </div>
               </div>
               <p class="m3-helper-text">
-                • <strong>Croce Celtica a 10 Carte:</strong> lettura completa con muro tagliafuoco biografico e polarità d'Ombra sulle rovesciate.<br>
-                • <strong>Albero Della Vita:</strong> mappatura sistemica sulle 10 Sephiroth e bilancio dei Tre Pilastri.<br>
+                • <strong>Croce Celtica a 10 Carte:</strong> lettura completa con inserimento rapido per mazzo fisico, vista <em>Lista Slot / Tavolo Reale</em> e muro tagliafuoco biografico.<br>
+                • <strong>Albero Della Vita:</strong> mappatura sistemica sulle 10 Sephiroth con vista <em>Schema 3 Pilastri</em> e inserimento rapido mazzo fisico.<br>
                 • <strong>Elementi &amp; Semi:</strong> diagnosi chimico-energetica dei 4 Elementi e cronometro dei semi.<br>
                 • <strong>Lame:</strong> galleria completa delle 78 carte filtrabile per seme; toccando una carta puoi sfogliare tutto il mazzo con <em>Precedente / Successiva</em> o swipe.
               </p>
@@ -1837,8 +1901,8 @@
                 • <strong>Protocollo 3 Livelli:</strong> con 1 tocco esegue in cascata <em>Taglio 3 Lame → Filtro Oracolo 14 giorni → Voto del Consiglio</em>.<br>
                 • <strong>Oracolo:</strong> previsione automatica di oggi + incrocio calendario su qualsiasi lettura.<br>
                 • <strong>Prospettive:</strong> comitato di 5 esperti (personalizzabili da <code>⚙ Consiglieri</code>) con voto obbligatorio.<br>
-                • <strong>Sala Guerra &amp; Triage:</strong> <em>Dominio &amp; Negoziazione</em>, <em>Specchio Messaggi</em>, <em>Radiografia Onirica</em> e <em>Discesa ai 7 Portali</em>.<br>
-                • <strong>Dossier &amp; Chat:</strong> archivio letture, chiusura esiti e chat diretta con Nesc.
+                • <strong>Sala Guerra &amp; Triage:</strong> <em>Dominio &amp; Negoziazione</em> (con <strong>Sinastria a 2 profili</strong>), <em>Specchio Messaggi</em>, <em>Radiografia Onirica</em> e <em>Discesa ai 7 Portali</em>.<br>
+                • <strong>Dossier &amp; Chat:</strong> archivio letture, chiusura esiti con nota reale e chat multi-turno collegata al Caso Attivo.
               </p>
               <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm" data-menu="tavolo">Apri Tavolo →</button>
             </article>
@@ -1901,15 +1965,15 @@
     </div>
   </nav>
 
-  <script src="auth-sync.js?v=41"></script>
-  <script src="lexicon.js?v=41"></script>
-  <script src="engine.js?v=41"></script>
-  <script src="tarot-art.js?v=41"></script>
-  <script src="charts.js?v=41"></script>
-  <script src="modules/session-prompts.js?v=41"></script>
-  <script src="modules/arcana-pro.js?v=41"></script>
-  <script src="modules/radar-triage.js?v=41"></script>
-  <script src="modules/war-room.js?v=41"></script>
-  <script src="app.js?v=41"></script>
+  <script src="auth-sync.js?v=42"></script>
+  <script src="lexicon.js?v=42"></script>
+  <script src="engine.js?v=42"></script>
+  <script src="tarot-art.js?v=42"></script>
+  <script src="charts.js?v=42"></script>
+  <script src="modules/session-prompts.js?v=42"></script>
+  <script src="modules/arcana-pro.js?v=42"></script>
+  <script src="modules/radar-triage.js?v=42"></script>
+  <script src="modules/war-room.js?v=42"></script>
+  <script src="app.js?v=42"></script>
 </body>
 </html>
