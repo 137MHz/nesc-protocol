@@ -15,92 +15,68 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Roboto+Mono:wght@400;500;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=34" />
+  <link rel="stylesheet" href="styles.css?v=39" />
 </head>
 <body>
-  <!-- LIBRERIA ICONE VETTORIALI M3 -->
   <svg width="0" height="0" style="position:absolute;visibility:hidden;" aria-hidden="true">
     <defs>
-      <symbol id="ico-menu" viewBox="0 0 24 24">
-        <path d="M4 7h16M4 12h11M4 17h16" />
-        <circle cx="19" cy="12" r="1.2" />
+      <symbol id="ico-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" /></symbol>
+      <symbol id="ico-nesc" viewBox="0 0 24 24"><polygon points="12,3 21,19 3,19" /><circle cx="12" cy="13.5" r="2.2" /></symbol>
+      <symbol id="ico-registro" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="3" /><polygon points="12,7.5 15.5,12 12,16.5 8.5,12" /></symbol>
+      <symbol id="ico-calendario" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3.5 2" /></symbol>
+      <symbol id="ico-tarocchi" viewBox="0 0 24 24"><rect x="5" y="2.5" width="14" height="19" rx="2.5" /><path d="M12 8l1.2 2.8L16 12l-2.8 1.2L12 16l-1.2-2.8L8 12l2.8-1.2z" /></symbol>
+      <symbol id="ico-oracolo" viewBox="0 0 24 24"><path d="M2 12s3.8-6.5 10-6.5S22 12 22 12s-3.8 6.5-10 6.5S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></symbol>
+      <symbol id="ico-consiglio" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.2" /><ellipse cx="12" cy="12" rx="9.5" ry="4" transform="rotate(-30 12 12)" /><ellipse cx="12" cy="12" rx="9.5" ry="4" transform="rotate(30 12 12)" /></symbol>
+      <symbol id="ico-grafici" viewBox="0 0 24 24"><path d="M4 19h16" /><rect x="6" y="11" width="2.8" height="6" rx="1" /><rect x="10.6" y="6" width="2.8" height="11" rx="1" /><rect x="15.2" y="9" width="2.8" height="8" rx="1" /></symbol>
+      <symbol id="ico-chiavi" viewBox="0 0 24 24"><circle cx="8" cy="12" r="4.2" /><path d="M12.2 12H21M17.5 12v3M20.5 12v2.2" /></symbol>
+      <symbol id="ico-profilo" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5" /><path d="M5 20a7 7 0 0 1 14 0" /></symbol>
+      <symbol id="ico-tema" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" /><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor" stroke="none" /></symbol>
+      <symbol id="ico-info" viewBox="0 0 24 24"><polygon points="12,2.5 20.5,7.4 20.5,16.6 12,21.5 3.5,16.6 3.5,7.4" /><circle cx="12" cy="8.2" r="1" fill="currentColor" stroke="none" /><path d="M12 11.2v5.3" /></symbol>
+      <symbol id="ico-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2" /><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" /></symbol>
+      <symbol id="ico-reset" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8" /><path d="M3 3v5h5" /></symbol>
+
+      <symbol id="tarot-ico-identita" viewBox="0 0 28 38">
+        <polygon points="5,1.5 23,1.5 26.5,5 26.5,33 23,36.5 5,36.5 1.5,33 1.5,5" fill="rgba(10,12,22,0.88)" stroke="currentColor" stroke-width="1.5" />
+        <rect x="4" y="4" width="20" height="30" rx="2" fill="none" stroke="currentColor" stroke-width="0.7" opacity="0.55" />
+        <polygon points="14,10 19,19 14,28 9,19" fill="none" stroke="currentColor" stroke-width="1.4" />
+        <circle cx="14" cy="19" r="2.2" fill="currentColor" />
       </symbol>
-      <symbol id="ico-close" viewBox="0 0 24 24">
-        <path d="M6 6l12 12M18 6L6 18" />
+      <symbol id="tarot-ico-tempo" viewBox="0 0 28 38">
+        <polygon points="5,1.5 23,1.5 26.5,5 26.5,33 23,36.5 5,36.5 1.5,33 1.5,5" fill="rgba(10,12,22,0.88)" stroke="currentColor" stroke-width="1.5" />
+        <rect x="4" y="4" width="20" height="30" rx="2" fill="none" stroke="currentColor" stroke-width="0.7" opacity="0.55" />
+        <circle cx="14" cy="19" r="6.8" fill="none" stroke="currentColor" stroke-width="1.4" />
+        <path d="M14 14.5V19l3.2 2" fill="none" stroke="currentColor" stroke-width="1.4" />
       </symbol>
-      <symbol id="ico-nesc" viewBox="0 0 24 24">
-        <polygon points="12,3 21,19 3,19" />
-        <circle cx="12" cy="13.5" r="2.2" />
+      <symbol id="tarot-ico-lame" viewBox="0 0 28 38">
+        <polygon points="5,1.5 23,1.5 26.5,5 26.5,33 23,36.5 5,36.5 1.5,33 1.5,5" fill="rgba(10,12,22,0.88)" stroke="currentColor" stroke-width="1.5" />
+        <rect x="4" y="4" width="20" height="30" rx="2" fill="none" stroke="currentColor" stroke-width="0.7" opacity="0.55" />
+        <path d="M14 10l1.8 5.2L21 17l-5.2 1.8L14 24l-1.8-5.2L7 17l5.2-1.8z" fill="currentColor" />
+        <line x1="14" y1="24" x2="14" y2="29" stroke="currentColor" stroke-width="1.4" />
       </symbol>
-      <symbol id="ico-registro" viewBox="0 0 24 24">
-        <rect x="4" y="3" width="16" height="18" rx="3" />
-        <polygon points="12,7.5 15.5,12 12,16.5 8.5,12" />
+      <symbol id="tarot-ico-tavolo" viewBox="0 0 28 38">
+        <polygon points="5,1.5 23,1.5 26.5,5 26.5,33 23,36.5 5,36.5 1.5,33 1.5,5" fill="rgba(10,12,22,0.88)" stroke="currentColor" stroke-width="1.5" />
+        <rect x="4" y="4" width="20" height="30" rx="2" fill="none" stroke="currentColor" stroke-width="0.7" opacity="0.55" />
+        <path d="M6.5 19s3.2-4.5 7.5-4.5 7.5 4.5 7.5 4.5-3.2 4.5-7.5 4.5-7.5-4.5-7.5-4.5z" fill="none" stroke="currentColor" stroke-width="1.35" />
+        <circle cx="14" cy="19" r="2.2" fill="currentColor" />
       </symbol>
-      <symbol id="ico-calendario" viewBox="0 0 24 24">
-        <circle cx="12" cy="12" r="9" />
-        <path d="M12 7v5l3.5 2" />
-      </symbol>
-      <symbol id="ico-tarocchi" viewBox="0 0 24 24">
-        <rect x="5" y="2.5" width="14" height="19" rx="2.5" />
-        <path d="M12 8l1.2 2.8L16 12l-2.8 1.2L12 16l-1.2-2.8L8 12l2.8-1.2z" />
-      </symbol>
-      <symbol id="ico-oracolo" viewBox="0 0 24 24">
-        <path d="M2 12s3.8-6.5 10-6.5S22 12 22 12s-3.8 6.5-10 6.5S2 12 2 12z" />
-        <circle cx="12" cy="12" r="3" />
-      </symbol>
-      <symbol id="ico-consiglio" viewBox="0 0 24 24">
-        <circle cx="12" cy="12" r="2.2" />
-        <ellipse cx="12" cy="12" rx="9.5" ry="4" transform="rotate(-30 12 12)" />
-        <ellipse cx="12" cy="12" rx="9.5" ry="4" transform="rotate(30 12 12)" />
-      </symbol>
-      <symbol id="ico-grafici" viewBox="0 0 24 24">
-        <path d="M4 19h16" />
-        <rect x="6" y="11" width="2.8" height="6" rx="1" />
-        <rect x="10.6" y="6" width="2.8" height="11" rx="1" />
-        <rect x="15.2" y="9" width="2.8" height="8" rx="1" />
-      </symbol>
-      <symbol id="ico-chiavi" viewBox="0 0 24 24">
-        <circle cx="8" cy="12" r="4.2" />
-        <path d="M12.2 12H21M17.5 12v3M20.5 12v2.2" />
-      </symbol>
-      <symbol id="ico-profilo" viewBox="0 0 24 24">
-        <circle cx="12" cy="8" r="3.5" />
-        <path d="M5 20a7 7 0 0 1 14 0" />
-      </symbol>
-      <symbol id="ico-tema" viewBox="0 0 24 24">
-        <circle cx="12" cy="12" r="8" />
-        <path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor" stroke="none" />
-      </symbol>
-      <symbol id="ico-info" viewBox="0 0 24 24">
-        <polygon points="12,2.5 20.5,7.4 20.5,16.6 12,21.5 3.5,16.6 3.5,7.4" />
-        <circle cx="12" cy="8.2" r="1" fill="currentColor" stroke="none" />
-        <path d="M12 11.2v5.3" />
-      </symbol>
-      <symbol id="ico-drive" viewBox="0 0 24 24">
-        <path d="M7 18.5h10.5a4 4 0 0 0 .7-7.9A5.5 5.5 0 0 0 7.5 9 3.8 3.8 0 0 0 7 18.5z" />
-        <path d="M12 11v5.5M9.5 14L12 11.5 14.5 14" />
-      </symbol>
-      <symbol id="ico-settings" viewBox="0 0 24 24">
-        <circle cx="12" cy="12" r="3.2" />
-        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
-      </symbol>
-      <symbol id="ico-reset" viewBox="0 0 24 24">
-        <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
-        <path d="M3 3v5h5" />
+      <symbol id="tarot-ico-sistema" viewBox="0 0 28 38">
+        <polygon points="5,1.5 23,1.5 26.5,5 26.5,33 23,36.5 5,36.5 1.5,33 1.5,5" fill="rgba(10,12,22,0.88)" stroke="currentColor" stroke-width="1.5" />
+        <rect x="4" y="4" width="20" height="30" rx="2" fill="none" stroke="currentColor" stroke-width="0.7" opacity="0.55" />
+        <circle cx="14" cy="15.5" r="3.4" fill="none" stroke="currentColor" stroke-width="1.4" />
+        <path d="M14 19v8.5M14 23h3.2M14 26h2.4" fill="none" stroke="currentColor" stroke-width="1.4" />
       </symbol>
     </defs>
   </svg>
 
-  <!-- TOP APP BAR ULTRA-MINIMAL (LOGO + TITOLO SEZIONE + STATO PROFILO) -->
   <header class="m3-top-app-bar">
     <div class="topbar-left">
       <div class="brand">
         <div class="brand-icon-surface brand-logo-img-wrap">
-          <img src="icons/logo-source.webp" alt="NESC" class="brand-logo-img" />
+          <img src="icons/logo-source.webp" alt="NESC" class="brand-logo-img" onerror="this.onerror=null;this.src='icons/icon.svg';" />
         </div>
         <div class="brand-text-col">
           <div class="brand-title m3-glitch" id="brandTitleText" data-text="NESC">NESC</div>
-          <div class="brand-sub" id="topbarSectionSubtitle">Il tuo Registro Pitagorico</div>
+          <div class="brand-sub" id="topbarSectionSubtitle">Identità • Registro Pitagorico</div>
         </div>
       </div>
     </div>
@@ -110,7 +86,7 @@
       <button type="button" class="m3-chip m3-chip-tonal hidden" id="btnInstallPwa">
         <span>Installa</span>
       </button>
-      <button type="button" class="m3-chip" id="btnToggleAccount" title="Apri Impostazioni & Profili">
+      <button type="button" class="m3-chip" id="btnToggleAccount" title="Gestisci Profili Locali">
         <span class="status-dot ai-live" id="accountStatusDot"></span>
         <svg class="eso-ico eso-ico-sm"><use href="#ico-profilo" /></svg>
         <span id="accountStatusLabel">Profili</span>
@@ -118,29 +94,6 @@
     </div>
   </header>
 
-  <!-- DRAWER LATERALE DISCRETO (SOLO SE RICHIESTO DA HOOK OPZIONALI) -->
-  <aside class="m3-nav-drawer-backdrop hidden" id="navDrawerBackdrop" aria-hidden="true">
-    <nav class="m3-nav-drawer" aria-label="Menù laterale">
-      <div class="drawer-header">
-        <div>
-          <span class="m3-overline">Navigazione NESC</span>
-          <div class="drawer-subject-name" id="drawerSubjectName">NESC</div>
-        </div>
-        <button type="button" class="m3-icon-btn" id="btnCloseDrawer" aria-label="Chiudi menù">
-          <svg class="eso-ico"><use href="#ico-close" /></svg>
-        </button>
-      </div>
-      <button type="button" class="drawer-item" data-menu="impostazioni">
-        <span class="drawer-icon"><svg class="eso-ico"><use href="#ico-settings" /></svg></span>
-        <div class="drawer-item-body">
-          <div class="drawer-item-title">Impostazioni</div>
-          <div class="drawer-item-sub">Tema, Chiavi AI, Backup e Reset</div>
-        </div>
-      </button>
-    </nav>
-  </aside>
-
-  <!-- DIALOG RAPIDO PROFILI LOCALI (ZERO LOGIN GOOGLE / ZERO FIREBASE) -->
   <section class="m3-sheet-backdrop hidden" id="accountDrawer" aria-label="Gestione Profili">
     <div class="m3-dialog">
       <div class="m3-dialog-header">
@@ -153,13 +106,13 @@
         </button>
       </div>
       <div class="m3-banner-tonal">
-        <strong>Salvataggio nativo Android attivo:</strong> i tuoi dati restano memorizzati sul dispositivo tra un avvio e l'altro. Per backup, tema, chiavi AI e reset apri <strong>Impostazioni</strong> dalla barra in basso.
+        <strong>Salvataggio nativo Android attivo:</strong> i tuoi profili, i dossier e le impostazioni restano memorizzati sul dispositivo.
       </div>
       <div class="m3-surface-box">
         <div class="card-header-row" style="margin-bottom:0.6rem;">
           <div>
-            <div class="m3-box-title">Profili registrati su questo telefono</div>
-            <div class="m3-box-sub">Passa da una persona all'altra o aggiungi un nuovo profilo.</div>
+            <div class="m3-box-title">Profili registrati su questo dispositivo</div>
+            <div class="m3-box-sub">Passa da un soggetto all'altro o crea un nuovo profilo.</div>
           </div>
           <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm" id="btnNewLocalProfile">+ Nuovo profilo</button>
         </div>
@@ -167,33 +120,13 @@
       </div>
       <div class="m3-dialog-footer" style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;flex-wrap:wrap;">
         <span class="m3-helper-text" id="accountFeedback">Dati salvati sul dispositivo.</span>
-        <button type="button" class="m3-btn m3-btn-filled m3-btn-sm" id="btnGoSettingsFromModal">Apri Impostazioni →</button>
+        <button type="button" class="m3-btn m3-btn-filled m3-btn-sm" id="btnGoSettingsFromModal">Apri Sistema →</button>
       </div>
     </div>
   </section>
 
-  <!-- DIALOG VISUALE STESA CROCE CELTICA (10 CARTE GEOMETRIA REALE) -->
-  <section class="m3-sheet-backdrop hidden" id="celticSpreadModal" aria-label="Schema Stesa Croce Celtica">
-    <div class="m3-dialog celtic-spread-dialog">
-      <div class="m3-dialog-header">
-        <div>
-          <span class="m3-overline">Geometria Tradizionale • 10 Carte</span>
-          <h3>Stesa a Croce Celtica</h3>
-        </div>
-        <button type="button" class="m3-icon-btn" id="btnCloseCelticSpreadModal" aria-label="Chiudi">
-          <svg class="eso-ico"><use href="#ico-close" /></svg>
-        </button>
-      </div>
-      <p class="m3-helper-text" style="margin-bottom:0.7rem;">
-        Ecco come si dispongono le 10 carte sul tavolo: la <strong>Croce Centrale (1–6)</strong> a sinistra e l'<strong>Asta (7–10)</strong> dal basso verso l'alto a destra. Tocca qualsiasi carta estratta per aprirne i dettagli.
-      </p>
-      <div class="celtic-table-layout" id="celticSpreadDiagram"></div>
-    </div>
-  </section>
-
-  <!-- DIALOG ISPEZIONE SINGOLO ARCANO -->
   <section class="m3-sheet-backdrop hidden" id="arcanaModal" aria-label="Dettaglio Arcano">
-    <div class="m3-dialog arcana-detail-dialog">
+    <div class="m3-dialog arcana-detail-dialog" id="arcanaModalDialog">
       <div class="m3-dialog-header">
         <div>
           <span class="m3-overline" id="arcanaModalOverline">Arcano Maggiore</span>
@@ -203,6 +136,11 @@
           <svg class="eso-ico"><use href="#ico-close" /></svg>
         </button>
       </div>
+      <div class="arcana-modal-nav">
+        <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnPrevArcanaModal">◀ Precedente</button>
+        <span class="m3-badge-tonal" id="arcanaModalCounter">1 / 78</span>
+        <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnNextArcanaModal">Successiva ▶</button>
+      </div>
       <div class="arcana-modal-body">
         <div class="arcana-modal-art" id="arcanaModalArt"></div>
         <div class="arcana-modal-info" id="arcanaModalInfo"></div>
@@ -211,7 +149,6 @@
   </section>
 
   <main class="container">
-    <!-- Banner Soggetto Attivo -->
     <div class="m3-card subject-compact-bar hidden" id="subjectCompactBar">
       <div class="subject-compact-left">
         <div class="subject-avatar-initial" id="subjectInitialBadge">N</div>
@@ -232,7 +169,19 @@
       </div>
     </div>
 
-    <!-- ANIMAZIONE DECODIFICA INIZIALE -->
+    <div class="active-case-bar hidden" id="activeCaseBanner">
+      <div class="active-case-info">
+        <span class="active-case-dot"></span>
+        <span class="active-case-tag" id="activeCaseSourceTag">CASO SUL TAVOLO</span>
+        <span class="active-case-title" id="activeCaseTitleText">—</span>
+      </div>
+      <div class="bar-btns">
+        <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm" id="btnCaseToOracle">Oracolo →</button>
+        <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm" id="btnCaseToPanel">Prospettive →</button>
+        <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnCopyActiveCaseXml" title="Copia caso strutturato XML">📋 XML</button>
+      </div>
+    </div>
+
     <section id="decodingOverlay" class="decoding-wrap hidden" aria-live="polite">
       <div class="m3-card decoding-card">
         <svg width="56" height="56" viewBox="0 0 48 48" style="margin:0 auto 0.5rem;display:block;">
@@ -250,9 +199,7 @@
     </section>
 
     <section id="workspaceSection" class="workspace-wrap">
-      <!-- ==================================================================
-           MENÙ 1: IL TUO REGISTRO
-           ================================================================== -->
+      <!-- PILASTRO 1: IDENTITÀ -->
       <div class="menu-screen active" id="menu-registro">
         <div class="section-esoteric-header">
           <div class="sec-sigil-left">
@@ -268,14 +215,14 @@
               </svg>
             </div>
             <div class="sec-sigil-meta">
-              <span class="sec-sigil-code">SIGILLO 01 • MATRICE DI NASCITA</span>
-              <div class="sec-sigil-title m3-glitch" data-text="Registro Karmico Pitagorico">Registro Karmico Pitagorico</div>
-              <div class="sec-tarot-reason" data-tarot-reason="registro">Arcano associato al tuo profilo karmico</div>
+              <span class="sec-sigil-code">PILASTRO 01 • MATRICE DI NASCITA</span>
+              <div class="sec-sigil-title m3-glitch" data-text="Identità & Registro">Identità &amp; Registro</div>
+              <div class="sec-tarot-reason" data-tarot-reason="registro">Arcano Guardiano del tuo registro karmico</div>
             </div>
           </div>
-          <button type="button" class="ctx-tarot-btn" data-ctx-tarot="registro" title="Tocca per ispezionare l'Arcano contestuale">
+          <button type="button" class="ctx-tarot-btn" data-ctx-tarot="registro" title="Tocca per ispezionare l'Arcano Guardiano">
             <div class="ctx-tarot-info">
-              <span class="ctx-tarot-kicker">ARCANO LIVE</span>
+              <span class="ctx-tarot-kicker">GUARDIANO</span>
               <span class="ctx-tarot-name" data-tarot-label="registro">0 • Il Matto</span>
             </div>
             <div class="ctx-tarot-frame" data-tarot-frame="registro"></div>
@@ -305,7 +252,7 @@
                 <div class="nesc-intro-copy">
                   <h1>Sono Nesc.</h1>
                   <p>
-                    Dammi nome e cognome esatti di nascita e quando sei venuto al mondo. Calcolo la tua mappa pitagorica, apro i Tarocchi, incrocio le date nell'Oracolo e convoco il Consiglio.
+                    Dammi nome e cognome esatti di nascita e quando sei venuto al mondo. Calcolo la tua mappa pitagorica, apro le Lame, incrocio il Tempo e convoco il Tavolo Tattico.
                   </p>
                 </div>
               </div>
@@ -316,7 +263,7 @@
                     Nome e Cognome completi alla nascita
                     <span class="field-hint">(includi eventuali secondi nomi all'anagrafe)</span>
                   </label>
-                  <input type="text" id="inputFullName" class="m3-input m3-input-lg" placeholder="Es. Marco Antonio Rossi" required />
+                  <input type="text" id="inputFullName" class="m3-input m3-input-lg" placeholder="Es. Luke Dale" required />
                 </div>
 
                 <div class="field-row">
@@ -326,7 +273,7 @@
                   </div>
                   <div class="field-group field-grow">
                     <label for="inputCallName">Come ti chiamo? <span class="field-hint">(opzionale)</span></label>
-                    <input type="text" id="inputCallName" class="m3-input m3-input-lg" placeholder="Es. Marco" />
+                    <input type="text" id="inputCallName" class="m3-input m3-input-lg" placeholder="Es. Nesc" />
                   </div>
                 </div>
 
@@ -346,6 +293,7 @@
             <button type="button" class="m3-seg-btn active" data-subtab="reg-pilastri">Pilastri &amp; Verdetto</button>
             <button type="button" class="m3-seg-btn" data-subtab="reg-matrice">Matrice &amp; Fasi</button>
             <button type="button" class="m3-seg-btn" data-subtab="reg-mappa">Mappa 0–100</button>
+            <button type="button" class="m3-seg-btn" data-subtab="reg-grafici">Telemetria &amp; Grafici</button>
           </div>
 
           <div class="sub-pane active" id="sub-reg-pilastri">
@@ -362,13 +310,13 @@
             <div class="m3-card">
               <div class="card-header-row">
                 <div>
-                  <span class="m3-overline">Lettura di Nesc</span>
+                  <span class="m3-overline">Lettura Strutturale</span>
                   <h3>La tua struttura karmica</h3>
                 </div>
                 <div class="bar-btns">
                   <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnTtsRegistro" title="Ascolta la struttura karmica">🔊 Ascolta</button>
                   <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnToggleMath">Mostra i conti</button>
-                  <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm" id="btnAiEnrichRegistro">Voce AI</button>
+                  <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm nesc-ai-badge" id="btnAiEnrichRegistro">Nesc AI</button>
                 </div>
               </div>
               <div id="mathBreakdownPanel" class="inline-math-box hidden"></div>
@@ -432,12 +380,79 @@
               <div class="life-map-list" id="lifeMapList"></div>
             </div>
           </div>
+
+          <div class="sub-pane hidden" id="sub-reg-grafici">
+            <div class="m3-card m3-form" style="margin-bottom:0.9rem;">
+              <div class="card-header-row">
+                <div>
+                  <span class="m3-overline">Radiografia Visiva &amp; Vettori</span>
+                  <h2>Telemetria &amp; Grafici Animati</h2>
+                </div>
+                <div class="bar-btns">
+                  <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm" id="btnSyncAllSectionsCharts">Sincronizza moduli</button>
+                  <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnPasteClipboardCharts">Incolla appunti</button>
+                </div>
+              </div>
+
+              <div class="field-group">
+                <label for="inputChartsPasteData">Dati aggregati dai moduli</label>
+                <textarea id="inputChartsPasteData" class="m3-textarea" rows="3" placeholder="Premi 'Sincronizza moduli' o incolla qui i dati di qualsiasi sezione..."></textarea>
+              </div>
+
+              <div class="field-row" style="justify-content:space-between;align-items:center;">
+                <div class="bar-btns">
+                  <span class="m3-badge-tonal" id="chartElemDominant">Elemento: —</span>
+                  <span class="m3-badge-tonal" id="chartSpectrumPeak">Picco: —</span>
+                  <span class="m3-badge-tonal" id="chartFlowRatio">Flusso: 50%</span>
+                </div>
+                <div class="bar-btns">
+                  <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnClearChartsData">Pulisci</button>
+                  <button type="button" class="m3-btn m3-btn-filled m3-btn-sm" id="btnGenerateAnimatedCharts">Aggiorna Grafici</button>
+                </div>
+              </div>
+              <div class="m3-helper-text" id="chartsStatusLabel">Motore NescCharts SVG attivo.</div>
+              <div class="m3-helper-text" id="chartWaveSummary" style="display:none;"></div>
+            </div>
+
+            <div class="charts-grid-layout" id="chartsVisualContainer">
+              <div id="chartRadarSignature"></div>
+              <div id="chartBarsSpectrum"></div>
+              <div id="chartDayGauges"></div>
+              <div id="chartCouncilVotes"></div>
+            </div>
+
+            <div class="charts-wide-grid">
+              <div id="chartLifeWave"></div>
+              <div id="chartOracleTimeline"></div>
+            </div>
+
+            <div class="m3-card">
+              <div class="card-header-row">
+                <div>
+                  <span class="m3-overline">Matrice Riassuntiva Multi-Modulo</span>
+                  <h3>Tabella Telemetrica</h3>
+                </div>
+                <span class="m3-badge-tonal" id="chartsSectionsCount">0 moduli rilevati</span>
+              </div>
+              <div class="glitch-table-wrap">
+                <table class="glitch-table" id="chartsTelemetryTable">
+                  <thead>
+                    <tr>
+                      <th>Modulo / Fonte</th>
+                      <th>Valori &amp; Numeri Estratti</th>
+                      <th>Polarità / Esito</th>
+                      <th>Segnale Operativo</th>
+                    </tr>
+                  </thead>
+                  <tbody id="chartsTelemetryBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
 
-      <!-- ==================================================================
-           MENÙ 2: CALENDARIO & TATTICA
-           ================================================================== -->
+      <!-- PILASTRO 2: TEMPO -->
       <div class="menu-screen hidden" id="menu-calendario">
         <div class="section-esoteric-header">
           <div class="sec-sigil-left">
@@ -450,9 +465,9 @@
               </svg>
             </div>
             <div class="sec-sigil-meta">
-              <span class="sec-sigil-code">SIGILLO 02 • ORBITA SIDERALE</span>
-              <div class="sec-sigil-title m3-glitch" data-text="Calendario & Finestre Tattiche">Calendario &amp; Finestre Tattiche</div>
-              <div class="sec-tarot-reason" data-tarot-reason="calendario">Cicli temporali e rotazione delle finestre</div>
+              <span class="sec-sigil-code">PILASTRO 02 • FINESTRE &amp; BANDA MENTALE</span>
+              <div class="sec-sigil-title m3-glitch" data-text="Tempo & Energia">Tempo &amp; Energia</div>
+              <div class="sec-tarot-reason" data-tarot-reason="calendario">Cicli temporali, numeri karmici e RAM mentale</div>
             </div>
           </div>
           <button type="button" class="ctx-tarot-btn" data-ctx-tarot="calendario" title="Tocca per ispezionare l'Arcano del giorno">
@@ -468,18 +483,20 @@
           <div>
             <span class="m3-overline">Dati di nascita richiesti</span>
             <h3>Per calcolare i tuoi Giorni e Anni Personali serve il tuo Registro</h3>
-            <p class="m3-helper-text">Inserisci Nome completo e Data di nascita nel menù Registro per sbloccare tutti i calcoli sul calendario.</p>
+            <p class="m3-helper-text">Inserisci Nome completo e Data di nascita in Identità per sbloccare i calcoli personali (Numeri Karmici e Triage Energetico restano già utilizzabili).</p>
           </div>
-          <button type="button" class="m3-btn m3-btn-filled" data-goto-registro="1">Compila il tuo Registro →</button>
+          <button type="button" class="m3-btn m3-btn-filled" data-goto-registro="1">Compila Identità →</button>
+        </div>
+
+        <div class="m3-segmented-bar" role="tablist">
+          <button type="button" class="m3-seg-btn active" data-subtab="cal-giorno">Oggi / Data</button>
+          <button type="button" class="m3-seg-btn" data-subtab="cal-tattica">Finestra Tattica</button>
+          <button type="button" class="m3-seg-btn" data-subtab="cal-anno">Anno Personale</button>
+          <button type="button" class="m3-seg-btn" data-subtab="rad-karmic">Numeri Karmici &amp; 3 Lame</button>
+          <button type="button" class="m3-seg-btn" data-subtab="war-energia">Triage Energetico</button>
         </div>
 
         <div id="calendarioLoadedBody">
-          <div class="m3-segmented-bar" role="tablist">
-            <button type="button" class="m3-seg-btn active" data-subtab="cal-giorno">Oggi / Data</button>
-            <button type="button" class="m3-seg-btn" data-subtab="cal-tattica">Finestra Tattica</button>
-            <button type="button" class="m3-seg-btn" data-subtab="cal-anno">Anno Personale</button>
-          </div>
-
           <div class="sub-pane active" id="sub-cal-giorno">
             <div class="m3-card m3-form" style="margin-bottom:0.85rem;">
               <div class="field-row align-end">
@@ -492,7 +509,6 @@
                 </div>
               </div>
 
-              <!-- SLOT CARTE RAPIDE DEL GIORNO (MASSIMO 3 CARTE TAROCCHI RWS — SOLO DRITTE, MOTORE BALISTICO) -->
               <div class="tarot-triad-box">
                 <div class="triad-head">
                   <span class="m3-overline">Stesa rapida Tarocchi RWS (1-3 carte • motore balistico)</span>
@@ -534,7 +550,7 @@
                   <div class="bar-btns">
                     <button type="button" class="m3-btn m3-btn-filled m3-btn-sm" id="btnRunDayBallisticCards">Leggi carte</button>
                     <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnDayCardsRitual" title="Attiva modulo rituale simbolico">🌙 Rituale</button>
-                    <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm" id="btnAiDayBallisticCards">Voce AI Carte</button>
+                    <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm nesc-ai-badge" id="btnAiDayBallisticCards">Nesc AI</button>
                   </div>
                 </div>
                 <div class="triad-visual-row hidden" id="dayTriadVisualRow"></div>
@@ -554,10 +570,9 @@
               <div class="card-header-row">
                 <span class="m3-overline">Dove picchia la giornata</span>
                 <div class="bar-btns">
-                  <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnRerollDay" title="Riformula la lettura con altre parole">↻ Riformula</button>
                   <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnTtsDay" title="Ascolta la lettura in italiano">🔊 Ascolta</button>
                   <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnToggleDayMath">Mostra i conti</button>
-                  <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm" id="btnAiRunDay">Voce AI</button>
+                  <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm nesc-ai-badge" id="btnAiRunDay">Nesc AI</button>
                 </div>
               </div>
               <div id="dayMathBox" class="inline-math-box hidden"></div>
@@ -625,7 +640,7 @@
                 </div>
                 <div class="bar-btns" style="margin-top:0.45rem;">
                   <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnTacticCardsRitual" title="Genera rituale simbolico sulle carte estratte">🌙 Rituale sulle carte</button>
-                  <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm" id="btnAiTacticCards">Voce AI Carte Balistiche</button>
+                  <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm nesc-ai-badge" id="btnAiTacticCards">Nesc AI Carte</button>
                 </div>
                 <div class="triad-visual-row hidden" id="triadVisualRow"></div>
               </div>
@@ -636,7 +651,7 @@
                 <span class="m3-overline">Piano d'ingaggio</span>
                 <div class="bar-btns">
                   <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnTtsTactic" title="Ascolta il piano tattico">🔊 Ascolta</button>
-                  <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm" id="btnAiRunTactic">Voce AI</button>
+                  <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm nesc-ai-badge" id="btnAiRunTactic">Nesc AI</button>
                 </div>
               </div>
               <div id="tacticNarrative" class="nesc-prose"></div>
@@ -663,17 +678,91 @@
             <div class="m3-card">
               <div class="card-header-row">
                 <span class="m3-overline">Ciclo annuale dal compleanno</span>
-                <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm" id="btnAiRunYear">Voce AI</button>
+                <div class="bar-btns">
+                  <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnTtsYear" title="Ascolta l'analisi dell'anno">🔊 Ascolta</button>
+                  <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm nesc-ai-badge" id="btnAiRunYear">Nesc AI</button>
+                </div>
               </div>
               <div id="yearNarrative" class="nesc-prose"></div>
             </div>
           </div>
         </div>
+
+        <div class="sub-pane hidden" id="sub-rad-karmic">
+          <div class="m3-card m3-form" style="margin-bottom:0.85rem;">
+            <div class="card-header-row">
+              <div>
+                <span class="m3-overline">Finestre Tattiche Giornaliere</span>
+                <h2>Numeri Karmici &amp; 3 Lame</h2>
+              </div>
+              <span class="m3-badge-tonal">Scansione ciclica</span>
+            </div>
+            <div class="field-row align-end">
+              <div class="field-group field-grow">
+                <label for="inputKarmicRadarDate">Data target</label>
+                <input type="date" id="inputKarmicRadarDate" class="m3-input" />
+              </div>
+              <div class="bar-btns">
+                <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm nesc-ai-badge" id="btnAiRunKarmicRadar">Nesc AI</button>
+                <button type="button" class="m3-btn m3-btn-filled m3-btn-lg" id="btnRunKarmicRadar">Calcola &amp; Estrai 3 Lame</button>
+              </div>
+            </div>
+          </div>
+          <div class="m3-card hidden" id="karmicRadarOutputPanel">
+            <div class="card-header-row">
+              <span class="m3-overline">Bollettino Tattico</span>
+              <div class="bar-btns">
+                <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnTtsKarmicRadar" title="Ascolta il bollettino">🔊 Ascolta</button>
+                <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm" id="btnSendRadarToPanel">Prospettive →</button>
+                <button type="button" class="m3-btn m3-btn-filled m3-btn-sm" id="btnSendRadarToOracle">Passa all'Oracolo →</button>
+              </div>
+            </div>
+            <div class="celtic-slots-grid" id="karmicTriadCardsHost" style="margin-bottom:0.85rem;"></div>
+            <div id="karmicRadarNarrative" class="nesc-prose"></div>
+          </div>
+        </div>
+
+        <div class="sub-pane hidden" id="sub-war-energia">
+          <div class="m3-card m3-form" style="margin-bottom:0.85rem;">
+            <div class="card-header-row">
+              <div>
+                <span class="m3-overline">Gestione Banda Mentale</span>
+                <h2>Triage Energetico Task</h2>
+              </div>
+              <span class="m3-badge-tonal">Filtro RAM mentale</span>
+            </div>
+            <div class="field-group">
+              <label for="selectMentalBattery">Livello batteria mentale attuale</label>
+              <select id="selectMentalBattery" class="m3-input">
+                <option value="100">100% — Lucido / Alta potenza (Deep Work)</option>
+                <option value="60" selected>60% — Operativo standard</option>
+                <option value="20">20% — Fuso / Batteria al minimo (Solo task meccanici)</option>
+              </select>
+            </div>
+            <div class="field-group">
+              <label for="inputEnergyTasks">Lista task (uno per riga)</label>
+              <textarea id="inputEnergyTasks" class="m3-textarea" rows="5" placeholder="- Sistemare script PowerShell&#10;- Pagare bolletta&#10;- Rispondere a 4 messaggi&#10;- Progettare nuova architettura..."></textarea>
+            </div>
+            <div class="field-row" style="justify-content:flex-end;gap:0.5rem;">
+              <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm nesc-ai-badge" id="btnAiRunEnergy">Nesc AI</button>
+              <button type="button" class="m3-btn m3-btn-filled m3-btn-lg" id="btnRunEnergyLocal">Smista Task</button>
+            </div>
+          </div>
+          <div class="m3-card hidden" id="energyOutputPanel">
+            <div class="card-header-row">
+              <span class="m3-overline">Piano di Guerra Energetico</span>
+              <div class="bar-btns">
+                <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnTtsEnergy" title="Ascolta il piano">🔊 Ascolta</button>
+                <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm" id="btnSendEnergyToPanel">Prospettive →</button>
+                <button type="button" class="m3-btn m3-btn-filled m3-btn-sm" id="btnSendEnergyToOracle">Passa all'Oracolo →</button>
+              </div>
+            </div>
+            <div id="energyNarrative" class="nesc-prose"></div>
+          </div>
+        </div>
       </div>
 
-      <!-- ==================================================================
-           MENÙ 3: ARCANI & TAROCCHI
-           ================================================================== -->
+      <!-- PILASTRO 3: LAME -->
       <div class="menu-screen hidden" id="menu-tarocchi">
         <div class="section-esoteric-header">
           <div class="sec-sigil-left">
@@ -687,9 +776,9 @@
               </svg>
             </div>
             <div class="sec-sigil-meta">
-              <span class="sec-sigil-code">SIGILLO 03 • 22 SENTIERI RWS</span>
-              <div class="sec-sigil-title m3-glitch" id="btnOpenCelticSpreadTitle" data-text="Arcani & Croce Celtica" style="cursor:pointer;text-decoration:underline dotted rgba(0,240,255,0.45);text-underline-offset:4px;" title="Tocca per vedere come si stendono le carte a Croce Celtica">Arcani &amp; Croce Celtica</div>
-              <div class="sec-tarot-reason" data-tarot-reason="tarocchi">Tocca il titolo per vedere lo schema della Croce Celtica</div>
+              <span class="sec-sigil-code">PILASTRO 03 • 78 SENTIERI RWS</span>
+              <div class="sec-sigil-title m3-glitch" data-text="Tarocchi">Tarocchi</div>
+              <div class="sec-tarot-reason" data-tarot-reason="tarocchi">Croce Celtica • Albero Della Vita • Elementi • Lame</div>
             </div>
           </div>
           <button type="button" class="ctx-tarot-btn" data-ctx-tarot="tarocchi" title="Tocca per ispezionare l'Arcano dominante">
@@ -702,8 +791,10 @@
         </div>
 
         <div class="m3-segmented-bar" role="tablist">
-          <button type="button" class="m3-seg-btn active" data-subtab="tar-celtica">Croce Celtica (10 Carte)</button>
-          <button type="button" class="m3-seg-btn" data-subtab="tar-galleria">0 Il Matto &amp; Mazzo 78 Carte</button>
+          <button type="button" class="m3-seg-btn active" data-subtab="tar-celtica">Croce Celtica</button>
+          <button type="button" class="m3-seg-btn" data-subtab="tar-albero">Albero Della Vita</button>
+          <button type="button" class="m3-seg-btn" data-subtab="tar-elementi">Elementi &amp; Semi</button>
+          <button type="button" class="m3-seg-btn" data-subtab="tar-galleria">Lame</button>
         </div>
 
         <div class="sub-pane active" id="sub-tar-celtica">
@@ -745,7 +836,8 @@
 
             <div id="celticError" class="m3-error-box hidden"></div>
 
-            <div class="field-row" style="justify-content:flex-end;">
+            <div class="field-row" style="justify-content:flex-end;gap:0.5rem;">
+              <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm nesc-ai-badge" id="btnAiRunCeltic">Nesc AI</button>
               <button type="button" class="m3-btn m3-btn-filled m3-btn-lg" id="btnRunCeltic">Leggi la Croce Celtica</button>
             </div>
           </div>
@@ -754,14 +846,98 @@
             <div class="card-header-row">
               <span class="m3-overline">Analisi della stesa</span>
               <div class="bar-btns">
-                <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnRerollCeltic" title="Riformula con sinonimi diversi">↻ Riformula</button>
                 <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnTtsCeltic" title="Ascolta il verdetto">🔊 Ascolta</button>
-                <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnAiRunCeltic">Analisi AI</button>
                 <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm" id="btnSendCelticToPanel">Prospettive →</button>
                 <button type="button" class="m3-btn m3-btn-filled m3-btn-sm" id="btnSendToOracle">Passa all'Oracolo →</button>
               </div>
             </div>
             <div id="celticNarrative" class="nesc-prose"></div>
+          </div>
+        </div>
+
+        <div class="sub-pane hidden" id="sub-tar-albero">
+          <div class="m3-card m3-form" style="margin-bottom:0.85rem;">
+            <div class="card-header-row">
+              <div>
+                <span class="m3-overline">Stesa sistemica Rider-Waite-Smith • 10 Sephiroth</span>
+                <h2>Albero Della Vita</h2>
+              </div>
+              <span class="m3-badge-tonal">Muro tagliafuoco attivo</span>
+            </div>
+            <div class="field-group">
+              <label for="inputTreeQuestion">Quesito o nodo sistemico da mappare</label>
+              <textarea id="inputTreeQuestion" class="m3-textarea" rows="3" placeholder="Descrivi la situazione concreta e il quesito da proiettare sulle 10 Sephiroth..."></textarea>
+            </div>
+            <div class="celtic-toolbar">
+              <div class="bar-btns">
+                <button type="button" class="m3-btn m3-btn-tonal" id="btnDrawTree10">Mischia e stendi 10 Sephiroth</button>
+                <button type="button" class="m3-btn m3-btn-outlined" id="btnClearTree10">Svuota tavolo</button>
+              </div>
+              <label class="checkbox-inline">
+                <input type="checkbox" id="chkTreeReversed" checked />
+                <span>Includi carte rovesciate (Ombra)</span>
+              </label>
+            </div>
+            <div class="celtic-slots-grid" id="treeOfLifeGrid"></div>
+            <div class="field-row" style="justify-content:flex-end;gap:0.5rem;">
+              <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm nesc-ai-badge" id="btnAiRunTree">Nesc AI</button>
+              <button type="button" class="m3-btn m3-btn-filled m3-btn-lg" id="btnRunTreeOffline">Leggi Albero Della Vita</button>
+            </div>
+          </div>
+          <div class="m3-card hidden" id="treeOutputPanel">
+            <div class="card-header-row">
+              <span class="m3-overline">Analisi Albero Della Vita</span>
+              <div class="bar-btns">
+                <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnTtsTree" title="Ascolta il responso">🔊 Ascolta</button>
+                <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm" id="btnSendTreeToPanel">Prospettive →</button>
+                <button type="button" class="m3-btn m3-btn-filled m3-btn-sm" id="btnSendTreeToOracle">Passa all'Oracolo →</button>
+              </div>
+            </div>
+            <div id="treeNarrative" class="nesc-prose"></div>
+          </div>
+        </div>
+
+        <div class="sub-pane hidden" id="sub-tar-elementi">
+          <div class="m3-card m3-form" style="margin-bottom:0.85rem;">
+            <div class="card-header-row">
+              <div>
+                <span class="m3-overline">Piramide delle Streghe &amp; Velocità Semi</span>
+                <h2>Elementi &amp; Semi</h2>
+              </div>
+              <span class="m3-badge-tonal">Telemetria Elementale</span>
+            </div>
+            <div class="field-row">
+              <div class="field-group field-grow">
+                <label for="selectElementsSource">Sorgente dati</label>
+                <select id="selectElementsSource" class="m3-input">
+                  <option value="tree">Carte attive sull'Albero Della Vita</option>
+                  <option value="text">Blocco o situazione dichiarata a mano</option>
+                </select>
+              </div>
+            </div>
+            <div class="field-group">
+              <label for="inputElementsBlock">Descrizione blocco (se scegli "Blocco dichiarata a mano")</label>
+              <textarea id="inputElementsBlock" class="m3-textarea" rows="3" placeholder="Descrivi dove sei bloccato, cosa ti satura o cosa stai rimandando..."></textarea>
+            </div>
+            <div class="field-row" style="justify-content:flex-end;gap:0.5rem;">
+              <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm nesc-ai-badge" id="btnAiRunElements">Nesc AI</button>
+              <button type="button" class="m3-btn m3-btn-filled m3-btn-lg" id="btnRunElementsCalc">Calcola Elementi &amp; Tempi</button>
+            </div>
+          </div>
+          <div class="m3-card hidden" id="elementsOutputPanel">
+            <div class="card-header-row">
+              <span class="m3-overline">Diagnosi Elementale &amp; Semi</span>
+              <div class="bar-btns">
+                <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnTtsElements" title="Ascolta la diagnosi">🔊 Ascolta</button>
+                <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm" id="btnSendElementsToPanel">Prospettive →</button>
+                <button type="button" class="m3-btn m3-btn-filled m3-btn-sm" id="btnSendElementsToOracle">Passa all'Oracolo →</button>
+              </div>
+            </div>
+            <div class="charts-grid-layout" style="margin-bottom:0.85rem;">
+              <div id="elementsRadarChart"></div>
+              <div id="suitsSpeedChart"></div>
+            </div>
+            <div id="elementsNarrative" class="nesc-prose"></div>
           </div>
         </div>
 
@@ -789,7 +965,7 @@
             <div class="section-head">
               <span class="m3-overline">Grimorio Cyberpunk Rider-Waite-Smith (78 Lame)</span>
               <h2>Mazzo Completo — Arcani Maggiori &amp; Minori</h2>
-              <p class="m3-helper-text">Filtra il mazzo e tocca qualsiasi carta per ispezionare l'illustrazione neon, la lettura dritta, l'ombra rovesciata e la leva tattica.</p>
+              <p class="m3-helper-text">Filtra il mazzo e tocca qualsiasi carta per ispezionarla e scorrere avanti e indietro tra le 78 lame.</p>
             </div>
             <div class="deck-filter-pills" id="deckFilterBar">
               <button type="button" class="deck-filter-btn active" data-deck-filter="all">Tutte (78)</button>
@@ -804,10 +980,8 @@
         </div>
       </div>
 
-      <!-- ==================================================================
-           MENÙ 4: L'ORACOLO & DOSSIER
-           ================================================================== -->
-      <div class="menu-screen hidden" id="menu-oracolo">
+      <!-- PILASTRO 4: TAVOLO TATTICO -->
+      <div class="menu-screen hidden" id="menu-tavolo">
         <div class="section-esoteric-header">
           <div class="sec-sigil-left">
             <div class="sec-sigil-badge">
@@ -818,37 +992,109 @@
               </svg>
             </div>
             <div class="sec-sigil-meta">
-              <span class="sec-sigil-code">SIGILLO 04 • SINTESI SINCRONICA</span>
-              <div class="sec-sigil-title m3-glitch" data-text="L'Oracolo & Dossier">L'Oracolo &amp; Dossier</div>
-              <div class="sec-tarot-reason" data-tarot-reason="oracolo">Si sincronizza con l'Arcano citato nella lettura</div>
+              <span class="sec-sigil-code">PILASTRO 04 • SALA COMANDO DECISIONALE</span>
+              <div class="sec-sigil-title m3-glitch" data-text="Tavolo Tattico">Tavolo Tattico</div>
+              <div class="sec-tarot-reason" data-tarot-reason="tavolo">Protocollo 3 Livelli • Oracolo • Prospettive • Guerra</div>
             </div>
           </div>
-          <button type="button" class="ctx-tarot-btn" data-ctx-tarot="oracolo" title="Tocca per ispezionare l'Arcano dell'Oracolo">
+          <button type="button" class="ctx-tarot-btn" data-ctx-tarot="tavolo" title="Tocca per ispezionare l'Arcano del Tavolo">
             <div class="ctx-tarot-info">
-              <span class="ctx-tarot-kicker">SINTESI LIVE</span>
-              <span class="ctx-tarot-name" data-tarot-label="oracolo">II • La Papessa</span>
+              <span class="ctx-tarot-kicker">ARCANO TAVOLO</span>
+              <span class="ctx-tarot-name" data-tarot-label="tavolo">XI • La Giustizia</span>
             </div>
-            <div class="ctx-tarot-frame" data-tarot-frame="oracolo"></div>
+            <div class="ctx-tarot-frame" data-tarot-frame="tavolo"></div>
           </button>
         </div>
 
-        <div class="m3-card need-profile-card hidden" id="oraNeedProfileBanner" style="margin-bottom:0.85rem;">
-          <div>
-            <span class="m3-overline">Registro numerico non ancora compilato</span>
-            <h3>Per incrociare le carte coi tuoi numeri personali serve il tuo Registro</h3>
-            <p class="m3-helper-text">Compila Nome e Data di nascita nel menù Registro per sovrapporre i tuoi numeri karmici alla lettura.</p>
-          </div>
-          <button type="button" class="m3-btn m3-btn-filled" data-goto-registro="1">Compila il tuo Registro →</button>
-        </div>
-
         <div class="m3-segmented-bar" role="tablist">
-          <button type="button" class="m3-seg-btn active" data-subtab="ora-incrocio">L'Oracolo (Incrocio)</button>
-          <button type="button" class="m3-seg-btn" data-subtab="ora-chat">Chat con Nesc</button>
-          <button type="button" class="m3-seg-btn" data-subtab="ora-dossier">Dossier Salvati</button>
+          <button type="button" class="m3-seg-btn active" data-subtab="tav-pipeline">Protocollo 3 Livelli</button>
+          <button type="button" class="m3-seg-btn" data-subtab="ora-incrocio">Oracolo</button>
+          <button type="button" class="m3-seg-btn" data-subtab="pan-review">Prospettive</button>
+          <button type="button" class="m3-seg-btn" data-subtab="tav-guerra">Sala Guerra &amp; Triage</button>
+          <button type="button" class="m3-seg-btn" data-subtab="tav-dossier">Dossier &amp; Chat</button>
         </div>
 
-        <div class="sub-pane active" id="sub-ora-incrocio">
-          <!-- PREVISIONE AUTOMATICA DELL'ORACOLO DI OGGI (PER L'UTENTE ATTIVO — MAI VUOTA!) -->
+        <div class="sub-pane active" id="sub-tav-pipeline">
+          <div class="m3-card m3-form" style="margin-bottom:0.85rem;">
+            <div class="card-header-row">
+              <div>
+                <span class="m3-overline">Catena di Montaggio Automatizzata</span>
+                <h2>Protocollo Completo (Lame → Oracolo → Consiglio)</h2>
+              </div>
+              <span class="m3-badge-tonal">1 tocco • 3 livelli</span>
+            </div>
+            <p class="m3-helper-text">
+              Inserisci un unico quesito o dilemma: il sistema esegue in cascata <strong>1) Taglio Simbolico (3 Lame RWS)</strong>, <strong>2) Filtro Temporale (Oracolo sui prossimi 14 giorni)</strong> e <strong>3) Stress-Test Strategico (Consiglio dei 5 Esperti)</strong>.
+            </p>
+            <div class="field-row">
+              <div class="field-group">
+                <label for="selectPipelineDomain">Ambito operativo</label>
+                <select id="selectPipelineDomain" class="m3-input">
+                  <option value="lavoro">Lavoro / Progetto</option>
+                  <option value="soldi">Soldi / Accordo</option>
+                  <option value="decisione" selected>Decisione Strategica</option>
+                  <option value="salute">Energia &amp; Recupero</option>
+                  <option value="sesso">Chimica &amp; Relazioni</option>
+                </select>
+              </div>
+              <div class="field-group field-grow">
+                <label for="inputPipelineQuestion">Quesito, scelta o situazione da sbloccare</label>
+                <input type="text" id="inputPipelineQuestion" class="m3-input" placeholder="Es. Chiudere subito la trattativa o aspettare la prossima settimana?" />
+              </div>
+            </div>
+            <div class="field-row" style="justify-content:flex-end;gap:0.5rem;">
+              <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm nesc-ai-badge" id="btnAiRunPipeline">Nesc AI</button>
+              <button type="button" class="m3-btn m3-btn-filled m3-btn-lg" id="btnRunFullPipeline">Avvia Protocollo 3 Livelli</button>
+            </div>
+          </div>
+
+          <div id="pipelineResultsHost" class="hidden">
+            <div class="m3-card" style="margin-bottom:0.85rem;">
+              <div class="card-header-row">
+                <span class="m3-overline">Livello 1 • Taglio Simbolico (3 Lame RWS)</span>
+                <div class="bar-btns">
+                  <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnTtsPipe1">🔊 Ascolta</button>
+                </div>
+              </div>
+              <div class="triad-visual-row" id="pipelineTriadRow" style="margin-bottom:0.75rem;"></div>
+              <div id="pipelineLevel1Out" class="nesc-prose"></div>
+            </div>
+
+            <div class="m3-card" style="margin-bottom:0.85rem;">
+              <div class="card-header-row">
+                <span class="m3-overline">Livello 2 • Filtro Temporale (Oracolo 14 Giorni)</span>
+                <div class="bar-btns">
+                  <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnTtsPipe2">🔊 Ascolta</button>
+                </div>
+              </div>
+              <div id="pipelineLevel2Out" class="nesc-prose"></div>
+            </div>
+
+            <div class="m3-card">
+              <div class="card-header-row">
+                <span class="m3-overline">Livello 3 • Stress-Test Strategico (Consiglio)</span>
+                <div class="bar-btns">
+                  <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnTtsPipe3">🔊 Ascolta</button>
+                  <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm" id="btnCopyPipelineXml">📋 Copia XML</button>
+                </div>
+              </div>
+              <div id="pipelineLevel3Out" class="panel-review-container"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="sub-pane hidden" id="sub-ora-incrocio">
+          <div class="m3-card need-profile-card hidden" id="oraNeedProfileBanner" style="margin-bottom:0.85rem;">
+            <div>
+              <span class="m3-overline">Registro numerico non ancora compilato</span>
+              <h3>Per incrociare le carte coi tuoi numeri personali serve Identità</h3>
+              <p class="m3-helper-text">Compila Nome e Data di nascita in Identità per sovrapporre i tuoi numeri karmici alla lettura.</p>
+            </div>
+            <button type="button" class="m3-btn m3-btn-filled" data-goto-registro="1">Compila Identità →</button>
+          </div>
+
+          <div id="oracleCalibrationAlert" class="m3-notice-warn hidden"></div>
+
           <div class="m3-card oracle-today-card" id="oracleTodayPanel" style="margin-bottom:0.9rem;">
             <div class="card-header-row">
               <div>
@@ -856,10 +1102,9 @@
                 <h2 id="oracleTodayTitle">Previsione dell'Oracolo di Oggi</h2>
               </div>
               <div class="bar-btns">
-                <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnRerollOracleToday" title="Riformula la previsione di oggi">↻ Riformula</button>
                 <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnTtsOracleToday" title="Ascolta la previsione di oggi">🔊 Ascolta</button>
-                <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm" id="btnAiOracleToday">Voce AI su Oggi</button>
-                <button type="button" class="m3-btn m3-btn-filled m3-btn-sm" id="btnSendTodayOracleToPanel">Passa Oggi a Prospettive →</button>
+                <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm nesc-ai-badge" id="btnAiOracleToday">Nesc AI</button>
+                <button type="button" class="m3-btn m3-btn-filled m3-btn-sm" id="btnSendTodayOracleToPanel">Passa a Prospettive →</button>
               </div>
             </div>
 
@@ -877,15 +1122,18 @@
           <div class="m3-card m3-form" style="margin-bottom:0.85rem;">
             <div class="card-header-row">
               <div>
-                <span class="m3-overline">Incrocio Stesa × Numeri Pitagorici</span>
-                <h2>Incrocia una Lettura dei Tarocchi nell'Oracolo</h2>
+                <span class="m3-overline">Buffer di Sessione Condiviso</span>
+                <h2>Incrocia nell'Oracolo</h2>
               </div>
-              <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm" id="btnPullLastCeltic">Carica ultima Croce Celtica</button>
+              <div class="bar-btns">
+                <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm" id="btnLoadActiveCaseToOracle">Carica Caso Attivo</button>
+                <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnPullLastCeltic">Ultima Croce Celtica</button>
+              </div>
             </div>
 
             <div class="field-group">
-              <label for="inputOracleReadingText">Risultato delle carte da incrociare</label>
-              <textarea id="inputOracleReadingText" class="m3-textarea" rows="4" placeholder="Incolla qui il risultato della lettura delle carte (oppure invialo dopo la Croce Celtica)..."></textarea>
+              <label for="inputOracleReadingText">Materiale da incrociare (auto-popolato dall'ultimo modulo usato)</label>
+              <textarea id="inputOracleReadingText" class="m3-textarea" rows="4" placeholder="Genera una lettura in Lame, Tempo o Sala Guerra oppure incolla qui il testo..."></textarea>
             </div>
 
             <div class="field-row align-end">
@@ -905,10 +1153,10 @@
                 </select>
               </div>
               <div class="field-group">
-                <button type="button" class="m3-btn m3-btn-filled m3-btn-lg" id="btnRunOracle">Incrocia nell'Oracolo</button>
+                <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm nesc-ai-badge" id="btnAiRunOracle">Nesc AI</button>
               </div>
               <div class="field-group">
-                <button type="button" class="m3-btn m3-btn-tonal m3-btn-lg" id="btnGoPanelFromOracleForm">Prospettive →</button>
+                <button type="button" class="m3-btn m3-btn-filled m3-btn-lg" id="btnRunOracle">Incrocia nell'Oracolo</button>
               </div>
             </div>
 
@@ -919,7 +1167,7 @@
             <div class="card-header-row">
               <span class="m3-overline">Verdetto dell'Oracolo</span>
               <div class="bar-btns">
-                <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm" id="btnAiRunOracle">Incrocio AI</button>
+                <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnTtsOracle" title="Ascolta il verdetto dell'Oracolo">🔊 Ascolta</button>
                 <button type="button" class="m3-btn m3-btn-filled m3-btn-sm" id="btnSendOracleToPanel">Passa a Prospettive →</button>
               </div>
             </div>
@@ -928,7 +1176,255 @@
           </div>
         </div>
 
-        <div class="sub-pane hidden" id="sub-ora-chat">
+        <div class="sub-pane hidden" id="sub-pan-review">
+          <div class="m3-card m3-form" style="margin-bottom:0.85rem;">
+            <div class="card-header-row">
+              <div>
+                <span class="m3-overline">Advisory Panel Simulator</span>
+                <h2>Consiglio degli Esperti</h2>
+              </div>
+              <div class="bar-btns">
+                <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm" id="btnLoadActiveCaseToPanel">Carica Caso Attivo</button>
+                <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnTogglePanelCustomizer">⚙ Consiglieri</button>
+              </div>
+            </div>
+
+            <div>
+              <div class="phase-group-title">Consiglieri seduti al tavolo</div>
+              <div id="activePanelPills" class="panel-roster-pills"></div>
+            </div>
+
+            <div id="panelCustomizerDrawer" class="m3-surface-box hidden">
+              <div class="card-header-row">
+                <span class="m3-overline">Gestione Membri del Consiglio</span>
+                <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnResetDefaultPanel">Ripristina i 5 predefiniti</button>
+              </div>
+              <div id="customActiveAdvisorsList" class="advisors-manage-list" style="margin-bottom:0.75rem;"></div>
+              <div class="phase-group-title">Specialisti pronti</div>
+              <div id="presetExtraAdvisorsList" class="advisors-manage-list" style="margin-bottom:0.75rem;"></div>
+              <div class="field-row align-end">
+                <div class="field-group" style="width:74px;">
+                  <label for="inputCustomAdvIcon">Sigillo</label>
+                  <input type="text" id="inputCustomAdvIcon" class="m3-input" value="⟁" maxlength="4" />
+                </div>
+                <div class="field-group field-grow">
+                  <label for="inputCustomAdvName">Titolo Consigliere</label>
+                  <input type="text" id="inputCustomAdvName" class="m3-input" placeholder="Es. Esperto Immobiliare" />
+                </div>
+                <div class="field-group field-grow">
+                  <label for="inputCustomAdvRole">Priorità</label>
+                  <input type="text" id="inputCustomAdvRole" class="m3-input" placeholder="Es. Valore, vincoli e margine" />
+                </div>
+                <button type="button" class="m3-btn m3-btn-filled m3-btn-sm" id="btnAddCustomAdvisor">+ Aggiungi</button>
+              </div>
+            </div>
+
+            <div class="field-row">
+              <div class="field-group field-grow">
+                <label for="inputPanelDecision">Decisione, strategia o dilemma da valutare</label>
+                <input type="text" id="inputPanelDecision" class="m3-input" placeholder="Es. Accetto l'accordo adesso, rinegozio o aspetto?" />
+              </div>
+              <div class="field-group">
+                <label for="selectPanelStance">Assetto</label>
+                <select id="selectPanelStance" class="m3-input">
+                  <option value="balanced">Equilibrato (Default)</option>
+                  <option value="aggressive">Più Aggressivo</option>
+                  <option value="cautious">Più Prudente</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="field-group">
+              <label for="inputPanelOracleData">Dati forniti dall'Oracolo o dal Caso Attivo</label>
+              <textarea id="inputPanelOracleData" class="m3-textarea" rows="4" placeholder="Auto-caricato dal Caso Attivo oppure incolla qui il contesto..."></textarea>
+            </div>
+
+            <div id="panelError" class="m3-error-box hidden"></div>
+
+            <div class="field-row" style="justify-content:flex-end;gap:0.5rem;">
+              <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm nesc-ai-badge" id="btnAiRunPanel">Nesc AI</button>
+              <button type="button" class="m3-btn m3-btn-filled m3-btn-lg" id="btnRunPanel">Convoca il Consiglio</button>
+            </div>
+          </div>
+
+          <div class="m3-card hidden" id="panelOutputCard">
+            <div class="card-header-row">
+              <span class="m3-overline">Verdetto collegiale &amp; Votazione</span>
+              <div class="bar-btns">
+                <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnTtsPanel" title="Ascolta il verdetto del Consiglio">🔊 Ascolta</button>
+              </div>
+            </div>
+            <div id="inlinePanelVotesChart" style="margin-bottom:0.85rem;"></div>
+            <div id="panelReviewOutput" class="panel-review-container"></div>
+          </div>
+        </div>
+
+        <div class="sub-pane hidden" id="sub-tav-guerra">
+          <div class="m3-segmented-bar" id="warInnerTabs" role="tablist" style="margin-bottom:0.85rem;">
+            <button type="button" class="m3-seg-btn active" data-war-pane="warPaneDominio">Dominio &amp; Negoziazione</button>
+            <button type="button" class="m3-seg-btn" data-war-pane="warPaneMessaggi">Specchio Messaggi</button>
+            <button type="button" class="m3-seg-btn" data-war-pane="warPaneSogni">Radiografia Onirica</button>
+            <button type="button" class="m3-seg-btn" data-war-pane="warPanePortali">Discesa 7 Portali</button>
+          </div>
+
+          <div class="war-inner-pane active" id="warPaneDominio">
+            <div class="m3-card m3-form" style="margin-bottom:0.85rem;">
+              <div class="card-header-row">
+                <div>
+                  <span class="m3-overline">Rapporti di Forza &amp; Leve</span>
+                  <h2>Dominio Sociale &amp; Contromossa</h2>
+                </div>
+                <span class="m3-badge-tonal">Negoziazione d'assalto</span>
+              </div>
+              <div class="field-group">
+                <label for="inputDominioGoal">Il tuo obiettivo reale</label>
+                <input type="text" id="inputDominioGoal" class="m3-input" placeholder="Es. Chiudere l'accordo alle mie condizioni senza cedere sul prezzo" />
+              </div>
+              <div class="field-group">
+                <label for="inputDominioScenario">Scenario, attrito o mossa subita</label>
+                <textarea id="inputDominioScenario" class="m3-textarea" rows="4" placeholder="Descrivi i fatti nudi, chi ha potere di veto e cosa sta succedendo..."></textarea>
+              </div>
+              <div class="field-row" style="justify-content:flex-end;gap:0.5rem;">
+                <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm nesc-ai-badge" id="btnAiRunDominio">Nesc AI</button>
+                <button type="button" class="m3-btn m3-btn-filled m3-btn-lg" id="btnRunDominioOffline">Analizza Scenario</button>
+              </div>
+            </div>
+            <div class="m3-card hidden" id="dominioOutputPanel">
+              <div class="card-header-row">
+                <span class="m3-overline">Strategia &amp; Contromossa</span>
+                <div class="bar-btns">
+                  <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnTtsDominio" title="Ascolta la contromossa">🔊 Ascolta</button>
+                  <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm" id="btnSendDominioToPanel">Prospettive →</button>
+                  <button type="button" class="m3-btn m3-btn-filled m3-btn-sm" id="btnSendDominioToOracle">Passa all'Oracolo →</button>
+                </div>
+              </div>
+              <div id="dominioNarrative" class="nesc-prose"></div>
+            </div>
+          </div>
+
+          <div class="war-inner-pane hidden" id="warPaneMessaggi">
+            <div class="m3-card m3-form" style="margin-bottom:0.85rem;">
+              <div class="card-header-row">
+                <div>
+                  <span class="m3-overline">Analisi Sottotesto &amp; Manipolazioni</span>
+                  <h2>Specchio &amp; Triage Messaggi</h2>
+                </div>
+                <span class="m3-badge-tonal">Autopsia forense</span>
+              </div>
+              <div class="field-group">
+                <label for="inputTriageMsgContext">Chi scrive / contesto rapido (opzionale)</label>
+                <input type="text" id="inputTriageMsgContext" class="m3-input" placeholder="Es. Socio in ritardo sui pagamenti, ex, cliente..." />
+              </div>
+              <div class="field-group">
+                <label for="inputTriageMsgText">Incolla il messaggio, la chat o l'email</label>
+                <textarea id="inputTriageMsgText" class="m3-textarea" rows="4" placeholder="Incolla qui il testo esatto ricevuto..."></textarea>
+              </div>
+              <div class="field-row" style="justify-content:flex-end;gap:0.5rem;">
+                <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm nesc-ai-badge" id="btnAiRunMsgTriage">Nesc AI</button>
+                <button type="button" class="m3-btn m3-btn-filled m3-btn-lg" id="btnRunMsgTriageOffline">Analizza Messaggio</button>
+              </div>
+            </div>
+            <div class="m3-card hidden" id="msgTriageOutputPanel">
+              <div class="card-header-row">
+                <span class="m3-overline">Autopsia Messaggio</span>
+                <div class="bar-btns">
+                  <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnTtsMsgTriage" title="Ascolta l'autopsia">🔊 Ascolta</button>
+                  <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm" id="btnSendMsgTriageToPanel">Prospettive →</button>
+                  <button type="button" class="m3-btn m3-btn-filled m3-btn-sm" id="btnSendMsgTriageToOracle">Passa all'Oracolo →</button>
+                </div>
+              </div>
+              <div id="msgTriageNarrative" class="nesc-prose"></div>
+            </div>
+          </div>
+
+          <div class="war-inner-pane hidden" id="warPaneSogni">
+            <div class="m3-card m3-form" style="margin-bottom:0.85rem;">
+              <div class="card-header-row">
+                <div>
+                  <span class="m3-overline">Decodifica Simbolica Cruda</span>
+                  <h2>Radiografia Onirica</h2>
+                </div>
+                <span class="m3-badge-tonal">Analisi inconscio</span>
+              </div>
+              <div class="field-group">
+                <label for="selectDreamTone">Tono emotivo al risveglio</label>
+                <select id="selectDreamTone" class="m3-input">
+                  <option value="tensione / allarme">Tensione / Allarme</option>
+                  <option value="fuga / inseguimento">Fuga / Inseguimento</option>
+                  <option value="controllo / blocco">Controllo / Blocco</option>
+                  <option value="lucido / rivelatore">Lucido / Rivelatore</option>
+                </select>
+              </div>
+              <div class="field-group">
+                <label for="inputDreamText">Racconto del sogno (fatti, luoghi, azioni)</label>
+                <textarea id="inputDreamText" class="m3-textarea" rows="4" placeholder="Scrivi il sogno appena sveglio senza filtrarlo..."></textarea>
+              </div>
+              <div class="field-row" style="justify-content:flex-end;gap:0.5rem;">
+                <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm nesc-ai-badge" id="btnAiRunDream">Nesc AI</button>
+                <button type="button" class="m3-btn m3-btn-filled m3-btn-lg" id="btnRunDreamOffline">Analizza Sogno</button>
+              </div>
+            </div>
+            <div class="m3-card hidden" id="dreamOutputPanel">
+              <div class="card-header-row">
+                <span class="m3-overline">Radiografia Onirica</span>
+                <div class="bar-btns">
+                  <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnTtsDream" title="Ascolta la radiografia">🔊 Ascolta</button>
+                  <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm" id="btnSendDreamToPanel">Prospettive →</button>
+                  <button type="button" class="m3-btn m3-btn-filled m3-btn-sm" id="btnSendDreamToOracle">Passa all'Oracolo →</button>
+                </div>
+              </div>
+              <div id="dreamNarrative" class="nesc-prose"></div>
+            </div>
+          </div>
+
+          <div class="war-inner-pane hidden" id="warPanePortali">
+            <div class="m3-card m3-form" style="margin-bottom:0.85rem;">
+              <div class="card-header-row">
+                <div>
+                  <span class="m3-overline">Rito di Spoliazione e Bando • Percorso Personale</span>
+                  <h2>Discesa ai 7 Portali</h2>
+                </div>
+                <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnResetGates">Azzera percorso</button>
+              </div>
+              <div class="m3-segmented-bar" id="gatesStepperBar"></div>
+              <div class="field-group">
+                <label for="inputGateAttachment">Attaccamento, alibi o blocco da smontare</label>
+                <input type="text" id="inputGateAttachment" class="m3-input" placeholder="Es. Paura di tagliare un accordo che non rende più..." />
+              </div>
+              <div class="m3-surface-box" id="activeGateCardBody"></div>
+              <div class="field-row" style="justify-content:flex-end;gap:0.5rem;">
+                <button type="button" class="m3-btn m3-btn-tonal" id="btnCompleteGate">Sigilla Portale e Avanza →</button>
+                <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm nesc-ai-badge" id="btnAiRunGate">Nesc AI</button>
+                <button type="button" class="m3-btn m3-btn-filled m3-btn-lg" id="btnRunGateOffline">Analizza Portale</button>
+              </div>
+            </div>
+            <div class="m3-card hidden" id="gateAiOutputPanel">
+              <div class="card-header-row">
+                <span class="m3-overline">Protocollo del Portale</span>
+                <div class="bar-btns">
+                  <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnTtsGate" title="Ascolta il protocollo">🔊 Ascolta</button>
+                  <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm" id="btnSendGateToPanel">Prospettive →</button>
+                  <button type="button" class="m3-btn m3-btn-filled m3-btn-sm" id="btnSendGateToOracle">Passa all'Oracolo →</button>
+                </div>
+              </div>
+              <div id="gateAiNarrative" class="nesc-prose"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="sub-pane hidden" id="sub-tav-dossier">
+          <div class="m3-card" style="margin-bottom:0.85rem;">
+            <div class="card-header-row">
+              <div>
+                <span class="m3-overline">Memoria Letture &amp; Calibrazione Evolutiva</span>
+                <h3>Dossier Salvati</h3>
+              </div>
+              <span class="m3-badge-tonal" id="historyCountLabel">0 salvati</span>
+            </div>
+            <div id="historyAccuracySummary" class="m3-surface-box hidden" style="margin-bottom:0.75rem;"></div>
+            <div id="historyListContainer" class="history-list"></div>
+          </div>
+
           <div class="m3-card chat-panel">
             <div class="card-header-row">
               <div>
@@ -949,421 +1445,169 @@
             </form>
           </div>
         </div>
-
-        <div class="sub-pane hidden" id="sub-ora-dossier">
-          <div class="m3-card">
-            <div class="card-header-row">
-              <div>
-                <span class="m3-overline">Memoria letture</span>
-                <h3>Dossier salvati</h3>
-              </div>
-              <span class="m3-badge-tonal" id="historyCountLabel">0 salvati</span>
-            </div>
-            <div id="historyAccuracySummary" class="m3-surface-box hidden" style="margin-bottom:0.75rem;"></div>
-            <div id="historyListContainer" class="history-list"></div>
-          </div>
-        </div>
       </div>
 
-      <!-- ==================================================================
-           MENÙ 5: PIÙ PROSPETTIVE (CONSIGLIO DEGLI ESPERTI)
-           ================================================================== -->
-      <div class="menu-screen hidden" id="menu-consiglio">
+      <!-- PILASTRO 5: SISTEMA -->
+      <div class="menu-screen hidden" id="menu-impostazioni">
         <div class="section-esoteric-header">
           <div class="sec-sigil-left">
             <div class="sec-sigil-badge">
               <svg class="sec-sigil-svg" viewBox="0 0 48 48">
-                <circle cx="24" cy="24" r="18" fill="none" stroke="var(--md-outline)" stroke-width="1" />
-                <polygon points="24,6 34,39 8,18 40,18 14,39" fill="none" stroke="var(--md-primary)" stroke-width="1.35" class="anim-spin-cw" />
-                <circle cx="24" cy="24" r="4" fill="var(--md-secondary)" class="anim-pulse-core" />
+                <circle cx="24" cy="24" r="16" fill="none" stroke="var(--md-primary)" stroke-width="1.4" stroke-dasharray="4 3" class="anim-spin-cw" />
+                <circle cx="24" cy="24" r="6.5" fill="none" stroke="var(--md-secondary)" stroke-width="1.6" class="anim-pulse-core" />
               </svg>
             </div>
             <div class="sec-sigil-meta">
-              <span class="sec-sigil-code">SIGILLO 05 • PENTACOLO COLLEGIALE</span>
-              <div class="sec-sigil-title m3-glitch" data-text="Più Prospettive — Consiglio">Più Prospettive — Consiglio</div>
-              <div class="sec-tarot-reason" data-tarot-reason="consiglio">Muta in base al verdetto e ai voti del Consiglio</div>
+              <span class="sec-sigil-code">PILASTRO 05 • CONFIGURAZIONE &amp; AI</span>
+              <div class="sec-sigil-title m3-glitch" data-text="Sistema & Temi">Sistema &amp; Temi</div>
+              <div class="sec-tarot-reason">10 Temi Android Pixel • Chiavi AI • Backup • Guida</div>
             </div>
           </div>
-          <button type="button" class="ctx-tarot-btn" data-ctx-tarot="consiglio" title="Tocca per ispezionare l'Arcano del Consiglio">
+          <button type="button" class="ctx-tarot-btn" data-ctx-tarot="impostazioni" title="Arcano Sistema">
             <div class="ctx-tarot-info">
-              <span class="ctx-tarot-kicker">ARCANO VOTO</span>
-              <span class="ctx-tarot-name" data-tarot-label="consiglio">XI • La Giustizia</span>
+              <span class="ctx-tarot-kicker">SISTEMA</span>
+              <span class="ctx-tarot-name" data-tarot-label="impostazioni">XIV • Temperanza</span>
             </div>
-            <div class="ctx-tarot-frame" data-tarot-frame="consiglio"></div>
+            <div class="ctx-tarot-frame" data-tarot-frame="impostazioni"></div>
           </button>
         </div>
 
         <div class="m3-segmented-bar" role="tablist">
-          <button type="button" class="m3-seg-btn active" data-subtab="pan-review">Tavolo del Consiglio</button>
-          <button type="button" class="m3-seg-btn" data-subtab="pan-custom">Personalizza Consiglieri</button>
+          <button type="button" class="m3-seg-btn active" data-subtab="sys-temi">Temi Pixel (10)</button>
+          <button type="button" class="m3-seg-btn" data-subtab="sys-ai">Chiavi AI &amp; Guide</button>
+          <button type="button" class="m3-seg-btn" data-subtab="sys-dati">Backup &amp; Profili</button>
+          <button type="button" class="m3-seg-btn" data-subtab="sys-guida">Manuale App</button>
         </div>
 
-        <div class="sub-pane active" id="sub-pan-review">
-          <div class="m3-card m3-form" style="margin-bottom:0.85rem;">
-            <div class="card-header-row">
-              <div>
-                <span class="m3-overline">Advisory Panel Simulator</span>
-                <h2>Consiglio degli Esperti</h2>
-              </div>
-              <div class="bar-btns">
-                <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm" id="btnPullLastOracle">Importa dall'Oracolo</button>
-                <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnPullLastCelticToPanel">Importa da Tarocchi</button>
-              </div>
-            </div>
-
-            <div>
-              <div class="phase-group-title">Consiglieri seduti al tavolo</div>
-              <div id="activePanelPills" class="panel-roster-pills"></div>
-            </div>
-
-            <div class="field-row">
-              <div class="field-group field-grow">
-                <label for="inputPanelDecision">Decisione, strategia o dilemma da valutare</label>
-                <input type="text" id="inputPanelDecision" class="m3-input" placeholder="Es. Accetto l'accordo adesso, rinegozio o aspetto?" />
-              </div>
-              <div class="field-group">
-                <label for="selectPanelStance">Assetto</label>
-                <select id="selectPanelStance" class="m3-input">
-                  <option value="balanced">Equilibrato (Default)</option>
-                  <option value="aggressive">Più Aggressivo</option>
-                  <option value="cautious">Più Prudente</option>
-                </select>
-              </div>
-            </div>
-
-            <div class="field-group">
-              <label for="inputPanelOracleData">Dati forniti dall'Oracolo o contesto dettagliato</label>
-              <textarea id="inputPanelOracleData" class="m3-textarea" rows="4" placeholder="Premi 'Importa dall'Oracolo' oppure scrivi direttamente la situazione..."></textarea>
-            </div>
-
-            <div id="panelError" class="m3-error-box hidden"></div>
-
-            <div class="field-row" style="justify-content:flex-end;">
-              <button type="button" class="m3-btn m3-btn-filled m3-btn-lg" id="btnRunPanel">Convoca il Consiglio</button>
-            </div>
-          </div>
-
-          <div class="m3-card hidden" id="panelOutputCard">
-            <div class="card-header-row">
-              <span class="m3-overline">Verdetto collegiale &amp; Votazione</span>
-              <div class="bar-btns">
-                <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnRerollPanel" title="Riformula i pareri con altre frasi">↻ Riformula</button>
-                <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnTtsPanel" title="Ascolta il verdetto del Consiglio">🔊 Ascolta</button>
-                <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm" id="btnAiRunPanel">Convoca con AI</button>
-              </div>
-            </div>
-            <div id="inlinePanelVotesChart" style="margin-bottom:0.85rem;"></div>
-            <div id="panelReviewOutput" class="panel-review-container"></div>
-          </div>
-        </div>
-
-        <div class="sub-pane hidden" id="sub-pan-custom">
+        <div class="sub-pane active" id="sub-sys-temi">
           <div class="m3-card" style="margin-bottom:0.85rem;">
             <div class="card-header-row">
               <div>
-                <span class="m3-overline">Il tuo tavolo attivo</span>
-                <h3>Membri attuali del Consiglio</h3>
+                <span class="m3-overline">Material You • Android 17 Pixel Engine</span>
+                <h2>Pacchetti Colore Tema (10 Stili)</h2>
               </div>
-              <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnResetDefaultPanel">Ripristina i 5 predefiniti</button>
+              <span class="m3-badge-tonal" id="settingsThemeBadge">Cyberpunk Scuro</span>
             </div>
-            <div id="customActiveAdvisorsList" class="advisors-manage-list"></div>
+            <p class="m3-helper-text" style="margin-bottom:0.85rem;">
+              Seleziona uno dei 10 pacchetti cromatici ispirati alla palette dinamica Google Pixel (inclusi Scuro, Chiaro e AMOLED Pitch Black).
+            </p>
+            <div class="pixel-themes-grid" id="pixelThemesGrid"></div>
           </div>
+        </div>
 
-          <div class="two-col-grid">
-            <div class="m3-card">
-              <span class="m3-overline">Specialisti pronti</span>
-              <h3 style="margin-bottom:0.55rem;">Aggiungi con 1 tocco</h3>
-              <div id="presetExtraAdvisorsList" class="advisors-manage-list"></div>
+        <div class="sub-pane hidden" id="sub-sys-ai">
+          <div class="m3-card" id="aiKeyTopSection" style="margin-bottom:0.9rem;">
+            <div class="card-header-row">
+              <div>
+                <span class="m3-overline">Connessione Intelligenza Artificiale</span>
+                <h2>Collega la tua Chiave AI</h2>
+              </div>
+              <span class="m3-badge-tonal" id="aiMenuCurrentBadge">Motore Integrato Attivo</span>
             </div>
 
-            <div class="m3-card m3-form">
-              <div>
-                <span class="m3-overline">Crea esperto su misura</span>
-                <h3>Nuovo Consigliere</h3>
-              </div>
+            <div class="m3-banner-tonal">
+              <strong>Regola testo Offline / AI:</strong> senza chiave l'app genera testo locale e mostra il badge <strong>Nesc AI</strong> con glitch. Inserendo una chiave AI valida, tutti i riquadri generano esclusivamente risposte AI con la stessa grafica pulita.
+            </div>
+
+            <div class="ai-mode-grid">
+              <label class="m3-radio-card">
+                <input type="radio" name="aiModePage" value="offline" checked />
+                <div>
+                  <div class="m3-box-title">1. Motore Interno (Senza Chiave)</div>
+                  <div class="m3-box-sub">100% gratuito e offline. Calcola tutti i numeri, i Tarocchi, l'Oracolo e il Consiglio in autonomia.</div>
+                </div>
+              </label>
+
+              <label class="m3-radio-card">
+                <input type="radio" name="aiModePage" value="byok" />
+                <div>
+                  <div class="m3-box-title">2. Usa la tua Chiave AI Personale</div>
+                  <div class="m3-box-sub">Collega Google Gemini (gratis), ChatGPT, Claude, Groq o OpenRouter per risposte generative su misura.</div>
+                </div>
+              </label>
+
+              <label class="m3-radio-card">
+                <input type="radio" name="aiModePage" value="cloud" />
+                <div>
+                  <div class="m3-box-title">3. Server Cloud proprio</div>
+                  <div class="m3-box-sub">Opzionale: solo se pubblichi la WebApp su un tuo server Vercel con endpoint <code>/api/nesc</code>.</div>
+                </div>
+              </label>
+            </div>
+
+            <div id="aiKeyEditorCard" class="m3-surface-box">
               <div class="field-row">
-                <div class="field-group" style="width:82px;">
-                  <label for="inputCustomAdvIcon">Sigillo</label>
-                  <input type="text" id="inputCustomAdvIcon" class="m3-input" value="⟁" maxlength="4" />
+                <div class="field-group">
+                  <label for="aiProviderPage">Servizio AI selezionato</label>
+                  <select id="aiProviderPage" class="m3-input">
+                    <option value="gemini">Google Gemini (Consigliato — Gratis)</option>
+                    <option value="openai">ChatGPT / OpenAI</option>
+                    <option value="claude">Claude / Anthropic</option>
+                    <option value="groq">Groq (Llama 3.3 — Gratis &amp; Veloce)</option>
+                    <option value="openrouter">OpenRouter (Tutti i modelli)</option>
+                  </select>
                 </div>
+
                 <div class="field-group field-grow">
-                  <label for="inputCustomAdvName">Titolo del Consigliere</label>
-                  <input type="text" id="inputCustomAdvName" class="m3-input" placeholder="Es. Esperto Immobiliare" />
+                  <label for="aiApiKeyPage">
+                    Incolla qui la tua API Key
+                    <span class="field-hint">(auto-rilevamento prefisso)</span>
+                  </label>
+                  <div class="input-with-btn">
+                    <input type="password" id="aiApiKeyPage" class="m3-input" placeholder="Es. AIzaSy... / sk-proj-... / sk-ant-... / gsk_..." autocomplete="off" />
+                    <button type="button" class="m3-btn m3-btn-outlined" id="btnToggleKeyVisibility" title="Mostra o nascondi chiave">
+                      <svg class="eso-ico eso-ico-sm"><use href="#ico-oracolo" /></svg>
+                    </button>
+                  </div>
                 </div>
               </div>
-              <div class="field-group">
-                <label for="inputCustomAdvRole">Angolo di valutazione e priorità</label>
-                <input type="text" id="inputCustomAdvRole" class="m3-input" placeholder="Es. Valore, vincoli e rivendibilità" />
-              </div>
-              <button type="button" class="m3-btn m3-btn-filled" id="btnAddCustomAdvisor">+ Aggiungi al mio Consiglio</button>
-            </div>
-          </div>
-        </div>
-      </div>
 
-      <!-- ==================================================================
-           MENÙ 6: GRAFICI & TELEMETRIA ANIMATA
-           ================================================================== -->
-      <div class="menu-screen hidden" id="menu-grafici">
-        <div class="section-esoteric-header">
-          <div class="sec-sigil-left">
-            <div class="sec-sigil-badge">
-              <svg class="sec-sigil-svg" viewBox="0 0 48 48">
-                <circle cx="24" cy="24" r="18" fill="none" stroke="var(--md-outline-variant)" stroke-width="1.2" />
-                <path d="M6 24 Q 15 10, 24 24 T 42 24" fill="none" stroke="var(--md-secondary)" stroke-width="2" class="anim-wave-flow" />
-                <path d="M6 24 Q 15 38, 24 24 T 42 24" fill="none" stroke="var(--md-primary)" stroke-width="1.5" class="anim-wave-flow" />
-              </svg>
-            </div>
-            <div class="sec-sigil-meta">
-              <span class="sec-sigil-code">SIGILLO 06 • TELEMETRIA &amp; VETTORI</span>
-              <div class="sec-sigil-title m3-glitch" data-text="Grafici Animati & Sintesi Dati">Grafici Animati &amp; Sintesi Dati</div>
-              <div class="sec-tarot-reason" data-tarot-reason="grafici">Carta associata all'elemento dominante dei grafici</div>
-            </div>
-          </div>
-          <button type="button" class="ctx-tarot-btn" data-ctx-tarot="grafici" title="Tocca per ispezionare l'Arcano dominante dei dati">
-            <div class="ctx-tarot-info">
-              <span class="ctx-tarot-kicker">ARCANO DATI</span>
-              <span class="ctx-tarot-name" data-tarot-label="grafici">XXI • Il Mondo</span>
-            </div>
-            <div class="ctx-tarot-frame" data-tarot-frame="grafici"></div>
-          </button>
-        </div>
-
-        <div class="m3-card m3-form" style="margin-bottom:0.9rem;">
-          <div class="card-header-row">
-            <div>
-              <span class="m3-overline">Ingresso Dati Multi-Sezione</span>
-              <h2>Incolla i dati delle sezioni o importa in 1 tocco</h2>
-            </div>
-            <div class="bar-btns">
-              <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm" id="btnSyncAllSectionsCharts">Importa da tutte le sezioni</button>
-              <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnPasteClipboardCharts">Incolla appunti</button>
-            </div>
-          </div>
-
-          <p class="m3-helper-text">
-            Incolla direttamente i risultati di <strong>Registro, Calendario, Tarocchi, Oracolo o Prospettive</strong>: il motore estrae frequenze 1–9, bilancio elementale, flusso/attrito e aggiorna la carta dei Tarocchi associata.
-          </p>
-
-          <div class="field-group">
-            <label for="inputChartsPasteData">Area di incolla diretta dati</label>
-            <textarea
-              id="inputChartsPasteData"
-              class="m3-textarea"
-              rows="5"
-              placeholder="Incolla qui i risultati copiati dalle varie sezioni oppure premi 'Importa da tutte le sezioni'..."
-            ></textarea>
-          </div>
-
-          <div class="field-row" style="justify-content:space-between;align-items:center;">
-            <div class="bar-btns">
-              <span class="m3-badge-tonal" id="chartElemDominant">Elemento: —</span>
-              <span class="m3-badge-tonal" id="chartSpectrumPeak">Picco: —</span>
-              <span class="m3-badge-tonal" id="chartFlowRatio">Flusso: 50%</span>
-            </div>
-            <div class="bar-btns">
-              <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnClearChartsData">Pulisci</button>
-              <button type="button" class="m3-btn m3-btn-filled" id="btnGenerateAnimatedCharts">Genera Grafici Animati</button>
-            </div>
-          </div>
-          <div class="m3-helper-text" id="chartsStatusLabel">Motore NescCharts SVG Glitch pronto.</div>
-          <div class="m3-helper-text" id="chartWaveSummary" style="display:none;"></div>
-        </div>
-
-        <!-- TUTTI E 6 I GRAFICI NATIVI SVG GLITCH DI CHARTS.JS -->
-        <div class="charts-grid-layout" id="chartsVisualContainer">
-          <div id="chartRadarSignature"></div>
-          <div id="chartBarsSpectrum"></div>
-          <div id="chartDayGauges"></div>
-          <div id="chartCouncilVotes"></div>
-        </div>
-
-        <div class="charts-wide-grid">
-          <div id="chartLifeWave"></div>
-          <div id="chartOracleTimeline"></div>
-        </div>
-
-        <div class="m3-card">
-          <div class="card-header-row">
-            <div>
-              <span class="m3-overline">Matrice Riassuntiva Multi-Modulo</span>
-              <h3>Tabella Telemetrica delle Sezioni</h3>
-            </div>
-            <span class="m3-badge-tonal" id="chartsSectionsCount">0 moduli rilevati</span>
-          </div>
-          <div class="glitch-table-wrap">
-            <table class="glitch-table" id="chartsTelemetryTable">
-              <thead>
-                <tr>
-                  <th>Modulo / Fonte</th>
-                  <th>Valori &amp; Numeri Estratti</th>
-                  <th>Polarità / Esito</th>
-                  <th>Segnale Operativo</th>
-                </tr>
-              </thead>
-              <tbody id="chartsTelemetryBody">
-                <tr>
-                  <td><strong>Sistema</strong></td>
-                  <td>Nessun dato ancora caricato</td>
-                  <td>In attesa</td>
-                  <td>Premi "Importa da tutte le sezioni" o incolla il testo sopra</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </div>
-
-      <!-- ==================================================================
-           MENÙ 7: CHIAVI AI & GUIDE COMPLETE (SOLO NEL MENÙ LATERALE)
-           ================================================================== -->
-      <div class="menu-screen hidden" id="menu-aikeys">
-        <div class="section-esoteric-header">
-          <div class="sec-sigil-left">
-            <div class="sec-sigil-badge">
-              <svg class="sec-sigil-svg" viewBox="0 0 48 48">
-                <circle cx="24" cy="24" r="17" fill="none" stroke="var(--md-primary)" stroke-width="1.3" stroke-dasharray="3 4" class="anim-spin-cw" />
-                <circle cx="24" cy="24" r="7" fill="none" stroke="var(--md-secondary)" stroke-width="1.6" class="anim-pulse-core" />
-                <path d="M24 10v6M24 32v6M10 24h6M32 24h6" stroke="var(--md-tertiary)" stroke-width="1.4" />
-              </svg>
-            </div>
-            <div class="sec-sigil-meta">
-              <span class="sec-sigil-code">SIGILLO 07 • NODO NEURALE</span>
-              <div class="sec-sigil-title m3-glitch" data-text="Chiavi AI & Guide">Chiavi AI &amp; Guide</div>
-              <div class="sec-tarot-reason" data-tarot-reason="aikeys">L'Eremita offline • Il Mago a chiave attiva</div>
-            </div>
-          </div>
-          <button type="button" class="ctx-tarot-btn" data-ctx-tarot="aikeys" title="Tocca per ispezionare l'Arcano del Nucleo AI">
-            <div class="ctx-tarot-info">
-              <span class="ctx-tarot-kicker">NUCLEO AI</span>
-              <span class="ctx-tarot-name" data-tarot-label="aikeys">IX • L'Eremita</span>
-            </div>
-            <div class="ctx-tarot-frame" data-tarot-frame="aikeys"></div>
-          </button>
-        </div>
-
-        <div class="m3-card" id="aiKeyTopSection" style="margin-bottom:0.9rem;">
-          <div class="card-header-row">
-            <div>
-              <span class="m3-overline">Connessione Intelligenza Artificiale</span>
-              <h2>Collega la tua Chiave AI</h2>
-            </div>
-            <span class="m3-badge-tonal" id="aiMenuCurrentBadge">Motore Integrato Attivo</span>
-          </div>
-
-          <div class="m3-banner-tonal">
-            <strong>Privacy totale:</strong> la chiave che incolli qui resta salvata <strong>solo sul tuo dispositivo</strong> e puoi rimuoverla quando vuoi.
-          </div>
-
-          <div class="ai-mode-grid">
-            <label class="m3-radio-card">
-              <input type="radio" name="aiModePage" value="offline" checked />
-              <div>
-                <div class="m3-box-title">1. Motore Interno (Senza Chiave)</div>
-                <div class="m3-box-sub">100% gratuito e offline. Calcola tutti i numeri, i Tarocchi, l'Oracolo e il Consiglio in autonomia.</div>
-              </div>
-            </label>
-
-            <label class="m3-radio-card">
-              <input type="radio" name="aiModePage" value="byok" />
-              <div>
-                <div class="m3-box-title">2. Usa la tua Chiave AI Personale</div>
-                <div class="m3-box-sub">Collega Google Gemini (gratis), ChatGPT, Claude, Groq o OpenRouter per risposte generative su misura.</div>
-              </div>
-            </label>
-
-            <label class="m3-radio-card">
-              <input type="radio" name="aiModePage" value="cloud" />
-              <div>
-                <div class="m3-box-title">3. Server Cloud proprio</div>
-                <div class="m3-box-sub">Opzionale: solo se pubblichi la WebApp su un tuo server Vercel con endpoint <code>/api/nesc</code>.</div>
-              </div>
-            </label>
-          </div>
-
-          <div id="aiKeyEditorCard" class="m3-surface-box">
-            <div class="field-row">
-              <div class="field-group">
-                <label for="aiProviderPage">Servizio AI selezionato</label>
-                <select id="aiProviderPage" class="m3-input">
-                  <option value="gemini">Google Gemini (Consigliato — Gratis)</option>
-                  <option value="openai">ChatGPT / OpenAI</option>
-                  <option value="claude">Claude / Anthropic</option>
-                  <option value="groq">Groq (Llama 3.3 — Gratis &amp; Veloce)</option>
-                  <option value="openrouter">OpenRouter (Tutti i modelli)</option>
-                </select>
-              </div>
-
-              <div class="field-group field-grow">
-                <label for="aiApiKeyPage">
-                  Incolla qui la tua API Key
-                  <span class="field-hint">(auto-rilevamento prefisso)</span>
-                </label>
-                <div class="input-with-btn">
-                  <input type="password" id="aiApiKeyPage" class="m3-input" placeholder="Es. AIzaSy... / sk-proj-... / sk-ant-... / gsk_..." autocomplete="off" />
-                  <button type="button" class="m3-btn m3-btn-outlined" id="btnToggleKeyVisibility" title="Mostra o nascondi chiave">
-                    <svg class="eso-ico eso-ico-sm"><use href="#ico-oracolo" /></svg>
+              <div class="field-row align-end" style="margin-top:0.65rem;">
+                <div class="field-group field-grow">
+                  <label for="aiModelSelectPage">Modello AI attivo <span class="field-hint">(default Gemini: gemini-3.1-flash-lite)</span></label>
+                  <select id="aiModelSelectPage" class="m3-input">
+                    <option value="gemini-3.1-flash-lite" selected>gemini-3.1-flash-lite (Predefinito • Veloce &amp; Quota Ampia)</option>
+                  </select>
+                </div>
+                <div class="field-group">
+                  <button type="button" class="m3-btn m3-btn-tonal" id="btnFetchModelsPage">
+                    🔄 Carica tutti i modelli dalla chiave
                   </button>
                 </div>
               </div>
+
+              <div class="field-row hidden" id="aiCustomModelWrap" style="margin-top:0.55rem;">
+                <div class="field-group field-grow">
+                  <label for="aiCustomModelPage">ID Modello personalizzato</label>
+                  <input type="text" id="aiCustomModelPage" class="m3-input" placeholder="Es. gemini-3.1-flash-lite / gpt-4.1-mini / claude-sonnet-4-20250514" />
+                </div>
+              </div>
             </div>
 
-            <div class="field-row align-end" style="margin-top:0.65rem;">
-              <div class="field-group field-grow">
-                <label for="aiModelSelectPage">Modello AI attivo <span class="field-hint">(default Gemini: gemini-3.1-flash-lite)</span></label>
-                <select id="aiModelSelectPage" class="m3-input">
-                  <option value="gemini-3.1-flash-lite" selected>gemini-3.1-flash-lite (Predefinito • Veloce &amp; Quota Ampia)</option>
-                </select>
-              </div>
+            <div id="aiCloudEditorCard" class="m3-surface-box hidden">
               <div class="field-group">
-                <button type="button" class="m3-btn m3-btn-tonal" id="btnFetchModelsPage" title="Interroga la tua API Key per elencare tutti i modelli abilitati">
-                  🔄 Carica tutti i modelli dalla chiave
-                </button>
+                <label for="aiCloudUrlPage">URL Server Cloud</label>
+                <input type="url" id="aiCloudUrlPage" class="m3-input" placeholder="https://tuo-sito.vercel.app/api/nesc" />
+              </div>
+              <div class="field-group" style="margin-top:0.55rem;">
+                <label for="aiCloudTokenPage">Token Server <span class="field-hint">(opzionale — inviato come header <code>x-nesc-token</code>)</span></label>
+                <input type="password" id="aiCloudTokenPage" class="m3-input" placeholder="Lascia vuoto se non hai impostato NESC_CLIENT_SECRET su Vercel" autocomplete="off" />
               </div>
             </div>
 
-            <div class="field-row hidden" id="aiCustomModelWrap" style="margin-top:0.55rem;">
-              <div class="field-group field-grow">
-                <label for="aiCustomModelPage">ID Modello personalizzato</label>
-                <input type="text" id="aiCustomModelPage" class="m3-input" placeholder="Es. gemini-3.1-flash-lite / gpt-4.1-mini / claude-sonnet-4-20250514" />
+            <div id="aiTestResultBox" class="ai-test-result hidden"></div>
+
+            <div class="card-header-row" style="margin-top:0.85rem;margin-bottom:0;">
+              <button type="button" class="m3-btn m3-btn-text" id="btnScrollToGuides">Guide passo-passo qui sotto ↓</button>
+              <div class="bar-btns">
+                <button type="button" class="m3-btn m3-btn-outlined" id="btnRemoveKeyPage">Rimuovi chiave</button>
+                <button type="button" class="m3-btn m3-btn-tonal" id="btnTestKeyPage">Testa chiave</button>
+                <button type="button" class="m3-btn m3-btn-filled" id="btnSaveKeyPage">Salva impostazione</button>
               </div>
             </div>
           </div>
 
-          <div id="aiCloudEditorCard" class="m3-surface-box hidden">
-            <div class="field-group">
-              <label for="aiCloudUrlPage">URL Server Cloud</label>
-              <input type="url" id="aiCloudUrlPage" class="m3-input" placeholder="https://tuo-sito.vercel.app/api/nesc" />
-            </div>
-            <div class="field-group" style="margin-top:0.55rem;">
-              <label for="aiCloudTokenPage">Token Server <span class="field-hint">(opzionale — inviato come header <code>x-nesc-token</code>)</span></label>
-              <input type="password" id="aiCloudTokenPage" class="m3-input" placeholder="Lascia vuoto se non hai impostato NESC_CLIENT_SECRET su Vercel" autocomplete="off" />
-            </div>
-          </div>
-
-          <div id="aiTestResultBox" class="ai-test-result hidden"></div>
-
-          <div class="card-header-row" style="margin-top:0.85rem;margin-bottom:0;">
-            <button type="button" class="m3-btn m3-btn-text" id="btnScrollToGuides">
-              Guide passo-passo qui sotto ↓
-            </button>
-            <div class="bar-btns">
-              <button type="button" class="m3-btn m3-btn-outlined" id="btnRemoveKeyPage">Rimuovi chiave</button>
-              <button type="button" class="m3-btn m3-btn-tonal" id="btnTestKeyPage">Testa chiave</button>
-              <button type="button" class="m3-btn m3-btn-filled" id="btnSaveKeyPage">Salva impostazione</button>
-            </div>
-          </div>
-        </div>
-
-        <div id="aiGuidesSection">
-          <div class="m3-card info-ai-recommend-banner" style="margin-bottom:0.9rem;">
-            <span class="m3-overline">Come funziona la modalità Nesc AI</span>
-            <h3 style="margin-bottom:0.35rem;">Con la chiave inserita, tutti i dati narrativi li genera l'AI</h3>
-            <p class="m3-helper-text">
-              Una volta inserita una chiave AI valida (o attivato un Server Cloud proprio), la barra in alto cambia da <strong>NESC</strong> a <strong>Nesc AI</strong> e l'app smette di usare le frasi preimpostate locali: <strong>ogni lettura in tutti i menù</strong> (Registro, Calendario, Tarocchi Balistici 1–3 carte, Croce Celtica, Oracolo di Oggi, Incrocio Oracolo, Più Prospettive e Chat) viene generata direttamente dall'AI. I calcoli numerici restano verificati alla base così l'AI non sbaglia mai i conti. Se rimuovi la chiave, l'app torna automaticamente alla modalità locale offline.
-            </p>
-          </div>
-          <div class="guide-cards-grid">
+          <div id="aiGuidesSection" class="guide-cards-grid">
             <article class="m3-card guide-provider-card recommended-guide">
               <div class="card-header-row" style="margin-bottom:0.45rem;">
                 <div class="guide-provider-title">
@@ -1389,7 +1633,7 @@
                 <span class="guide-pill paid">CREDITO API</span>
               </div>
               <ol class="guide-steps-list">
-                <li>Vai su <a href="https://platform.openai.com/api-keys" target="_blank" rel="noopener">platform.openai.com/api-keys</a> (richiede credito API).</li>
+                <li>Vai su <a href="https://platform.openai.com/api-keys" target="_blank" rel="noopener">platform.openai.com/api-keys</a>.</li>
                 <li>Premi <strong>"+ Create new secret key"</strong> e copia <code>sk-proj-...</code>.</li>
               </ol>
               <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" data-pick-provider="openai">Seleziona ChatGPT ↑</button>
@@ -1429,390 +1673,149 @@
             </article>
           </div>
         </div>
-      </div>
 
-      <!-- ==================================================================
-           MENÙ 8: INFO & GUIDA COMPLETA DELL'APP (PAGINA PER PAGINA)
-           ================================================================== -->
-      <div class="menu-screen hidden" id="menu-info">
-        <div class="section-esoteric-header">
-          <div class="sec-sigil-left">
-            <div class="sec-sigil-badge">
-              <svg class="sec-sigil-svg" viewBox="0 0 48 48">
-                <polygon points="24,4 42,14 42,34 24,44 6,34 6,14" fill="none" stroke="var(--md-primary)" stroke-width="1.4" class="anim-spin-cw" />
-                <circle cx="24" cy="24" r="9" fill="none" stroke="var(--md-secondary)" stroke-width="1.4" class="anim-pulse-core" />
-                <circle cx="24" cy="24" r="2.5" fill="var(--md-tertiary)" />
-              </svg>
-            </div>
-            <div class="sec-sigil-meta">
-              <span class="sec-sigil-code">SIGILLO 08 • MANUALE OPERATIVO</span>
-              <div class="sec-sigil-title m3-glitch" data-text="Info & Guida dell'App">Info &amp; Guida dell'App</div>
-              <div class="sec-tarot-reason" data-tarot-reason="info">La lanterna dell'Eremita: come usare ogni modulo di NESC</div>
-            </div>
-          </div>
-          <button type="button" class="ctx-tarot-btn" data-ctx-tarot="info" title="Tocca per ispezionare l'Arcano della Guida">
-            <div class="ctx-tarot-info">
-              <span class="ctx-tarot-kicker">ARCANO GUIDA</span>
-              <span class="ctx-tarot-name" data-tarot-label="info">IX • L'Eremita</span>
-            </div>
-            <div class="ctx-tarot-frame" data-tarot-frame="info"></div>
-          </button>
-        </div>
-
-        <div style="margin-bottom:0.75rem;">
-          <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" data-menu="impostazioni">← Torna a Impostazioni</button>
-        </div>
-
-        <!-- Avviso importante sulle potenzialità con chiave AI -->
-        <div class="m3-card info-ai-recommend-banner" style="margin-bottom:0.9rem;">
-          <div class="card-header-row" style="margin-bottom:0.35rem;">
-            <div>
-              <span class="m3-overline">Motore Locale vs Chiave AI Personale</span>
-              <h3>Vuoi usare NESC al 100%? Collega una chiave AI</h3>
-            </div>
-            <button type="button" class="m3-btn m3-btn-filled m3-btn-sm" data-menu="aikeys">Aggiungi chiave AI →</button>
-          </div>
-          <p class="m3-helper-text">
-            La versione <strong>senza chiave AI è limitata</strong>: funziona 100% offline con calcoli pitagorici esatti e frasi preimpostate del dizionario interno. <strong>Se invece aggiungi la tua chiave AI personale</strong> (es. <em>Google Gemini</em> gratuita con modello <code>gemini-3.1-flash-lite</code>), <strong>l'app lavora al 100%</strong> generando letture profonde, incroci su misura dell'Oracolo, analisi complete della Croce Celtica e confronti realistici del Consiglio degli Esperti. Ti consigliamo vivamente di inserire una chiave AI in <strong>Impostazioni → Chiavi AI &amp; Guide</strong> (la chiave resta sempre solo sul tuo telefono e non viene inclusa nei backup).
-          </p>
-        </div>
-
-        <!-- Flusso consigliato in 4 passi -->
-        <div class="m3-card info-workflow-banner" style="margin-bottom:0.9rem;">
-          <span class="m3-overline">Architettura del Protocollo NESC</span>
-          <h2>Come funziona l'applicazione in sintesi</h2>
-          <p class="m3-helper-text" style="margin-top:0.3rem;">
-            <strong>NESC</strong> unisce quattro motori complementari — <strong>Numerologia Pitagorica rigorosa</strong>, <strong>Tarocchi Rider-Waite-Smith a 78 carte</strong>, <strong>Oracolo sincronico</strong> e <strong>Consiglio degli Esperti</strong> — in un unico flusso operativo che funziona <strong>100% gratis e offline</strong> (con possibilità opzionale di collegare la tua chiave AI personale per risposte generative su misura).
-          </p>
-          <div class="info-flow-steps">
-            <div class="info-flow-chip"><strong>1. Registro</strong><span>Inserisci nome di nascita e data</span></div>
-            <div class="info-flow-chip"><strong>2. Calendario / Tarocchi</strong><span>Leggi le date o stendi le 10 carte</span></div>
-            <div class="info-flow-chip"><strong>3. L'Oracolo</strong><span>Vedi la previsione di oggi o incrocia le carte</span></div>
-            <div class="info-flow-chip"><strong>4. Prospettive &amp; Grafici</strong><span>Fai votare i 5 esperti e analizza i grafici</span></div>
-          </div>
-        </div>
-
-        <!-- Spiegazione Pagina per Pagina -->
-        <div class="info-pages-grid">
-          <article class="m3-card info-page-card">
-            <div class="info-card-head">
-              <span class="drawer-icon"><svg class="eso-ico"><use href="#ico-registro" /></svg></span>
-              <div>
-                <span class="m3-overline">Pagina 1</span>
-                <h3>Il tuo Registro</h3>
+        <div class="sub-pane hidden" id="sub-sys-dati">
+          <div class="settings-grid" style="margin-bottom:0.9rem;">
+            <article class="m3-card settings-card">
+              <div class="card-header-row" style="margin-bottom:0.4rem;">
+                <div>
+                  <span class="m3-overline">Notifiche &amp; Audio</span>
+                  <h3>Promemoria &amp; Voce TTS</h3>
+                </div>
               </div>
-            </div>
-            <p class="m3-helper-text">
-              È il punto di partenza personale. Inserendo <strong>nome e cognome completi all'anagrafe di nascita</strong> (inclusi eventuali secondi nomi) e la <strong>data di nascita</strong>, NESC calcola i tuoi 4 Pilastri (<em>Cammino di Vita, Espressione, Anima, Personalità</em>), rileva eventuali <strong>Debiti Karmici</strong> (13/4, 14/5, 16/7, 19/1), costruisce la <strong>Matrice 1–9</strong> (evidenziando i numeri mancanti dove picchia l'attrito e quelli ipertrofici) e traccia <strong>Cicli, Picchi, Sfide e Mappa da 0 a 100 anni</strong>.
-            </p>
-            <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm" data-menu="registro">Apri Il tuo Registro →</button>
-          </article>
-
-          <article class="m3-card info-page-card">
-            <div class="info-card-head">
-              <span class="drawer-icon"><svg class="eso-ico"><use href="#ico-calendario" /></svg></span>
-              <div>
-                <span class="m3-overline">Pagina 2</span>
-                <h3>Calendario &amp; Tattica</h3>
-              </div>
-            </div>
-            <p class="m3-helper-text">
-              Analizza come il tempo impatta sul tuo registro in 3 sotto-schede:
-              <br>• <strong>Oggi / Data:</strong> mostra i 4 Gauge del giorno e ti permette di abbinare fino a <strong>3 Carte Rapide</strong> dal mazzo da 78 carte.
-              <br>• <strong>Finestra Tattica:</strong> scegli un obiettivo (soldi/firma, chiamata, trattativa, chiusura) e un intervallo di date per trovare i 1–2 giorni migliori, validandoli con una terna di Tarocchi.
-              <br>• <strong>Anno Personale:</strong> legge il ciclo annuale che scatta a ogni tuo compleanno.
-            </p>
-            <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm" data-menu="calendario">Apri Calendario &amp; Tattica →</button>
-          </article>
-
-          <article class="m3-card info-page-card">
-            <div class="info-card-head">
-              <span class="drawer-icon"><svg class="eso-ico"><use href="#ico-tarocchi" /></svg></span>
-              <div>
-                <span class="m3-overline">Pagina 3</span>
-                <h3>Arcani &amp; Tarocchi (78 Carte)</h3>
-              </div>
-            </div>
-            <p class="m3-helper-text">
-              Ospita due strumenti visivi completi in stile cyberpunk RWS:
-              <br>• <strong>Croce Celtica a 10 Carte:</strong> opera con <em>Muro Tagliafuoco</em> (valuta solo la tua domanda e le 10 carte estratte, leggendo le rovesciate come polarità d'Ombra e mai come superstizione). Con 1 tocco invii l'esito all'Oracolo o al Consiglio.
-              <br>• <strong>0 Il Matto &amp; Mazzo 78 Carte:</strong> galleria interattiva filtrabile per Maggiori e per i 4 Semi (Bastoni, Coppe, Spade, Denari).
-            </p>
-            <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm" data-menu="tarocchi">Apri Arcani &amp; Tarocchi →</button>
-          </article>
-
-          <article class="m3-card info-page-card">
-            <div class="info-card-head">
-              <span class="drawer-icon"><svg class="eso-ico"><use href="#ico-oracolo" /></svg></span>
-              <div>
-                <span class="m3-overline">Pagina 4</span>
-                <h3>L'Oracolo &amp; Dossier</h3>
-              </div>
-            </div>
-            <p class="m3-helper-text">
-              È il ponte tra carte e numeri:
-              <br>• <strong>Previsione di Oggi:</strong> appena apri la scheda trovi subito la previsione giornaliera dell'Oracolo calcolata per il profilo attivo, con l'Arcano Guardiano di oggi e la timeline della settimana.
-              <br>• <strong>Incrocio Stesa:</strong> prende una lettura della Croce Celtica (o incollata) e vi sovrappone il tuo calendario numerico per dirti in quali giorni agire (🟢) e quali evitare (🔴).
-              <br>• Include inoltre la <strong>Chat diretta con Nesc</strong> e l'archivio <strong>Dossier Salvati</strong>.
-            </p>
-            <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm" data-menu="oracolo">Apri L'Oracolo &amp; Dossier →</button>
-          </article>
-
-          <article class="m3-card info-page-card">
-            <div class="info-card-head">
-              <span class="drawer-icon"><svg class="eso-ico"><use href="#ico-consiglio" /></svg></span>
-              <div>
-                <span class="m3-overline">Pagina 5</span>
-                <h3>Più Prospettive (Consiglio)</h3>
-              </div>
-            </div>
-            <p class="m3-helper-text">
-              Simula un comitato strategico di 5 esperti (<em>L'Operativo, Lo Scettico, Il Visionario, Controparte &amp; Persone, Mente Finanziaria</em>) che valuta i dati dell'Oracolo o una tua decisione difficile. Ogni esperto è obbligato a votare <strong>Favorevole, Con condizioni o Contrario</strong> senza mezze misure, mostrando subito in alto conteggio voti, consenso, condizione chiave e faglia di disaccordo. Puoi anche aggiungere specialisti su misura (es. Legale, Negoziatore).
-            </p>
-            <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm" data-menu="consiglio">Apri Più Prospettive →</button>
-          </article>
-
-          <article class="m3-card info-page-card">
-            <div class="info-card-head">
-              <span class="drawer-icon"><svg class="eso-ico"><use href="#ico-grafici" /></svg></span>
-              <div>
-                <span class="m3-overline">Pagina 6</span>
-                <h3>Grafici &amp; Telemetria</h3>
-              </div>
-            </div>
-            <p class="m3-helper-text">
-              Trasforma tutti i dati dell'app (o qualsiasi testo incollato) in <strong>6 grafici SVG animati con glitch</strong>: <em>Radar Firma Karmica &amp; 4 Elementi</em>, <em>Spettro Barre 1–9</em>, <em>4 Gauge circolari del giorno</em>, <em>Donut Voti del Consiglio</em>, <em>Onda Anni Personali 0–100 con indicatore ORA</em> e <em>Timeline Finestra Oracolo</em>, accompagnati dalla Tabella Telemetrica riassuntiva.
-            </p>
-            <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm" data-menu="grafici">Apri Grafici &amp; Telemetria →</button>
-          </article>
-
-          <article class="m3-card info-page-card">
-            <div class="info-card-head">
-              <span class="drawer-icon"><svg class="eso-ico"><use href="#ico-chiavi" /></svg></span>
-              <div>
-                <span class="m3-overline">Pagina 7</span>
-                <h3>Chiavi AI &amp; Guide</h3>
-              </div>
-            </div>
-            <p class="m3-helper-text">
-              L'app funziona già completa offline col <strong>Motore Interno</strong>. Se vuoi sbloccare i pulsanti <em>"Voce AI"</em> e dialoghi generativi su misura, in questa pagina puoi incollare una chiave API personale (<strong>Google Gemini gratuita</strong> consigliata, oppure ChatGPT, Claude, Groq o OpenRouter). La chiave viene testata, attivata automaticamente con fallback intelligente tra modelli e resta salvata <strong>solo sul tuo dispositivo</strong>.
-            </p>
-            <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm" data-menu="aikeys">Apri Chiavi AI &amp; Guide →</button>
-          </article>
-
-          <article class="m3-card info-page-card">
-            <div class="info-card-head">
-              <span class="drawer-icon"><svg class="eso-ico"><use href="#ico-settings" /></svg></span>
-              <div>
-                <span class="m3-overline">Sistema &amp; Dati</span>
-                <h3>Impostazioni &amp; Backup</h3>
-              </div>
-            </div>
-            <p class="m3-helper-text">
-              Nella nuova pagina <strong>Impostazioni</strong> trovi tutto in un posto solo: tema Chiaro/Scuro, gestione profili, Chiavi AI, promemoria mattutino, test voce italiana, <strong>Backup completo .json</strong> (con chiave AI esclusa per sicurezza) e <strong>Reset totale dei moduli</strong>.
-            </p>
-            <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" data-menu="impostazioni">Apri Impostazioni →</button>
-          </article>
-        </div>
-      </div>
-      <!-- ==================================================================
-           MENÙ 9: IMPOSTAZIONI (TEMA, CHIAVI AI, NOTIFICHE, PROFILI, BACKUP & RESET)
-           ================================================================== -->
-      <div class="menu-screen hidden" id="menu-impostazioni">
-        <div class="section-esoteric-header">
-          <div class="sec-sigil-left">
-            <div class="sec-sigil-badge">
-              <svg class="sec-sigil-svg" viewBox="0 0 48 48">
-                <circle cx="24" cy="24" r="16" fill="none" stroke="var(--md-primary)" stroke-width="1.4" stroke-dasharray="4 3" class="anim-spin-cw" />
-                <circle cx="24" cy="24" r="6.5" fill="none" stroke="var(--md-secondary)" stroke-width="1.6" class="anim-pulse-core" />
-              </svg>
-            </div>
-            <div class="sec-sigil-meta">
-              <span class="sec-sigil-code">SIGILLO 09 • PANNELLO SISTEMA</span>
-              <div class="sec-sigil-title m3-glitch" data-text="Impostazioni">Impostazioni</div>
-              <div class="sec-tarot-reason">Tema, Chiavi AI, Notifiche, Profili, Backup e Reset</div>
-            </div>
-          </div>
-          <button type="button" class="ctx-tarot-btn" data-ctx-tarot="impostazioni" title="Arcano Impostazioni">
-            <div class="ctx-tarot-info">
-              <span class="ctx-tarot-kicker">SISTEMA</span>
-              <span class="ctx-tarot-name" data-tarot-label="impostazioni">XIV • Temperanza</span>
-            </div>
-            <div class="ctx-tarot-frame" data-tarot-frame="impostazioni"></div>
-          </button>
-        </div>
-
-        <div class="settings-grid">
-          <!-- Aspetto -->
-          <article class="m3-card settings-card">
-            <div class="card-header-row" style="margin-bottom:0.4rem;">
-              <div>
-                <span class="m3-overline">Aspetto</span>
-                <h3>Tema Chiaro / Scuro</h3>
-              </div>
-              <span class="m3-badge-tonal" id="settingsThemeBadge">Scuro</span>
-            </div>
-            <p class="m3-helper-text" style="margin-bottom:0.75rem;">Personalizza la grafica Material Design 3 dell'app su tutte le schermate.</p>
-            <button type="button" class="m3-btn m3-btn-tonal" id="btnSettingsToggleTheme">
-              <svg class="eso-ico eso-ico-sm"><use href="#ico-tema" /></svg>
-              <span>Cambia tema</span>
-            </button>
-          </article>
-
-          <!-- Chiavi AI & Guide -->
-          <article class="m3-card settings-card">
-            <div class="card-header-row" style="margin-bottom:0.4rem;">
-              <div>
-                <span class="m3-overline">Intelligenza Artificiale</span>
-                <h3>Chiavi AI &amp; Guide</h3>
-              </div>
-              <span class="m3-badge-tonal" id="settingsAiStatusBadge">Locale</span>
-            </div>
-            <p class="m3-helper-text" style="margin-bottom:0.75rem;">Collega la tua chiave personale (Gemini, ChatGPT, Claude, Groq) per far lavorare NESC al 100%. La chiave resta solo sul tuo telefono e non entra nei backup.</p>
-            <button type="button" class="m3-btn m3-btn-filled" data-menu="aikeys">
-              <svg class="eso-ico eso-ico-sm"><use href="#ico-chiavi" /></svg>
-              <span>Apri Chiavi AI &amp; Guide →</span>
-            </button>
-          </article>
-
-          <!-- Notifiche & Voce -->
-          <article class="m3-card settings-card">
-            <div class="card-header-row" style="margin-bottom:0.4rem;">
-              <div>
-                <span class="m3-overline">Notifiche &amp; Audio</span>
-                <h3>Promemoria &amp; Voce TTS</h3>
-              </div>
-            </div>
-            <div class="morning-reminder-row" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0.5rem;margin-bottom:0.75rem;">
-              <label class="inline-check" style="margin:0;cursor:pointer;">
-                <input type="checkbox" id="chkMorningReminder" />
-                <span>Promemoria mattutino Oracolo</span>
-              </label>
-              <input type="time" id="inputMorningTime" class="m3-input" value="08:30" style="width:118px;padding:0.3rem 0.55rem;" />
-            </div>
-            <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnSettingsTestVoice">🔊 Testa voce italiana</button>
-          </article>
-
-          <!-- Profili Salvati -->
-          <article class="m3-card settings-card">
-            <div class="card-header-row" style="margin-bottom:0.4rem;">
-              <div>
-                <span class="m3-overline">Profili Locali</span>
-                <h3>Gestione Profili</h3>
-              </div>
-            </div>
-            <p class="m3-helper-text" style="margin-bottom:0.75rem;">Aggiungi, cambia o rimuovi i profili registrati sul dispositivo.</p>
-            <div class="bar-btns">
-              <button type="button" class="m3-btn m3-btn-tonal" id="btnSettingsOpenProfiles">Gestisci Profili</button>
-              <button type="button" class="m3-btn m3-btn-outlined" id="btnSettingsNewProfile">+ Nuovo profilo</button>
-            </div>
-          </article>
-
-          <!-- Info & Guida dell'App (spostata qui dalla barra inferiore) -->
-          <article class="m3-card settings-card">
-            <div class="card-header-row" style="margin-bottom:0.4rem;">
-              <div>
-                <span class="m3-overline">Manuale Operativo</span>
-                <h3>Info &amp; Guida dell'App</h3>
-              </div>
-              <span class="m3-badge-tonal">Guida</span>
-            </div>
-            <p class="m3-helper-text" style="margin-bottom:0.75rem;">Scopri come funziona ogni pagina di NESC, i limiti della modalità senza chiave e come sbloccare l'app al 100% con una chiave AI.</p>
-            <button type="button" class="m3-btn m3-btn-tonal" data-menu="info">
-              <svg class="eso-ico eso-ico-sm"><use href="#ico-info" /></svg>
-              <span>Apri Info &amp; Guida →</span>
-            </button>
-          </article>
-        </div>
-
-        <!-- BACKUP & RESET AFFIANCATI (COME RICHIESTO) -->
-        <div class="m3-card settings-backup-reset-card" style="margin-top:0.9rem;">
-          <div class="card-header-row" style="margin-bottom:0.65rem;">
-            <div>
-              <span class="m3-overline">Sicurezza &amp; Manutenzione</span>
-              <h2>Backup completo &amp; Reset totale</h2>
-            </div>
-            <span class="m3-helper-text backup-reminder-line" id="driveBackupReminderLine">Ultimo backup: —</span>
-          </div>
-
-          <div class="two-col-grid">
-            <div class="m3-surface-box">
-              <div class="m3-box-title" style="margin-bottom:0.25rem;">Backup &amp; Ripristino (.json)</div>
-              <p class="m3-box-sub" style="margin-bottom:0.65rem;">Salva sul telefono tutti i profili, le letture, i dossier e le preferenze. <strong>La chiave AI è esclusa per sicurezza</strong>: andrà reinserita manualmente.</p>
-              <div class="bar-btns">
-                <button type="button" class="m3-btn m3-btn-filled m3-btn-sm" id="btnExportBackup">Scarica backup .json</button>
-                <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm" id="btnShareGoogleDrive">Condividi file</button>
-                <label class="m3-btn m3-btn-outlined m3-btn-sm" style="cursor:pointer;">
-                  <span>Ripristina da file</span>
-                  <input type="file" id="inputImportBackup" accept=".json,application/json" class="hidden" />
+              <div class="morning-reminder-row" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0.5rem;margin-bottom:0.75rem;">
+                <label class="inline-check" style="margin:0;cursor:pointer;">
+                  <input type="checkbox" id="chkMorningReminder" />
+                  <span>Promemoria mattutino Oracolo</span>
                 </label>
+                <input type="time" id="inputMorningTime" class="m3-input" value="08:30" style="width:118px;padding:0.3rem 0.55rem;" />
               </div>
-            </div>
+              <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnSettingsTestVoice">🔊 Testa voce italiana</button>
+            </article>
 
-            <div class="m3-surface-box reset-danger-box">
-              <div class="m3-box-title" style="margin-bottom:0.25rem;">Reset totale dei moduli</div>
-              <p class="m3-box-sub" style="margin-bottom:0.65rem;">Svuota tutti i campi scritti (domande, carte estratte, bozze Oracolo, testo Consiglio e filtri). I profili e la cronologia salvata restano protetti, salvo scelta esplicita.</p>
-              <div class="bar-btns">
-                <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm danger-btn" id="btnResetAllModules">
-                  <svg class="eso-ico eso-ico-sm"><use href="#ico-reset" /></svg>
-                  <span>Reset moduli scritti</span>
-                </button>
-                <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm danger-btn" id="btnResetHistoryOnly">Svuota cronologia</button>
+            <article class="m3-card settings-card">
+              <div class="card-header-row" style="margin-bottom:0.4rem;">
+                <div>
+                  <span class="m3-overline">Profili Locali</span>
+                  <h3>Gestione Profili</h3>
+                </div>
               </div>
-            </div>
+              <p class="m3-helper-text" style="margin-bottom:0.75rem;">Aggiungi, cambia o rimuovi i profili registrati sul dispositivo.</p>
+              <div class="bar-btns">
+                <button type="button" class="m3-btn m3-btn-tonal" id="btnSettingsOpenProfiles">Gestisci Profili</button>
+                <button type="button" class="m3-btn m3-btn-outlined" id="btnSettingsNewProfile">+ Nuovo profilo</button>
+              </div>
+            </article>
           </div>
 
-          <div class="card-header-row" style="margin-top:0.75rem;margin-bottom:0;padding-top:0.65rem;border-top:1px solid var(--md-outline-variant);">
-            <span class="m3-helper-text" id="settingsMetaInfo">NESC v34 • Motore offline attivo</span>
-            <button type="button" class="m3-btn m3-btn-text m3-btn-sm" id="btnSyncRemoteLexicon">↻ Aggiorna dizionario</button>
+          <div class="m3-card settings-backup-reset-card">
+            <div class="card-header-row" style="margin-bottom:0.65rem;">
+              <div>
+                <span class="m3-overline">Sicurezza &amp; Manutenzione</span>
+                <h2>Backup completo &amp; Reset totale</h2>
+              </div>
+              <span class="m3-helper-text backup-reminder-line" id="driveBackupReminderLine">Ultimo backup: —</span>
+            </div>
+
+            <div class="two-col-grid">
+              <div class="m3-surface-box">
+                <div class="m3-box-title" style="margin-bottom:0.25rem;">Backup &amp; Ripristino (.json)</div>
+                <p class="m3-box-sub" style="margin-bottom:0.65rem;">Salva sul telefono tutti i profili, le letture, i dossier e le preferenze. <strong>La chiave AI è esclusa per sicurezza.</strong></p>
+                <div class="bar-btns">
+                  <button type="button" class="m3-btn m3-btn-filled m3-btn-sm" id="btnExportBackup">Scarica backup .json</button>
+                  <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm" id="btnShareGoogleDrive">Condividi file</button>
+                  <label class="m3-btn m3-btn-outlined m3-btn-sm" style="cursor:pointer;">
+                    <span>Ripristina da file</span>
+                    <input type="file" id="inputImportBackup" accept=".json,application/json" class="hidden" />
+                  </label>
+                </div>
+              </div>
+
+              <div class="m3-surface-box reset-danger-box">
+                <div class="m3-box-title" style="margin-bottom:0.25rem;">Reset totale dei moduli</div>
+                <p class="m3-box-sub" style="margin-bottom:0.65rem;">Svuota tutti i campi scritti (domande, carte estratte, bozze Oracolo e Consiglio).</p>
+                <div class="bar-btns">
+                  <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm danger-btn" id="btnResetAllModules">
+                    <svg class="eso-ico eso-ico-sm"><use href="#ico-reset" /></svg>
+                    <span>Reset moduli scritti</span>
+                  </button>
+                  <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm danger-btn" id="btnResetHistoryOnly">Svuota cronologia</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="card-header-row" style="margin-top:0.75rem;margin-bottom:0;padding-top:0.65rem;border-top:1px solid var(--md-outline-variant);">
+              <span class="m3-helper-text" id="settingsMetaInfo">NESC v39 • Motore offline attivo</span>
+              <button type="button" class="m3-btn m3-btn-text m3-btn-sm" id="btnSyncRemoteLexicon">↻ Aggiorna dizionario</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="sub-pane hidden" id="sub-sys-guida">
+          <div class="m3-card info-workflow-banner" style="margin-bottom:0.9rem;">
+            <span class="m3-overline">Architettura a 5 Pilastri</span>
+            <h2>Come funziona NESC v39</h2>
+            <p class="m3-helper-text" style="margin-top:0.3rem;">
+              Ogni modulo comunica tramite il <strong>Buffer di Sessione Condiviso</strong>: qualunque lettura o analisi generi viene agganciata come <em>Caso Attivo</em> e resa subito disponibile su Oracolo, Prospettive e Protocollo a 3 Livelli.
+            </p>
+            <div class="info-flow-steps">
+              <div class="info-flow-chip"><strong>1. Identità</strong><span>Mappa Pitagorica + 6 Grafici SVG</span></div>
+              <div class="info-flow-chip"><strong>2. Tempo</strong><span>Calendario, Numeri Karmici &amp; Energia</span></div>
+              <div class="info-flow-chip"><strong>3. Lame</strong><span>Croce Celtica, Albero Della Vita &amp; 78 Lame</span></div>
+              <div class="info-flow-chip"><strong>4. Tavolo Tattico</strong><span>Protocollo 3 Livelli, Oracolo, Consiglio &amp; Guerra</span></div>
+            </div>
           </div>
         </div>
       </div>
     </section>
   </main>
 
-  <!-- Contenitore Toast M3 discreti -->
   <div id="nescToastContainer" class="nesc-toast-container" aria-live="polite"></div>
 
-  <!-- BARRA DI NAVIGAZIONE FISSA IN BASSO STILE GOOGLE PIXEL (SCROLL ORIZZONTALE FLUIDO) -->
   <nav class="pixel-bottom-dock" id="pixelBottomDock" aria-label="Navigazione principale">
     <div class="pixel-dock-track" id="pixelDockTrack">
       <button type="button" class="pixel-dock-item active" data-menu="registro">
-        <span class="pixel-dock-pill"><svg class="eso-ico"><use href="#ico-registro" /></svg></span>
-        <span class="pixel-dock-label">Registro</span>
+        <span class="pixel-dock-pill">
+          <svg class="dock-tarot-card-icon"><use href="#tarot-ico-identita" /></svg>
+        </span>
+        <span class="pixel-dock-label">Identità</span>
       </button>
       <button type="button" class="pixel-dock-item" data-menu="calendario">
-        <span class="pixel-dock-pill"><svg class="eso-ico"><use href="#ico-calendario" /></svg></span>
-        <span class="pixel-dock-label">Calendario</span>
+        <span class="pixel-dock-pill">
+          <svg class="dock-tarot-card-icon"><use href="#tarot-ico-tempo" /></svg>
+        </span>
+        <span class="pixel-dock-label">Tempo</span>
       </button>
       <button type="button" class="pixel-dock-item" data-menu="tarocchi">
-        <span class="pixel-dock-pill"><svg class="eso-ico"><use href="#ico-tarocchi" /></svg></span>
-        <span class="pixel-dock-label">Tarocchi</span>
+        <span class="pixel-dock-pill">
+          <svg class="dock-tarot-card-icon"><use href="#tarot-ico-lame" /></svg>
+        </span>
+        <span class="pixel-dock-label">Lame</span>
       </button>
-      <button type="button" class="pixel-dock-item" data-menu="oracolo">
-        <span class="pixel-dock-pill"><svg class="eso-ico"><use href="#ico-oracolo" /></svg></span>
-        <span class="pixel-dock-label">Oracolo</span>
-      </button>
-      <button type="button" class="pixel-dock-item" data-menu="consiglio">
-        <span class="pixel-dock-pill"><svg class="eso-ico"><use href="#ico-consiglio" /></svg></span>
-        <span class="pixel-dock-label">Prospettive</span>
-      </button>
-      <button type="button" class="pixel-dock-item" data-menu="grafici">
-        <span class="pixel-dock-pill"><svg class="eso-ico"><use href="#ico-grafici" /></svg></span>
-        <span class="pixel-dock-label">Grafici</span>
+      <button type="button" class="pixel-dock-item" data-menu="tavolo">
+        <span class="pixel-dock-pill">
+          <svg class="dock-tarot-card-icon"><use href="#tarot-ico-tavolo" /></svg>
+        </span>
+        <span class="pixel-dock-label">Tavolo</span>
       </button>
       <button type="button" class="pixel-dock-item" data-menu="impostazioni">
-        <span class="pixel-dock-pill"><svg class="eso-ico"><use href="#ico-settings" /></svg></span>
-        <span class="pixel-dock-label">Impostazioni</span>
+        <span class="pixel-dock-pill">
+          <svg class="dock-tarot-card-icon"><use href="#tarot-ico-sistema" /></svg>
+        </span>
+        <span class="pixel-dock-label">Sistema</span>
       </button>
     </div>
   </nav>
 
-  <script src="auth-sync.js?v=34"></script>
-  <script src="lexicon.js?v=34"></script>
-  <script src="engine.js?v=34"></script>
-  <script src="tarot-art.js?v=34"></script>
-  <script src="charts.js?v=34"></script>
-  <script src="app.js?v=34"></script>
+  <script src="auth-sync.js?v=39"></script>
+  <script src="lexicon.js?v=39"></script>
+  <script src="engine.js?v=39"></script>
+  <script src="tarot-art.js?v=39"></script>
+  <script src="charts.js?v=39"></script>
+  <script src="modules/session-prompts.js?v=39"></script>
+  <script src="modules/arcana-pro.js?v=39"></script>
+  <script src="modules/radar-triage.js?v=39"></script>
+  <script src="modules/war-room.js?v=39"></script>
+  <script src="app.js?v=39"></script>
 </body>
 </html>

@@ -332,7 +332,7 @@
     if (Array.isArray(data.advisors) && data.advisors.length > 0) {
       persistSet(STORAGE_PANEL_KEY, JSON.stringify(data.advisors));
     }
-    if (data.theme === 'light' || data.theme === 'dark') {
+    if (typeof data.theme === 'string' && /^(dark|light|pixel-[a-z]+)$/.test(data.theme)) {
       persistSet(STORAGE_THEME_KEY, data.theme);
     }
     if (data.morningReminder && typeof data.morningReminder === 'object') {
