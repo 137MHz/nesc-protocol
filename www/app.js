@@ -7,7 +7,7 @@
 (function () {
   'use strict';
 
-  const CACHE_VERSION = 'nesc-m3-v39';
+  const CACHE_VERSION = 'nesc-m3-v41';
   const STORAGE_MORNING_REMINDER = 'nesc_morning_reminder_v1';
   const STORAGE_AI_KEY = 'nesc_ai_settings_v1';
   const STORAGE_AI_LIVE_MODELS_KEY = 'nesc_ai_live_models_v1';
@@ -1757,9 +1757,14 @@
         const curItem = NescAuthSync.loadLocalHistory().find((x) => x.id === id);
         const nextRate = curItem && curItem.outcome === rate ? null : rate;
         NescAuthSync.updateHistoryOutcome(id, nextRate);
+        if (nextRate && curItem && activeSessionCase && curItem.title && activeSessionCase.title.includes(curItem.title.slice(0, 24))) {
+          activeSessionCase = null;
+          try { localStorage.removeItem(STORAGE_ACTIVE_CASE_KEY); } catch (_) {}
+          renderActiveCaseBanner();
+        }
         renderHistoryList();
         renderTodayOraclePanel();
-        showToast(nextRate ? 'Esito registrato nella calibrazione.' : 'Valutazione rimossa.', 'ok');
+        showToast(nextRate ? 'Caso chiuso ed esito registrato nella calibrazione.' : 'Valutazione rimossa.', 'ok');
       });
     });
 
@@ -1827,8 +1832,16 @@
 
     container.querySelectorAll('[data-hist-del]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        NescAuthSync.deleteHistoryEntry(btn.dataset.histDel);
+        const delId = btn.dataset.histDel;
+        const targetItem = NescAuthSync.loadLocalHistory().find((x) => x.id === delId);
+        NescAuthSync.deleteHistoryEntry(delId);
+        if (targetItem && activeSessionCase && targetItem.title && activeSessionCase.title.includes(targetItem.title.slice(0, 24))) {
+          activeSessionCase = null;
+          try { localStorage.removeItem(STORAGE_ACTIVE_CASE_KEY); } catch (_) {}
+          renderActiveCaseBanner();
+        }
         renderHistoryList();
+        showToast('Dossier chiuso ed eliminato.', 'ok');
       });
     });
   }
@@ -3186,7 +3199,7 @@
       }
     } else if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.protocol === 'http:')) {
       navigator.serviceWorker
-        .register('./sw.js?v=39')
+        .register('./sw.js?v=41')
         .then((reg) => {
           reg.update().catch(() => {});
         })
@@ -3316,7 +3329,7 @@
 
     if ($('settingsMetaInfo') && window.NescLexicon?.getPhraseStats) {
       const st = NescLexicon.getPhraseStats();
-      $('settingsMetaInfo').textContent = `NESC v39 • ${st.total} varianti offline (${NescLexicon.version})`;
+      $('settingsMetaInfo').textContent = `NESC v41 • ${st.total} varianti offline (${NescLexicon.version})`;
     }
 
     switchMainMenu('registro', false, false);
@@ -3375,6 +3388,13 @@
       } catch (_) {
         showToast('Copia non riuscita su questo browser.', 'err');
       }
+    });
+
+    $('btnCloseActiveCase')?.addEventListener('click', () => {
+      activeSessionCase = null;
+      try { localStorage.removeItem(STORAGE_ACTIVE_CASE_KEY); } catch (_) {}
+      renderActiveCaseBanner();
+      showToast('Caso chiuso e rimosso dal tavolo.', 'ok');
     });
 
     $('btnLoadActiveCaseToOracle')?.addEventListener('click', () => {
@@ -3564,7 +3584,7 @@
         const res = await NescLexicon.syncRemoteLexicon();
         if (res.updated) {
           const st = NescLexicon.getPhraseStats();
-          if ($('settingsMetaInfo')) $('settingsMetaInfo').textContent = `NESC v39 • ${st.total} varianti (${res.version})`;
+          if ($('settingsMetaInfo')) $('settingsMetaInfo').textContent = `NESC v41 • ${st.total} varianti (${res.version})`;
           showToast(`Dizionario aggiornato (${res.total} varianti).`, 'ok');
         } else {
           showToast(`Aggiornamento non riuscito: ${res.reason || 'offline'}.`, 'err');

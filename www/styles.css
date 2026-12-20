@@ -1952,36 +1952,113 @@ body {
 
 
 /* ==========================================================================
-   V39: TIPOGRAFIA UNIFORME • 10 TEMI PIXEL • DOCK CARTE TAROCCHI GLITCH •
-        BUFFER CASO ATTIVO • NAVIGAZIONE CARTE MODALE • BADGE NESC AI
+   V41: TIPOGRAFIA BILANCIATA (ZERO TESTI TAGLIATI NEI MENÙ) • 10 TEMI PIXEL •
+        BARRA INFERIORE ANDROID M3 MONOCROMATICA (ZERO COLORI / ZERO GLITCH)
    ========================================================================== */
 
-/* 1. Coerenza tipografica globale su tutte le pagine */
+/* 1. Coerenza tipografica globale e testi mai tagliati nei menù */
 body, input, textarea, select, button, .nesc-prose, .nesc-list-line, .m3-helper-text, .advisor-take-body, .chat-body {
   font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif !important;
 }
 h1, h2, h3, .sec-sigil-title, .nesc-section-title, .brand-title, .subject-name, .panel-decision-headline {
   font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif !important;
   font-weight: 800;
-  letter-spacing: -0.015em;
+  letter-spacing: -0.012em;
+}
+h1 {
+  font-size: 1.12rem;
+  line-height: 1.25;
 }
 h2 {
-  font-size: 1.15rem;
+  font-size: 1.04rem;
   line-height: 1.28;
 }
 h3, .nesc-section-title {
-  font-size: 0.98rem;
+  font-size: 0.94rem;
   line-height: 1.32;
 }
 .nesc-prose, .nesc-list-line {
-  font-size: 0.89rem;
-  line-height: 1.56;
+  font-size: 0.88rem;
+  line-height: 1.55;
 }
 .m3-overline, .sec-sigil-code, .ctx-tarot-kicker, .brand-sub, .num-card-value, .matrix-num, .map-age, .map-period, .map-py, .glitch-table th, .glitch-table code, .cyber-chart-title, .cyber-chart-blink, .ch-label, .ch-value, .ch-gauge-num, .ch-gauge-label, .ch-vote-row, .autosave-pill, .active-case-tag {
   font-family: 'Roboto Mono', monospace !important;
 }
 
-/* 2. Glitch leggero sui titoli delle pagine */
+/* Topbar & Header di sezione: testo proporzionato e mai troncato con "..." */
+.brand-sub {
+  font-size: 0.67rem !important;
+  white-space: normal !important;
+  overflow: visible !important;
+  text-overflow: clip !important;
+  max-width: none !important;
+  line-height: 1.2;
+}
+.sec-sigil-title {
+  font-size: 0.95rem !important;
+  white-space: normal !important;
+  overflow: visible !important;
+  text-overflow: clip !important;
+  line-height: 1.22;
+}
+.sec-tarot-reason {
+  font-size: 0.71rem !important;
+  white-space: normal !important;
+  overflow: visible !important;
+  text-overflow: clip !important;
+  line-height: 1.28;
+}
+.ctx-tarot-name {
+  white-space: normal !important;
+  overflow: visible !important;
+  text-overflow: clip !important;
+  line-height: 1.2;
+}
+
+/* Menù interni (Segmented Tabs): a capo automatico su mobile così nessun tab viene tagliato */
+.m3-segmented-bar {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  border-radius: 16px !important;
+  padding: 0.25rem !important;
+  gap: 0.25rem !important;
+  overflow: visible !important;
+}
+.m3-seg-btn {
+  flex: 1 1 auto !important;
+  min-width: max-content;
+  min-height: 34px !important;
+  height: auto !important;
+  padding: 0.38rem 0.72rem !important;
+  border-radius: 12px !important;
+  font-size: 0.75rem !important;
+  line-height: 1.2 !important;
+  white-space: normal !important;
+  text-align: center !important;
+}
+
+/* Pulsanti e chip: testo sempre leggibile senza tagli fuori card */
+.m3-btn {
+  height: auto !important;
+  min-height: 36px;
+  padding: 0.42rem 0.95rem;
+  font-size: 0.79rem;
+  line-height: 1.22;
+  white-space: normal !important;
+  text-align: center;
+}
+.m3-btn-sm {
+  min-height: 31px;
+  padding: 0.32rem 0.72rem;
+  font-size: 0.73rem;
+}
+.m3-btn-lg {
+  min-height: 42px;
+  padding: 0.52rem 1.2rem;
+  font-size: 0.85rem;
+}
+
+/* 2. Glitch leggero solo sui titoli testuali delle pagine (mai sulle icone) */
 .sec-sigil-title.m3-glitch::before {
   animation: titleLightGlitchA 3.6s infinite linear alternate-reverse !important;
 }
@@ -2183,7 +2260,7 @@ h3, .nesc-section-title {
 
 .pixel-themes-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
   gap: 0.65rem;
 }
 .pixel-theme-card {
@@ -2205,9 +2282,8 @@ h3, .nesc-section-title {
   border-color: var(--md-primary);
 }
 .pixel-theme-card.active {
-  border-color: var(--glitch-cyan);
-  background: var(--md-primary-container);
-  box-shadow: 0 0 14px rgba(0, 240, 255, 0.18);
+  border-color: var(--md-on-surface);
+  background: var(--md-surface-highest);
 }
 .pixel-theme-swatches {
   display: flex;
@@ -2229,54 +2305,110 @@ h3, .nesc-section-title {
   color: var(--md-on-surface-variant);
 }
 
-/* 4. Barra Inferiore 5 Pilastri con Icone Carte Tarocchi & Glitch Veloce SOLO su attiva */
-.pixel-dock-track {
-  justify-content: space-around !important;
-  gap: 2px !important;
+/* 4. Barra Inferiore in Stile Android Material Design 3 (Monocromatica, Coerente, Zero Glitch) */
+.pixel-bottom-dock {
+  position: fixed !important;
+  left: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  z-index: 1100;
+  padding: 8px 8px calc(8px + env(safe-area-inset-bottom, 0px)) !important;
+  background: var(--topbar-bg) !important;
+  backdrop-filter: blur(18px) !important;
+  -webkit-backdrop-filter: blur(18px) !important;
+  border-top: 1px solid var(--md-outline-variant) !important;
+  box-shadow: 0 -4px 18px rgba(0, 0, 0, 0.28) !important;
 }
+.pixel-bottom-dock::before,
+.pixel-bottom-dock::after {
+  display: none !important;
+  content: none !important;
+}
+
+.pixel-dock-track {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-around !important;
+  gap: 4px !important;
+  max-width: 720px !important;
+  margin: 0 auto !important;
+  padding: 0 !important;
+}
+
 .pixel-dock-item {
   flex: 1 1 0 !important;
-  min-width: 62px !important;
+  min-width: 56px !important;
   max-width: 140px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 3px 2px !important;
+  border: none !important;
+  border-radius: 14px;
+  background: transparent !important;
+  color: var(--md-on-surface-variant) !important;
+  cursor: pointer;
+  transition: color 0.16s ease, transform 0.12s ease;
 }
+.pixel-dock-item:active {
+  transform: scale(0.96);
+}
+
+/* Pillola indicatore Android Material 3 (monocromatica / neutra, zero colori accesi) */
 .pixel-dock-pill {
-  width: 48px !important;
-  height: 38px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 54px !important;
+  height: 30px !important;
+  border-radius: 999px !important;
+  clip-path: none !important;
+  background: transparent !important;
+  border: 1px solid transparent !important;
+  color: var(--md-on-surface-variant) !important;
+  box-shadow: none !important;
+  transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease;
 }
-.dock-tarot-card-icon {
-  width: 24px;
-  height: 33px;
+
+.dock-android-ico {
+  width: 21px;
+  height: 21px;
   display: block;
-  color: var(--md-on-surface-variant);
-  transition: color 0.18s ease, transform 0.18s ease;
-}
-/* Inattive: NESSUN glitch */
-.pixel-dock-item:not(.active) .dock-tarot-card-icon {
+  color: currentColor;
   animation: none !important;
   filter: none !important;
+  transform: none !important;
 }
-/* Attiva (pagina aperta): glitch molto veloci! */
-.pixel-dock-item.active .dock-tarot-card-icon {
-  color: var(--glitch-cyan);
-  animation: dockTarotFastGlitch 0.55s infinite steps(2, end) !important;
+
+.pixel-dock-label {
+  font-size: 0.68rem !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.01em;
+  line-height: 1.15;
+  white-space: nowrap;
+  color: inherit !important;
 }
-@keyframes dockTarotFastGlitch {
-  0%, 100% {
-    transform: translate(0, 0) scale(1.06);
-    filter: drop-shadow(-1.5px 0 0 var(--glitch-cyan)) drop-shadow(1.5px 0 0 var(--glitch-pink));
-  }
-  25% {
-    transform: translate(-1.8px, 0.8px) skewX(-5deg) scale(1.06);
-    filter: drop-shadow(2px 0 0 var(--glitch-cyan)) drop-shadow(-2px 0 0 var(--glitch-pink));
-  }
-  50% {
-    transform: translate(1.8px, -0.8px) skewX(4deg) scale(1.06);
-    filter: drop-shadow(-2px 0 0 var(--glitch-pink)) drop-shadow(2px 0 0 var(--glitch-cyan));
-  }
-  75% {
-    transform: translate(-1px, -0.5px) skewX(-2deg) scale(1.06);
-    filter: drop-shadow(1.5px 0 0 var(--glitch-cyan)) drop-shadow(-1.5px 0 0 var(--glitch-pink));
-  }
+
+/* Stato attivo M3 Android: pillola neutra ad alto contrasto + icona monocromatica nitida */
+.pixel-dock-item.active {
+  color: var(--md-on-surface) !important;
+}
+.pixel-dock-item.active .pixel-dock-pill {
+  background: var(--md-surface-highest) !important;
+  border-color: var(--md-outline-variant) !important;
+  color: var(--md-on-surface) !important;
+  box-shadow: none !important;
+}
+.pixel-dock-item.active .dock-android-ico {
+  animation: none !important;
+  filter: none !important;
+  transform: none !important;
+}
+.pixel-dock-item.active .pixel-dock-label {
+  font-weight: 800 !important;
+  color: var(--md-on-surface) !important;
 }
 
 /* 5. Badge Nesc AI con glitch quando offline (senza chiave) */
@@ -2315,25 +2447,25 @@ h3, .nesc-section-title {
   align-items: center;
   flex-wrap: wrap;
   gap: 0.55rem;
-  padding: 0.58rem 0.9rem;
+  padding: 0.62rem 0.9rem;
   margin-bottom: 0.85rem;
   border-radius: 16px;
-  background: linear-gradient(135deg, var(--md-surface-container), rgba(0, 240, 255, 0.08));
-  border: 1px solid rgba(0, 240, 255, 0.32);
+  background: var(--md-surface-container);
+  border: 1px solid var(--md-outline-variant);
 }
 .active-case-info {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  flex-wrap: wrap;
+  gap: 0.45rem;
   min-width: 0;
-  flex: 1;
+  flex: 1 1 220px;
 }
 .active-case-dot {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: var(--glitch-cyan);
-  box-shadow: 0 0 8px var(--glitch-cyan);
+  background: var(--md-tertiary);
   flex-shrink: 0;
 }
 .active-case-tag {
@@ -2341,16 +2473,16 @@ h3, .nesc-section-title {
   font-weight: 800;
   padding: 0.14rem 0.5rem;
   border-radius: 999px;
-  background: var(--md-primary-container);
-  color: var(--md-on-primary-container);
+  background: var(--md-surface-highest);
+  color: var(--md-on-surface);
   white-space: nowrap;
 }
 .active-case-title {
   font-size: 0.8rem;
   font-weight: 700;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  white-space: normal;
+  overflow-wrap: break-word;
+  line-height: 1.3;
 }
 
 .arcana-modal-nav {
@@ -2363,8 +2495,7 @@ h3, .nesc-section-title {
   border-bottom: 1px solid var(--md-outline-variant);
 }
 
-.war-inner-pane.active {
-  animation: menuSwitchGlitch 0.26s cubic-bezier(0.2, 0, 0, 1);
+.war-inner-pane.active,
+.sub-pane.active {
+  animation: menuSwitchGlitch 0.24s cubic-bezier(0.2, 0, 0, 1);
 }
-
-.sub-pane.active { animation: menuSwitchGlitch 0.24s cubic-bezier(0.2, 0, 0, 1); }
