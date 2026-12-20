@@ -75,7 +75,6 @@
         const idx = Number(sel.dataset.treeIdx);
         treeSlots[idx].id = sel.value;
         syncTreeSlotVisual(idx);
-        renderTreePillarsBoard();
         syncContextualCardFromTree();
       });
     });
@@ -85,7 +84,6 @@
         const idx = Number(btn.dataset.treeRev);
         treeSlots[idx].reversed = !treeSlots[idx].reversed;
         syncTreeSlotVisual(idx);
-        renderTreePillarsBoard();
         syncContextualCardFromTree();
       });
     });
@@ -136,7 +134,6 @@
       reversed: allowRev ? Math.random() < 0.35 : false
     }));
     for (let i = 0; i < 10; i++) syncTreeSlotVisual(i);
-    renderTreePillarsBoard();
     syncContextualCardFromTree();
   }
 
@@ -344,110 +341,10 @@ ${gateObj.price} Se resti fermo a metà del guado, paghi il logorio del blocco s
     }
   }
 
-  function renderTreePillarsBoard() {
-    const board = document.getElementById('treePillarsVisualWrapper');
-    if (!board || !global.NescTarotArt || !global.NescSessionPrompts) return;
-
-    const pillars = [
-      { title: 'Severità (3-5-8)', indices: [2, 4, 7], isCenter: false },
-      { title: 'Centrale (1-6-9-10)', indices: [0, 5, 8, 9], isCenter: true },
-      { title: 'Misericordia (2-4-7)', indices: [1, 3, 6], isCenter: false }
-    ];
-
-    board.innerHTML = pillars
-      .map((col) => {
-        const cells = col.indices
-          .map((idx) => {
-            const sep = global.NescSessionPrompts.SEPHIROTH_POSITIONS[idx];
-            const st = treeSlots[idx];
-            const card = st.id ? getDeckCard(st.id) : null;
-            const artHtml = card
-              ? global.NescTarotArt.renderTarotCardSvg(card, st.reversed)
-              : `<span>${sep.pos}</span>`;
-            const cap = card
-              ? `${sep.pos}. ${card.name}${st.reversed ? ' (R)' : ''}`
-              : `${sep.pos}. ${sep.name.split(' ')[0]}`;
-            return `<div class="cc-slot-cell" data-tree-board-idx="${idx}">
-              <div class="cc-slot-art">${artHtml}</div>
-              <div class="cc-slot-caption">${cap}</div>
-            </div>`;
-          })
-          .join('');
-        return `<div class="tree-pillar-col ${col.isCenter ? 'is-center' : ''}">
-          <div class="tree-pillar-head">${col.title}</div>
-          ${cells}
-        </div>`;
-      })
-      .join('');
-
-    board.querySelectorAll('[data-tree-board-idx]').forEach((el) => {
-      el.addEventListener('click', () => {
-        const idx = Number(el.dataset.treeBoardIdx);
-        const st = treeSlots[idx];
-        if (!st.id) return;
-        const card = getDeckCard(st.id);
-        if (card) global.NescBridge?.openCardModal?.(card, st.reversed, global.NescEngine.FULL_TAROT_DECK);
-      });
-    });
-  }
-
   function init() {
     loadGateState();
     buildTreeOfLifeUi();
-    renderTreePillarsBoard();
     renderGatesUi();
-
-    document.getElementById('btnApplyCelticQuickPaste')?.addEventListener('click', () => {
-      const raw = document.getElementById('inputCelticQuickPaste')?.value.trim() || '';
-      const parsed = global.NescBridge?.parsePhysicalCards?.(raw, 10) || [];
-      if (!parsed.length) {
-        global.NescBridge?.toast('Nessuna carta riconosciuta. Scrivi es. "matto, 3 spade rev, torre..."', 'err');
-        return;
-      }
-      global.NescBridge?.setCelticSlots?.(parsed);
-      global.NescBridge?.toast(`Caricate ${parsed.length} carte nella Croce Celtica.`, 'ok');
-    });
-
-    document.getElementById('btnApplyTreeQuickPaste')?.addEventListener('click', () => {
-      const raw = document.getElementById('inputTreeQuickPaste')?.value.trim() || '';
-      const parsed = global.NescBridge?.parsePhysicalCards?.(raw, 10) || [];
-      if (!parsed.length) {
-        global.NescBridge?.toast('Nessuna carta riconosciuta. Scrivi es. "mago, papessa rev, imperatrice..."', 'err');
-        return;
-      }
-      treeSlots = Array.from({ length: 10 }, (_, i) =>
-        parsed[i] ? { id: parsed[i].id, reversed: Boolean(parsed[i].reversed) } : { id: '', reversed: false }
-      );
-      for (let i = 0; i < 10; i++) syncTreeSlotVisual(i);
-      renderTreePillarsBoard();
-      syncContextualCardFromTree();
-      global.NescBridge?.toast(`Caricate ${parsed.length} carte sull'Albero Della Vita.`, 'ok');
-    });
-
-    document.getElementById('btnTreeViewList')?.addEventListener('click', () => {
-      document.getElementById('treeOfLifeGrid')?.classList.remove('hidden');
-      document.getElementById('treePillarsVisualWrapper')?.classList.add('hidden');
-      document.getElementById('btnTreeViewList')?.classList.add('active');
-      document.getElementById('btnTreeViewPillars')?.classList.remove('active');
-    });
-
-    document.getElementById('btnTreeViewPillars')?.addEventListener('click', () => {
-      renderTreePillarsBoard();
-      document.getElementById('treeOfLifeGrid')?.classList.add('hidden');
-      document.getElementById('treePillarsVisualWrapper')?.classList.remove('hidden');
-      document.getElementById('btnTreeViewPillars')?.classList.add('active');
-      document.getElementById('btnTreeViewList')?.classList.remove('active');
-    });
-
-    document.getElementById('btnCopyTree')?.addEventListener('click', () => {
-      global.NescBridge?.copyText(document.getElementById('treeNarrative')?.innerText || '', 'Lettura Albero Della Vita');
-    });
-    document.getElementById('btnCopyElements')?.addEventListener('click', () => {
-      global.NescBridge?.copyText(document.getElementById('elementsNarrative')?.innerText || '', 'Diagnosi Elementi & Semi');
-    });
-    document.getElementById('btnCopyGate')?.addEventListener('click', () => {
-      global.NescBridge?.copyText(document.getElementById('gateAiNarrative')?.innerText || '', 'Protocollo Portale');
-    });
 
     ['inputTreeQuestion', 'inputElementsBlock', 'inputGateAttachment'].forEach((id) => {
       document.getElementById(id)?.addEventListener('input', (e) => {
@@ -462,7 +359,6 @@ ${gateObj.price} Se resti fermo a metà del guado, paghi il logorio del blocco s
     document.getElementById('btnClearTree10')?.addEventListener('click', () => {
       treeSlots = Array.from({ length: 10 }, () => ({ id: '', reversed: false }));
       for (let i = 0; i < 10; i++) syncTreeSlotVisual(i);
-      renderTreePillarsBoard();
       document.getElementById('treeOutputPanel')?.classList.add('hidden');
       global.NescBridge?.refreshCard('tarocchi', '', 'M01', false, 'Mazzo completo 78 carte RWS pronto');
     });

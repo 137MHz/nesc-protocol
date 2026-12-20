@@ -176,9 +176,6 @@ Non giustificarti e non scrivere muri di testo. Usa una di queste due risposte s
     document.getElementById('btnTtsKarmicRadar')?.addEventListener('click', (e) => {
       global.NescBridge?.speak(document.getElementById('karmicRadarNarrative')?.innerText || '', e.currentTarget);
     });
-    document.getElementById('btnCopyKarmicRadar')?.addEventListener('click', () => {
-      global.NescBridge?.copyText(document.getElementById('karmicRadarNarrative')?.innerText || '', 'Bollettino Numeri Karmici');
-    });
     document.getElementById('btnSendRadarToPanel')?.addEventListener('click', () => {
       global.NescBridge?.sendToPanel(document.getElementById('karmicRadarNarrative')?.innerText || '');
     });
@@ -213,9 +210,6 @@ Non giustificarti e non scrivere muri di testo. Usa una di queste due risposte s
     });
     document.getElementById('btnTtsDream')?.addEventListener('click', (e) => {
       global.NescBridge?.speak(document.getElementById('dreamNarrative')?.innerText || '', e.currentTarget);
-    });
-    document.getElementById('btnCopyDream')?.addEventListener('click', () => {
-      global.NescBridge?.copyText(document.getElementById('dreamNarrative')?.innerText || '', 'Radiografia Onirica');
     });
     document.getElementById('btnSendDreamToPanel')?.addEventListener('click', () => {
       global.NescBridge?.sendToPanel(document.getElementById('dreamNarrative')?.innerText || '');
@@ -254,9 +248,6 @@ Non giustificarti e non scrivere muri di testo. Usa una di queste due risposte s
     });
     document.getElementById('btnTtsMsgTriage')?.addEventListener('click', (e) => {
       global.NescBridge?.speak(document.getElementById('msgTriageNarrative')?.innerText || '', e.currentTarget);
-    });
-    document.getElementById('btnCopyMsgTriage')?.addEventListener('click', () => {
-      global.NescBridge?.copyText(document.getElementById('msgTriageNarrative')?.innerText || '', 'Autopsia Messaggio');
     });
     document.getElementById('btnSendMsgTriageToPanel')?.addEventListener('click', () => {
       global.NescBridge?.sendToPanel(document.getElementById('msgTriageNarrative')?.innerText || '');

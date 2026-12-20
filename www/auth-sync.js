@@ -207,19 +207,12 @@
     return [];
   }
 
-  function updateHistoryOutcome(id, outcome, note) {
+  function updateHistoryOutcome(id, outcome) {
     const valid = ['hit', 'partial', 'miss'].includes(outcome) ? outcome : null;
     const list = loadLocalHistory();
-    const updated = list.map((item) => {
-      if (item.id !== id) return item;
-      const nextNote = note !== undefined ? String(note || '').trim().slice(0, 180) : (item.outcomeNote || '');
-      return {
-        ...item,
-        outcome: valid,
-        outcomeNote: valid ? nextNote : '',
-        outcomeAt: valid ? new Date().toISOString() : null
-      };
-    });
+    const updated = list.map((item) =>
+      item.id === id ? { ...item, outcome: valid, outcomeAt: valid ? new Date().toISOString() : null } : item
+    );
     persistSet(STORAGE_HISTORY_LIST, JSON.stringify(updated));
     return updated;
   }

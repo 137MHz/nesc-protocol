@@ -1952,113 +1952,36 @@ body {
 
 
 /* ==========================================================================
-   V41: TIPOGRAFIA BILANCIATA (ZERO TESTI TAGLIATI NEI MENÙ) • 10 TEMI PIXEL •
-        BARRA INFERIORE ANDROID M3 MONOCROMATICA (ZERO COLORI / ZERO GLITCH)
+   V39: TIPOGRAFIA UNIFORME • 10 TEMI PIXEL • DOCK CARTE TAROCCHI GLITCH •
+        BUFFER CASO ATTIVO • NAVIGAZIONE CARTE MODALE • BADGE NESC AI
    ========================================================================== */
 
-/* 1. Coerenza tipografica globale e testi mai tagliati nei menù */
+/* 1. Coerenza tipografica globale su tutte le pagine */
 body, input, textarea, select, button, .nesc-prose, .nesc-list-line, .m3-helper-text, .advisor-take-body, .chat-body {
   font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif !important;
 }
 h1, h2, h3, .sec-sigil-title, .nesc-section-title, .brand-title, .subject-name, .panel-decision-headline {
   font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif !important;
   font-weight: 800;
-  letter-spacing: -0.012em;
-}
-h1 {
-  font-size: 1.12rem;
-  line-height: 1.25;
+  letter-spacing: -0.015em;
 }
 h2 {
-  font-size: 1.04rem;
+  font-size: 1.15rem;
   line-height: 1.28;
 }
 h3, .nesc-section-title {
-  font-size: 0.94rem;
+  font-size: 0.98rem;
   line-height: 1.32;
 }
 .nesc-prose, .nesc-list-line {
-  font-size: 0.88rem;
-  line-height: 1.55;
+  font-size: 0.89rem;
+  line-height: 1.56;
 }
 .m3-overline, .sec-sigil-code, .ctx-tarot-kicker, .brand-sub, .num-card-value, .matrix-num, .map-age, .map-period, .map-py, .glitch-table th, .glitch-table code, .cyber-chart-title, .cyber-chart-blink, .ch-label, .ch-value, .ch-gauge-num, .ch-gauge-label, .ch-vote-row, .autosave-pill, .active-case-tag {
   font-family: 'Roboto Mono', monospace !important;
 }
 
-/* Topbar & Header di sezione: testo proporzionato e mai troncato con "..." */
-.brand-sub {
-  font-size: 0.67rem !important;
-  white-space: normal !important;
-  overflow: visible !important;
-  text-overflow: clip !important;
-  max-width: none !important;
-  line-height: 1.2;
-}
-.sec-sigil-title {
-  font-size: 0.95rem !important;
-  white-space: normal !important;
-  overflow: visible !important;
-  text-overflow: clip !important;
-  line-height: 1.22;
-}
-.sec-tarot-reason {
-  font-size: 0.71rem !important;
-  white-space: normal !important;
-  overflow: visible !important;
-  text-overflow: clip !important;
-  line-height: 1.28;
-}
-.ctx-tarot-name {
-  white-space: normal !important;
-  overflow: visible !important;
-  text-overflow: clip !important;
-  line-height: 1.2;
-}
-
-/* Menù interni (Segmented Tabs): a capo automatico su mobile così nessun tab viene tagliato */
-.m3-segmented-bar {
-  display: flex !important;
-  flex-wrap: wrap !important;
-  border-radius: 16px !important;
-  padding: 0.25rem !important;
-  gap: 0.25rem !important;
-  overflow: visible !important;
-}
-.m3-seg-btn {
-  flex: 1 1 auto !important;
-  min-width: max-content;
-  min-height: 34px !important;
-  height: auto !important;
-  padding: 0.38rem 0.72rem !important;
-  border-radius: 12px !important;
-  font-size: 0.75rem !important;
-  line-height: 1.2 !important;
-  white-space: normal !important;
-  text-align: center !important;
-}
-
-/* Pulsanti e chip: testo sempre leggibile senza tagli fuori card */
-.m3-btn {
-  height: auto !important;
-  min-height: 36px;
-  padding: 0.42rem 0.95rem;
-  font-size: 0.79rem;
-  line-height: 1.22;
-  white-space: normal !important;
-  text-align: center;
-}
-.m3-btn-sm {
-  min-height: 31px;
-  padding: 0.32rem 0.72rem;
-  font-size: 0.73rem;
-}
-.m3-btn-lg {
-  min-height: 42px;
-  padding: 0.52rem 1.2rem;
-  font-size: 0.85rem;
-}
-
-/* 2. Glitch leggero solo sui titoli testuali delle pagine (mai sulle icone) */
+/* 2. Glitch leggero sui titoli delle pagine */
 .sec-sigil-title.m3-glitch::before {
   animation: titleLightGlitchA 3.6s infinite linear alternate-reverse !important;
 }
@@ -2260,7 +2183,7 @@ h3, .nesc-section-title {
 
 .pixel-themes-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
   gap: 0.65rem;
 }
 .pixel-theme-card {
@@ -2282,8 +2205,9 @@ h3, .nesc-section-title {
   border-color: var(--md-primary);
 }
 .pixel-theme-card.active {
-  border-color: var(--md-on-surface);
-  background: var(--md-surface-highest);
+  border-color: var(--glitch-cyan);
+  background: var(--md-primary-container);
+  box-shadow: 0 0 14px rgba(0, 240, 255, 0.18);
 }
 .pixel-theme-swatches {
   display: flex;
@@ -2305,110 +2229,163 @@ h3, .nesc-section-title {
   color: var(--md-on-surface-variant);
 }
 
-/* 4. Barra Inferiore in Stile Android Material Design 3 (Monocromatica, Coerente, Zero Glitch) */
+/* 4. Barra Inferiore 5 Pilastri — HUD Cyberpunk M3 Conforme a Tutta l'App */
 .pixel-bottom-dock {
   position: fixed !important;
   left: 0 !important;
   right: 0 !important;
   bottom: 0 !important;
   z-index: 1100;
-  padding: 8px 8px calc(8px + env(safe-area-inset-bottom, 0px)) !important;
+  padding: 7px 10px calc(7px + env(safe-area-inset-bottom, 0px)) !important;
   background: var(--topbar-bg) !important;
   backdrop-filter: blur(18px) !important;
   -webkit-backdrop-filter: blur(18px) !important;
   border-top: 1px solid var(--md-outline-variant) !important;
-  box-shadow: 0 -4px 18px rgba(0, 0, 0, 0.28) !important;
+  box-shadow: 0 -8px 26px rgba(0, 0, 0, 0.42) !important;
+  overflow: hidden;
 }
-.pixel-bottom-dock::before,
+.pixel-bottom-dock::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 1.5px;
+  background: linear-gradient(90deg, transparent, var(--glitch-cyan), var(--md-primary), var(--glitch-pink), transparent);
+  opacity: 0.72;
+  pointer-events: none;
+}
 .pixel-bottom-dock::after {
-  display: none !important;
-  content: none !important;
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    0deg,
+    rgba(255, 255, 255, 0.018) 0px,
+    rgba(255, 255, 255, 0.018) 1px,
+    transparent 1px,
+    transparent 4px
+  );
 }
 
 .pixel-dock-track {
+  position: relative;
+  z-index: 1;
   display: flex !important;
-  align-items: center !important;
-  justify-content: space-around !important;
-  gap: 4px !important;
-  max-width: 720px !important;
+  align-items: stretch !important;
+  justify-content: space-between !important;
+  gap: 6px !important;
+  max-width: 780px !important;
   margin: 0 auto !important;
-  padding: 0 !important;
+  padding: 0 2px !important;
 }
 
 .pixel-dock-item {
+  position: relative;
   flex: 1 1 0 !important;
-  min-width: 56px !important;
-  max-width: 140px;
+  min-width: 58px !important;
+  max-width: 150px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 4px;
-  padding: 3px 2px !important;
-  border: none !important;
-  border-radius: 14px;
+  gap: 3px;
+  padding: 5px 4px 6px !important;
+  border-radius: 12px;
+  border: 1px solid transparent !important;
   background: transparent !important;
-  color: var(--md-on-surface-variant) !important;
+  color: var(--md-on-surface-variant);
   cursor: pointer;
-  transition: color 0.16s ease, transform 0.12s ease;
+  transition: color 0.18s ease, background-color 0.18s ease, border-color 0.18s ease, transform 0.12s ease;
 }
 .pixel-dock-item:active {
-  transform: scale(0.96);
+  transform: scale(0.95);
 }
 
-/* Pillola indicatore Android Material 3 (monocromatica / neutra, zero colori accesi) */
 .pixel-dock-pill {
   display: flex !important;
   align-items: center !important;
   justify-content: center !important;
-  width: 54px !important;
-  height: 30px !important;
-  border-radius: 999px !important;
-  clip-path: none !important;
-  background: transparent !important;
-  border: 1px solid transparent !important;
-  color: var(--md-on-surface-variant) !important;
-  box-shadow: none !important;
-  transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+  width: 38px !important;
+  height: 32px !important;
+  border-radius: 0 !important;
+  clip-path: polygon(7px 0, calc(100% - 7px) 0, 100% 7px, 100% calc(100% - 7px), calc(100% - 7px) 100%, 7px 100%, 0 calc(100% - 7px), 0 7px);
+  background: var(--md-surface-high);
+  color: var(--md-on-surface-variant);
+  transition: background-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
 }
 
-.dock-android-ico {
-  width: 21px;
-  height: 21px;
+.dock-hud-sigil {
+  width: 20px;
+  height: 20px;
   display: block;
   color: currentColor;
-  animation: none !important;
-  filter: none !important;
-  transform: none !important;
 }
 
 .pixel-dock-label {
   font-size: 0.68rem !important;
-  font-weight: 600 !important;
-  letter-spacing: 0.01em;
-  line-height: 1.15;
+  font-weight: 700 !important;
+  letter-spacing: 0.02em;
+  line-height: 1.1;
   white-space: nowrap;
-  color: inherit !important;
 }
 
-/* Stato attivo M3 Android: pillola neutra ad alto contrasto + icona monocromatica nitida */
+.pixel-dock-bar {
+  width: 18px;
+  height: 2px;
+  border-radius: 999px;
+  background: transparent;
+  transition: background-color 0.2s ease, width 0.2s ease, box-shadow 0.2s ease;
+}
+
+/* Stato Inattivo: pulito e fermo */
+.pixel-dock-item:not(.active) .dock-hud-sigil {
+  animation: none !important;
+  filter: none !important;
+}
+
+/* Stato Attivo (pagina aperta): cornice HUD al neon + glitch veloce sul sigillo */
 .pixel-dock-item.active {
+  background: linear-gradient(180deg, var(--md-primary-container), rgba(0, 240, 255, 0.06)) !important;
+  border-color: rgba(0, 240, 255, 0.36) !important;
   color: var(--md-on-surface) !important;
 }
 .pixel-dock-item.active .pixel-dock-pill {
-  background: var(--md-surface-highest) !important;
-  border-color: var(--md-outline-variant) !important;
-  color: var(--md-on-surface) !important;
-  box-shadow: none !important;
+  background: var(--md-primary) !important;
+  color: var(--md-on-primary) !important;
+  box-shadow: 0 0 14px rgba(0, 240, 255, 0.35) !important;
 }
-.pixel-dock-item.active .dock-android-ico {
-  animation: none !important;
-  filter: none !important;
-  transform: none !important;
+.pixel-dock-item.active .dock-hud-sigil {
+  animation: dockSigilFastGlitch 0.55s infinite steps(2, end) !important;
 }
 .pixel-dock-item.active .pixel-dock-label {
+  color: var(--glitch-cyan) !important;
   font-weight: 800 !important;
-  color: var(--md-on-surface) !important;
+}
+.pixel-dock-item.active .pixel-dock-bar {
+  width: 26px;
+  background: var(--glitch-cyan);
+  box-shadow: 0 0 8px var(--glitch-cyan);
+}
+
+@keyframes dockSigilFastGlitch {
+  0%, 100% {
+    transform: translate(0, 0) scale(1.04);
+    filter: drop-shadow(-1.5px 0 0 var(--glitch-cyan)) drop-shadow(1.5px 0 0 var(--glitch-pink));
+  }
+  25% {
+    transform: translate(-1.6px, 0.7px) skewX(-5deg) scale(1.04);
+    filter: drop-shadow(2px 0 0 var(--glitch-cyan)) drop-shadow(-2px 0 0 var(--glitch-pink));
+  }
+  50% {
+    transform: translate(1.6px, -0.7px) skewX(4deg) scale(1.04);
+    filter: drop-shadow(-2px 0 0 var(--glitch-pink)) drop-shadow(2px 0 0 var(--glitch-cyan));
+  }
+  75% {
+    transform: translate(-0.9px, -0.4px) skewX(-2deg) scale(1.04);
+    filter: drop-shadow(1.5px 0 0 var(--glitch-cyan)) drop-shadow(-1.5px 0 0 var(--glitch-pink));
+  }
 }
 
 /* 5. Badge Nesc AI con glitch quando offline (senza chiave) */
@@ -2447,25 +2424,25 @@ h3, .nesc-section-title {
   align-items: center;
   flex-wrap: wrap;
   gap: 0.55rem;
-  padding: 0.62rem 0.9rem;
+  padding: 0.58rem 0.9rem;
   margin-bottom: 0.85rem;
   border-radius: 16px;
-  background: var(--md-surface-container);
-  border: 1px solid var(--md-outline-variant);
+  background: linear-gradient(135deg, var(--md-surface-container), rgba(0, 240, 255, 0.08));
+  border: 1px solid rgba(0, 240, 255, 0.32);
 }
 .active-case-info {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
-  gap: 0.45rem;
+  gap: 0.5rem;
   min-width: 0;
-  flex: 1 1 220px;
+  flex: 1;
 }
 .active-case-dot {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: var(--md-tertiary);
+  background: var(--glitch-cyan);
+  box-shadow: 0 0 8px var(--glitch-cyan);
   flex-shrink: 0;
 }
 .active-case-tag {
@@ -2473,16 +2450,16 @@ h3, .nesc-section-title {
   font-weight: 800;
   padding: 0.14rem 0.5rem;
   border-radius: 999px;
-  background: var(--md-surface-highest);
-  color: var(--md-on-surface);
+  background: var(--md-primary-container);
+  color: var(--md-on-primary-container);
   white-space: nowrap;
 }
 .active-case-title {
   font-size: 0.8rem;
   font-weight: 700;
-  white-space: normal;
-  overflow-wrap: break-word;
-  line-height: 1.3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .arcana-modal-nav {
@@ -2495,85 +2472,8 @@ h3, .nesc-section-title {
   border-bottom: 1px solid var(--md-outline-variant);
 }
 
-.war-inner-pane.active,
-.sub-pane.active {
-  animation: menuSwitchGlitch 0.24s cubic-bezier(0.2, 0, 0, 1);
+.war-inner-pane.active {
+  animation: menuSwitchGlitch 0.26s cubic-bezier(0.2, 0, 0, 1);
 }
 
-
-/* ==========================================================================
-   V42: INSERIMENTO RAPIDO MAZZO FISICO • TAVOLO REALE & 3 PILASTRI •
-        CHAT CONTEXT STRIP • NOTE ESITO DOSSIER • 60FPS GALLERIA 78 CARTE
-   ========================================================================== */
-.arcana-gallery-item {
-  content-visibility: auto;
-  contain-intrinsic-size: 130px 215px;
-}
-
-.quick-deck-paste-box {
-  padding: 0.72rem 0.85rem;
-  border-radius: 14px;
-  background: var(--md-surface-container);
-  border: 1px dashed var(--md-outline-variant);
-}
-
-.tree-pillars-board {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 0.65rem;
-  padding: 0.75rem;
-  border-radius: 16px;
-  background: var(--md-surface-low);
-  border: 1px solid var(--md-outline-variant);
-}
-.tree-pillar-col {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.55rem;
-  padding: 0.55rem 0.4rem;
-  border-radius: 12px;
-  background: var(--md-surface-container);
-  border: 1px solid var(--md-outline-variant);
-}
-.tree-pillar-col.is-center {
-  border-color: rgba(0, 240, 255, 0.34);
-}
-.tree-pillar-head {
-  font-family: 'Roboto Mono', monospace;
-  font-size: 0.66rem;
-  font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: var(--md-primary);
-  text-align: center;
-}
-
-.chat-context-strip {
-  padding: 0.45rem 0.75rem;
-  margin-bottom: 0.6rem;
-  border-radius: 12px;
-  background: var(--md-surface-container);
-  border: 1px solid var(--md-outline-variant);
-}
-
-.dossier-note-row {
-  display: flex;
-  align-items: center;
-  gap: 0.35rem;
-  margin-top: 0.35rem;
-  flex-wrap: wrap;
-}
-.dossier-note-input {
-  flex: 1 1 180px;
-  height: 30px;
-  padding: 0.2rem 0.6rem;
-  font-size: 0.75rem;
-  border-radius: 999px;
-}
-
-@media (max-width: 620px) {
-  .tree-pillars-board {
-    grid-template-columns: 1fr;
-  }
-}
+.sub-pane.active { animation: menuSwitchGlitch 0.24s cubic-bezier(0.2, 0, 0, 1); }

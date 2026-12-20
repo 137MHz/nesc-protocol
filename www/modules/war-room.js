@@ -4,83 +4,6 @@
 (function (global) {
   'use strict';
 
-  function populateDominioCounterparts() {
-    const sel = document.getElementById('selectDominioCounterpart');
-    if (!sel) return;
-    const prev = sel.value;
-    const me = global.NescBridge?.getProfile?.();
-    const myId = me ? `${me.fullName.trim().toLowerCase()}_${me.birthDateStr}` : '';
-    const saved = global.NescAuthSync?.loadSavedProfiles?.() || [];
-    const others = saved.filter((p) => p && p.id !== myId);
-
-    sel.innerHTML =
-      '<option value="">— Nessuna controparte (solo scenario) —</option>' +
-      others
-        .map(
-          (p) =>
-            `<option value="${p.id}">${p.fullName} (${p.birthDateStr.split('-').reverse().join('/')})</option>`
-        )
-        .join('');
-    if (others.some((o) => o.id === prev)) sel.value = prev;
-  }
-
-  function buildSynastryAnalysis() {
-    const sel = document.getElementById('selectDominioCounterpart');
-    const targetId = sel?.value || '';
-    if (!targetId) return null;
-
-    const me = global.NescBridge?.getProfile?.();
-    if (!me || !global.NescEngine) return null;
-
-    const saved = global.NescAuthSync?.loadSavedProfiles?.() || [];
-    const found = saved.find((p) => p.id === targetId);
-    if (!found) return null;
-
-    let other;
-    try {
-      other = global.NescEngine.buildProfile(found.fullName, found.birthDateStr, found.callName);
-    } catch (_) {
-      return null;
-    }
-
-    const todayStr = new Date().toISOString().slice(0, 10);
-    const myToday = global.NescEngine.calculateDateNumbers(me, todayStr);
-    const otherToday = global.NescEngine.calculateDateNumbers(other, todayStr);
-
-    const myHyper = new Set((me.nameData.hypertrophic || []).map((h) => h.number));
-    myHyper.add(me.lifePath.single);
-    myHyper.add(me.nameData.expression.single);
-
-    const otherHyper = new Set((other.nameData.hypertrophic || []).map((h) => h.number));
-    otherHyper.add(other.lifePath.single);
-    otherHyper.add(other.nameData.expression.single);
-
-    const myLeverageOnOther = (other.nameData.missingLessons || []).filter((n) => myHyper.has(n));
-    const otherLeverageOnMe = (me.nameData.missingLessons || []).filter((n) => otherHyper.has(n));
-
-    const lines = [
-      `• Confronto pilastri: **${me.callName}** (Cammino ${me.lifePath.label}, Espressione ${me.nameData.expression.label}) vs **${other.callName}** (Cammino ${other.lifePath.label}, Espressione ${other.nameData.expression.label}).`,
-      `• Meteo di oggi (${myToday.dateIt}): tu sei in Giorno Personale **${myToday.personalDay.value}** (Anno ${myToday.personalYear.value}), ${other.callName} è in Giorno Personale **${otherToday.personalDay.value}** (Anno ${otherToday.personalYear.value}).`,
-      myLeverageOnOther.length
-        ? `• Leva a tuo favore: le tue frequenze forti (${myLeverageOnOther.join(', ')}) colpiscono i punti scoperti di ${other.callName}: qui detieni il ritmo.`
-        : `• Leva a tuo favore: nessun buco diretto di ${other.callName} intercettato dalle tue punte; vinci sul metodo e sui fatti scritti.`,
-      otherLeverageOnMe.length
-        ? `• Punto scoperto da blindare: ${other.callName} preme sulle tue lezioni mancanti (${otherLeverageOnMe.join(', ')}) — non reagire di nervi su questi temi.`
-        : `• Punto scoperto da blindare: nessuna falla anagrafica diretta esposta verso ${other.callName}.`
-    ];
-
-    if (other.personalDebts.length) {
-      lines.push(`• Debiti karmici della controparte (${other.callName}): **${other.personalDebts.join(', ')}** (punto in cui tende a irrigidirsi o sbagliare tempi).`);
-    }
-
-    return {
-      other,
-      blockText: `⚖️ Sinastria & Leve di Potere (${me.callName} vs ${other.callName})
-${lines.join('
-')}`
-    };
-  }
-
   function parseEnergyTasksInput() {
     const battery = document.getElementById('selectMentalBattery')?.value || '60';
     const rawTasks = document.getElementById('inputEnergyTasks')?.value.trim() || '';
@@ -122,11 +45,7 @@ ${lines.join('
         ? 'Chi usa il silenzio o il rinvio sta cercando di farti scoprire le carte per impazienza. Fissare una scadenza secca ribalta subito l’inerzia.'
         : 'Il vantaggio appartiene a chi parla meno, fa domande chiuse e non mostra bisogno di chiudere a tutti i costi.';
 
-    const syn = buildSynastryAnalysis();
-    const synPrefix = syn ? `${syn.blockText}
-
-` : '';
-    const report = `${synPrefix}♟️ Mappa dei rapporti di forza
+    const report = `♟️ Mappa dei rapporti di forza
 • Obiettivo dichiarato: ${goal || 'Riprendere il controllo dello scambio'}
 • Leva reale: ${leverage}
 
@@ -180,15 +99,6 @@ Script: "Per quanto mi riguarda i termini sono questi: ${goal || 'accordo chiaro
   }
 
   function init() {
-    populateDominioCounterparts();
-    document.getElementById('selectDominioCounterpart')?.addEventListener('focus', populateDominioCounterparts);
-    document.getElementById('btnCopyDominio')?.addEventListener('click', () => {
-      global.NescBridge?.copyText(document.getElementById('dominioNarrative')?.innerText || '', 'Strategia Dominio Sociale');
-    });
-    document.getElementById('btnCopyEnergy')?.addEventListener('click', () => {
-      global.NescBridge?.copyText(document.getElementById('energyNarrative')?.innerText || '', 'Piano Triage Energetico');
-    });
-
     ['inputDominioScenario', 'inputDominioGoal'].forEach((id) => {
       document.getElementById(id)?.addEventListener('input', (e) => {
         const val = e.target.value.trim();
@@ -240,13 +150,11 @@ Script: "Per quanto mi riguarda i termini sono questi: ${goal || 'accordo chiaro
       const profile = global.NescBridge?.getProfile?.();
       const userName = global.NescSessionPrompts.getUserCallName(profile);
       const sysPrompt = global.NescSessionPrompts.getPrompt('dominio_sociale', profile);
-      const syn = buildSynastryAnalysis();
-      const synPromptPart = syn ? `\n\nDati di Sinastria Pitagorica verificati:\n${syn.blockText}` : '';
       global.NescBridge?.runCustomAi(
         e.currentTarget,
         document.getElementById('dominioNarrative'),
         sysPrompt,
-        `Scenario / Attrito:\n${scenario}\n\nObiettivo reale di ${userName}: ${goal || 'Riprendere il controllo dello scambio'}${synPromptPart}`,
+        `Scenario / Attrito:\n${scenario}\n\nObiettivo reale di ${userName}: ${goal || 'Riprendere il controllo dello scambio'}`,
         0.7,
         false,
         (reply) => global.NescBridge?.setActiveCase?.('Dominio Sociale', goal || scenario.slice(0, 60), reply)
@@ -286,5 +194,5 @@ Script: "Per quanto mi riguarda i termini sono questi: ${goal || 'accordo chiaro
     });
   }
 
-  global.NescWarRoom = { init, refreshCounterparts: populateDominioCounterparts };
+  global.NescWarRoom = { init };
 })(typeof window !== 'undefined' ? window : globalThis);

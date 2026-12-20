@@ -7,7 +7,7 @@
 (function () {
   'use strict';
 
-  const CACHE_VERSION = 'nesc-m3-v42';
+  const CACHE_VERSION = 'nesc-m3-v40';
   const STORAGE_MORNING_REMINDER = 'nesc_morning_reminder_v1';
   const STORAGE_AI_KEY = 'nesc_ai_settings_v1';
   const STORAGE_AI_LIVE_MODELS_KEY = 'nesc_ai_live_models_v1';
@@ -250,151 +250,6 @@
     return txt;
   }
 
-  let chatConversationHistory = [];
-
-  async function copyTextToClipboard(rawText, label = 'Testo') {
-    const clean = String(rawText || '').trim();
-    if (!clean) {
-      showToast('Nessun contenuto da copiare.', 'err');
-      return;
-    }
-    try {
-      await navigator.clipboard.writeText(clean);
-      showToast(`${label} copiato negli appunti.`, 'ok');
-    } catch (_) {
-      showToast('Accesso agli appunti non disponibile.', 'err');
-    }
-  }
-
-  function parsePhysicalCards78(rawText, maxCount = 10) {
-    const tokens = String(rawText || '')
-      .split(/[,;|
-]+/)
-      .map((t) => t.replace(/^\s*\d{1,2}\s*[.):\-]\s*/, '').trim())
-      .filter(Boolean);
-    if (!tokens.length) return [];
-
-    const suitAliases = [
-      { key: 'Bastoni', rx: /(?:bastoni|bastone|mazze|fiori)/i },
-      { key: 'Coppe', rx: /(?:coppe|coppa|cuori)/i },
-      { key: 'Spade', rx: /(?:spade|spada|picche)/i },
-      { key: 'Denari', rx: /(?:denari|denaro|ori|oro|pentacoli|quadri)/i }
-    ];
-
-    const rankAliases = [
-      { r: 'Asso', rx: /(?:asso|1|uno)/i },
-      { r: 'Due', rx: /(?:due|2)/i },
-      { r: 'Tre', rx: /(?:tre|3)/i },
-      { r: 'Quattro', rx: /(?:quattro|4)/i },
-      { r: 'Cinque', rx: /(?:cinque|5)/i },
-      { r: 'Sei', rx: /(?:sei|6)/i },
-      { r: 'Sette', rx: /(?:sette|7)/i },
-      { r: 'Otto', rx: /(?:otto|8)/i },
-      { r: 'Nove', rx: /(?:nove|9)/i },
-      { r: 'Dieci', rx: /(?:dieci|10)/i },
-      { r: 'Fante', rx: /(?:fante|paggio|jack|j)/i },
-      { r: 'Cavaliere', rx: /(?:cavaliere|cavallo|knight|k)/i },
-      { r: 'Regina', rx: /(?:regina|donna|queen|q)/i },
-      { r: 'Re', rx: /(?:re|king)/i }
-    ];
-
-    const romanMap = {
-      '0': 0, 'O': 0, 'I': 1, 'II': 2, 'III': 3, 'IV': 4, 'V': 5, 'VI': 6, 'VII': 7,
-      'VIII': 8, 'IX': 9, 'X': 10, 'XI': 11, 'XII': 12, 'XIII': 13, 'XIV': 14,
-      'XV': 15, 'XVI': 16, 'XVII': 17, 'XVIII': 18, 'XIX': 19, 'XX': 20, 'XXI': 21
-    };
-
-    const results = [];
-    for (const rawTok of tokens) {
-      if (results.length >= maxCount) break;
-      const reversed = /(?:rev|rovesciat[ao]?|ombra|invers[ao]?)|\(r\)|▼/i.test(rawTok);
-      const cleanTok = rawTok
-        .replace(/(?:rev|rovesciat[ao]?|ombra|invers[ao]?)|\(r\)|▼/gi, ' ')
-        .replace(/\s+/g, ' ')
-        .trim();
-      if (!cleanTok) continue;
-
-      let matchedCard = null;
-      const suitHit = suitAliases.find((s) => s.rx.test(cleanTok));
-      if (suitHit) {
-        const rankHit = rankAliases.find((rk) => rk.rx.test(cleanTok));
-        if (rankHit) {
-          const targetName = `${rankHit.r} di ${suitHit.key}`;
-          matchedCard = NescEngine.FULL_TAROT_DECK.find((c) => c.name === targetName) || null;
-        }
-      }
-
-      if (!matchedCard) {
-        const upperTok = cleanTok.toUpperCase();
-        if (Object.prototype.hasOwnProperty.call(romanMap, upperTok)) {
-          matchedCard = findMajorByNum(romanMap[upperTok]);
-        } else if (/^\d{1,2}$/.test(cleanTok)) {
-          const n = parseInt(cleanTok, 10);
-          if (n >= 0 && n <= 21) matchedCard = findMajorByNum(n);
-        }
-      }
-
-      if (!matchedCard) {
-        const hit = detectCardInText78(cleanTok, '');
-        if (hit && hit.matched) matchedCard = hit.card;
-      }
-
-      if (matchedCard) {
-        results.push({ id: matchedCard.id, reversed, card: matchedCard });
-      }
-    }
-    return results;
-  }
-
-  function renderCelticTableVisual() {
-    const board = $('celticTableVisualWrapper');
-    if (!board || !window.NescTarotArt) return;
-
-    const makeCell = (idx, extraCls = '') => {
-      const pos = NescEngine.CELTIC_POSITIONS[idx];
-      const st = celticSlotsState[idx] || { id: '', reversed: false };
-      const card = st.id ? findCardById(st.id) : null;
-      const art = card ? NescTarotArt.renderTarotCardSvg(card, st.reversed) : `<span>${pos.pos}</span>`;
-      const cap = card ? `${pos.pos}. ${card.name}${st.reversed ? ' (R)' : ''}` : `${pos.pos}. ${pos.name}`;
-      return `<div class="cc-slot-cell ${extraCls}" data-cc-board-idx="${idx}">
-        <div class="cc-slot-art">${art}</div>
-        <div class="cc-slot-caption">${escapeHtml(cap)}</div>
-      </div>`;
-    };
-
-    board.innerHTML = `
-      <div class="cc-cross-zone">
-        <div></div>
-        ${makeCell(4)}
-        <div></div>
-        ${makeCell(3)}
-        <div class="cc-center-stack">
-          ${makeCell(0)}
-          ${makeCell(1, 'cc-card-crossing')}
-        </div>
-        ${makeCell(5)}
-        <div></div>
-        ${makeCell(2)}
-        <div></div>
-      </div>
-      <div class="cc-staff-zone">
-        ${makeCell(6)}
-        ${makeCell(7)}
-        ${makeCell(8)}
-        ${makeCell(9)}
-      </div>
-    `;
-
-    board.querySelectorAll('[data-cc-board-idx]').forEach((el) => {
-      el.addEventListener('click', () => {
-        const idx = Number(el.dataset.ccBoardIdx);
-        const st = celticSlotsState[idx];
-        if (!st?.id) return;
-        openArcanaDetailModal(findCardById(st.id), st.reversed, NescEngine.FULL_TAROT_DECK);
-      });
-    });
-  }
-
   function triggerGlitchBurst(el) {
     if (!el) return;
     el.classList.remove('glitch-burst');
@@ -432,16 +287,14 @@
 
   function renderActiveCaseBanner() {
     const bar = $('activeCaseBanner');
-    const chatLbl = $('chatActiveCaseLabel');
+    if (!bar) return;
     if (!activeSessionCase || !activeSessionCase.text) {
-      if (bar) bar.classList.add('hidden');
-      if (chatLbl) chatLbl.textContent = 'Caso Attivo: nessuno sul tavolo';
+      bar.classList.add('hidden');
       return;
     }
-    if (bar) bar.classList.remove('hidden');
+    bar.classList.remove('hidden');
     if ($('activeCaseSourceTag')) $('activeCaseSourceTag').textContent = `📌 ${activeSessionCase.source.toUpperCase()}`;
     if ($('activeCaseTitleText')) $('activeCaseTitleText').textContent = activeSessionCase.title;
-    if (chatLbl) chatLbl.textContent = `Collega Caso Attivo: ${activeSessionCase.source} — ${activeSessionCase.title}`;
   }
 
   function formatDossierAsXml(source, title, bodyText, dateStr) {
@@ -1720,7 +1573,6 @@
           refreshAllContextualTarots();
         }
         renderSavedProfilesUi();
-    window.NescWarRoom?.refreshCounterparts?.();
       });
     });
   }
@@ -1871,10 +1723,6 @@
               <button type="button" class="outcome-chip ${o === 'partial' ? 'active-partial' : ''}" data-hist-rate="${escapeHtml(item.id)}" data-rate="partial">~ Parziale</button>
               <button type="button" class="outcome-chip ${o === 'miss' ? 'active-miss' : ''}" data-hist-rate="${escapeHtml(item.id)}" data-rate="miss">✕ Mancato</button>
             </div>
-            ${o ? `<div class="dossier-note-row">
-              <input type="text" class="m3-input dossier-note-input" data-hist-note-input="${escapeHtml(item.id)}" value="${escapeHtml(item.outcomeNote || '')}" placeholder="Nota esito reale osservato..." />
-              <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm" data-hist-note-save="${escapeHtml(item.id)}">Salva nota</button>
-            </div>` : ''}
           </div>
           <div class="bar-btns">
             <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" data-hist-xml="${escapeHtml(item.id)}" title="Copia XML strutturato">📋 XML</button>
@@ -1917,18 +1765,6 @@
         renderHistoryList();
         renderTodayOraclePanel();
         showToast(nextRate ? 'Caso chiuso ed esito registrato nella calibrazione.' : 'Valutazione rimossa.', 'ok');
-      });
-    });
-
-    container.querySelectorAll('[data-hist-note-save]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const id = btn.dataset.histNoteSave;
-        const inp = container.querySelector(`[data-hist-note-input="${id}"]`);
-        const curItem = NescAuthSync.loadLocalHistory().find((x) => x.id === id);
-        if (!curItem) return;
-        NescAuthSync.updateHistoryOutcome(id, curItem.outcome, inp ? inp.value : '');
-        renderHistoryList();
-        showToast('Nota esito reale salvata nel dossier.', 'ok');
       });
     });
 
@@ -2390,7 +2226,6 @@
       $(`celticSelect_${i}`).addEventListener('change', (e) => {
         celticSlotsState[i].id = e.target.value;
         syncSingleCelticSlot(i);
-        renderCelticTableVisual();
         refreshContextualTarot('tarocchi');
         saveCurrentDraftState();
       });
@@ -2407,7 +2242,6 @@
         const idx = parseInt(btn.dataset.revIdx, 10);
         celticSlotsState[idx].reversed = !celticSlotsState[idx].reversed;
         syncSingleCelticSlot(idx);
-        renderCelticTableVisual();
         refreshContextualTarot('tarocchi');
         saveCurrentDraftState();
       });
@@ -2438,7 +2272,6 @@
 
   function syncCelticSlotsToDom() {
     for (let i = 0; i < 10; i++) syncSingleCelticSlot(i);
-    renderCelticTableVisual();
   }
 
   function drawRandomCeltic10() {
@@ -3028,7 +2861,6 @@
 
     updateAccountUi();
     renderSavedProfilesUi();
-    window.NescWarRoom?.refreshCounterparts?.();
 
     const badges = [];
     badges.push(`<span class="q-badge ${profile.lifePath.isMaster ? 'master' : ''}">Cammino ${profile.lifePath.label}</span>`);
@@ -3367,7 +3199,7 @@
       }
     } else if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.protocol === 'http:')) {
       navigator.serviceWorker
-        .register('./sw.js?v=42')
+        .register('./sw.js?v=40')
         .then((reg) => {
           reg.update().catch(() => {});
         })
@@ -3440,7 +3272,6 @@
     currentProfile = null;
     updateProfileDependentViews();
     renderSavedProfilesUi();
-    window.NescWarRoom?.refreshCounterparts?.();
     renderTodayOraclePanel();
     return false;
   }
@@ -3465,40 +3296,6 @@
 
   function saveMorningReminderPrefs(prefs) {
     try { localStorage.setItem(STORAGE_MORNING_REMINDER, JSON.stringify(prefs)); } catch (_) {}
-  }
-
-  async function syncNativeMorningNotification(enabled, timeStr) {
-    const localNotif = window.Capacitor?.Plugins?.LocalNotifications;
-    if (localNotif) {
-      try {
-        await localNotif.cancel({ notifications: [{ id: 13701 }] });
-        if (!enabled) return;
-        const perm = await localNotif.requestPermissions();
-        if (perm && perm.display !== 'granted') {
-          showToast('Permesso notifiche Android non concesso.', 'err');
-          return;
-        }
-        const [hh, mm] = String(timeStr || '08:30').split(':').map((n) => parseInt(n, 10) || 0);
-        const bodyPreview = currentProfile
-          ? `Apri il bollettino di oggi per ${currentProfile.callName}: Giorno Personale e Arcano Guardiano pronti.`
-          : 'Apri NESC per la frequenza universale e il bollettino dell’Oracolo di oggi.';
-        await localNotif.schedule({
-          notifications: [
-            {
-              id: 13701,
-              title: 'NESC • Bollettino Oracolo Mattutino',
-              body: bodyPreview,
-              schedule: { on: { hour: hh, minute: mm }, allowWhileIdle: true }
-            }
-          ]
-        });
-      } catch (_) {}
-      return;
-    }
-
-    if (enabled && typeof Notification !== 'undefined' && Notification.permission === 'default') {
-      try { await Notification.requestPermission(); } catch (_) {}
-    }
   }
 
   document.addEventListener('DOMContentLoaded', async () => {
@@ -3532,7 +3329,7 @@
 
     if ($('settingsMetaInfo') && window.NescLexicon?.getPhraseStats) {
       const st = NescLexicon.getPhraseStats();
-      $('settingsMetaInfo').textContent = `NESC v42 • ${st.total} varianti offline (${NescLexicon.version})`;
+      $('settingsMetaInfo').textContent = `NESC v40 • ${st.total} varianti offline (${NescLexicon.version})`;
     }
 
     switchMainMenu('registro', false, false);
@@ -3546,22 +3343,17 @@
     if ($('chkMorningReminder')) $('chkMorningReminder').checked = Boolean(mrPrefs.enabled);
     if ($('inputMorningTime')) $('inputMorningTime').value = mrPrefs.time || '08:30';
 
-    if (mrPrefs.enabled) {
-      syncNativeMorningNotification(true, mrPrefs.time || '08:30');
-    }
-
     $('chkMorningReminder')?.addEventListener('change', async (e) => {
       const enabled = Boolean(e.target.checked);
       const time = $('inputMorningTime')?.value || '08:30';
+      if (enabled && typeof Notification !== 'undefined' && Notification.permission === 'default') {
+        try { await Notification.requestPermission(); } catch (_) {}
+      }
       saveMorningReminderPrefs({ ...loadMorningReminderPrefs(), enabled, time });
-      await syncNativeMorningNotification(enabled, time);
       showToast(enabled ? `Promemoria attivato (${time}).` : 'Promemoria disattivato.', 'ok');
     });
-    $('inputMorningTime')?.addEventListener('change', async (e) => {
-      const time = e.target.value || '08:30';
-      const enabled = Boolean($('chkMorningReminder')?.checked);
-      saveMorningReminderPrefs({ ...loadMorningReminderPrefs(), enabled, time });
-      if (enabled) await syncNativeMorningNotification(true, time);
+    $('inputMorningTime')?.addEventListener('change', (e) => {
+      saveMorningReminderPrefs({ ...loadMorningReminderPrefs(), time: e.target.value || '08:30' });
     });
 
     $('btnTtsRegistro')?.addEventListener('click', (e) => speakItalianText($('registroNarrative')?.innerText || '', e.currentTarget));
@@ -3576,42 +3368,6 @@
     $('btnTtsPipe1')?.addEventListener('click', (e) => speakItalianText($('pipelineLevel1Out')?.innerText || '', e.currentTarget));
     $('btnTtsPipe2')?.addEventListener('click', (e) => speakItalianText($('pipelineLevel2Out')?.innerText || '', e.currentTarget));
     $('btnTtsPipe3')?.addEventListener('click', (e) => speakItalianText($('pipelineLevel3Out')?.innerText || '', e.currentTarget));
-
-    $('btnCopyRegistro')?.addEventListener('click', () => copyTextToClipboard($('registroNarrative')?.innerText || '', 'Struttura Karmica'));
-    $('btnCopyDay')?.addEventListener('click', () => copyTextToClipboard($('dayNarrative')?.innerText || '', 'Lettura Giorno'));
-    $('btnCopyDayCards')?.addEventListener('click', () => copyTextToClipboard($('dayBallisticOutput')?.innerText || '', 'Carte del Giorno'));
-    $('btnCopyTactic')?.addEventListener('click', () => copyTextToClipboard($('tacticNarrative')?.innerText || '', 'Piano Tattico'));
-    $('btnCopyYear')?.addEventListener('click', () => copyTextToClipboard($('yearNarrative')?.innerText || '', 'Analisi Anno Personale'));
-    $('btnCopyCeltic')?.addEventListener('click', () => copyTextToClipboard($('celticNarrative')?.innerText || '', 'Croce Celtica'));
-    $('btnCopyOracleToday')?.addEventListener('click', () => copyTextToClipboard($('oracleTodayNarrative')?.innerText || '', 'Previsione Oracolo Oggi'));
-    $('btnCopyOracle')?.addEventListener('click', () => copyTextToClipboard($('oracleNarrative')?.innerText || '', 'Verdetto Oracolo'));
-    $('btnCopyPanel')?.addEventListener('click', () => copyTextToClipboard($('panelReviewOutput')?.innerText || '', 'Verdetto Consiglio'));
-    $('btnCopyPipe1')?.addEventListener('click', () => copyTextToClipboard($('pipelineLevel1Out')?.innerText || '', 'Livello 1 (Lame)'));
-    $('btnCopyPipe2')?.addEventListener('click', () => copyTextToClipboard($('pipelineLevel2Out')?.innerText || '', 'Livello 2 (Oracolo)'));
-    $('btnCopyPipe3')?.addEventListener('click', () => copyTextToClipboard($('pipelineLevel3Out')?.innerText || '', 'Livello 3 (Consiglio)'));
-
-    $('btnCelticViewList')?.addEventListener('click', () => {
-      $('celticListWrapper')?.classList.remove('hidden');
-      $('celticTableVisualWrapper')?.classList.add('hidden');
-      $('btnCelticViewList')?.classList.add('active');
-      $('btnCelticViewTable')?.classList.remove('active');
-    });
-    $('btnCelticViewTable')?.addEventListener('click', () => {
-      renderCelticTableVisual();
-      $('celticListWrapper')?.classList.add('hidden');
-      $('celticTableVisualWrapper')?.classList.remove('hidden');
-      $('btnCelticViewTable')?.classList.add('active');
-      $('btnCelticViewList')?.classList.remove('active');
-    });
-
-    $('btnClearChat')?.addEventListener('click', () => {
-      chatConversationHistory = [];
-      const box = $('chatMessages');
-      if (box) {
-        box.innerHTML = `<div class="chat-msg nesc"><div class="chat-sender">Nesc</div><div class="chat-body">Chat azzerata. Scrivimi una data ("oggi", "domani", "14/05/2027") o fammi domande sul Caso Attivo sul tavolo.</div></div>`;
-      }
-      showToast('Cronologia chat pulita.', 'ok');
-    });
 
     $('btnCaseToOracle')?.addEventListener('click', () => {
       if (!activeSessionCase) return;
@@ -3760,7 +3516,6 @@
 
     const openProfilesDialog = () => {
       renderSavedProfilesUi();
-    window.NescWarRoom?.refreshCounterparts?.();
       $('accountDrawer')?.classList.remove('hidden');
       pushAndroidHistoryGuard('account-drawer');
     };
@@ -3811,7 +3566,6 @@
       updateProfileDependentViews();
       updateAccountUi();
       renderSavedProfilesUi();
-    window.NescWarRoom?.refreshCounterparts?.();
       renderTodayOraclePanel();
       refreshAllContextualTarots();
       switchMainMenu('registro');
@@ -3830,7 +3584,7 @@
         const res = await NescLexicon.syncRemoteLexicon();
         if (res.updated) {
           const st = NescLexicon.getPhraseStats();
-          if ($('settingsMetaInfo')) $('settingsMetaInfo').textContent = `NESC v42 • ${st.total} varianti (${res.version})`;
+          if ($('settingsMetaInfo')) $('settingsMetaInfo').textContent = `NESC v40 • ${st.total} varianti (${res.version})`;
           showToast(`Dizionario aggiornato (${res.total} varianti).`, 'ok');
         } else {
           showToast(`Aggiornamento non riuscito: ${res.reason || 'offline'}.`, 'err');
@@ -4597,26 +4351,8 @@
         return;
       }
 
-      const linkCase = Boolean($('chkChatLinkActiveCase')?.checked && activeSessionCase?.text);
-      const caseContextBlock = linkCase
-        ? `
-[CASO ATTIVO SUL TAVOLO — ${activeSessionCase.source}: ${activeSessionCase.title}]
-${activeSessionCase.text.slice(0, 1800)}
-[FINE CASO ATTIVO]
-`
-        : '';
-
       if (aiSettings.mode === 'offline' || !currentProfile) {
-        let offlineReply = localChatFallback(msg);
-        if (linkCase && offlineReply.startsWith('Scrivi una data')) {
-          offlineReply = `📌 Sul Caso Attivo (${activeSessionCase.source} — "${activeSessionCase.title}"):
-${activeSessionCase.text.slice(0, 650)}
-
-💡 Per domande libere e follow-up conversazionali collegati al Caso Attivo, attiva una chiave AI gratuita in Sistema → Chiavi AI & Guide, oppure chiedimi una data specifica ("oggi", "domani", "GG/MM/AAAA").`;
-        }
-        chatConversationHistory.push({ role: 'user', text: msg }, { role: 'nesc', text: offlineReply });
-        if (chatConversationHistory.length > 8) chatConversationHistory = chatConversationHistory.slice(-8);
-        appendChatMessage('nesc', offlineReply);
+        appendChatMessage('nesc', localChatFallback(msg));
         return;
       }
 
@@ -4625,22 +4361,9 @@ ${activeSessionCase.text.slice(0, 650)}
       btn.textContent = '...';
       try {
         const todayC = NescEngine.calculateDateNumbers(currentProfile, todayIso());
-        const recentTurns = chatConversationHistory
-          .slice(-6)
-          .map((t) => `${t.role === 'user' ? currentProfile.callName : 'Nesc'}: ${t.text}`)
-          .join('
-');
-        const historyBlock = recentTurns ? `
-[Cronologia recente della conversazione]
-${recentTurns}
-` : '';
-        const enrichedMsg = `[Data odierna: ${todayC.dateIt}, Età ${todayC.age}, Anno personale ${todayC.personalYear.value}, Mese personale ${todayC.personalMonth.value}, Giorno personale ${todayC.personalDay.value}]${caseContextBlock}${historyBlock}
-Messaggio attuale di ${currentProfile.callName}: ${msg}`;
+        const enrichedMsg = `[Data odierna: ${todayC.dateIt}, Età ${todayC.age}, Anno personale ${todayC.personalYear.value}, Mese personale ${todayC.personalMonth.value}, Giorno personale ${todayC.personalDay.value}] Messaggio di ${currentProfile.callName}: ${msg}`;
         const reply = await callSealedAi('oracolo', enrichedMsg);
-        const cleanReply = reply.replace(/^#{1,6}\s*/gm, '');
-        chatConversationHistory.push({ role: 'user', text: msg }, { role: 'nesc', text: cleanReply });
-        if (chatConversationHistory.length > 8) chatConversationHistory = chatConversationHistory.slice(-8);
-        appendChatMessage('nesc', cleanReply);
+        appendChatMessage('nesc', reply.replace(/^#{1,6}\s*/gm, ''));
       } catch (err) {
         appendChatMessage('nesc', `Errore connessione AI: ${err.message}`);
       } finally {
@@ -4651,16 +4374,6 @@ Messaggio attuale di ${currentProfile.callName}: ${msg}`;
 
     window.NescBridge = {
       toast: showToast,
-      copyText: (txt, label) => copyTextToClipboard(txt, label),
-      parsePhysicalCards: (raw, maxCount) => parsePhysicalCards78(raw, maxCount),
-      setCelticSlots: (parsedArr) => {
-        celticSlotsState = Array.from({ length: 10 }, (_, i) =>
-          parsedArr[i] ? { id: parsedArr[i].id, reversed: Boolean(parsedArr[i].reversed) } : { id: '', reversed: false }
-        );
-        syncCelticSlotsToDom();
-        refreshContextualTarot('tarocchi');
-        saveCurrentDraftState();
-      },
       getProfile: () => currentProfile,
       isAiActive: () => isAiModeActive(),
       triggerAi: (btnId) => triggerDirectAi(btnId),
