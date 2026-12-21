@@ -15,6 +15,8 @@
   const STORAGE_PANEL_KEY = 'nesc_advisory_panel_v1';
   const STORAGE_THEME_KEY = 'nesc_m3_theme_v1';
   const STORAGE_MORNING_REMINDER = 'nesc_morning_reminder_v1';
+  const STORAGE_AI_KEY = 'nesc_ai_settings_v1';
+  const STORAGE_AI_LIVE_MODELS_KEY = 'nesc_ai_live_models_v1';
 
   const NATIVE_KEYS = [
     STORAGE_ACTIVE_PROFILE,
@@ -24,7 +26,9 @@
     STORAGE_LAST_BACKUP,
     STORAGE_PANEL_KEY,
     STORAGE_THEME_KEY,
-    STORAGE_MORNING_REMINDER
+    STORAGE_MORNING_REMINDER,
+    STORAGE_AI_KEY,
+    STORAGE_AI_LIVE_MODELS_KEY
   ];
 
   function getNativePreferences() {

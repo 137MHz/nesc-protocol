@@ -7,7 +7,7 @@
 (function () {
   'use strict';
 
-  const CACHE_VERSION = 'nesc-m3-v49';
+  const CACHE_VERSION = 'nesc-m3-v50';
   const STORAGE_MORNING_REMINDER = 'nesc_morning_reminder_v1';
   const STORAGE_AI_KEY = 'nesc_ai_settings_v1';
   const STORAGE_AI_LIVE_MODELS_KEY = 'nesc_ai_live_models_v1';
@@ -1957,6 +1957,32 @@
     });
   }
 
+
+  function cleanApiKeyString(raw) {
+    return String(raw || '').replace(/[\s"'`]+/g, '').trim();
+  }
+
+  function persistAiSettingsToStorage() {
+    try {
+      const payload = JSON.stringify(aiSettings);
+      if (window.NescAuthSync && typeof NescAuthSync.persistSet === 'function') {
+        NescAuthSync.persistSet(STORAGE_AI_KEY, payload);
+      } else {
+        localStorage.setItem(STORAGE_AI_KEY, payload);
+      }
+    } catch (_) {}
+  }
+
+  function clearAiSettingsFromStorage() {
+    try {
+      if (window.NescAuthSync && typeof NescAuthSync.persistRemove === 'function') {
+        NescAuthSync.persistRemove(STORAGE_AI_KEY);
+      } else {
+        localStorage.removeItem(STORAGE_AI_KEY);
+      }
+    } catch (_) {}
+  }
+
   function loadAiSettings() {
     try {
       const savedModels = localStorage.getItem(STORAGE_AI_LIVE_MODELS_KEY);
@@ -1968,6 +1994,10 @@
       if (saved) {
         const parsed = JSON.parse(saved);
         aiSettings = { ...aiSettings, ...parsed };
+        aiSettings.apiKey = cleanApiKeyString(aiSettings.apiKey);
+        if (aiSettings.apiKey && aiSettings.mode === 'offline') {
+          aiSettings.mode = 'byok';
+        }
       }
     } catch (_) {}
 
@@ -2161,46 +2191,71 @@
     const safeMaxTokens = Math.max(512, Number(maxTokens) || 4096);
 
     if (provider === 'gemini') {
-      const model = (customModel || '').trim() || DEFAULT_MODELS.gemini;
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`;
-      const res = await fetch(url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          system_instruction: { parts: [{ text: systemPrompt }] },
-          contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
-          safetySettings: [
-            { category: 'HARM_CATEGORY_HARASSMENT', threshold: 'BLOCK_NONE' },
-            { category: 'HARM_CATEGORY_HATE_SPEECH', threshold: 'BLOCK_NONE' },
-            { category: 'HARM_CATEGORY_SEXUALLY_EXPLICIT', threshold: 'BLOCK_NONE' },
-            { category: 'HARM_CATEGORY_DANGEROUS_CONTENT', threshold: 'BLOCK_NONE' }
-          ],
-          generationConfig: {
-            temperature: typeof temperature === 'number' ? temperature : 0.72,
-            maxOutputTokens: safeMaxTokens
+      const cleanKey = cleanApiKeyString(key);
+      const primaryModel = (customModel || '').trim() || DEFAULT_MODELS.gemini;
+      const fallbackChain = [
+        primaryModel,
+        'gemini-3.1-flash-lite-preview',
+        'gemini-2.5-flash',
+        'gemini-2.0-flash',
+        'gemini-1.5-flash'
+      ].filter((m, idx, arr) => m && arr.indexOf(m) === idx);
+
+      let lastErr = null;
+      for (let i = 0; i < fallbackChain.length; i++) {
+        const model = fallbackChain[i];
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(cleanKey)}`;
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            system_instruction: { parts: [{ text: systemPrompt }] },
+            contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
+            safetySettings: [
+              { category: 'HARM_CATEGORY_HARASSMENT', threshold: 'BLOCK_NONE' },
+              { category: 'HARM_CATEGORY_HATE_SPEECH', threshold: 'BLOCK_NONE' },
+              { category: 'HARM_CATEGORY_SEXUALLY_EXPLICIT', threshold: 'BLOCK_NONE' },
+              { category: 'HARM_CATEGORY_DANGEROUS_CONTENT', threshold: 'BLOCK_NONE' }
+            ],
+            generationConfig: {
+              temperature: typeof temperature === 'number' ? temperature : 0.72,
+              maxOutputTokens: safeMaxTokens
+            }
+          })
+        });
+
+        let data = {};
+        try {
+          data = await res.json();
+        } catch (_) {}
+
+        if (!res.ok) {
+          const apiMsg = data.error?.message || `Errore HTTP ${res.status} sul modello ${model}.`;
+          lastErr = new Error(`${apiMsg} (Modello: ${model})`);
+          const isModelMissing = res.status === 404 || /not\s+found|not\s+supported/i.test(apiMsg);
+          if (isModelMissing && i < fallbackChain.length - 1) {
+            continue;
           }
-        })
-      });
+          throw lastErr;
+        }
 
-      let data = {};
-      try {
-        data = await res.json();
-      } catch (_) {}
+        if (data.promptFeedback?.blockReason) {
+          throw new Error(`Richiesta filtrata dal provider (${data.promptFeedback.blockReason}).`);
+        }
 
-      if (!res.ok) {
-        const apiMsg = data.error?.message || `Errore HTTP ${res.status} sul modello ${model}.`;
-        throw new Error(`${apiMsg} (Modello: ${model})`);
+        if (model !== primaryModel && aiSettings.provider === 'gemini') {
+          aiSettings.customModel = model;
+          persistAiSettingsToStorage();
+          syncAiUi();
+        }
+
+        const cand = data.candidates?.[0];
+        const parts = cand?.content?.parts || [];
+        const visibleParts = parts.filter((p) => !p.thought && typeof p.text === 'string');
+        const joined = (visibleParts.length ? visibleParts : parts).map((p) => p.text || '').join('\n').trim();
+        return joined || 'OK';
       }
-
-      if (data.promptFeedback?.blockReason) {
-        throw new Error(`Richiesta filtrata dal provider (${data.promptFeedback.blockReason}).`);
-      }
-
-      const cand = data.candidates?.[0];
-      const parts = cand?.content?.parts || [];
-      const visibleParts = parts.filter((p) => !p.thought && typeof p.text === 'string');
-      const joined = (visibleParts.length ? visibleParts : parts).map((p) => p.text || '').join('\n').trim();
-      return joined || 'OK';
+      throw lastErr || new Error('Nessun modello Gemini disponibile sulla chiave.');
     }
 
     if (provider === 'claude') {
@@ -3455,7 +3510,7 @@
       }
     } else if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.protocol === 'http:')) {
       navigator.serviceWorker
-        .register('./sw.js?v=49')
+        .register('./sw.js?v=50')
         .then((reg) => {
           reg.update().catch(() => {});
         })
@@ -3674,8 +3729,9 @@
 
       if (window.NescAuthSync && NescAuthSync.hydrateFromNativePreferences) {
         try {
-          await NescAuthSync.hydrateFromNativePreferences();
+          const hydRes = await NescAuthSync.hydrateFromNativePreferences();
           if (!currentProfile) tryBootSavedProfile();
+          if (hydRes && hydRes.restoredCount > 0) loadAiSettings();
         } catch (_) {}
       }
     } catch (bootErr) {
@@ -3687,7 +3743,7 @@
 
     if ($('settingsMetaInfo') && window.NescLexicon?.getPhraseStats) {
       const st = NescLexicon.getPhraseStats();
-      $('settingsMetaInfo').textContent = `NESC v49 • ${st.total} varianti offline (${NescLexicon.version})`;
+      $('settingsMetaInfo').textContent = `NESC v50 • ${st.total} varianti offline (${NescLexicon.version})`;
     }
 
     switchMainMenu('registro', false, false);
@@ -3773,7 +3829,7 @@
     });
 
     $('btnRunFullPipeline')?.addEventListener('click', () => runFullThreeLevelPipeline(false));
-    $('btnAiRunPipeline', 'btnAiRunSynastry', 'btnAiRunQuickCut', 'btnAiRunSibilla', 'btnAiRunOlistica')?.addEventListener('click', () => {
+    $('btnAiRunPipeline')?.addEventListener('click', () => {
       if (!isAiModeActive()) {
         switchMainMenu('aikeys');
         showAiTestFeedback('Inserisci la tua chiave AI per attivare Nesc AI.', false);
@@ -3959,7 +4015,7 @@
         const res = await NescLexicon.syncRemoteLexicon();
         if (res.updated) {
           const st = NescLexicon.getPhraseStats();
-          if ($('settingsMetaInfo')) $('settingsMetaInfo').textContent = `NESC v49 • ${st.total} varianti (${res.version})`;
+          if ($('settingsMetaInfo')) $('settingsMetaInfo').textContent = `NESC v50 • ${st.total} varianti (${res.version})`;
           showToast(`Dizionario aggiornato (${res.total} varianti).`, 'ok');
         } else {
           showToast(`Aggiornamento non riuscito: ${res.reason || 'offline'}.`, 'err');
@@ -4295,7 +4351,8 @@
       }
     });
     $('aiApiKeyPage')?.addEventListener('input', (e) => {
-      const val = e.target.value.trim();
+      const val = cleanApiKeyString(e.target.value);
+      if (e.target.value !== val) e.target.value = val;
       const detected = detectProviderFromKey(val);
       if (detected && $('aiProviderPage').value !== detected) {
         $('aiProviderPage').value = detected;
@@ -4310,7 +4367,8 @@
       }
     });
     $('btnFetchModelsPage')?.addEventListener('click', async () => {
-      const key = $('aiApiKeyPage')?.value.trim() || '';
+      const key = cleanApiKeyString($('aiApiKeyPage')?.value || '');
+      if ($('aiApiKeyPage')) $('aiApiKeyPage').value = key;
       const prov = detectProviderFromKey(key) || $('aiProviderPage')?.value || 'gemini';
       if ($('aiProviderPage')) $('aiProviderPage').value = prov;
       const btn = $('btnFetchModelsPage');
@@ -4320,8 +4378,18 @@
       try {
         const liveIds = await fetchLiveModelsForProvider(prov, key);
         discoveredModelsByProvider[prov] = liveIds;
-        try { localStorage.setItem(STORAGE_AI_LIVE_MODELS_KEY, JSON.stringify(discoveredModelsByProvider)); } catch (_) {}
-        const preferred = liveIds.includes('gemini-3.1-flash-lite') ? 'gemini-3.1-flash-lite' : liveIds[0] || DEFAULT_MODELS[prov];
+        try {
+          const strModels = JSON.stringify(discoveredModelsByProvider);
+          if (window.NescAuthSync?.persistSet) NescAuthSync.persistSet(STORAGE_AI_LIVE_MODELS_KEY, strModels);
+          else localStorage.setItem(STORAGE_AI_LIVE_MODELS_KEY, strModels);
+        } catch (_) {}
+        const preferred = liveIds.includes('gemini-3.1-flash-lite')
+          ? 'gemini-3.1-flash-lite'
+          : liveIds.includes('gemini-3.1-flash-lite-preview')
+            ? 'gemini-3.1-flash-lite-preview'
+            : liveIds.includes('gemini-2.5-flash')
+              ? 'gemini-2.5-flash'
+              : liveIds[0] || DEFAULT_MODELS[prov];
         populateModelSelectForProvider(prov, preferred);
         showAiTestFeedback(`Caricati ${liveIds.length} modelli disponibili! Selezionato: ${preferred}.`, true);
       } catch (err) {
@@ -4354,7 +4422,8 @@
     });
 
     $('btnTestKeyPage')?.addEventListener('click', async () => {
-      const key = $('aiApiKeyPage').value.trim();
+      const key = cleanApiKeyString($('aiApiKeyPage').value);
+      $('aiApiKeyPage').value = key;
       const prov = detectProviderFromKey(key) || $('aiProviderPage').value;
       $('aiProviderPage').value = prov;
       const mod = getSelectedModelFromUi(prov);
@@ -4366,14 +4435,17 @@
       btn.disabled = true;
       btn.textContent = 'Test in corso...';
       try {
+        aiSettings.provider = prov;
         await executeDirectProviderCall(prov, key, mod, 'Rispondi solo con la parola OK.', 'Ping', 512, 0.2);
+        const activeMod = aiSettings.provider === prov && aiSettings.customModel ? aiSettings.customModel : mod;
         aiSettings.mode = 'byok';
         aiSettings.provider = prov;
         aiSettings.apiKey = key;
-        aiSettings.customModel = mod;
-        try { localStorage.setItem(STORAGE_AI_KEY, JSON.stringify(aiSettings)); } catch (_) {}
+        aiSettings.customModel = activeMod;
+        persistAiSettingsToStorage();
         syncAiUi();
-        showAiTestFeedback(`Connessione riuscita e salvata! (${PROVIDER_LABELS[prov]} • ${mod})`, true);
+        showAiTestFeedback(`Connessione riuscita e salvata! (${PROVIDER_LABELS[prov]} • ${activeMod})`, true);
+        showToast('Nesc Ai attiva e verificata!', 'ok');
       } catch (err) {
         showAiTestFeedback(`Test fallito: ${err.message}`, false);
       } finally {
@@ -4382,12 +4454,20 @@
       }
     });
 
-    $('btnSaveKeyPage')?.addEventListener('click', () => {
+    $('btnSaveKeyPage')?.addEventListener('click', async () => {
       const modeRadio = document.querySelector('input[name="aiModePage"]:checked');
-      const chosenMode = modeRadio ? modeRadio.value : 'offline';
-      const key = $('aiApiKeyPage').value.trim();
+      let chosenMode = modeRadio ? modeRadio.value : 'offline';
+      const key = cleanApiKeyString($('aiApiKeyPage').value);
+      $('aiApiKeyPage').value = key;
       const cloudUrl = $('aiCloudUrlPage')?.value.trim() || '';
       const cloudToken = $('aiCloudTokenPage')?.value.trim() || '';
+
+      if (key && chosenMode === 'offline') {
+        chosenMode = 'byok';
+        const byokRadio = document.querySelector('input[name="aiModePage"][value="byok"]');
+        if (byokRadio) byokRadio.checked = true;
+        updateAiModeEditorsVisibility('byok');
+      }
 
       if (chosenMode === 'byok' && !key) {
         showAiTestFeedback('Incolla una API Key valida oppure scegli Motore Interno.', false);
@@ -4404,9 +4484,28 @@
       aiSettings.cloudUrl = cloudUrl;
       aiSettings.cloudToken = cloudToken;
 
-      try { localStorage.setItem(STORAGE_AI_KEY, JSON.stringify(aiSettings)); } catch (_) {}
+      persistAiSettingsToStorage();
       syncAiUi();
-      showAiTestFeedback(chosenMode === 'offline' ? 'Motore Interno attivato.' : 'Nesc AI salvata e attiva in tutta l’app!', true);
+
+      if (chosenMode === 'byok' && key) {
+        const btn = $('btnSaveKeyPage');
+        const origLabel = btn.textContent;
+        btn.disabled = true;
+        btn.textContent = 'Verifica AI...';
+        try {
+          await executeDirectProviderCall(prov, key, chosenModel, 'Rispondi solo con OK.', 'Ping', 512, 0.2);
+          showAiTestFeedback(`Nesc Ai attiva e verificata! (${PROVIDER_LABELS[prov]} • ${aiSettings.customModel})`, true);
+          showToast('Nesc Ai salvata e attiva!', 'ok');
+        } catch (err) {
+          showAiTestFeedback(`Chiave salvata, ma il provider ha risposto con errore: ${err.message}`, false);
+          showToast(`Errore verifica chiave: ${err.message}`, 'err');
+        } finally {
+          btn.disabled = false;
+          btn.textContent = origLabel;
+        }
+      } else {
+        showAiTestFeedback(chosenMode === 'offline' ? 'Motore Interno (Nesc Demo) attivato.' : 'Server Cloud salvato e attivo!', true);
+      }
     });
 
     $('btnRemoveKeyPage')?.addEventListener('click', () => {
@@ -4415,9 +4514,9 @@
       aiSettings.cloudUrl = '';
       aiSettings.cloudToken = '';
       aiSettings.mode = 'offline';
-      localStorage.removeItem(STORAGE_AI_KEY);
+      clearAiSettingsFromStorage();
       syncAiUi();
-      showAiTestFeedback('Chiave rimossa. Motore Interno attivo.', true);
+      showAiTestFeedback('Chiave rimossa. Modalità Nesc Demo attiva.', true);
     });
 
     async function triggerAiPanel(buttonEl, targetContainer, kind, getUserPromptFn, onSuccessText, extraOptions) {
@@ -4890,11 +4989,18 @@
         appendChatMessage('nesc', 'Compila prima Identità per calcolare il tuo bollettino di oggi.');
         return true;
       }
+      if (isAiModeActive()) {
+        const c = NescEngine.calculateDateNumbers(currentProfile, todayIso());
+        const reply = await callSealedAi(
+          'nesc',
+          `MODALITÀ GIORNO RAPIDA per oggi ${c.dateIt} (età ${c.age}). Numeri verificati (NO aritmetica): GU=${c.universalDay.value}, AP=${c.personalYear.value}, MP=${c.personalMonth.value}, GP=${c.personalDay.value}. Dammi un bollettino operativo secco di oggi in 4 righe.`
+        );
+        appendChatMessage('nesc', reply.replace(/^#{1,6}\s*/gm, ''));
+        return true;
+      }
       const r = NescEngine.buildDayReading(currentProfile, todayIso(), '');
       const compact = r.blocks.map((b) => `${b.title}: ${b.lines[0]}`).join('\n');
-      appendChatMessage('nesc', `⚡ Bollettino rapido di oggi:
-
-${compact}`);
+      appendChatMessage('nesc', `⚡ Bollettino rapido di oggi:\n\n${compact}`);
       return true;
     }
 
@@ -4904,9 +5010,7 @@ ${compact}`);
         appendChatMessage('nesc', 'Nessun caso attivo o dossier aperto al momento. Lancia una lettura in qualsiasi modulo e apparirà qui.');
         return true;
       }
-      appendChatMessage('nesc', `📌 Casi attivi e dossier aperti sul tavolo:
-
-${digest}`);
+      appendChatMessage('nesc', `📌 Casi attivi e dossier aperti sul tavolo:\n\n${digest}`);
       return true;
     }
 
@@ -4914,17 +5018,39 @@ ${digest}`);
       const cards = drawRandomTriadCards();
       const ids = cards.map((c) => c.id);
       const q = arg || 'Taglio rapido da chat';
+      if (isAiModeActive()) {
+        const promptBal = formatBallisticAiUserPrompt(ids, 'decisione', q, todayIso());
+        const aiReply = await callSealedAi('tarocchi_balistici', promptBal);
+        const cleanReply = aiReply.replace(/^#{1,6}\s*/gm, '');
+        setActiveCase('Taglio Chat AI', q, cleanReply);
+        appendChatMessage('nesc', `🃏 3 Lame estratte: ${cards.map((c) => c.displayName).join(' • ')}\n\n${cleanReply}`);
+        return true;
+      }
       const res = NescEngine.buildBallisticTarotReading(ids, 'decisione', q, todayIso());
       setActiveCase('Taglio Chat', q, res.plainText);
-      appendChatMessage('nesc', `🃏 3 Lame estratte: ${cards.map((c) => c.displayName).join(' • ')}
-
-${res.plainText}`);
+      appendChatMessage('nesc', `🃏 3 Lame estratte: ${cards.map((c) => c.displayName).join(' • ')}\n\n${res.plainText}`);
       return true;
     }
 
     if (cmd === '/rispondi') {
       if (!arg) {
         appendChatMessage('nesc', 'Incolla il testo dopo il comando, es.: /rispondi Ci sentiamo settimana prossima forse');
+        return true;
+      }
+      if (isAiModeActive() && window.NescSessionPrompts) {
+        const sysP = global.NescSessionPrompts.getPrompt('triage_messaggi', currentProfile);
+        const aiReply = await executeDirectProviderCall(
+          aiSettings.provider,
+          aiSettings.apiKey,
+          aiSettings.customModel || DEFAULT_MODELS[aiSettings.provider],
+          sysP,
+          `Testo/Chat da sezionare:\n${arg}`,
+          2048,
+          0.65
+        );
+        const cleanReply = sanitizeAiOutput(aiReply).replace(/^#{1,6}\s*/gm, '');
+        setActiveCase('Specchio Messaggi (Chat AI)', arg.slice(0, 60), cleanReply);
+        appendChatMessage('nesc', cleanReply);
         return true;
       }
       const lower = arg.toLowerCase();
@@ -4934,11 +5060,8 @@ ${res.plainText}`);
           ? 'Pressione temporale indotta per farti decidere senza verificare.'
           : 'Sondaggio del terreno / ambiguità strategica.';
       const reply =
-        `🔍 Autopsia rapida: ${angle}
-
-` +
-        `• Risposta glaciale: "Ricevuto. Verifico i dettagli e ti aggiorno io appena ho un quadro definitivo."
-` +
+        `🔍 Autopsia rapida: ${angle}\n\n` +
+        `• Risposta glaciale: "Ricevuto. Verifico i dettagli e ti aggiorno io appena ho un quadro definitivo."\n` +
         `• Risposta strategica: "Per procedere mi servono punti fermi scritti su tempi e condizioni. Fammi sapere quando li hai."`;
       setActiveCase('Specchio Messaggi (Chat)', arg.slice(0, 60), reply);
       appendChatMessage('nesc', reply);
