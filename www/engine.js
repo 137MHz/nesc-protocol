@@ -2536,7 +2536,214 @@ ${challengesXml}
     return { blocked: false, systemPrompt: sys, userPrompt: userText, temperature };
   }
 
+
+  /* ==========================================================================
+     MODULO SINASTRIA & ATTRITO A DUE (INCROCIO TRA DUE PROFILI)
+     ========================================================================== */
+  function buildSynastryAnalysis(profileA, profileB, baseDateIso) {
+    if (!profileA || !profileB) {
+      throw new Error('Servono due profili completi (Nome e Data di nascita) per calcolare l’incrocio.');
+    }
+    const iso = baseDateIso || `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}-${String(new Date().getDate()).padStart(2, '0')}`;
+    const lpA = profileA.lifePath.single;
+    const lpB = profileB.lifePath.single;
+    const exA = profileA.nameData.expression.single;
+    const exB = profileB.nameData.expression.single;
+    const soA = profileA.nameData.soul.single;
+    const soB = profileB.nameData.soul.single;
+
+    const harmonyPairs = new Set(['1-3', '1-5', '2-4', '2-6', '2-8', '3-5', '3-6', '3-9', '4-6', '4-8', '6-9']);
+    const clashPairs = new Set(['1-4', '1-8', '2-5', '3-4', '4-5', '4-7', '5-6', '5-8', '7-8']);
+    const pairKey = (a, b) => (a === b ? 'same' : [a, b].sort((x, y) => x - y).join('-'));
+
+    const lpRel = pairKey(lpA, lpB);
+    const exRel = pairKey(exA, exB);
+    const soRel = pairKey(soA, soB);
+
+    let score = 58;
+    const adjustScore = (rel, weight) => {
+      if (rel === 'same') score += 8 * weight;
+      else if (harmonyPairs.has(rel)) score += 14 * weight;
+      else if (clashPairs.has(rel)) score -= 14 * weight;
+    };
+    adjustScore(lpRel, 1.3);
+    adjustScore(exRel, 1.0);
+    adjustScore(soRel, 0.9);
+
+    // Check if A's strong numbers cover B's missing lessons and vice versa
+    const missingA = new Set(profileA.nameData.missingLessons || []);
+    const missingB = new Set(profileB.nameData.missingLessons || []);
+    const coveredByA = [...missingB].filter((n) => (profileA.nameData.counts[n]?.length || 0) >= 2);
+    const coveredByB = [...missingA].filter((n) => (profileB.nameData.counts[n]?.length || 0) >= 2);
+    score += (coveredByA.length + coveredByB.length) * 4;
+    score = Math.max(15, Math.min(95, Math.round(score)));
+
+    // Who holds leverage
+    const powerNums = new Set([1, 4, 8]);
+    const powA = (powerNums.has(lpA) ? 2 : 0) + (powerNums.has(exA) ? 2 : 0) + (profileA.lifePath.isMaster ? 1 : 0);
+    const powB = (powerNums.has(lpB) ? 2 : 0) + (powerNums.has(exB) ? 2 : 0) + (profileB.lifePath.isMaster ? 1 : 0);
+    const leverageText =
+      powA > powB
+        ? `La leva strutturale pende verso ${profileA.callName} (Cammino ${profileA.lifePath.label}, Espressione ${profileA.nameData.expression.label}): impone ritmo, perimetro e chiusura.`
+        : powB > powA
+          ? `La leva strutturale pende verso ${profileB.callName} (Cammino ${profileB.lifePath.label}, Espressione ${profileB.nameData.expression.label}): tende a dettare tempi e condizioni al tavolo.`
+          : `Forze equivalenti sul piano operativo (${profileA.callName} ${profileA.lifePath.label} vs ${profileB.callName} ${profileB.lifePath.label}): nessuno sfonda di forza bruta, decide chi resta più lucido.`;
+
+    const axisLines = [
+      `Indice di trazione congiunta: **${score}%** tra ${profileA.callName} e ${profileB.callName}.`,
+      `Asse Cammino (${profileA.lifePath.label} vs ${profileB.lifePath.label}): ${lpRel === 'same' ? 'stessa frequenza — vi capite al volo ma amplificate gli stessi difetti' : harmonyPairs.has(lpRel) ? 'incastro fluido — direzioni complementari senza pestarvi i piedi' : clashPairs.has(lpRel) ? 'attrito strutturale — tempi e priorità divergono, servono patti scritti' : 'terreno neutro — collabora bene solo su obiettivi delimitati'}.`,
+      `Asse Anima (${profileA.nameData.soul.label} vs ${profileB.nameData.soul.label}): ${soRel === 'same' ? 'stessa fame interna — sintonia istintiva immediata' : harmonyPairs.has(soRel) ? 'buona risonanza di fondo nelle motivazioni reali' : clashPairs.has(soRel) ? 'moventi opposti sotto la superficie — ciò che rassicura uno irrita l’altro' : 'motivazioni diverse da tenere esplicite'}.`,
+      leverageText
+    ];
+
+    const frictionLines = [];
+    if (coveredByA.length) {
+      frictionLines.push(`Compensazione: ${profileA.callName} porta struttura sui numeri mancanti di ${profileB.callName} (${coveredByA.join(', ')}).`);
+    }
+    if (coveredByB.length) {
+      frictionLines.push(`Compensazione: ${profileB.callName} copre i buchi anagrafici di ${profileA.callName} (${coveredByB.join(', ')}).`);
+    }
+    const sharedDebts = profileA.personalDebts.filter((d) => profileB.personalDebts.includes(d));
+    if (sharedDebts.length) {
+      frictionLines.push(`⚠️ Mina condivisa (${sharedDebts.join(', ')}): entrambi portate lo stesso debito karmico — se scatta l’orgoglio o la fretta, il cortocircuito raddoppia.`);
+    } else if (profileA.personalDebts.length || profileB.personalDebts.length) {
+      frictionLines.push(`Debiti individuali in campo: ${profileA.callName} [${profileA.personalDebts.join(', ') || 'nessuno'}] • ${profileB.callName} [${profileB.personalDebts.join(', ') || 'nessuno'}].`);
+    }
+    if (!frictionLines.length) {
+      frictionLines.push('Nessun debito karmico incrociato: l’eventuale scontro nasce solo da scelte contingenti, non da zavorre pregresse.');
+    }
+
+    // 14-day joint calendar scan
+    const parts = parseDateParts(iso);
+    const cur = new Date(parts.year, parts.month - 1, parts.day);
+    const greenDates = [];
+    const redDates = [];
+    for (let i = 0; i < 14; i++) {
+      const dIso = `${cur.getFullYear()}-${String(cur.getMonth() + 1).padStart(2, '0')}-${String(cur.getDate()).padStart(2, '0')}`;
+      const cA = calculateDateNumbers(profileA, dIso);
+      const cB = calculateDateNumbers(profileB, dIso);
+      const clashToday =
+        Boolean(cA.personalDay.karmicDebt || cB.personalDay.karmicDebt) ||
+        clashPairs.has(pairKey(cA.personalDay.single, cB.personalDay.single));
+      const goodToday =
+        !clashToday &&
+        (cA.personalDay.single === cB.personalDay.single || harmonyPairs.has(pairKey(cA.personalDay.single, cB.personalDay.single)));
+      if (clashToday && redDates.length < 3) {
+        redDates.push(`🔴 ${cA.dateIt} (${profileA.callName} GP ${cA.personalDay.value} vs ${profileB.callName} GP ${cB.personalDay.value})`);
+      } else if (goodToday && greenDates.length < 3) {
+        greenDates.push(`🟢 ${cA.dateIt} (${profileA.callName} GP ${cA.personalDay.value} + ${profileB.callName} GP ${cB.personalDay.value})`);
+      }
+      cur.setDate(cur.getDate() + 1);
+    }
+
+    const blocks = [
+      { title: '🔗 Assi portanti & Leva di potere', lines: axisLines },
+      { title: '⚡ Compensazioni & Punti di attrito', lines: frictionLines },
+      {
+        title: '📅 Finestra congiunta 14 giorni',
+        lines: [
+          greenDates.length ? `Giorni di intesa e chiusura: ${greenDates.join(' • ')}` : 'Nessuna finestra verde piena nei prossimi 14 giorni: procedete solo per punti scritti.',
+          redDates.length ? `Giorni ad alto rischio scontro: ${redDates.join(' • ')}` : 'Nessun picco di scontro frontale nei prossimi 14 giorni.'
+        ]
+      },
+      {
+        title: '🧭 Verdetto operativo a due',
+        lines: [
+          score >= 65
+            ? `Incastro ad alta resa: fissate ruoli e scadenze nelle date verdi e sfruttate la complementarietà senza invadere il campo dell’altro.`
+            : `Incastro ad attrito elevato: vietati accordi verbali o improvvisazioni; mettete per iscritto perimetro, tempi e condizioni prima di muovere risorse.`
+        ]
+      }
+    ];
+
+    const plainText = `Incrocio a Due: ${profileA.fullName} vs ${profileB.fullName} (Trazione ${score}%)
+
+` +
+      blocks.map((b) => `${b.title}
+${b.lines.join('\n')}`).join('\n\n');
+
+    return { score, blocks, plainText };
+  }
+
+  /* ==========================================================================
+     MODULO TAGLIO SECCO (1-2 LAME DI EMERGENZA • 60 SECONDI)
+     ========================================================================== */
+  function buildQuickCutReading(questionText, slotsArr) {
+    const q = (questionText || '').trim() || 'Taglio immediato sul nodo attuale';
+    const active = (slotsArr || [])
+      .map((s, idx) => {
+        if (!s || !s.id) return null;
+        const base = FULL_TAROT_DECK.find((c) => c.id === s.id);
+        if (!base) return null;
+        const rev = Boolean(s.reversed);
+        return {
+          pos: idx + 1,
+          label: idx === 0 ? 'Il Nodo / Situazione' : 'Il Taglio / Contromossa',
+          ...base,
+          reversed: rev,
+          boldLabel: `**${base.name}${rev ? ' (Rovesciata)' : ''}**`,
+          activeOpen: rev ? base.shadow : base.open,
+          activeFriction: rev ? base.shadow : base.friction,
+          activeResult: rev ? base.shadow : base.result
+        };
+      })
+      .filter(Boolean);
+
+    if (!active.length) {
+      throw new Error('Estrai o seleziona almeno 1 carta per eseguire il Taglio Secco.');
+    }
+
+    const c1 = active[0];
+    const c2 = active[1] || null;
+    const blocks = [];
+
+    if (!c2) {
+      blocks.push({
+        title: '🗡️ Il Nodo in 60 Secondi (1 Lama)',
+        lines: [
+          `Quesito: "${q}".`,
+          `La lama estratta è ${c1.boldLabel} (${c1.element}): ${c1.activeOpen}.`,
+          `Punto d’attrito da non ignorare: ${c1.activeFriction}.`
+        ]
+      });
+      blocks.push({
+        title: '🧭 Verdetto & Taglio immediato',
+        lines: [
+          `Esito diretto: ${c1.activeResult}.`,
+          `Mossa secca da eseguire ora: ${c1.lever}.`
+        ]
+      });
+    } else {
+      const pair = describeElementPair(c1.element, c2.element, `${q}|${c1.id}|${c2.id}`);
+      blocks.push({
+        title: '🗡️ Situazione vs Taglio (2 Lame)',
+        lines: [
+          `1. Il Nodo (${c1.boldLabel}): ${c1.activeOpen} (attrito: ${c1.activeFriction}).`,
+          `2. Il Taglio (${c2.boldLabel}): ${c2.activeOpen}.`,
+          `Chimica tra le due lame: ${pair.text}.`
+        ]
+      });
+      blocks.push({
+        title: '🧭 Verdetto & Mossa sul campo',
+        lines: [
+          `Traiettoria finale: ${c2.activeResult}.`,
+          `Mossa immediata: applica ${c2.lever} e taglia subito ${c1.activeFriction}.`
+        ]
+      });
+    }
+
+    const plainText = `Taglio Secco (${active.length} ${active.length === 1 ? 'Lama' : 'Lame'}) — ${q}
+
+` +
+      blocks.map((b) => `${b.title}
+${b.lines.join('\n')}`).join('\n\n');
+
+    return { cards: active, blocks, plainText };
+  }
+
   global.NescEngine = {
+    buildSynastryAnalysis,
+    buildQuickCutReading,
     MEANINGS,
     CELTIC_POSITIONS,
     FULL_TAROT_DECK,

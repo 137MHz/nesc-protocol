@@ -2717,3 +2717,844 @@ h3, .nesc-section-title {
   border-color: var(--glitch-cyan) !important;
   color: var(--glitch-cyan) !important;
 }
+
+
+/* ==========================================================================
+   V44: VERDICT HIGHLIGHT • LIVE CARDS HUD • CARD FLIP • TAVOLO REALE •
+        CALENDARIO SEMAFORICO 30GG • SLASH COMMAND BAR
+   ========================================================================== */
+
+/* 1. Gerarchia visiva blocco Verdetto / Mossa operativa */
+.nesc-block-head-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.35rem;
+}
+.nesc-block-head-row .nesc-section-title {
+  margin-bottom: 0;
+}
+.nesc-verdict-block {
+  background: linear-gradient(145deg, var(--md-surface-container), rgba(0, 240, 255, 0.08)) !important;
+  border: 1.5px solid var(--glitch-cyan) !important;
+  border-left: 4px solid var(--md-tertiary) !important;
+  box-shadow: 0 6px 20px rgba(0, 240, 255, 0.1);
+}
+.nesc-copy-move-btn {
+  min-height: 28px !important;
+  padding: 0.2rem 0.6rem !important;
+  font-size: 0.7rem !important;
+}
+
+/* 2. Telemetria live sugli slot delle carte (4 Elementi + Luce/Ombra) */
+.nesc-live-cards-hud {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.42rem;
+  padding: 0.55rem 0.75rem;
+  margin: 0.55rem 0 0.75rem;
+  border-radius: 14px;
+  background: var(--md-surface-high);
+  border: 1px solid var(--md-outline-variant);
+}
+.hud-empty-hint {
+  font-family: 'Roboto Mono', monospace;
+  font-size: 0.71rem;
+  color: var(--md-on-surface-variant);
+}
+.hud-pill {
+  font-family: 'Roboto Mono', monospace;
+  font-size: 0.69rem;
+  font-weight: 700;
+  padding: 0.18rem 0.55rem;
+  border-radius: 999px;
+  background: var(--md-surface-container);
+  border: 1px solid var(--md-outline-variant);
+  color: var(--md-on-surface);
+}
+.hud-pill.is-light {
+  border-color: rgba(52, 211, 153, 0.45);
+  color: var(--md-tertiary);
+}
+.hud-pill.is-shadow {
+  border-color: rgba(251, 113, 133, 0.45);
+  color: var(--md-error);
+}
+
+/* 3. Animazione pure-GPU Flip su pesca / cambio carta */
+@keyframes nescCardFlipIn {
+  0% {
+    opacity: 0.35;
+    transform: perspective(420px) rotateY(75deg) scale(0.92);
+  }
+  100% {
+    opacity: 1;
+    transform: perspective(420px) rotateY(0deg) scale(1);
+  }
+}
+.nesc-card-flip {
+  animation: nescCardFlipIn 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity;
+}
+
+/* 4. Vista Tavolo Reale Albero della Vita (3 Pilastri Kabbalistici) */
+.tree-real-board {
+  padding: 0.75rem;
+  margin-bottom: 0.85rem;
+  border-radius: 18px;
+  background: var(--md-surface-low);
+  border: 1px solid var(--md-outline-variant);
+}
+.tree-pillars-legend {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.4rem;
+  text-align: center;
+  font-family: 'Roboto Mono', monospace;
+  font-size: 0.64rem;
+  font-weight: 700;
+  color: var(--md-secondary);
+  margin-bottom: 0.65rem;
+  padding-bottom: 0.45rem;
+  border-bottom: 1px dashed var(--md-outline-variant);
+}
+.tree-kabbalah-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(74px, 108px));
+  justify-content: center;
+  gap: 0.55rem;
+}
+.tree-node-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.22rem;
+  cursor: pointer;
+}
+
+/* 5. Calendario Semaforico 30 Giorni (Pilastro Tempo) */
+.nesc-month-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 0.4rem;
+}
+@media (min-width: 760px) {
+  .nesc-month-grid {
+    grid-template-columns: repeat(10, minmax(0, 1fr));
+  }
+}
+.sem-day-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.12rem;
+  padding: 0.42rem 0.2rem;
+  border-radius: 12px;
+  border: 1px solid var(--md-outline-variant);
+  background: var(--md-surface-container);
+  color: var(--md-on-surface);
+  cursor: pointer;
+  transition: transform 0.14s ease, border-color 0.15s ease;
+}
+.sem-day-cell:active {
+  transform: scale(0.95);
+}
+.sem-day-date {
+  font-family: 'Roboto Mono', monospace;
+  font-size: 0.62rem;
+  opacity: 0.8;
+}
+.sem-day-num {
+  font-family: 'Roboto Mono', monospace;
+  font-size: 0.92rem;
+  font-weight: 800;
+}
+.sem-day-cell.is-green {
+  border-color: rgba(52, 211, 153, 0.45);
+  background: rgba(52, 211, 153, 0.1);
+}
+.sem-day-cell.is-green .sem-day-num {
+  color: var(--md-tertiary);
+}
+.sem-day-cell.is-cyan {
+  border-color: rgba(56, 189, 248, 0.35);
+}
+.sem-day-cell.is-cyan .sem-day-num {
+  color: var(--md-secondary);
+}
+.sem-day-cell.is-red {
+  border-color: rgba(251, 113, 133, 0.5);
+  background: rgba(251, 113, 133, 0.12);
+}
+.sem-day-cell.is-red .sem-day-num {
+  color: var(--md-error);
+}
+.sem-day-cell.is-selected {
+  box-shadow: 0 0 0 2px var(--glitch-cyan);
+  transform: translateY(-1px);
+}
+.sem-day-cell.is-today .sem-day-date::after {
+  content: "•";
+  color: var(--glitch-cyan);
+  margin-left: 2px;
+}
+
+/* 6. Slash Command Bar in Chat */
+.nesc-slash-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.38rem;
+  margin-bottom: 0.55rem;
+}
+.nesc-slash-chip {
+  font-family: 'Roboto Mono', monospace !important;
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 0.26rem 0.65rem;
+  border-radius: 999px;
+  border: 1px solid rgba(0, 240, 255, 0.35);
+  background: var(--md-surface-high);
+  color: var(--glitch-cyan);
+  cursor: pointer;
+  transition: background-color 0.15s ease, transform 0.12s ease;
+}
+.nesc-slash-chip:hover {
+  background: var(--md-primary-container);
+}
+.nesc-slash-chip:active {
+  transform: scale(0.95);
+}
+
+
+/* ==========================================================================
+   V46: BRAND ICONA PIXEL • CRONOMETRO BALISTICO DEI SEMI • SIBILLA PIRAMIDE
+   ========================================================================== */
+.brand-logo-img-wrap {
+  background: #1f1a31 !important;
+  border: 1px solid rgba(203, 183, 250, 0.38) !important;
+  border-radius: 11px !important;
+}
+
+.nesc-chrono-hud {
+  padding: 0.62rem 0.8rem;
+  margin-bottom: 0.75rem;
+  border-radius: 14px;
+  background: linear-gradient(145deg, var(--md-surface-container), rgba(139, 92, 246, 0.1));
+  border: 1px solid rgba(184, 164, 255, 0.32);
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+.chrono-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+.chrono-prob-pill {
+  font-family: 'Roboto Mono', monospace !important;
+  font-size: 0.7rem;
+  font-weight: 800;
+  padding: 0.16rem 0.58rem;
+  border-radius: 999px;
+  background: var(--md-surface-high);
+  border: 1px solid var(--md-outline-variant);
+}
+.chrono-prob-pill.is-high {
+  color: var(--md-tertiary);
+  border-color: rgba(52, 211, 153, 0.45);
+}
+.chrono-prob-pill.is-mid {
+  color: var(--glitch-cyan);
+  border-color: rgba(0, 240, 255, 0.4);
+}
+.chrono-prob-pill.is-low {
+  color: var(--md-error);
+  border-color: rgba(251, 113, 133, 0.45);
+}
+.chrono-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 0.6rem;
+  align-items: center;
+}
+.chrono-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 0.22rem;
+}
+.chrono-label {
+  font-family: 'Roboto Mono', monospace !important;
+  font-size: 0.65rem;
+  color: var(--md-on-surface-variant);
+}
+.chrono-val {
+  font-size: 0.78rem;
+  color: var(--md-on-surface);
+}
+.chrono-track {
+  height: 7px;
+  border-radius: 999px;
+  background: var(--md-surface-highest);
+  overflow: hidden;
+}
+.chrono-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--md-primary), var(--glitch-cyan));
+  transition: width 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.sibilla-pyramid-level {
+  margin-bottom: 0.85rem;
+  padding-bottom: 0.65rem;
+  border-bottom: 1px dashed var(--md-outline-variant);
+}
+.sibilla-pyramid-level:last-child {
+  border-bottom: none;
+  margin-bottom: 0;
+  padding-bottom: 0;
+}
+
+
+/* ==========================================================================
+   V48: MODERNIZZAZIONE CAMPI DI SCRITTURA + 10 NUOVI TEMI CYBERPUNK GLITCH
+   ========================================================================== */
+
+/* 1. Modern Smart Editor Shell (.nesc-editor-shell) */
+.nesc-editor-shell {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  border-radius: 16px;
+  background: var(--md-surface-high);
+  border: 1px solid var(--md-outline-variant);
+  overflow: hidden;
+  transition: border-color 0.18s ease, box-shadow 0.2s ease, background-color 0.18s ease;
+}
+.nesc-editor-shell.is-focused {
+  border-color: var(--glitch-cyan);
+  box-shadow: 0 0 0 2px rgba(0, 240, 255, 0.15), 0 8px 22px rgba(0, 0, 0, 0.28);
+}
+.nesc-editor-shell textarea.m3-textarea {
+  background: transparent !important;
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  padding: 0.72rem 0.88rem 0.5rem !important;
+  line-height: 1.52 !important;
+  resize: none;
+  min-height: 76px;
+}
+.nesc-editor-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+  padding: 0.36rem 0.65rem;
+  background: color-mix(in srgb, var(--md-surface-container) 78%, transparent);
+  border-top: 1px solid var(--md-outline-variant);
+}
+.nesc-editor-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  flex-wrap: wrap;
+}
+.nesc-ed-chip {
+  font-family: 'Roboto Mono', monospace !important;
+  font-size: 0.67rem !important;
+  font-weight: 700 !important;
+  padding: 0.2rem 0.52rem !important;
+  min-height: 24px !important;
+  border-radius: 8px !important;
+  border: 1px solid var(--md-outline-variant) !important;
+  background: var(--md-surface-low) !important;
+  color: var(--md-on-surface-variant) !important;
+  cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease, transform 0.12s ease;
+}
+.nesc-ed-chip:hover {
+  border-color: var(--glitch-cyan) !important;
+  color: var(--md-on-surface) !important;
+}
+.nesc-ed-chip:active {
+  transform: scale(0.95);
+}
+.nesc-ed-counter {
+  font-family: 'Roboto Mono', monospace !important;
+  font-size: 0.64rem;
+  color: var(--md-on-surface-variant);
+  opacity: 0.85;
+}
+
+/* Modern Chat Input Capsule */
+.chat-input-row {
+  padding: 0.28rem;
+  border-radius: 999px;
+  background: var(--md-surface-high);
+  border: 1px solid var(--md-outline-variant);
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+.chat-input-row:focus-within {
+  border-color: var(--glitch-cyan);
+  box-shadow: 0 0 0 2px rgba(0, 240, 255, 0.16);
+}
+.chat-input-row .m3-input {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+/* 2. I 10 NUOVI TEMI CYBERPUNK + 10 GLITCH DIVERSI */
+
+/* Tema 11: Cyber Netrunner (Giallo Acido + Ciano • Glitch: Slice Orizzontale) */
+[data-theme="cyber-netrunner"] {
+  --md-bg: #0c0b05;
+  --md-surface: #111008;
+  --md-surface-low: #18160b;
+  --md-surface-container: #211e0f;
+  --md-surface-high: #2c2814;
+  --md-surface-highest: #38331a;
+  --md-on-surface: #fefce8;
+  --md-on-surface-variant: #c7c08e;
+  --md-primary: #fcee09;
+  --md-on-primary: #1a1700;
+  --md-primary-container: rgba(252, 238, 9, 0.2);
+  --md-on-primary-container: #fef9c3;
+  --md-secondary: #00f0ff;
+  --md-secondary-container: rgba(0, 240, 255, 0.16);
+  --md-on-secondary-container: #cffafe;
+  --md-tertiary: #ff003c;
+  --glitch-cyan: #00f0ff;
+  --glitch-pink: #ff003c;
+  --topbar-bg: rgba(17, 16, 8, 0.94);
+  color-scheme: dark;
+}
+[data-theme="cyber-netrunner"] .m3-glitch::before { animation: glitchSliceHoriz 2.4s infinite steps(2, end) !important; }
+@keyframes glitchSliceHoriz {
+  0%, 84%, 100% { clip-path: inset(0 0 100% 0); transform: translate(0); }
+  86% { clip-path: inset(15% 0 65% 0); transform: translate(-5px, 0); }
+  90% { clip-path: inset(58% 0 18% 0); transform: translate(5px, 0); }
+  94% { clip-path: inset(32% 0 42% 0); transform: translate(-3px, 0); }
+}
+
+/* Tema 12: Cyber Arasaka (Rosso Scarlatto + Bianco • Glitch: Scanner CRT Verticale) */
+[data-theme="cyber-arasaka"] {
+  --md-bg: #090507;
+  --md-surface: #0f080b;
+  --md-surface-low: #160c10;
+  --md-surface-container: #1f1016;
+  --md-surface-high: #2b161e;
+  --md-surface-highest: #381d27;
+  --md-on-surface: #f8fafc;
+  --md-on-surface-variant: #cca3ae;
+  --md-primary: #ff1e42;
+  --md-on-primary: #ffffff;
+  --md-primary-container: rgba(255, 30, 66, 0.22);
+  --md-on-primary-container: #ffe4e8;
+  --md-secondary: #f8fafc;
+  --md-secondary-container: rgba(248, 250, 252, 0.14);
+  --md-on-secondary-container: #f8fafc;
+  --md-tertiary: #ff4d6d;
+  --glitch-cyan: #ff1e42;
+  --glitch-pink: #ffffff;
+  --topbar-bg: rgba(15, 8, 11, 0.94);
+  color-scheme: dark;
+}
+[data-theme="cyber-arasaka"] .m3-glitch::before { animation: glitchCrtScan 2.8s infinite linear !important; }
+@keyframes glitchCrtScan {
+  0%, 80%, 100% { clip-path: inset(0 0 100% 0); transform: translateY(0); }
+  84% { clip-path: inset(0% 0 70% 0); transform: translateY(3px); }
+  90% { clip-path: inset(35% 0 35% 0); transform: translateY(-3px); }
+  96% { clip-path: inset(70% 0 0% 0); transform: translateY(2px); }
+}
+
+/* Tema 13: Cyber Matrix (Verde Fosforo + Nero Abisso • Glitch: Tremolio Fosforo) */
+[data-theme="cyber-matrix"] {
+  --md-bg: #030a05;
+  --md-surface: #051008;
+  --md-surface-low: #08170c;
+  --md-surface-container: #0c2112;
+  --md-surface-high: #112d19;
+  --md-surface-highest: #173b21;
+  --md-on-surface: #dcfce7;
+  --md-on-surface-variant: #86efac;
+  --md-primary: #00ff41;
+  --md-on-primary: #002409;
+  --md-primary-container: rgba(0, 255, 65, 0.18);
+  --md-on-primary-container: #bbf7d0;
+  --md-secondary: #a3e635;
+  --md-secondary-container: rgba(163, 230, 53, 0.16);
+  --md-on-secondary-container: #ecfccb;
+  --md-tertiary: #4ade80;
+  --glitch-cyan: #00ff41;
+  --glitch-pink: #a3e635;
+  --topbar-bg: rgba(5, 16, 8, 0.94);
+  color-scheme: dark;
+}
+[data-theme="cyber-matrix"] .m3-glitch { animation: glitchPhosphorJitter 3.2s infinite steps(3, end) !important; }
+@keyframes glitchPhosphorJitter {
+  0%, 88%, 100% { text-shadow: none; transform: translate(0); }
+  90% { text-shadow: 0 -2px 6px #00ff41, 0 2px 6px #a3e635; transform: translate(0, -1px); }
+  94% { text-shadow: 0 2px 8px #00ff41; transform: translate(0, 1px); }
+}
+
+/* Tema 14: Cyber Synthwave (Magenta + Ciano Tramonto • Glitch: Split Cromatico) */
+[data-theme="cyber-synthwave"] {
+  --md-bg: #110622;
+  --md-surface: #17092e;
+  --md-surface-low: #1f0d3d;
+  --md-surface-container: #29124f;
+  --md-surface-high: #351863;
+  --md-surface-highest: #431f7a;
+  --md-on-surface: #fdf2f8;
+  --md-on-surface-variant: #e9a8d4;
+  --md-primary: #ff2a85;
+  --md-on-primary: #2b0014;
+  --md-primary-container: rgba(255, 42, 133, 0.24);
+  --md-on-primary-container: #fce7f3;
+  --md-secondary: #00e5ff;
+  --md-secondary-container: rgba(0, 229, 255, 0.18);
+  --md-on-secondary-container: #cffafe;
+  --md-tertiary: #facc15;
+  --glitch-cyan: #00e5ff;
+  --glitch-pink: #ff2a85;
+  --topbar-bg: rgba(23, 9, 46, 0.94);
+  color-scheme: dark;
+}
+[data-theme="cyber-synthwave"] .m3-glitch::before { animation: glitchChromaSplitA 2.2s infinite alternate !important; }
+[data-theme="cyber-synthwave"] .m3-glitch::after { animation: glitchChromaSplitB 2.2s infinite alternate !important; }
+@keyframes glitchChromaSplitA {
+  0%, 78%, 100% { clip-path: inset(0); transform: translate(0); opacity: 0; }
+  85% { clip-path: inset(10% 0 10% 0); transform: translate(-3.5px, 0); opacity: 0.9; }
+}
+@keyframes glitchChromaSplitB {
+  0%, 78%, 100% { clip-path: inset(0); transform: translate(0); opacity: 0; }
+  85% { clip-path: inset(10% 0 10% 0); transform: translate(3.5px, 0); opacity: 0.9; }
+}
+
+/* Tema 15: Cyber Ghost Shell (Verde Acqua Ottico + Ambra • Glitch: Flicker Olografico) */
+[data-theme="cyber-ghost"] {
+  --md-bg: #061117;
+  --md-surface: #091820;
+  --md-surface-low: #0d212b;
+  --md-surface-container: #122c38;
+  --md-surface-high: #183847;
+  --md-surface-highest: #1f4659;
+  --md-on-surface: #ecfeff;
+  --md-on-surface-variant: #99d5de;
+  --md-primary: #2dd4bf;
+  --md-on-primary: #042420;
+  --md-primary-container: rgba(45, 212, 191, 0.2);
+  --md-on-primary-container: #ccfbf1;
+  --md-secondary: #fbbf24;
+  --md-secondary-container: rgba(251, 191, 36, 0.16);
+  --md-on-secondary-container: #fef3c7;
+  --md-tertiary: #38bdf8;
+  --glitch-cyan: #2dd4bf;
+  --glitch-pink: #fbbf24;
+  --topbar-bg: rgba(9, 24, 32, 0.94);
+  color-scheme: dark;
+}
+[data-theme="cyber-ghost"] .m3-glitch,
+[data-theme="cyber-ghost"] .nesc-nav-tile.active { animation: glitchHoloFlicker 3.6s infinite steps(2, end) !important; }
+@keyframes glitchHoloFlicker {
+  0%, 86%, 100% { opacity: 1; }
+  88% { opacity: 0.55; }
+  90% { opacity: 0.95; }
+  92% { opacity: 0.48; }
+  94% { opacity: 1; }
+}
+
+/* Tema 16: Cyber Edgerunner (Verde Tossico + Viola Elettrico • Glitch: Scatto Cibernetico) */
+[data-theme="cyber-edgerunner"] {
+  --md-bg: #0c0f14;
+  --md-surface: #11151c;
+  --md-surface-low: #171c26;
+  --md-surface-container: #1e2532;
+  --md-surface-high: #262f40;
+  --md-surface-highest: #303b50;
+  --md-on-surface: #f1f5f9;
+  --md-on-surface-variant: #a6b4cc;
+  --md-primary: #39ff14;
+  --md-on-primary: #062100;
+  --md-primary-container: rgba(57, 255, 20, 0.18);
+  --md-on-primary-container: #dcfce7;
+  --md-secondary: #bf00ff;
+  --md-secondary-container: rgba(191, 0, 255, 0.2);
+  --md-on-secondary-container: #f3e8ff;
+  --md-tertiary: #00f0ff;
+  --glitch-cyan: #39ff14;
+  --glitch-pink: #bf00ff;
+  --topbar-bg: rgba(17, 21, 28, 0.94);
+  color-scheme: dark;
+}
+[data-theme="cyber-edgerunner"] .m3-glitch::before { animation: glitchCyberSnap 2.1s infinite steps(1, end) !important; }
+@keyframes glitchCyberSnap {
+  0%, 85%, 100% { clip-path: inset(0 0 100% 0); transform: translate(0); }
+  87% { clip-path: inset(22% 0 48% 0); transform: translate(4px, -1px); }
+  92% { clip-path: inset(60% 0 12% 0); transform: translate(-4px, 1px); }
+}
+
+/* Tema 17: Cyber Kuro Oni (Viola Ultra + Rosa Laser • Glitch: Onda Distorta) */
+[data-theme="cyber-kuro"] {
+  --md-bg: #08060c;
+  --md-surface: #0d0a14;
+  --md-surface-low: #130f1e;
+  --md-surface-container: #1b1529;
+  --md-surface-high: #241c36;
+  --md-surface-highest: #2e2445;
+  --md-on-surface: #f5f3ff;
+  --md-on-surface-variant: #c4b5fd;
+  --md-primary: #9d4edd;
+  --md-on-primary: #ffffff;
+  --md-primary-container: rgba(157, 78, 221, 0.24);
+  --md-on-primary-container: #ede9fe;
+  --md-secondary: #ff007f;
+  --md-secondary-container: rgba(255, 0, 127, 0.2);
+  --md-on-secondary-container: #fce7f3;
+  --md-tertiary: #00f0ff;
+  --glitch-cyan: #9d4edd;
+  --glitch-pink: #ff007f;
+  --topbar-bg: rgba(13, 10, 20, 0.94);
+  color-scheme: dark;
+}
+[data-theme="cyber-kuro"] .m3-glitch::after { animation: glitchWaveWarp 2.6s infinite ease-in-out !important; }
+@keyframes glitchWaveWarp {
+  0%, 80%, 100% { clip-path: inset(0 0 100% 0); transform: translate(0); }
+  85% { clip-path: inset(18% 0 52% 0); transform: translate(-3px, 1px); }
+  92% { clip-path: inset(48% 0 22% 0); transform: translate(3px, -1px); }
+}
+
+/* Tema 18: Cyber Helios (Arancio Plasma + Oro • Glitch: Impulso EMP) */
+[data-theme="cyber-solar"] {
+  --md-bg: #140b05;
+  --md-surface: #1b0f07;
+  --md-surface-low: #24140a;
+  --md-surface-container: #2e1a0d;
+  --md-surface-high: #3a2111;
+  --md-surface-highest: #472916;
+  --md-on-surface: #fff7ed;
+  --md-on-surface-variant: #fdba74;
+  --md-primary: #ff6b00;
+  --md-on-primary: #260d00;
+  --md-primary-container: rgba(255, 107, 0, 0.22);
+  --md-on-primary-container: #ffedd5;
+  --md-secondary: #ffd60a;
+  --md-secondary-container: rgba(255, 214, 10, 0.18);
+  --md-on-secondary-container: #fef9c3;
+  --md-tertiary: #fb7185;
+  --glitch-cyan: #ffd60a;
+  --glitch-pink: #ff6b00;
+  --topbar-bg: rgba(27, 15, 7, 0.94);
+  color-scheme: dark;
+}
+[data-theme="cyber-solar"] .nesc-verdict-block,
+[data-theme="cyber-solar"] .m3-glitch { animation: glitchEmpPulse 3.4s infinite ease-in-out !important; }
+@keyframes glitchEmpPulse {
+  0%, 84%, 100% { filter: none; }
+  88% { filter: brightness(1.22) contrast(1.12); }
+  93% { filter: brightness(0.92); }
+}
+
+/* Tema 19: Cyber Subzero ICE (Blu Elettrico + Ghiaccio • Glitch: Frattura Cristallo) */
+[data-theme="cyber-ice"] {
+  --md-bg: #040d14;
+  --md-surface: #07141f;
+  --md-surface-low: #0a1c2b;
+  --md-surface-container: #0f263a;
+  --md-surface-high: #14324c;
+  --md-surface-highest: #1a3f60;
+  --md-on-surface: #f0f9ff;
+  --md-on-surface-variant: #7dd3fc;
+  --md-primary: #00bbf9;
+  --md-on-primary: #001f2b;
+  --md-primary-container: rgba(0, 187, 249, 0.22);
+  --md-on-primary-container: #e0f2fe;
+  --md-secondary: #90e0ef;
+  --md-secondary-container: rgba(144, 224, 239, 0.16);
+  --md-on-secondary-container: #ecfeff;
+  --md-tertiary: #38bdf8;
+  --glitch-cyan: #00bbf9;
+  --glitch-pink: #90e0ef;
+  --topbar-bg: rgba(7, 20, 31, 0.94);
+  color-scheme: dark;
+}
+[data-theme="cyber-ice"] .m3-glitch::before { animation: glitchIceShatter 2.7s infinite steps(2, end) !important; }
+@keyframes glitchIceShatter {
+  0%, 85%, 100% { clip-path: inset(0 0 100% 0); transform: translate(0); }
+  88% { clip-path: inset(8% 0 74% 0); transform: translate(4px, 0); }
+  92% { clip-path: inset(44% 0 38% 0); transform: translate(-4px, 0); }
+  96% { clip-path: inset(76% 0 6% 0); transform: translate(3px, 0); }
+}
+
+/* Tema 20: Cyber Void Zero (Bianco Spettrale + Nero Assoluto • Glitch: Fase Fantasma) */
+[data-theme="cyber-void"] {
+  --md-bg: #020205;
+  --md-surface: #06060b;
+  --md-surface-low: #0b0b12;
+  --md-surface-container: #12121c;
+  --md-surface-high: #1a1a28;
+  --md-surface-highest: #242436;
+  --md-on-surface: #f8fafc;
+  --md-on-surface-variant: #94a3b8;
+  --md-primary: #e2e8f0;
+  --md-on-primary: #09090b;
+  --md-primary-container: rgba(226, 232, 240, 0.16);
+  --md-on-primary-container: #f8fafc;
+  --md-secondary: #38bdf8;
+  --md-secondary-container: rgba(56, 189, 248, 0.16);
+  --md-on-secondary-container: #e0f2fe;
+  --md-tertiary: #a855f7;
+  --glitch-cyan: #e2e8f0;
+  --glitch-pink: #38bdf8;
+  --topbar-bg: rgba(6, 6, 11, 0.95);
+  color-scheme: dark;
+}
+[data-theme="cyber-void"] .m3-glitch::before { animation: glitchGhostPhase 3.1s infinite ease-in-out !important; }
+@keyframes glitchGhostPhase {
+  0%, 82%, 100% { clip-path: inset(0); transform: translate(0); opacity: 0; }
+  88% { clip-path: inset(0); transform: translate(-2.5px, -1px); opacity: 0.45; }
+  94% { clip-path: inset(0); transform: translate(2.5px, 1px); opacity: 0.35; }
+}
+
+
+/* ==========================================================================
+   V49: RITOCCO GRAFICO GLOBALE (SELECT CUSTOM • UTILITY BAR • 5-COL SEMAFORO •
+        LAST ODD TILE FULL-WIDTH • TOPBAR PILL • LIVE THEME GLITCH PREVIEWS)
+   ========================================================================== */
+
+/* 1. Selettori a tendina (<select class="m3-input">) modernizzati */
+select.m3-input {
+  appearance: none !important;
+  -webkit-appearance: none !important;
+  padding-right: 2.25rem !important;
+  background-color: var(--md-surface-high) !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2300f0ff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E") !important;
+  background-repeat: no-repeat !important;
+  background-position: right 0.72rem center !important;
+  background-size: 15px 15px !important;
+  cursor: pointer;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease;
+}
+select.m3-input:hover {
+  border-color: var(--md-primary) !important;
+}
+select.m3-input:focus {
+  border-color: var(--glitch-cyan) !important;
+  box-shadow: 0 0 0 2px rgba(0, 240, 255, 0.16) !important;
+}
+
+/* 2. Raggruppamento Toolbar Secondarie & Enfasi CTA Primaria */
+.card-header-row .bar-btns {
+  padding: 0.24rem 0.3rem;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--md-surface-container) 82%, transparent);
+  border: 1px solid var(--md-outline-variant);
+  gap: 0.32rem;
+}
+.m3-btn-filled.m3-btn-lg {
+  box-shadow: 0 4px 16px rgba(0, 240, 255, 0.18), 0 0 0 1px rgba(255, 255, 255, 0.08) inset !important;
+}
+
+/* 3. Simmetria griglia Tile su mobile (l'ultima tile dispari copre tutta la riga) */
+@media (max-width: 759px) {
+  .m3-segmented-bar.nesc-tile-grid > .nesc-nav-tile:last-child:nth-child(odd) {
+    grid-column: 1 / -1 !important;
+  }
+}
+
+/* 4. Calendario Semaforico 30 Giorni: 5 colonne x 6 righe su mobile per tocco comodo */
+.nesc-month-grid {
+  grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+  gap: 0.45rem !important;
+}
+@media (min-width: 760px) {
+  .nesc-month-grid {
+    grid-template-columns: repeat(10, minmax(0, 1fr)) !important;
+  }
+}
+.sem-day-cell {
+  min-height: 52px !important;
+  padding: 0.48rem 0.22rem !important;
+}
+
+/* 5. Topbar Theme/Glitch Shortcut Pill & Dock Indicator Line */
+.m3-chip-theme-pill {
+  background: var(--md-surface-container) !important;
+  border: 1px solid rgba(0, 240, 255, 0.34) !important;
+  font-family: 'Roboto Mono', monospace !important;
+  font-size: 0.72rem !important;
+  padding: 0 0.68rem !important;
+}
+.theme-pill-glyph {
+  color: var(--glitch-cyan);
+  font-size: 0.82rem;
+}
+
+.pixel-dock-item.active .pixel-dock-pill {
+  position: relative;
+}
+.pixel-dock-item.active .pixel-dock-pill::after {
+  content: "";
+  position: absolute;
+  bottom: 2px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 18px;
+  height: 2px;
+  border-radius: 999px;
+  background: var(--glitch-cyan);
+  box-shadow: 0 0 8px var(--glitch-cyan);
+}
+
+/* 6. Anteprima Live Glitch dentro le Card Tema in Sistema */
+.theme-card-top-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+}
+.theme-glitch-tag {
+  font-family: 'Roboto Mono', monospace !important;
+  font-size: 0.58rem;
+  font-weight: 800;
+  padding: 0.12rem 0.42rem;
+  border-radius: 999px;
+  border: 1px solid;
+  letter-spacing: 0.05em;
+}
+.theme-glitch-preview {
+  position: relative;
+  font-family: 'Roboto Mono', monospace !important;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  padding: 0.22rem 0.45rem;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.45);
+  width: 100%;
+  overflow: hidden;
+}
+.theme-glitch-preview.demo-cyber-netrunner { animation: glitchSliceHoriz 2.1s infinite steps(2, end); }
+.theme-glitch-preview.demo-cyber-arasaka { animation: glitchCrtScan 2.4s infinite linear; }
+.theme-glitch-preview.demo-cyber-matrix { animation: glitchPhosphorJitter 2.6s infinite steps(3, end); }
+.theme-glitch-preview.demo-cyber-synthwave { animation: glitchChromaSplitA 2.0s infinite alternate; }
+.theme-glitch-preview.demo-cyber-ghost { animation: glitchHoloFlicker 2.8s infinite steps(2, end); }
+.theme-glitch-preview.demo-cyber-edgerunner { animation: glitchCyberSnap 1.9s infinite steps(1, end); }
+.theme-glitch-preview.demo-cyber-kuro { animation: glitchWaveWarp 2.3s infinite ease-in-out; }
+.theme-glitch-preview.demo-cyber-solar { animation: glitchEmpPulse 2.6s infinite ease-in-out; }
+.theme-glitch-preview.demo-cyber-ice { animation: glitchIceShatter 2.3s infinite steps(2, end); }
+.theme-glitch-preview.demo-cyber-void { animation: glitchGhostPhase 2.7s infinite ease-in-out; }
+
+#arcanaModalArt {
+  cursor: pointer;
+}

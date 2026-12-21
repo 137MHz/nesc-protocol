@@ -1,20 +1,14 @@
 {
   "name": "NESC — Protocollo Karmico, Tarocchi & Oracolo",
   "short_name": "NESC",
-  "description": "Registro pitagorico, 78 Tarocchi cyberpunk, Oracolo, Consiglio e Grafici glitch animati.",
+  "description": "Registro pitagorico, 78 Tarocchi, Vera Sibilla Italiana, Oracolo, Consiglio e Olistica.",
   "start_url": "./index.html",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#0c0c18",
-  "theme_color": "#0c0c18",
+  "background_color": "#1f1a31",
+  "theme_color": "#1f1a31",
   "lang": "it-IT",
   "icons": [
-    {
-      "src": "./icons/logo-source.webp",
-      "sizes": "1024x1024",
-      "type": "image/webp",
-      "purpose": "any"
-    },
     {
       "src": "./icons/icon-192.png",
       "sizes": "192x192",

@@ -98,6 +98,70 @@
     }
   }
 
+
+  let isTreeRealView = false;
+
+  function renderTreeRealTableAndHud() {
+    const activeCards = getActiveTreeCards();
+    const mappedTree = activeCards.map((x) => ({ card: x.card, reversed: x.reversed }));
+    global.NescBridge?.renderCardsHud?.('treeLiveHud', mappedTree);
+    global.NescSibillaAndOlistica?.renderBallisticChronometer?.('treeChronoHud', mappedTree);
+
+    const board = document.getElementById('treeRealTableView');
+    if (!board) return;
+    if (!isTreeRealView) {
+      board.classList.add('hidden');
+      return;
+    }
+    board.classList.remove('hidden');
+
+    // Kabbalistic coordinates (row, col in 3-column grid: Col 1=Severità, Col 2=Centrale, Col 3=Misericordia)
+    const POS_COORDS = [
+      { idx: 0, row: 1, col: 2, short: '1. Kether' },
+      { idx: 2, row: 2, col: 1, short: '3. Binah' },
+      { idx: 1, row: 2, col: 3, short: '2. Chokmah' },
+      { idx: 4, row: 3, col: 1, short: '5. Geburah' },
+      { idx: 3, row: 3, col: 3, short: '4. Chesed' },
+      { idx: 5, row: 4, col: 2, short: '6. Tiphareth' },
+      { idx: 7, row: 5, col: 1, short: '8. Hod' },
+      { idx: 6, row: 5, col: 3, short: '7. Netzach' },
+      { idx: 8, row: 6, col: 2, short: '9. Yesod' },
+      { idx: 9, row: 7, col: 2, short: '10. Malkuth' }
+    ];
+
+    const cellsHtml = POS_COORDS.map((node) => {
+      const slot = treeSlots[node.idx];
+      const card = slot?.id ? getDeckCard(slot.id) : null;
+      const artHtml = card && global.NescTarotArt
+        ? global.NescTarotArt.renderTarotCardSvg(card, Boolean(slot.reversed))
+        : `<span>${node.idx + 1}</span>`;
+      const cap = card ? `${node.short} • ${card.name}${slot.reversed ? ' (R)' : ''}` : node.short;
+      return `<div class="tree-node-cell" style="grid-row:${node.row};grid-column:${node.col};" data-tree-board-idx="${node.idx}">
+        <div class="cc-slot-art">${artHtml}</div>
+        <div class="cc-slot-caption">${cap}</div>
+      </div>`;
+    }).join('');
+
+    board.innerHTML = `
+      <div class="tree-pillars-legend">
+        <span>Pilastro Severità (3-5-8)</span>
+        <span>Pilastro Centrale (1-6-9-10)</span>
+        <span>Pilastro Misericordia (2-4-7)</span>
+      </div>
+      <div class="tree-kabbalah-grid">${cellsHtml}</div>
+    `;
+
+    board.querySelectorAll('[data-tree-board-idx]').forEach((el) => {
+      el.addEventListener('click', () => {
+        const idx = Number(el.dataset.treeBoardIdx);
+        const st = treeSlots[idx];
+        if (!st?.id) return;
+        const card = getDeckCard(st.id);
+        if (card) global.NescBridge?.openCardModal?.(card, st.reversed, global.NescEngine.FULL_TAROT_DECK);
+      });
+    });
+  }
+
   function syncTreeSlotVisual(idx) {
     const slot = treeSlots[idx];
     const sel = document.getElementById(`treeSelect_${idx}`);
@@ -119,7 +183,11 @@
         thumb.innerHTML = '✡';
         thumb.style.cursor = 'default';
       }
+      thumb.classList.remove('nesc-card-flip');
+      void thumb.offsetWidth;
+      thumb.classList.add('nesc-card-flip');
     }
+    renderTreeRealTableAndHud();
   }
 
   function drawTreeOfLife10() {
@@ -356,6 +424,13 @@ ${gateObj.price} Se resti fermo a metà del guado, paghi il logorio del blocco s
     });
 
     document.getElementById('btnDrawTree10')?.addEventListener('click', drawTreeOfLife10);
+    document.getElementById('btnToggleTreeView')?.addEventListener('click', (e) => {
+      isTreeRealView = !isTreeRealView;
+      e.currentTarget.textContent = isTreeRealView ? '☰ Vista Lista Slot' : '✡ Vista Albero Reale';
+      document.getElementById('treeOfLifeGrid')?.classList.toggle('hidden', isTreeRealView);
+      renderTreeRealTableAndHud();
+    });
+    renderTreeRealTableAndHud();
     document.getElementById('btnClearTree10')?.addEventListener('click', () => {
       treeSlots = Array.from({ length: 10 }, () => ({ id: '', reversed: false }));
       for (let i = 0; i < 10; i++) syncTreeSlotVisual(i);

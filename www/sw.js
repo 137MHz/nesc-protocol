@@ -1,21 +1,24 @@
-const CACHE_NAME = 'nesc-m3-v43';
+const CACHE_NAME = 'nesc-m3-v49';
 const ASSETS = [
   './',
   './index.html',
-  './styles.css?v=43',
-  './auth-sync.js?v=43',
-  './lexicon.js?v=43',
-  './engine.js?v=43',
-  './tarot-art.js?v=43',
-  './charts.js?v=43',
-  './modules/session-prompts.js?v=43',
-  './modules/arcana-pro.js?v=43',
-  './modules/radar-triage.js?v=43',
-  './modules/war-room.js?v=43',
-  './app.js?v=43',
+  './styles.css?v=49',
+  './auth-sync.js?v=49',
+  './lexicon.js?v=49',
+  './engine.js?v=49',
+  './tarot-art.js?v=49',
+  './charts.js?v=49',
+  './modules/session-prompts.js?v=49',
+  './modules/arcana-pro.js?v=49',
+  './modules/radar-triage.js?v=49',
+  './modules/war-room.js?v=49',
+  './modules/sibilla-deck.js?v=49',
+  './app.js?v=49',
   './manifest.json',
-  './icons/icon.svg',
-  './icons/logo-source.webp'
+  './icons/icon-source.png',
+  './icons/icon-192.png',
+  './icons/icon-512.png',
+  './icons/icon.svg'
 ];
 
 self.addEventListener('install', (event) => {

@@ -109,6 +109,12 @@
       thumb.innerHTML = '⟁';
       thumb.style.cursor = 'default';
     }
+    if (thumb) {
+      thumb.classList.remove('nesc-card-flip');
+      void thumb.offsetWidth;
+      thumb.classList.add('nesc-card-flip');
+    }
+    global.NescBridge?.renderCardsHud?.('karmicLiveHud', getResolvedTriadItems());
   }
 
   function syncAllKarmicSlots() {
@@ -289,6 +295,7 @@ Non giustificarti e non scrivere muri di testo. Usa una di queste due risposte s
 
   function init() {
     buildKarmicSlotsUi();
+    global.NescBridge?.renderCardsHud?.('karmicLiveHud', []);
 
     const dateInput = document.getElementById('inputKarmicRadarDate');
     if (dateInput && !dateInput.value) dateInput.value = new Date().toISOString().slice(0, 10);

@@ -1,0 +1,637 @@
+/* ==========================================================================
+   NESC // VERA SIBILLA ITALIANA (52 CARTE) • PIRAMIDE 10/15 • 369 • QUADRATO 9 •
+          CRONOMETRO BALISTICO DEI SEMI • OLISTICA (MENTE-CORPO)
+   ========================================================================== */
+(function (global) {
+  'use strict';
+
+  const SIBILLA_CARDS = [
+    // CUORI (Acqua — Relazioni, sentimenti, casa, notizie intime)
+    { id: 'SC01', suit: 'Cuori', element: 'Acqua', rank: 'Asso', name: 'La Conversazione', open: 'dialogo aperto, chiarimento faccia a faccia, intesa che si costruisce parlando', shadow: 'pettegolezzi, chiacchiere a vuoto, parole fraintese', speed: 62, tone: 'good' },
+    { id: 'SC02', suit: 'Cuori', element: 'Acqua', rank: '2', name: 'La Casa', open: 'stabilità domestica, base sicura, radici solide e protezione', shadow: 'chiusura soffocante, attriti in famiglia, mura che pesano', speed: 35, tone: 'good' },
+    { id: 'SC03', suit: 'Cuori', element: 'Acqua', rank: '3', name: 'Il Belvedere', open: 'attesa di novità in arrivo, orizzonte che si apre, segnali da lontano', shadow: 'attesa snervante, guardare fuori senza agire dentro', speed: 48, tone: 'open' },
+    { id: 'SC04', suit: 'Cuori', element: 'Acqua', rank: '4', name: "L'Amore", open: 'forte coinvolgimento, dedizione reale, legame che scalda', shadow: 'dipendenza affettiva, gelosia cieca, illusione sentimentale', speed: 55, tone: 'good' },
+    { id: 'SC05', suit: 'Cuori', element: 'Acqua', rank: '5', name: "L'Allegrezza al Cuore", open: 'sblocco improvviso, soddisfazione piena, notizia che solleva', shadow: 'euforia passeggera, superficialità, festa prematura', speed: 74, tone: 'good' },
+    { id: 'SC06', suit: 'Cuori', element: 'Acqua', rank: '6', name: 'Il Denaro (Cuori)', open: 'risorse che arrivano tramite relazioni, regali o accordi fidati', shadow: 'spese emotive, conti mescolati agli affetti', speed: 52, tone: 'good' },
+    { id: 'SC07', suit: 'Cuori', element: 'Acqua', rank: '7', name: 'Il Artista / Letterato', open: 'creatività, progetto personale, studio o talento messo a frutto', shadow: 'idealismo astratto, dispersione in sogni poco pratici', speed: 50, tone: 'neutral' },
+    { id: 'SC08', suit: 'Cuori', element: 'Acqua', rank: '8', name: 'La Speranza', open: 'fiducia fondata, uscita lenta da una fase buia, respiro lungo', shadow: 'illusione passiva, aspettare miracoli senza muovere un dito', speed: 38, tone: 'open' },
+    { id: 'SC09', suit: 'Cuori', element: 'Acqua', rank: '9', name: 'La Fedeltà', open: 'lealtà provata nei fatti, alleato affidabile, patto che regge', shadow: 'ostinazione cieca verso chi non merita più credito', speed: 40, tone: 'good' },
+    { id: 'SC10', suit: 'Cuori', element: 'Acqua', rank: '10', name: 'La Costanza', open: 'tenuta nel tempo, perseveranza che porta a risultato certo', shadow: 'testardaggine immobile, rifiuto di cambiare rotta', speed: 32, tone: 'good' },
+    { id: 'SC11', suit: 'Cuori', element: 'Acqua', rank: 'Fante', name: "L'Amante (Uomo)", open: 'figura maschile coinvolta, slancio diretto, proposta sentita', shadow: 'impulsività affettiva, promesse calde poco strutturate', speed: 68, tone: 'open' },
+    { id: 'SC12', suit: 'Cuori', element: 'Acqua', rank: 'Donna', name: "L'Amante (Donna)", open: 'figura femminile centrale, intuizione, sensibilità attiva', shadow: 'suscettibilità, chiusura emotiva, non detti', speed: 64, tone: 'open' },
+    { id: 'SC13', suit: 'Cuori', element: 'Acqua', rank: 'Re', name: 'Il Gran Signore', open: 'protezione autorevole, uomo maturo o decisore benevolo', shadow: 'paternalismo, controllo mascherato da generosità', speed: 46, tone: 'good' },
+
+    // QUADRI (Terra — Denaro, comunicazioni scritte, viaggi, affari)
+    { id: 'SQ01', suit: 'Quadri', element: 'Terra', rank: 'Asso', name: 'La Stanza', open: 'intimità, spazio privato, incontro riservato o riflessione protetta', shadow: 'isolamento forzato, segreti chiusi a chiave, claustrofobia', speed: 42, tone: 'neutral' },
+    { id: 'SQ02', suit: 'Quadri', element: 'Terra', rank: '2', name: 'La Lettera', open: 'messaggio scritto, email, documento ufficiale o risposta in arrivo', shadow: 'notizia ritardata, scritto ambiguo, comunicazione fredda', speed: 84, tone: 'open' },
+    { id: 'SQ03', suit: 'Quadri', element: 'Terra', rank: '3', name: 'Il Viaggio', open: 'spostamento fisico, cambio di scenario, avanzamento rapido', shadow: 'fuga, ritardi logistici, movimento a vuoto', speed: 82, tone: 'open' },
+    { id: 'SQ04', suit: 'Quadri', element: 'Terra', rank: '4', name: 'La Falsità', open: 'maschera che cade: vedi finalmente chi sta bluffando al tavolo', shadow: 'inganno attivo, doppia faccia, trappola ben confezionata', speed: 70, tone: 'hard' },
+    { id: 'SQ05', suit: 'Quadri', element: 'Terra', rank: '5', name: 'La Malinconia', open: 'rallentamento necessario per digerire una perdita o uno stress', shadow: 'rimuginio sterile, calo energetico, pesantezza mentale', speed: 28, tone: 'wait' },
+    { id: 'SQ06', suit: 'Quadri', element: 'Terra', rank: '6', name: 'Il Pensiero', open: 'calcolo lucido, strategia pianificata, messa a fuoco', shadow: 'ossessione mentale, dubbi che paralizzano l’azione', speed: 45, tone: 'neutral' },
+    { id: 'SQ07', suit: 'Quadri', element: 'Terra', rank: '7', name: 'Il Bambino', open: 'nuovo inizio fresco, progetto appena nato, apertura sincera', shadow: 'ingenuità, immaturità operativa, mancanza di esperienza', speed: 76, tone: 'open' },
+    { id: 'SQ08', suit: 'Quadri', element: 'Terra', rank: '8', name: 'La Donna di Servizio', open: 'lavoro quotidiano, aiuto pratico, dettagli tecnici da curare', shadow: 'subalternità, fatica poco riconosciuta, servilismo', speed: 54, tone: 'neutral' },
+    { id: 'SQ09', suit: 'Quadri', element: 'Terra', rank: '9', name: 'I Deliranti / Eccessi', open: 'rottura degli schemi rigidi, scarica improvvisa di tensione', shadow: 'confusione, scelte impulsive, perdita di lucidità', speed: 78, tone: 'hard' },
+    { id: 'SQ10', suit: 'Quadri', element: 'Terra', rank: '10', name: 'Il Ladro', open: 'recupero di ciò che ti era stato sottratto, occhi aperti sui conti', shadow: 'perdita materiale, sottrazione di tempo, energia o denaro', speed: 80, tone: 'hard' },
+    { id: 'SQ11', suit: 'Quadri', element: 'Terra', rank: 'Fante', name: 'Il Messaggero', open: 'notizia veloce, contatto improvviso, segnale operativo', shadow: 'informazione incompleta, fretta che distorce i fatti', speed: 88, tone: 'open' },
+    { id: 'SQ12', suit: 'Quadri', element: 'Terra', rank: 'Donna', name: 'La Donna Maritata', open: 'donna concreta, strutturata, con ruolo definito o vincoli', shadow: 'rigidità, gelosia, interferenza esterna', speed: 44, tone: 'neutral' },
+    { id: 'SQ13', suit: 'Quadri', element: 'Terra', rank: 'Re', name: 'Il Mercante', open: 'affari, trattativa economica, guadagno e fiuto commerciale', shadow: 'avidità, calcolo cinico, accordo squilibrato', speed: 62, tone: 'good' },
+
+    // FIORI (Fuoco — Lavoro, azioni, riuscita pratica, impegni)
+    { id: 'SF01', suit: 'Fiori', element: 'Fuoco', rank: 'Asso', name: 'Imeneo (Il Matrimonio)', open: 'alleanza solida, contratto firmato, unione d’intenti duratura', shadow: 'vincolo pesante, patto che toglie libertà di manovra', speed: 48, tone: 'good' },
+    { id: 'SF02', suit: 'Fiori', element: 'Fuoco', rank: '2', name: 'La Superbia', open: 'ambizione alta, fierezza della propria posizione, leadership', shadow: 'arroganza, irrigidimento d’ego che porta allo scontro', speed: 66, tone: 'hard' },
+    { id: 'SF03', suit: 'Fiori', element: 'Fuoco', rank: '3', name: 'Il Viaggio (Fiori)', open: 'trasferimento lavorativo, espansione rapida, nuova piazza', shadow: 'instabilità, spostamenti faticosi senza meta chiara', speed: 80, tone: 'open' },
+    { id: 'SF04', suit: 'Fiori', element: 'Fuoco', rank: '4', name: "L'Amicizia", open: 'sostegno leale, rete di alleati, collaborazione pulita', shadow: 'falsi amici, favori interessati, leggerezza', speed: 58, tone: 'good' },
+    { id: 'SF05', suit: 'Fiori', element: 'Fuoco', rank: '5', name: 'La Fortuna', open: 'colpo di vento favorevole, occasione rara da afferrare al volo', shadow: 'azzardo non calcolato, affidarsi solo al caso', speed: 86, tone: 'good' },
+    { id: 'SF06', suit: 'Fiori', element: 'Fuoco', rank: '6', name: 'La Consolazione', open: 'risarcimento morale o pratico, tregua dopo una tempesta', shadow: 'accontentarsi delle briciole pur di evitare lo scontro', speed: 50, tone: 'good' },
+    { id: 'SF07', suit: 'Fiori', element: 'Fuoco', rank: '7', name: 'Il Gran Denaro', open: 'incasso importante, chiusura economica di peso, abbondanza', shadow: 'blocco finanziario, ossessione per il guadagno', speed: 56, tone: 'good' },
+    { id: 'SF08', suit: 'Fiori', element: 'Fuoco', rank: '8', name: 'La Riunione', open: 'incontro decisivo, tavolo di lavoro, accordo collettivo', shadow: 'inconcludenza, troppe voci senza chi decide', speed: 70, tone: 'open' },
+    { id: 'SF09', suit: 'Fiori', element: 'Fuoco', rank: '9', name: "L'Allegria", open: 'successo condiviso, clima disteso, vittoria meritata', shadow: 'distrazione, abbassare la guardia troppo presto', speed: 75, tone: 'good' },
+    { id: 'SF10', suit: 'Fiori', element: 'Fuoco', rank: '10', name: 'La Leggerezza', open: 'soluzione agile, sblocco senza drammi, adattabilità', shadow: 'superficialità, promesse non mantenute, incostanza', speed: 82, tone: 'neutral' },
+    { id: 'SF11', suit: 'Fiori', element: 'Fuoco', rank: 'Fante', name: 'Il Domestico / Collaboratore', open: 'braccio operativo, supporto pratico, esecutore fedele', shadow: 'ritardi nelle consegne, dipendenza dall’esterno', speed: 60, tone: 'neutral' },
+    { id: 'SF12', suit: 'Fiori', element: 'Fuoco', rank: 'Donna', name: 'La Giovane Fanciulla', open: 'energia fresca, apertura genuina, nuova opportunità', shadow: 'inesperienza, ingenuità davanti a chi calcola', speed: 68, tone: 'open' },
+    { id: 'SF13', suit: 'Fiori', element: 'Fuoco', rank: 'Re', name: 'Il Dottore / Esperto', open: 'consulenza tecnica decisiva, competenza che risolve il nodo', shadow: 'cavilli burocratici, freddezza clinica, parcella salata', speed: 54, tone: 'good' },
+
+    // PICCHE (Aria — Tagli, ostacoli, verità crude, nemici, chiusura)
+    { id: 'SP01', suit: 'Picche', element: 'Aria', rank: 'Asso', name: 'Il Dispiacere', open: 'verità amara ma necessaria che pulisce il campo dalle illusioni', shadow: 'amarezza, delusione secca, attrito emotivo', speed: 74, tone: 'hard' },
+    { id: 'SP02', suit: 'Picche', element: 'Aria', rank: '2', name: 'La Vecchia Signora', open: 'esperienza accumulata, prudenza, radici profonde del passato', shadow: 'rancore antico, rigidità, ostacolo legato al passato', speed: 24, tone: 'wait' },
+    { id: 'SP03', suit: 'Picche', element: 'Aria', rank: '3', name: 'Il Vedovo / Solitudine', open: 'autonomia fredda, lucidità in solitudine, distacco strategico', shadow: 'isolamento pesante, senso di vuoto, chiusura difensiva', speed: 30, tone: 'wait' },
+    { id: 'SP04', suit: 'Picche', element: 'Aria', rank: '4', name: "L'Ammalato / Fermo", open: 'pausa forzata per recuperare energie, stop ai carichi inutili', shadow: 'esaurimento fisico o nervoso, blocco operativo', speed: 22, tone: 'wait' },
+    { id: 'SP05', suit: 'Picche', element: 'Aria', rank: '5', name: 'La Morte (Sibilla)', open: 'taglio definitivo di un ciclo esaurito, trasformazione netta', shadow: 'stagnazione, paura di chiudere ciò che è già morto', speed: 78, tone: 'cut' },
+    { id: 'SP06', suit: 'Picche', element: 'Aria', rank: '6', name: 'I Sospiri', open: 'tensione che sta per sciogliersi dopo un periodo di attesa', shadow: 'ansia trattenuta, preoccupazioni che tolgono sonno', speed: 36, tone: 'wait' },
+    { id: 'SP07', suit: 'Picche', element: 'Aria', rank: '7', name: 'La Disgrazia', open: 'scossa improvvisa che rompe un equilibrio falso', shadow: 'imprevisto brusco, incidente di percorso, crollo', speed: 90, tone: 'cut' },
+    { id: 'SP08', suit: 'Picche', element: 'Aria', rank: '8', name: 'La Gelosia', open: 'vigilanza alta sul proprio territorio, fiuto per le insidie', shadow: 'paranoia, sospetto tossico, controllo ossessivo', speed: 68, tone: 'hard' },
+    { id: 'SP09', suit: 'Picche', element: 'Aria', rank: '9', name: 'La Prigione', open: 'perimetro delimitato, disciplina rigida per chiudere un lavoro', shadow: 'senso di gabbia, vincolo legale o burocratico stretto', speed: 20, tone: 'wait' },
+    { id: 'SP10', suit: 'Picche', element: 'Aria', rank: '10', name: 'Il Militare', open: 'disciplina ferrea, strategia d’attacco, difesa attiva', shadow: 'scontro frontale, durezza eccessiva, rigidità', speed: 84, tone: 'neutral' },
+    { id: 'SP11', suit: 'Picche', element: 'Aria', rank: 'Fante', name: 'Il Nemico', open: 'avversario finalmente allo scoperto: sai contro chi combatti', shadow: 'ostilità dichiarata, sabotaggio, trappola attiva', speed: 82, tone: 'hard' },
+    { id: 'SP12', suit: 'Picche', element: 'Aria', rank: 'Donna', name: 'La Nemica', open: 'rivalità femminile o sottotesto competitivo smascherato', shadow: 'invidia, manipolazione sottile, ostacolo nascosto', speed: 76, tone: 'hard' },
+    { id: 'SP13', suit: 'Picche', element: 'Aria', rank: 'Re', name: 'Il Sacerdote / Giudice', open: 'verdetto imparziale, legge, decisione severa ma giusta', shadow: 'sentenza dura, burocrazia inflessibile, condanna', speed: 52, tone: 'neutral' }
+  ];
+
+  const SIBILLA_SPREADS = {
+    piramide10: {
+      id: 'piramide10',
+      label: 'Piramide Rovesciata (10 Lame)',
+      count: 10,
+      rows: [
+        { label: 'Livello 1 • Superficie & Fatti Visibili (1–4)', indices: [0, 1, 2, 3] },
+        { label: 'Livello 2 • Dinamiche Nascoste & Leve (5–7)', indices: [4, 5, 6] },
+        { label: 'Livello 3 • Nodo Centrale & Scontro (8–9)', indices: [7, 8] },
+        { label: 'Livello 4 • Punta / Verdetto Finale (10)', indices: [9] }
+      ],
+      roles: [
+        '1. Superficie A', '2. Superficie B', '3. Superficie C', '4. Superficie D',
+        '5. Leva Nascosta A', '6. Cuore Sommerso', '7. Leva Nascosta B',
+        '8. Attrito Diretto', '9. Chiave di Svolta',
+        '10. Punta (Verdetto)'
+      ]
+    },
+    piramide15: {
+      id: 'piramide15',
+      label: 'Piramide Rovesciata (15 Lame)',
+      count: 15,
+      rows: [
+        { label: 'Livello 1 • Scenario Esterno & Contesto (1–5)', indices: [0, 1, 2, 3, 4] },
+        { label: 'Livello 2 • Forze in Movimento (6–9)', indices: [5, 6, 7, 8] },
+        { label: 'Livello 3 • Sottotesto & Resistenze (10–12)', indices: [9, 10, 11] },
+        { label: 'Livello 4 • Strettoia Decisiva (13–14)', indices: [12, 13] },
+        { label: 'Livello 5 • Punta / Caduta Assoluta (15)', indices: [14] }
+      ],
+      roles: [
+        '1. Contesto 1', '2. Contesto 2', '3. Baricentro Esterno', '4. Contesto 4', '5. Contesto 5',
+        '6. Spinta 1', '7. Spinta 2', '8. Spinta 3', '9. Spinta 4',
+        '10. Sottotesto 1', '11. Nucleo Interno', '12. Sottotesto 2',
+        '13. Nodo Critico', '14. Contromossa',
+        '15. Punta Assoluta'
+      ]
+    },
+    sibilla369: {
+      id: 'sibilla369',
+      label: 'Sibilla 369 (3 Lame Secche)',
+      count: 3,
+      rows: [
+        { label: 'Frequenza 3 • 6 • 9', indices: [0, 1, 2] }
+      ],
+      roles: ['3. Radice / Innesco', '6. Nodo / Movimento', '9. Esito / Chiusura']
+    },
+    quadrato9: {
+      id: 'quadrato9',
+      label: 'Quadrato delle 9 Lame (3×3)',
+      count: 9,
+      rows: [
+        { label: 'Riga 1 • Mente & Proiezioni (1–3)', indices: [0, 1, 2] },
+        { label: 'Riga 2 • Presente & Baricentro (4–6)', indices: [3, 4, 5] },
+        { label: 'Riga 3 • Radici & Materia (7–9)', indices: [6, 7, 8] }
+      ],
+      roles: [
+        '1. Passato Mentale', '2. Presente Mentale', '3. Futuro Mentale',
+        '4. Passato Attivo', '5. Cuore del Quadrato', '6. Futuro Immediato',
+        '7. Radice Passata', '8. Base Materiale', '9. Esito Concreto'
+      ]
+    }
+  };
+
+  let currentSibillaMode = 'piramide10';
+  let sibillaSlots = Array.from({ length: 15 }, () => ({ id: '', reversed: false }));
+
+  function getSibillaCard(id) {
+    return SIBILLA_CARDS.find((c) => c.id === id) || null;
+  }
+
+  function escapeHtml(str) {
+    return String(str ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  /* ==========================================================================
+     CRONOMETRO BALISTICO UNIVERSALE (STIMA TEMPORALE & PROBABILITÀ)
+     Funziona su Tarocchi RWS (Croce Celtica, Albero, Taglio) e Vera Sibilla
+     ========================================================================== */
+  function computeUniversalBallisticMetrics(itemsWithRev) {
+    const list = (itemsWithRev || []).filter((x) => x && (x.card || x.id));
+    if (!list.length) return null;
+
+    let speedSum = 0;
+    let weightSum = 0;
+    let probSum = 0;
+
+    list.forEach((item, idx) => {
+      const card = item.card || getSibillaCard(item.id) || (global.NescEngine?.FULL_TAROT_DECK || []).find((c) => c.id === item.id);
+      if (!card) return;
+      const isFinal = idx === list.length - 1;
+      const w = isFinal ? 2.0 : 1.0; // Peso doppio sull'ultima lama / punta della piramide
+      const rev = Boolean(item.reversed);
+
+      let s = typeof card.speed === 'number' ? card.speed : 55;
+      if (typeof card.speed !== 'number') {
+        if (card.isMajor) {
+          const fastM = new Set(['M01', 'M07', 'M10', 'M16', 'M19', 'M20', 'M21']);
+          const slowM = new Set(['M02', 'M09', 'M12', 'M14', 'M18']);
+          s = fastM.has(card.id) ? 84 : slowM.has(card.id) ? 28 : 58;
+        } else {
+          s = card.suit === 'Bastoni' ? 86 : card.suit === 'Spade' ? 76 : card.suit === 'Coppe' ? 46 : 30;
+        }
+      }
+      if (rev) s = Math.max(15, Math.round(s * 0.72));
+
+      const toneMap = { good: 84, open: 72, neutral: 56, wait: 42, cut: 40, hard: 28 };
+      let p = toneMap[card.tone] !== undefined ? toneMap[card.tone] : 55;
+      if (rev) p = Math.max(12, Math.round(p * 0.65));
+
+      speedSum += s * w;
+      probSum += p * w;
+      weightSum += w;
+    });
+
+    const speedIndex = Math.round(speedSum / Math.max(1, weightSum));
+    const probability = Math.max(12, Math.min(95, Math.round(probSum / Math.max(1, weightSum))));
+
+    let windowLabel = '3–6 settimane (ritmo intermedio con verifica)';
+    if (speedIndex >= 80) windowLabel = '3–14 giorni (accelerazione immediata)';
+    else if (speedIndex >= 64) windowLabel = '2–4 settimane (svolta rapida)';
+    else if (speedIndex >= 45) windowLabel = '1–3 mesi (maturazione progressiva)';
+    else windowLabel = '3–9 mesi (sedimentazione lenta / ciclo lungo)';
+
+    return { speedIndex, probability, windowLabel, count: list.length };
+  }
+
+  function renderBallisticChronometer(containerId, itemsWithRev) {
+    const el = document.getElementById(containerId);
+    if (!el) return;
+    const m = computeUniversalBallisticMetrics(itemsWithRev);
+    if (!m) {
+      el.classList.add('hidden');
+      el.innerHTML = '';
+      return;
+    }
+    el.classList.remove('hidden');
+    const probTone = m.probability >= 65 ? 'is-high' : m.probability >= 45 ? 'is-mid' : 'is-low';
+    el.innerHTML = `
+      <div class="chrono-header">
+        <span class="m3-overline" style="margin:0;">⏱️ Cronometro Balistico dei Semi (${m.count} lame)</span>
+        <span class="chrono-prob-pill ${probTone}">Impatto: ${m.probability}%</span>
+      </div>
+      <div class="chrono-grid">
+        <div class="chrono-stat">
+          <span class="chrono-label">Finestra Temporale</span>
+          <strong class="chrono-val">${escapeHtml(m.windowLabel)}</strong>
+        </div>
+        <div class="chrono-stat">
+          <span class="chrono-label">Velocità Semi: ${m.speedIndex}/100</span>
+          <div class="chrono-track"><div class="chrono-fill" style="width:${m.speedIndex}%;"></div></div>
+        </div>
+      </div>
+    `;
+  }
+
+  function getActiveSibillaItems() {
+    const cfg = SIBILLA_SPREADS[currentSibillaMode] || SIBILLA_SPREADS.piramide10;
+    const out = [];
+    for (let i = 0; i < cfg.count; i++) {
+      const s = sibillaSlots[i];
+      if (!s || !s.id) continue;
+      const card = getSibillaCard(s.id);
+      if (card) {
+        out.push({ pos: i + 1, role: cfg.roles[i] || `Carta ${i + 1}`, card, reversed: Boolean(s.reversed) });
+      }
+    }
+    return out;
+  }
+
+  function buildSibillaBoardUi() {
+    const board = document.getElementById('sibillaBoardHost');
+    if (!board) return;
+    const cfg = SIBILLA_SPREADS[currentSibillaMode] || SIBILLA_SPREADS.piramide10;
+
+    const optionsHtml =
+      '<option value="">— Scegli carta —</option>' +
+      SIBILLA_CARDS.map((c) => `<option value="${c.id}">${escapeHtml(c.name)} (${c.suit})</option>`).join('');
+
+    board.innerHTML = cfg.rows
+      .map(
+        (row) => `
+      <div class="sibilla-pyramid-level">
+        <div class="phase-group-title">${escapeHtml(row.label)}</div>
+        <div class="celtic-slots-grid">
+          ${row.indices
+            .map((idx) => {
+              const role = cfg.roles[idx] || `Posizione ${idx + 1}`;
+              return `
+              <div class="celtic-slot" id="sibSlot_${idx}">
+                <div class="celtic-slot-thumb" id="sibThumb_${idx}" title="Tocca per dettagli carta">❖</div>
+                <div class="celtic-slot-controls">
+                  <div class="celtic-slot-head">
+                    <span class="celtic-pos-title">${escapeHtml(role)}</span>
+                    <button type="button" class="rev-toggle-btn" data-sib-rev="${idx}">▲ Dritta</button>
+                  </div>
+                  <select class="m3-input" id="sibSelect_${idx}" data-sib-idx="${idx}">
+                    ${optionsHtml}
+                  </select>
+                </div>
+              </div>`;
+            })
+            .join('')}
+        </div>
+      </div>`
+      )
+      .join('');
+
+    board.querySelectorAll('select[data-sib-idx]').forEach((sel) => {
+      sel.addEventListener('change', () => {
+        const idx = Number(sel.dataset.sibIdx);
+        sibillaSlots[idx].id = sel.value;
+        syncSibillaSlotVisual(idx);
+      });
+    });
+
+    board.querySelectorAll('button[data-sib-rev]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const idx = Number(btn.dataset.sibRev);
+        sibillaSlots[idx].reversed = !sibillaSlots[idx].reversed;
+        syncSibillaSlotVisual(idx);
+      });
+    });
+
+    for (let i = 0; i < cfg.count; i++) {
+      document.getElementById(`sibThumb_${i}`)?.addEventListener('click', () => {
+        const st = sibillaSlots[i];
+        if (!st?.id) return;
+        const card = getSibillaCard(st.id);
+        if (card) {
+          const all52 = SIBILLA_CARDS.map((c) => ({ ...c, isSibilla: true }));
+          global.NescBridge?.openCardModal?.({ ...card, isSibilla: true }, st.reversed, all52);
+        }
+      });
+      syncSibillaSlotVisual(i);
+    }
+    updateSibillaHuds();
+  }
+
+  function syncSibillaSlotVisual(idx) {
+    const slot = sibillaSlots[idx];
+    const sel = document.getElementById(`sibSelect_${idx}`);
+    const thumb = document.getElementById(`sibThumb_${idx}`);
+    const btn = document.querySelector(`button[data-sib-rev="${idx}"]`);
+    const cardBox = document.getElementById(`sibSlot_${idx}`);
+
+    if (sel) sel.value = slot.id || '';
+    if (cardBox) cardBox.classList.toggle('is-reversed', Boolean(slot.reversed));
+    if (btn) btn.textContent = slot.reversed ? '▼ Rev' : '▲ Dritta';
+
+    if (slot.id && thumb) {
+      const cardObj = getSibillaCard(slot.id);
+      if (cardObj && global.NescTarotArt?.renderSibillaCardSvg) {
+        thumb.innerHTML = global.NescTarotArt.renderSibillaCardSvg(cardObj, slot.reversed);
+      } else {
+        thumb.innerHTML = `<span>${escapeHtml(cardObj?.rank || '❖')}</span>`;
+      }
+      thumb.classList.remove('nesc-card-flip');
+      void thumb.offsetWidth;
+      thumb.classList.add('nesc-card-flip');
+    } else if (thumb) {
+      thumb.innerHTML = '❖';
+    }
+    updateSibillaHuds();
+  }
+
+  function updateSibillaHuds() {
+    const active = getActiveSibillaItems();
+    global.NescBridge?.renderCardsHud?.(
+      'sibillaLiveHud',
+      active.map((x) => ({ card: x.card, reversed: x.reversed }))
+    );
+    renderBallisticChronometer(
+      'sibillaChronoHud',
+      active.map((x) => ({ card: x.card, reversed: x.reversed }))
+    );
+  }
+
+  function drawRandomSibilla() {
+    const cfg = SIBILLA_SPREADS[currentSibillaMode] || SIBILLA_SPREADS.piramide10;
+    const deck = [...SIBILLA_CARDS];
+    for (let i = deck.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [deck[i], deck[j]] = [deck[j], deck[i]];
+    }
+    const allowRev = document.getElementById('chkSibillaReversed')?.checked ?? true;
+    for (let i = 0; i < 15; i++) {
+      if (i < cfg.count) {
+        sibillaSlots[i] = {
+          id: deck[i].id,
+          reversed: allowRev ? Math.random() < 0.3 : false
+        };
+      } else {
+        sibillaSlots[i] = { id: '', reversed: false };
+      }
+    }
+    for (let i = 0; i < cfg.count; i++) syncSibillaSlotVisual(i);
+  }
+
+  function runSibillaOffline() {
+    const active = getActiveSibillaItems();
+    const cfg = SIBILLA_SPREADS[currentSibillaMode] || SIBILLA_SPREADS.piramide10;
+    if (active.length < cfg.count) {
+      global.NescBridge?.toast(`Completa o estrai tutte le ${cfg.count} lame della ${cfg.label}.`, 'err');
+      return null;
+    }
+
+    const q = document.getElementById('inputSibillaQuestion')?.value.trim() || 'Radiografia situazione attuale';
+    const chrono = computeUniversalBallisticMetrics(active.map((x) => ({ card: x.card, reversed: x.reversed })));
+    const apex = active[active.length - 1];
+
+    const levelSummaries = cfg.rows.map((row) => {
+      const rowCards = row.indices.map((idx) => active[idx]).filter(Boolean);
+      const desc = rowCards
+        .map((it) => `**${it.card.name}** (${it.card.suit}${it.reversed ? ', Rev' : ''}): ${it.reversed ? it.card.shadow : it.card.open}`)
+        .join(' • ');
+      return `• ${row.label}: ${desc}`;
+    });
+
+    const apexMeaning = apex.reversed ? apex.card.shadow : apex.card.open;
+    const report =
+      `🃏 ${cfg.label} — Quesito: "${q}"
+
+` +
+      `📐 Scomposizione dei livelli
+${levelSummaries.join('\n')}
+
+` +
+      `⏱️ Cronometro Balistico
+• Finestra temporale: ${chrono.windowLabel}
+• Velocità semi: ${chrono.speedIndex}/100 • Probabilità di impatto: ${chrono.probability}%
+
+` +
+      `🎯 Punta della stesa & Verdetto secco
+La stesa converge su **${apex.card.name}** (${apex.card.suit}${apex.reversed ? ' Rovesciata' : ''}): ${apexMeaning}. Taglia le dispersioni dei livelli esterni e agisci sul nodo indicato dalla punta.`;
+
+    const outBox = document.getElementById('sibillaOutputPanel');
+    const outBody = document.getElementById('sibillaNarrative');
+    if (outBox) outBox.classList.remove('hidden');
+    if (outBody) global.NescBridge?.renderText(outBody, report);
+    global.NescBridge?.setActiveCase?.(`Vera Sibilla (${cfg.label})`, q, report);
+    return { active, cfg, q, chrono, report };
+  }
+
+  /* ==========================================================================
+     MODULO OLISTICA — ANALISTA BIOLOGICO D'ASSALTO & SRADICATORE DI FUFFA
+     ========================================================================== */
+  const OLISTICA_PROTOCOLS = {
+    cortisolo: {
+      label: 'Sovraccarico adrenergico / Cortisolo alto',
+      biology: 'Sistema simpatico inchiodato in modalità allerta continua: vasocostrizione periferica, respiro corto alto e consumo rapido di magnesio e glicogeno nervoso.',
+      bullshit: 'Smetti di bere tisane rilassanti sperando che spengano l’adrenalina mentre continui a fissare notifiche o rimuginare sui conflitti.',
+      protocol: '1) Scarico meccanico: 6 cicli di sospiro fisiologico (doppia inspirazione dal naso + espirazione lenta da 6 secondi). 2) Taglio stimolanti dopo le 14:00 e 20 minuti di camminata senza telefono per smaltire le catecolamine.'
+    },
+    nebbia: {
+      label: 'Nebbia cognitiva / Calo dopaminergico',
+      biology: 'Recettori dopaminergici saturati da micro-stimoli continui e frammentazione dell’attenzione: la corteccia prefrontale va in risparmio energetico.',
+      bullshit: 'Via integratori miracolosi, playlist "frequenze quantiche" e multi-tasking: aggiungere stimoli su un cervello saturo peggiora il blocco.',
+      protocol: '1) Digiuno da schermi e input per 45 minuti netti + idratazione con pizzico di sale integrale. 2) Attacca un solo blocco operativo meccanico da 25 minuti per riaccendere il circuito della ricompensa.'
+    },
+    somatico: {
+      label: 'Tensione somatica / Infiammazione da stress',
+      biology: 'Armatura muscolare difensiva su diaframma, trapezio e mandibola: il corpo trattiene una risposta di attacco/fuga mai scaricata sul piano fisico.',
+      bullshit: 'Taglia via auto-diagnosi emotive fumose o "blocchi chakra" astratti: qui c’è tensione meccanica e accumulo metabolico reale.',
+      protocol: '1) Decompressione diaframmatica a terra per 5 minuti + rilascio forzato della mandibola. 2) Contrasto termico (doccia fredda finale 45 secondi) o sforzo isometrico breve per resettare il tono vagale.'
+    },
+    sonno: {
+      label: 'Sonno frammentato / Recupero bloccato',
+      biology: 'Curva melatonina-cortisolo invertita: temperatura corporea serale troppo alta e iper-attività mentale che impedisce l’ingresso nelle fasi profonde.',
+      bullshit: 'Basta recuperare ore a caso al mattino o usare lo smartphone a letto "per stancarti gli occhi": la luce blu azzera il segnale notturno.',
+      protocol: '1) Buio netto e zero schermi 45 minuti prima di dormire; abbassa la temperatura della stanza. 2) Scarica su carta in 3 righe i task di domani prima di coricarti per togliere il carico dalla RAM mentale.'
+    }
+  };
+
+  function runOlisticaOffline() {
+    const stateKey = document.getElementById('selectOlisticaState')?.value || 'cortisolo';
+    const notes = document.getElementById('inputOlisticaNotes')?.value.trim() || '';
+    const proto = OLISTICA_PROTOCOLS[stateKey] || OLISTICA_PROTOCOLS.cortisolo;
+
+    const contextLine = notes ? `
+• Segnale specifico rilevato: "${notes}".` : '';
+    const report =
+      `🧬 Diagnosi biologica nuda (${proto.label})
+${proto.biology}${contextLine}
+
+` +
+      `🗑️ Fuffa sradicata (cosa NON fare)
+${proto.bullshit}
+
+` +
+      `⚡ Protocollo d'assalto mente-corpo (24h)
+${proto.protocol}`;
+
+    const outBox = document.getElementById('olisticaOutputPanel');
+    const outBody = document.getElementById('olisticaNarrative');
+    if (outBox) outBox.classList.remove('hidden');
+    if (outBody) global.NescBridge?.renderText(outBody, report);
+    global.NescBridge?.refreshCard('calendario', notes || proto.label, 'M14', false, 'Assetto biologico Olistica');
+    global.NescBridge?.setActiveCase?.('Olistica • Mente-Corpo', proto.label, report);
+    return { proto, notes, report };
+  }
+
+
+  function renderSibillaGallery(filterSuit = 'all') {
+    const grid = document.getElementById('sibillaGalleryGrid');
+    if (!grid) return;
+
+    document.querySelectorAll('[data-sibilla-filter]').forEach((btn) => {
+      btn.classList.toggle('active', btn.getAttribute('data-sibilla-filter') === filterSuit);
+    });
+
+    const all52 = SIBILLA_CARDS.map((c) => ({ ...c, isSibilla: true }));
+    const filtered = filterSuit === 'all' ? all52 : all52.filter((c) => c.suit === filterSuit);
+
+    grid.innerHTML = filtered
+      .map(
+        (c) => `
+        <div class="arcana-gallery-item glitch-card-hover" data-sib-gal-id="${escapeHtml(c.id)}">
+          ${global.NescTarotArt?.renderSibillaCardSvg ? global.NescTarotArt.renderSibillaCardSvg(c, false) : ''}
+          <div class="arcana-gallery-label">${escapeHtml(c.name)}</div>
+        </div>`
+      )
+      .join('');
+
+    grid.querySelectorAll('[data-sib-gal-id]').forEach((el) => {
+      el.addEventListener('click', () => {
+        const id = el.getAttribute('data-sib-gal-id');
+        const found = filtered.find((x) => x.id === id);
+        if (found) global.NescBridge?.openCardModal?.(found, false, filtered);
+      });
+    });
+  }
+
+  function init() {
+    renderSibillaGallery('all');
+    document.querySelectorAll('[data-sibilla-filter]').forEach((btn) => {
+      btn.addEventListener('click', () => renderSibillaGallery(btn.getAttribute('data-sibilla-filter') || 'all'));
+    });
+
+    // Sibilla mode selector
+    document.querySelectorAll('[data-sibilla-mode]').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        currentSibillaMode = btn.getAttribute('data-sibilla-mode') || 'piramide10';
+        document.querySelectorAll('[data-sibilla-mode]').forEach((b) => b.classList.toggle('active', b === btn));
+        buildSibillaBoardUi();
+        document.getElementById('sibillaOutputPanel')?.classList.add('hidden');
+      });
+    });
+
+    buildSibillaBoardUi();
+
+    document.getElementById('btnDrawSibilla')?.addEventListener('click', () => {
+      drawRandomSibilla();
+      if (global.NescBridge?.isAiActive?.()) global.NescBridge.triggerAi('btnAiRunSibilla');
+      else runSibillaOffline();
+    });
+
+    document.getElementById('btnClearSibilla')?.addEventListener('click', () => {
+      sibillaSlots = Array.from({ length: 15 }, () => ({ id: '', reversed: false }));
+      buildSibillaBoardUi();
+      document.getElementById('sibillaOutputPanel')?.classList.add('hidden');
+    });
+
+    document.getElementById('btnRunSibillaOffline')?.addEventListener('click', () => {
+      if (global.NescBridge?.isAiActive?.()) global.NescBridge.triggerAi('btnAiRunSibilla');
+      else runSibillaOffline();
+    });
+
+    document.getElementById('btnTtsSibilla')?.addEventListener('click', (e) => {
+      global.NescBridge?.speak(document.getElementById('sibillaNarrative')?.innerText || '', e.currentTarget);
+    });
+    document.getElementById('btnSendSibillaToPanel')?.addEventListener('click', () => {
+      global.NescBridge?.sendToPanel(document.getElementById('sibillaNarrative')?.innerText || '');
+    });
+    document.getElementById('btnSendSibillaToOracle')?.addEventListener('click', () => {
+      global.NescBridge?.sendToOracle(document.getElementById('sibillaNarrative')?.innerText || '');
+    });
+
+    document.getElementById('btnAiRunSibilla')?.addEventListener('click', (e) => {
+      const active = getActiveSibillaItems();
+      const cfg = SIBILLA_SPREADS[currentSibillaMode] || SIBILLA_SPREADS.piramide10;
+      if (active.length < cfg.count) {
+        global.NescBridge?.toast(`Estrai o seleziona tutte le ${cfg.count} lame della ${cfg.label}.`, 'err');
+        return;
+      }
+      const q = document.getElementById('inputSibillaQuestion')?.value.trim() || 'Lettura situazione attuale';
+      const chrono = computeUniversalBallisticMetrics(active.map((x) => ({ card: x.card, reversed: x.reversed })));
+      const cardsList = active
+        .map((it) => `${it.role}: ${it.card.name} (${it.card.suit}${it.reversed ? ' - Rovesciata' : ' - Dritta'})`)
+        .join('\n');
+
+      document.getElementById('sibillaOutputPanel')?.classList.remove('hidden');
+      const userName = global.NescSessionPrompts?.getUserCallName?.(global.NescBridge?.getProfile?.()) || "l'utente";
+      const sysPrompt = `Sei Nesc, analista implacabile della Vera Sibilla Italiana (mazzo da 52 carte), e ti rivolgi direttamente a ${userName}.
+REGOLA ASSOLUTA: Basati ESCLUSIVAMENTE sul significato delle carte della Vera Sibilla estratte e sulla domanda attuale. Divieto assoluto di alludere a dati biografici esterni.
+Stesa attiva: ${cfg.label}.
+Niente cancelletti (#) nei titoli: usa emoji + Titolo con prima lettera maiuscola e nomi carte in **grassetto**.
+Struttura obbligatoria in 3 blocchi:
+📐 Scomposizione dei livelli (dalla superficie esterna fino al nucleo nascosto)
+⏱️ Cronometro Balistico (Finestra: ${chrono.windowLabel} • Velocità: ${chrono.speedIndex}/100 • Probabilità impatto: ${chrono.probability}%)
+🎯 Punta della stesa & Verdetto secco (risposta netta e mossa pratica)`;
+
+      global.NescBridge?.runCustomAi(
+        e.currentTarget,
+        document.getElementById('sibillaNarrative'),
+        sysPrompt,
+        `Domanda: ${q}
+
+Carte Vera Sibilla Italiana:
+${cardsList}`,
+        0.72,
+        false,
+        (reply) => global.NescBridge?.setActiveCase?.(`Vera Sibilla (${cfg.label})`, q, reply)
+      );
+    });
+
+    // Olistica listeners
+    document.getElementById('btnRunOlisticaOffline')?.addEventListener('click', () => {
+      if (global.NescBridge?.isAiActive?.()) global.NescBridge.triggerAi('btnAiRunOlistica');
+      else runOlisticaOffline();
+    });
+    document.getElementById('btnTtsOlistica')?.addEventListener('click', (e) => {
+      global.NescBridge?.speak(document.getElementById('olisticaNarrative')?.innerText || '', e.currentTarget);
+    });
+    document.getElementById('btnSendOlisticaToPanel')?.addEventListener('click', () => {
+      global.NescBridge?.sendToPanel(document.getElementById('olisticaNarrative')?.innerText || '');
+    });
+    document.getElementById('btnSendOlisticaToOracle')?.addEventListener('click', () => {
+      global.NescBridge?.sendToOracle(document.getElementById('olisticaNarrative')?.innerText || '');
+    });
+
+    document.getElementById('btnAiRunOlistica')?.addEventListener('click', (e) => {
+      const stateKey = document.getElementById('selectOlisticaState')?.value || 'cortisolo';
+      const notes = document.getElementById('inputOlisticaNotes')?.value.trim() || '';
+      const proto = OLISTICA_PROTOCOLS[stateKey] || OLISTICA_PROTOCOLS.cortisolo;
+      document.getElementById('olisticaOutputPanel')?.classList.remove('hidden');
+
+      const userName = global.NescSessionPrompts?.getUserCallName?.(global.NescBridge?.getProfile?.()) || "l'utente";
+      const sysPrompt = `Sei Nesc in assetto Olistica: analista biologico d'assalto, stratega mente-corpo e sradicatore di fuffa per ${userName}.
+Parli in italiano vivo, diretto, chirurgico, zero paternalismo e zero frasi consolatorie.
+Niente cancelletti (#): usa esattamente questi 3 blocchi:
+🧬 Diagnosi biologica nuda (cosa sta succedendo davvero al sistema nervoso, ormonale o energetico)
+🗑️ Fuffa sradicata (quali rimedi inutili, abitudini o alibi tagliare subito)
+⚡ Protocollo d'assalto mente-corpo (24h) (azioni fisiche e comportamentali concrete ed eseguibili oggi)`;
+
+      global.NescBridge?.runCustomAi(
+        e.currentTarget,
+        document.getElementById('olisticaNarrative'),
+        sysPrompt,
+        `Assetto dichiarato: ${proto.label}
+Dettagli / Sintomi concreti: ${notes || 'Nessuna nota aggiuntiva'}`,
+        0.65,
+        false,
+        (reply) => global.NescBridge?.setActiveCase?.('Olistica • Mente-Corpo', proto.label, reply)
+      );
+    });
+  }
+
+  global.NescSibillaAndOlistica = {
+    init,
+    renderBallisticChronometer,
+    computeUniversalBallisticMetrics
+  };
+})(typeof window !== 'undefined' ? window : globalThis);

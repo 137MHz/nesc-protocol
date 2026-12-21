@@ -587,9 +587,297 @@
     `;
   }
 
+
+  /* ---------- LE 52 CARTE DELLA VERA SIBILLA ITALIANA (ICONOGRAFIA CYBERPUNK) ---------- */
+  const SIBILLA_SCENES = {
+    // CUORI (Acqua)
+    SC01: () => // La Conversazione
+      fig(64, 126, 0.85, N.c, { h: 66 }) + fig(136, 126, 0.85, N.p, { h: 66 }) +
+      pa('M82 116 Q100 104 118 116', N.g, 1.5) + pa('M82 128 Q100 140 118 128', N.c, 1.5) +
+      ci(100, 122, 4, N.w, 1.2, fillA(N.w, 0.3)) + floor(N.c, 226),
+    SC02: () => // La Casa
+      po('44,136 100,84 156,136', N.g, 1.8, fillA(N.g, 0.12)) +
+      rc(56, 136, 88, 86, N.c, 1.6, N.d) + rc(88, 174, 24, 48, N.p, 1.4, fillA(N.p, 0.14)) +
+      rc(66, 150, 16, 16, N.g, 1.2, fillA(N.g, 0.25)) + rc(118, 150, 16, 16, N.g, 1.2, fillA(N.g, 0.25)) +
+      rc(126, 94, 12, 24, N.c, 1.3, N.d) + floor(N.c, 226),
+    SC03: () => // Il Belvedere
+      rc(36, 168, 128, 14, N.c, 1.5, fillA(N.c, 0.1)) +
+      [48, 74, 100, 126, 152].map((x) => ln(x, 182, x, 222, N.c, 1.4)).join('') +
+      fig(82, 114, 0.85, N.w, { h: 54 }) + ln(92, 132, 120, 128, N.w, 1.5) +
+      po('132,102 168,88 168,116', N.g, 1.2, fillA(N.g, 0.15)) + ci(158, 72, 9, N.g, 1.4, fillA(N.g, 0.25)),
+    SC04: () => // L'Amore
+      pa('M100 184 L54 134 C36 108 68 82 100 110 C132 82 164 108 146 134 Z', N.r, 2, fillA(N.r, 0.18)) +
+      ln(64, 162, 138, 102, N.g, 1.8) + po('138,102 128,103 135,112', N.g, 1.2, N.g) +
+      sparks(N.p, [[52, 84, 2], [148, 84, 2], [100, 198, 2.4]]),
+    SC05: () => // L'Allegrezza al Cuore
+      ci(100, 136, 36, N.g, 1.6, fillA(N.g, 0.12)) +
+      star(100, 136, 24, 9, 8, N.r, 1.5, fillA(N.r, 0.22)) +
+      [0, 45, 90, 135, 180, 225, 270, 315].map((a) => {
+        const r = (a * Math.PI) / 180;
+        return ln(100 + 42 * Math.cos(r), 136 + 42 * Math.sin(r), 100 + 54 * Math.cos(r), 136 + 54 * Math.sin(r), N.g, 1.4);
+      }).join(''),
+    SC06: () => // Il Denaro (Cuori)
+      rc(54, 126, 92, 62, N.g, 1.7, fillA(N.g, 0.1), 'rx="8"') +
+      pa('M54 146 H146', N.g, 1.4) + ci(100, 146, 8, N.r, 1.5, N.d) +
+      ci(82, 104, 11, N.g, 1.4, fillA(N.g, 0.2)) + ci(118, 104, 11, N.g, 1.4, fillA(N.g, 0.2)) +
+      sparks(N.r, [[82, 104, 2], [118, 104, 2]]) + floor(N.g, 226),
+    SC07: () => // Il Letterato / Artista
+      rc(58, 98, 84, 108, N.c, 1.5, fillA(N.c, 0.08), 'rx="6"') +
+      [116, 132, 148, 164, 180].map((y) => ln(72, y, 128, y, N.w, 1.2, 'opacity="0.7"')).join('') +
+      pa('M124 84 L154 64 L144 96 L116 112 Z', N.g, 1.4, fillA(N.g, 0.2)) +
+      ci(100, 76, 8, N.p, 1.3, fillA(N.p, 0.25)),
+    SC08: () => // La Speranza
+      ln(100, 84, 100, 196, N.c, 2.2) + ln(78, 108, 122, 108, N.c, 2) +
+      ci(100, 76, 8, N.g, 1.6) +
+      pa('M64 168 Q100 214 136 168', N.c, 2.2) + po('60,168 68,162 68,174', N.c, 1.2, N.c) + po('140,168 132,162 132,174', N.c, 1.2, N.c) +
+      waves(224, 24, 176, N.v, 2.5, 1.2),
+    SC09: () => // La Fedeltà
+      pa('M64 204 L74 146 L96 144 L106 122 L120 132 L114 160 L124 204 Z', N.w, 1.6, fillA(N.w, 0.12)) +
+      ci(108, 132, 2.2, N.c, 0, N.c) +
+      pa('M44 104 C36 94 48 86 56 94 C64 86 76 94 68 104 L56 116 Z', N.r, 1.4, fillA(N.r, 0.25)) +
+      floor(N.c, 226),
+    SC10: () => // La Costanza
+      rc(44, 206, 112, 16, N.c, 1.5, fillA(N.c, 0.12)) +
+      rc(78, 86, 44, 120, N.w, 1.7, N.d) +
+      [104, 124, 144, 164, 184].map((y) => ln(86, y, 114, y, N.c, 1.1, 'opacity="0.7"')).join('') +
+      rc(68, 74, 64, 12, N.g, 1.5, fillA(N.g, 0.2)),
+    SC11: () => // L'Amante (Uomo)
+      fig(100, 96, 1.05, N.c, { h: 92, w: 44 }) +
+      pa('M86 86 Q100 72 114 86', N.g, 1.8) +
+      pa('M124 128 C118 120 128 112 134 120 C140 112 150 120 144 128 L134 138 Z', N.r, 1.4, fillA(N.r, 0.3)) +
+      floor(N.c, 226),
+    SC12: () => // L'Amante (Donna)
+      fig(100, 96, 1.05, N.p, { h: 94, w: 48 }) +
+      pa('M88 92 Q84 114 90 126 M112 92 Q116 114 110 126', N.g, 1.4) +
+      ci(136, 122, 7, N.r, 1.4, fillA(N.r, 0.25)) + ln(136, 129, 136, 148, N.gr, 1.4) +
+      floor(N.p, 226),
+    SC13: () => // Il Gran Signore
+      rc(58, 96, 84, 126, N.g, 1.5, N.d, 'rx="8"') +
+      fig(100, 102, 1, N.r, { h: 94, w: 52 }) + crown(100, 92, N.g, 24) +
+      ln(128, 110, 128, 200, N.g, 2) + ci(128, 106, 4.5, N.c, 1.4, fillA(N.c, 0.4)),
+
+    // QUADRI (Terra)
+    SQ01: () => // La Stanza
+      rc(36, 74, 128, 152, N.g, 1.6, N.d) +
+      rc(54, 92, 42, 64, N.c, 1.3, fillA(N.c, 0.08)) + ln(75, 92, 75, 156, N.c, 1) + ln(54, 124, 96, 124, N.c, 1) +
+      rc(108, 168, 46, 36, N.v, 1.4, fillA(N.v, 0.12)) + ci(131, 142, 10, N.g, 1.3, fillA(N.g, 0.2)),
+    SQ02: () => // La Lettera
+      rc(38, 106, 124, 82, N.g, 1.8, fillA(N.g, 0.1), 'rx="6"') +
+      pa('M38 108 L100 154 L162 108', N.g, 1.7) +
+      ci(100, 154, 11, N.r, 1.5, fillA(N.r, 0.35)) +
+      sparks(N.c, [[52, 86, 2], [100, 78, 2.4], [148, 86, 2]]),
+    SQ03: () => // Il Viaggio
+      pa('M24 214 Q100 184 176 214', N.g, 1.5) +
+      ci(64, 184, 16, N.g, 1.8) + ci(136, 184, 16, N.g, 1.8) +
+      rc(48, 126, 104, 46, N.c, 1.6, fillA(N.c, 0.12), 'rx="8"') +
+      rc(66, 136, 24, 18, N.w, 1.2) + rc(110, 136, 24, 18, N.w, 1.2),
+    SQ04: () => // La Falsità
+      pa('M60 112 Q80 86 100 112 Q80 144 60 112 Z', N.c, 1.6, fillA(N.c, 0.14)) +
+      pa('M100 146 Q120 120 140 146 Q120 178 100 146 Z', N.r, 1.6, fillA(N.r, 0.18)) +
+      pa('M48 196 q14 -12 28 0 q14 12 28 0 q14 -12 28 0 q14 12 24 0', N.gr, 1.8),
+    SQ05: () => // La Malinconia
+      cloud(64, 92, 1.2, N.v) +
+      [74, 92, 110, 126].map((x) => ln(x, 106, x - 4, 126, N.c, 1.1, 'opacity="0.65"')).join('') +
+      ci(100, 152, 9, N.w, 1.5, N.d) + po('84,162 116,162 124,212 76,212', N.v, 1.5, fillA(N.v, 0.12)) +
+      ln(88, 174, 92, 152, N.w, 1.4),
+    SQ06: () => // Il Pensiero
+      ci(100, 146, 28, N.g, 1.6, fillA(N.g, 0.1)) +
+      ci(100, 146, 12, N.c, 1.5) +
+      Array.from({ length: 8 }, (_, i) => {
+        const a = (i * 45 * Math.PI) / 180;
+        return ln(100 + 32 * Math.cos(a), 146 + 32 * Math.sin(a), 100 + 44 * Math.cos(a), 146 + 44 * Math.sin(a), N.g, 1.6);
+      }).join(''),
+    SQ07: () => // Il Bambino
+      fig(100, 134, 0.85, N.g, { h: 64, w: 36 }) +
+      star(100, 88, 14, 5, 5, N.c, 1.5, fillA(N.c, 0.25)) +
+      ln(116, 152, 138, 136, N.w, 1.5) + ci(142, 132, 6, N.gr, 1.4, fillA(N.gr, 0.3)) + floor(N.g, 226),
+    SQ08: () => // La Donna di Servizio
+      fig(96, 102, 0.95, N.c, { h: 90, w: 42 }) +
+      ln(124, 96, 136, 214, N.g, 2) + po('126,214 146,214 150,228 122,228', N.g, 1.4, fillA(N.g, 0.25)) +
+      floor(N.g, 230),
+    SQ09: () => // I Deliranti / Eccessi
+      suitSymbol('Coppe', 76, 134, 0.65, -24) + suitSymbol('Coppe', 124, 142, 0.65, 32) +
+      po('82,196 100,164 118,196', N.r, 1.6, fillA(N.r, 0.25)) +
+      sparks(N.g, [[64, 96, 2.5], [100, 86, 3], [136, 98, 2.5]]),
+    SQ10: () => // Il Ladro
+      pa('M76 118 Q100 84 124 118 L134 202 L66 202 Z', N.v, 1.6, N.d) +
+      ci(100, 114, 8, N.r, 1.4, N.d) +
+      ci(136, 146, 7, N.g, 1.5) + ln(143, 146, 160, 146, N.g, 1.6) + ln(154, 146, 154, 153, N.g, 1.5) +
+      el(62, 174, 14, 18, N.g, 1.5, fillA(N.g, 0.2)),
+    SQ11: () => // Il Messaggero
+      fig(92, 106, 0.95, N.g, { h: 82, w: 38 }) +
+      ln(108, 128, 136, 116, N.w, 1.7) + rc(134, 104, 24, 16, N.c, 1.5, fillA(N.c, 0.2), 'rx="3"') +
+      ln(76, 188, 64, 222, N.w, 1.8) + ln(104, 188, 122, 218, N.g, 1.8),
+    SQ12: () => // La Donna Maritata
+      fig(100, 102, 1, N.g, { h: 94, w: 48 }) +
+      ci(128, 138, 9, N.g, 1.8) + ci(128, 127, 3.5, N.c, 1.2, fillA(N.c, 0.5)) + floor(N.g, 226),
+    SQ13: () => // Il Mercante
+      fig(100, 100, 1, N.g, { h: 90, w: 48 }) +
+      ln(66, 126, 134, 126, N.c, 1.6) +
+      pa('M56 144 Q66 154 76 144 Z', N.g, 1.4, fillA(N.g, 0.35)) +
+      pa('M124 144 Q134 154 144 144 Z', N.g, 1.4, fillA(N.g, 0.35)) + floor(N.g, 226),
+
+    // FIORI (Fuoco)
+    SF01: () => // Imeneo (Il Matrimonio)
+      ci(84, 142, 24, N.g, 2) + ci(116, 142, 24, N.r, 2) +
+      po('100,92 108,104 92,104', N.c, 1.5, fillA(N.c, 0.35)) +
+      sparks(N.g, [[100, 82, 2.5], [72, 104, 2], [128, 104, 2]]),
+    SF02: () => // La Superbia
+      crown(100, 104, N.g, 34) +
+      po('66,208 84,124 116,124 134,208', N.r, 1.7, fillA(N.r, 0.14)) +
+      ln(54, 208, 146, 208, N.g, 2),
+    SF03: () => // Il Viaggio (Fiori)
+      pa('M36 176 H164 L148 206 H52 Z', N.gr, 1.7, fillA(N.gr, 0.14)) +
+      ln(100, 176, 100, 86, N.w, 2) +
+      po('100,92 146,134 100,158', N.c, 1.6, fillA(N.c, 0.18)) + waves(218, 20, 180, N.c, 3, 1.3),
+    SF04: () => // L'Amicizia
+      pa('M44 146 H86 L98 136 L112 148 L156 146', N.gr, 2.2) +
+      pa('M86 146 L98 158 L114 146', N.g, 1.8) +
+      star(100, 102, 14, 5, 6, N.g, 1.4, fillA(N.g, 0.25)),
+    SF05: () => // La Fortuna
+      ci(100, 144, 40, N.g, 2) + ci(100, 144, 14, N.gr, 1.6) +
+      [0, 60, 120, 180, 240, 300].map((a) => {
+        const r = (a * Math.PI) / 180;
+        return ln(100 + 14 * Math.cos(r), 144 + 14 * Math.sin(r), 100 + 40 * Math.cos(r), 144 + 40 * Math.sin(r), N.g, 1.3);
+      }).join('') +
+      star(100, 82, 10, 4, 5, N.c, 1.4, fillA(N.c, 0.4)),
+    SF06: () => // La Consolazione
+      pa('M36 164 Q100 94 164 164', N.p, 1.8) + pa('M48 164 Q100 110 152 164', N.c, 1.8) + pa('M60 164 Q100 126 140 164', N.gr, 1.8) +
+      ci(100, 186, 12, N.g, 1.5, fillA(N.g, 0.2)),
+    SF07: () => // Il Gran Denaro
+      ci(100, 144, 34, N.g, 2.2, fillA(N.g, 0.16)) +
+      star(100, 144, 22, 8, 5, N.g, 1.6, fillA(N.g, 0.25)) +
+      ci(62, 186, 13, N.gr, 1.5, fillA(N.gr, 0.18)) + ci(138, 186, 13, N.gr, 1.5, fillA(N.gr, 0.18)),
+    SF08: () => // La Riunione
+      el(100, 152, 46, 20, N.gr, 1.7, fillA(N.gr, 0.12)) +
+      ci(64, 118, 8, N.w, 1.4) + ci(100, 110, 8, N.g, 1.5) + ci(136, 118, 8, N.c, 1.4) +
+      ln(100, 122, 100, 144, N.g, 1.5),
+    SF09: () => // L'Allegria
+      suitSymbol('Coppe', 78, 142, 0.72, -14) + suitSymbol('Coppe', 122, 142, 0.72, 14) +
+      sparks(N.g, [[100, 92, 3], [84, 104, 2.2], [116, 104, 2.2], [100, 114, 2]]),
+    SF10: () => // La Leggerezza
+      pa('M66 196 Q94 134 142 84', N.gr, 2) +
+      pa('M142 84 Q112 94 98 124 Q124 118 142 84 Z', N.c, 1.5, fillA(N.c, 0.2)) +
+      pa('M114 128 Q86 138 78 164 Q104 156 114 128 Z', N.g, 1.4, fillA(N.g, 0.2)),
+    SF11: () => // Il Domestico / Collaboratore
+      fig(92, 102, 0.95, N.gr, { h: 90, w: 42 }) +
+      rc(120, 128, 28, 20, N.g, 1.5, fillA(N.g, 0.18), 'rx="4"') +
+      ln(108, 138, 120, 138, N.w, 1.6) + floor(N.gr, 226),
+    SF12: () => // La Giovane Fanciulla
+      fig(100, 104, 0.95, N.gr, { h: 88, w: 44 }) +
+      [74, 100, 126].map((x) => ci(x, 82, 5, N.p, 1.3, fillA(N.p, 0.3))).join('') +
+      ci(134, 140, 8, N.g, 1.4, fillA(N.g, 0.25)) + floor(N.gr, 226),
+    SF13: () => // Il Dottore / Esperto
+      fig(100, 100, 1, N.gr, { h: 94, w: 48 }) +
+      ln(132, 92, 132, 206, N.c, 2) +
+      pa('M132 108 q-10 8 0 16 q10 8 0 16 q-10 8 0 16', N.g, 1.5) +
+      pa('M132 108 q10 8 0 16 q-10 8 0 16 q10 8 0 16', N.p, 1.5),
+
+    // PICCHE (Aria)
+    SP01: () => // Il Dispiacere
+      pa('M100 186 L56 134 C40 110 70 86 100 112 C130 86 160 110 144 134 Z', N.v, 1.7, fillA(N.v, 0.12)) +
+      pa('M100 108 L92 134 L108 154 L98 186', N.r, 2.2),
+    SP02: () => // La Vecchia Signora
+      pa('M78 104 Q100 78 122 104 L132 206 L68 206 Z', N.v, 1.6, fillA(N.v, 0.12)) +
+      ci(100, 106, 8, N.w, 1.4, N.d) + ln(64, 118, 64, 214, N.c, 2),
+    SP03: () => // Il Vedovo / Solitudine
+      ln(44, 162, 156, 162, N.v, 1.6) + ln(58, 162, 58, 212, N.v, 1.5) + ln(142, 162, 142, 212, N.v, 1.5) +
+      ci(100, 116, 9, N.w, 1.5, N.d) + po('86,126 114,126 120,162 80,162', N.c, 1.5, fillA(N.c, 0.12)),
+    SP04: () => // L'Ammalato / Fermo
+      rc(36, 168, 128, 18, N.v, 1.6, fillA(N.v, 0.12), 'rx="6"') +
+      ln(36, 186, 36, 216, N.v, 1.6) + ln(164, 186, 164, 216, N.v, 1.6) +
+      ci(54, 156, 8, N.w, 1.4, N.d) + pa('M66 168 Q108 152 154 168', N.c, 1.6),
+    SP05: () => // La Morte (Sibilla)
+      pa('M112 78 Q154 88 156 122 Q132 104 112 106 Z', N.r, 1.8, fillA(N.r, 0.25)) +
+      ln(112, 78, 86, 216, N.w, 2.2) +
+      ci(100, 132, 22, N.c, 1, 'none', 'stroke-dasharray="4 4"'),
+    SP06: () => // I Sospiri
+      cloud(64, 102, 1.1, N.v) + cloud(106, 94, 1.1, N.c) +
+      pa('M54 148 Q100 132 146 148', N.c, 1.5, 'none', 'stroke-dasharray="4 3"') +
+      pa('M62 168 Q100 154 138 168', N.v, 1.5, 'none', 'stroke-dasharray="4 3"') +
+      pa('M72 188 Q100 176 128 188', N.p, 1.5),
+    SP07: () => // La Disgrazia
+      po('144,62 96,128 122,132 76,204 116,138 92,134', N.r, 2, fillA(N.r, 0.28)) +
+      ln(44, 184, 82, 164, N.c, 1.8) + ln(124, 174, 164, 194, N.c, 1.8),
+    SP08: () => // La Gelosia
+      pa('M34 144 Q100 88 166 144 Q100 200 34 144 Z', N.c, 1.8, fillA(N.c, 0.1)) +
+      ci(100, 144, 18, N.r, 1.8, fillA(N.r, 0.25)) + ci(100, 144, 6, N.w, 0, N.w),
+    SP09: () => // La Prigione
+      rc(44, 78, 112, 144, N.v, 1.8, N.d, 'rx="6"') +
+      [66, 88, 112, 134].map((x) => ln(x, 78, x, 222, N.c, 1.7)).join('') +
+      ln(44, 126, 156, 126, N.v, 1.4) + ln(44, 174, 156, 174, N.v, 1.4),
+    SP10: () => // Il Militare
+      fig(100, 98, 1, N.c, { h: 92, w: 46 }) +
+      po('86,88 100,72 114,88', N.g, 1.5, fillA(N.g, 0.25)) +
+      ln(132, 164, 132, 78, N.r, 2.2) + ln(122, 152, 142, 152, N.g, 2) + floor(N.c, 226),
+    SP11: () => // Il Nemico
+      pa('M74 114 Q100 82 126 114 L134 198 L66 198 Z', N.r, 1.6, fillA(N.r, 0.14)) +
+      ci(100, 112, 8, N.w, 1.4, N.d) +
+      ln(56, 176, 144, 96, N.c, 2) + ln(144, 176, 56, 96, N.r, 2),
+    SP12: () => // La Nemica
+      fig(100, 100, 1, N.r, { h: 94, w: 48 }) +
+      pa('M84 106 Q100 120 116 106', N.p, 1.6) +
+      ln(134, 94, 134, 186, N.c, 2) + po('134,86 138,96 130,96', N.c, 1, N.c) + floor(N.r, 226),
+    SP13: () => // Il Sacerdote / Giudice
+      fig(100, 104, 1, N.v, { h: 96, w: 50 }) +
+      po('88,94 100,68 112,94', N.g, 1.6, fillA(N.g, 0.22)) +
+      ln(62, 126, 138, 126, N.c, 1.8) +
+      pa('M52 142 Q62 152 72 142 Z', N.c, 1.3, fillA(N.c, 0.3)) +
+      pa('M128 142 Q138 152 148 142 Z', N.c, 1.3, fillA(N.c, 0.3))
+  };
+
+  function renderSibillaCardSvg(cardObj, isReversed = false) {
+    if (!cardObj) return '';
+    const uid = `sib_${cardObj.id}_${++svgUidCounter}`;
+    const suitColors = { Cuori: N.r, Quadri: N.g, Fiori: N.gr, Picche: N.c };
+    const suitSymbols = { Cuori: '♥', Quadri: '♦', Fiori: '♣', Picche: '♠' };
+    const accent = suitColors[cardObj.suit] || N.p;
+    const sym = suitSymbols[cardObj.suit] || '❖';
+    const border = isReversed ? N.r : accent;
+    const title = String(cardObj.name || '').toUpperCase();
+    const titleSize = title.length > 20 ? 7.8 : title.length > 15 ? 8.8 : 10.0;
+    const hudLeft = `${(cardObj.suit || '').slice(0, 3).toUpperCase()}.${String(cardObj.rank || '').toUpperCase()}`;
+    const hudRight = `${ELEMENT_GLYPH[cardObj.element] || '◇'} ${(cardObj.element || '').toUpperCase()}`;
+    const sceneFn = SIBILLA_SCENES[cardObj.id];
+    const artwork = sceneFn
+      ? sceneFn()
+      : `<circle cx="100" cy="142" r="46" fill="none" stroke="${accent}" stroke-width="1.3"/><text x="100" y="156" text-anchor="middle" fill="${accent}" font-size="40">${sym}</text>`;
+
+    return `
+      <svg viewBox="0 0 200 300" class="tarot-svg-card cyber-card ${isReversed ? 'svg-reversed' : ''}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${cardObj.name}${isReversed ? ' rovesciata' : ''}">
+        <defs>
+          <linearGradient id="sg_${uid}" x1="0" y1="0" x2="0.4" y2="1">
+            <stop offset="0%" stop-color="#170d2c"/>
+            <stop offset="55%" stop-color="#0a0c18"/>
+            <stop offset="100%" stop-color="#05060c"/>
+          </linearGradient>
+          <radialGradient id="srg_${uid}" cx="50%" cy="46%" r="55%">
+            <stop offset="0%" stop-color="${accent}" stop-opacity="0.15"/>
+            <stop offset="100%" stop-color="${accent}" stop-opacity="0"/>
+          </radialGradient>
+        </defs>
+        <polygon points="16,3 184,3 197,16 197,284 184,297 16,297 3,284 3,16" fill="url(#sg_${uid})" stroke="${border}" stroke-width="2"/>
+        <rect x="10" y="44" width="180" height="204" fill="url(#srg_${uid})"/>
+        <path d="${SCANLINES}" stroke="#ffffff" stroke-width="0.5" opacity="0.035"/>
+        <polygon points="18,10 182,10 190,18 190,282 182,290 18,290 10,282 10,18" fill="none" stroke="${border}" stroke-width="0.7" opacity="0.4"/>
+        <polygon points="78,14 122,14 128,22 122,30 78,30 72,22" fill="${fillA(border, 0.14)}" stroke="${border}" stroke-width="1"/>
+        <text x="100" y="26" text-anchor="middle" fill="${accent}" font-size="11" font-weight="700" font-family="Roboto Mono, monospace">${sym}</text>
+        <text x="18" y="25" fill="${border}" font-size="6.5" font-family="Roboto Mono, monospace" opacity="0.88">${hudLeft}</text>
+        <text x="182" y="25" text-anchor="end" fill="${border}" font-size="6.5" font-family="Roboto Mono, monospace" opacity="0.88">${hudRight}</text>
+        <g class="card-art" transform="${isReversed ? 'rotate(180 100 146)' : ''}">${artwork}</g>
+        <polygon points="18,255 182,255 188,263 188,277 182,285 18,285 12,277 12,263" fill="rgba(0,0,0,0.65)" stroke="${border}" stroke-width="1"/>
+        <text x="99" y="274" text-anchor="middle" fill="${N.c}" font-size="${titleSize}" font-weight="700" letter-spacing="0.8" font-family="Roboto Mono, monospace" opacity="0.55" class="card-title-ghost-c">${title}</text>
+        <text x="101" y="274" text-anchor="middle" fill="${N.p}" font-size="${titleSize}" font-weight="700" letter-spacing="0.8" font-family="Roboto Mono, monospace" opacity="0.55" class="card-title-ghost-p">${title}</text>
+        <text x="100" y="274" text-anchor="middle" fill="${N.w}" font-size="${titleSize}" font-weight="700" letter-spacing="0.8" font-family="Roboto Mono, monospace">${title}</text>
+        ${isReversed ? `<text x="182" y="250" text-anchor="end" fill="${N.r}" font-size="7" font-family="Roboto Mono, monospace">▼ REV</text>` : ''}
+      </svg>
+    `;
+  }
+
   global.NescTarotArt = {
     ROMAN,
     renderTarotCardSvg,
+    renderSibillaCardSvg,
     renderFoolHeroCard: () => {
       const fool = global.NescEngine?.FULL_TAROT_DECK?.[0] || { id: 'M00', name: 'Il Matto', num: 0, isMajor: true, element: 'Aria' };
       return renderTarotCardSvg(fool, false);
