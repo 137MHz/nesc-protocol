@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Roboto+Mono:wght@400;500;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=42" />
+  <link rel="stylesheet" href="styles.css?v=43" />
 </head>
 <body>
   <svg width="0" height="0" style="position:absolute;visibility:hidden;" aria-hidden="true">
@@ -269,11 +269,11 @@
         </div>
 
         <div id="registroLoadedContent" class="hidden">
-          <div class="m3-segmented-bar" role="tablist">
-            <button type="button" class="m3-seg-btn active" data-subtab="reg-pilastri">Pilastri &amp; Verdetto</button>
-            <button type="button" class="m3-seg-btn" data-subtab="reg-matrice">Matrice &amp; Fasi</button>
-            <button type="button" class="m3-seg-btn" data-subtab="reg-mappa">Mappa 0–100</button>
-            <button type="button" class="m3-seg-btn" data-subtab="reg-grafici">Telemetria &amp; Grafici</button>
+          <div class="m3-segmented-bar nesc-tile-grid" role="tablist">
+            <button type="button" class="m3-seg-btn nesc-nav-tile active" data-subtab="reg-pilastri"><span class="nesc-tile-badge" aria-hidden="true"><svg class="nesc-tile-svg" viewBox="0 0 48 48"><g class="anim-spin-cw"><polygon points="24,5 41,24 24,43 7,24" fill="none" stroke="var(--md-primary)" stroke-width="1.6"/></g><circle cx="24" cy="24" r="5" fill="none" stroke="var(--glitch-cyan)" stroke-width="1.8" class="anim-pulse-core"/></svg></span><span class="nesc-tile-meta"><span class="nesc-tile-kicker">MATRICE BASE</span><span class="nesc-tile-title">Pilastri &amp; Verdetto</span></span><span class="nesc-tile-dot" aria-hidden="true"></span></button>
+            <button type="button" class="m3-seg-btn nesc-nav-tile" data-subtab="reg-matrice"><span class="nesc-tile-badge" aria-hidden="true"><svg class="nesc-tile-svg" viewBox="0 0 48 48"><rect x="9" y="9" width="30" height="30" rx="5" fill="none" stroke="var(--md-secondary)" stroke-width="1.5"/><line x1="19" y1="9" x2="19" y2="39" stroke="var(--md-primary)" stroke-width="1.2" opacity="0.7"/><line x1="29" y1="9" x2="29" y2="39" stroke="var(--md-primary)" stroke-width="1.2" opacity="0.7"/><line x1="9" y1="19" x2="39" y2="19" stroke="var(--md-primary)" stroke-width="1.2" opacity="0.7"/><line x1="9" y1="29" x2="39" y2="29" stroke="var(--md-primary)" stroke-width="1.2" opacity="0.7"/><circle cx="24" cy="24" r="3.5" fill="var(--glitch-cyan)" class="anim-pulse-core"/></svg></span><span class="nesc-tile-meta"><span class="nesc-tile-kicker">PESI &amp; CICLI</span><span class="nesc-tile-title">Matrice &amp; Fasi</span></span><span class="nesc-tile-dot" aria-hidden="true"></span></button>
+            <button type="button" class="m3-seg-btn nesc-nav-tile" data-subtab="reg-mappa"><span class="nesc-tile-badge" aria-hidden="true"><svg class="nesc-tile-svg" viewBox="0 0 48 48"><path d="M6 31 Q15 13 24 24 T42 16" fill="none" stroke="var(--glitch-cyan)" stroke-width="2" stroke-linecap="round" class="anim-wave-flow"/><circle cx="24" cy="24" r="4" fill="var(--md-primary)" class="anim-pulse-core"/></svg></span><span class="nesc-tile-meta"><span class="nesc-tile-kicker">LINEA VITA</span><span class="nesc-tile-title">Mappa 0–100</span></span><span class="nesc-tile-dot" aria-hidden="true"></span></button>
+            <button type="button" class="m3-seg-btn nesc-nav-tile" data-subtab="reg-grafici"><span class="nesc-tile-badge" aria-hidden="true"><svg class="nesc-tile-svg" viewBox="0 0 48 48"><line x1="7" y1="39" x2="41" y2="39" stroke="var(--md-secondary)" stroke-width="1.6" stroke-linecap="round"/><rect x="11" y="23" width="5.5" height="13" rx="1.5" fill="none" stroke="var(--md-primary)" stroke-width="1.5"/><rect x="21.2" y="13" width="5.5" height="23" rx="1.5" fill="none" stroke="var(--glitch-cyan)" stroke-width="1.7" class="anim-pulse-core"/><rect x="31.5" y="18" width="5.5" height="18" rx="1.5" fill="none" stroke="var(--md-tertiary)" stroke-width="1.5"/></svg></span><span class="nesc-tile-meta"><span class="nesc-tile-kicker">VETTORI SVG</span><span class="nesc-tile-title">Telemetria &amp; Grafici</span></span><span class="nesc-tile-dot" aria-hidden="true"></span></button>
           </div>
 
           <div class="sub-pane active" id="sub-reg-pilastri">
@@ -468,12 +468,12 @@
           <button type="button" class="m3-btn m3-btn-filled" data-goto-registro="1">Compila Identità →</button>
         </div>
 
-        <div class="m3-segmented-bar" role="tablist">
-          <button type="button" class="m3-seg-btn active" data-subtab="cal-giorno">Oggi / Data</button>
-          <button type="button" class="m3-seg-btn" data-subtab="cal-tattica">Finestra Tattica</button>
-          <button type="button" class="m3-seg-btn" data-subtab="cal-anno">Anno Personale</button>
-          <button type="button" class="m3-seg-btn" data-subtab="rad-karmic">Numeri Karmici &amp; 3 Lame</button>
-          <button type="button" class="m3-seg-btn" data-subtab="war-energia">Triage Energetico</button>
+        <div class="m3-segmented-bar nesc-tile-grid" role="tablist">
+          <button type="button" class="m3-seg-btn nesc-nav-tile active" data-subtab="cal-giorno"><span class="nesc-tile-badge" aria-hidden="true"><svg class="nesc-tile-svg" viewBox="0 0 48 48"><circle cx="24" cy="24" r="17" fill="none" stroke="var(--md-secondary)" stroke-width="1.5" stroke-dasharray="5 3" class="anim-spin-cw"/><circle cx="24" cy="24" r="10" fill="none" stroke="var(--md-primary)" stroke-width="1.4"/><path d="M24 16v8l5 3" fill="none" stroke="var(--glitch-cyan)" stroke-width="1.8" stroke-linecap="round"/></svg></span><span class="nesc-tile-meta"><span class="nesc-tile-kicker">QUADRANTE</span><span class="nesc-tile-title">Oggi / Data</span></span><span class="nesc-tile-dot" aria-hidden="true"></span></button>
+          <button type="button" class="m3-seg-btn nesc-nav-tile" data-subtab="cal-tattica"><span class="nesc-tile-badge" aria-hidden="true"><svg class="nesc-tile-svg" viewBox="0 0 48 48"><circle cx="24" cy="24" r="16" fill="none" stroke="var(--md-primary)" stroke-width="1.5" stroke-dasharray="6 4" class="anim-spin-ccw"/><line x1="24" y1="5" x2="24" y2="13" stroke="var(--glitch-cyan)" stroke-width="1.6"/><line x1="24" y1="35" x2="24" y2="43" stroke="var(--glitch-cyan)" stroke-width="1.6"/><line x1="5" y1="24" x2="13" y2="24" stroke="var(--glitch-cyan)" stroke-width="1.6"/><line x1="35" y1="24" x2="43" y2="24" stroke="var(--glitch-cyan)" stroke-width="1.6"/><circle cx="24" cy="24" r="3.8" fill="var(--md-tertiary)" class="anim-pulse-core"/></svg></span><span class="nesc-tile-meta"><span class="nesc-tile-kicker">SCANSIONE</span><span class="nesc-tile-title">Finestra Tattica</span></span><span class="nesc-tile-dot" aria-hidden="true"></span></button>
+          <button type="button" class="m3-seg-btn nesc-nav-tile" data-subtab="cal-anno"><span class="nesc-tile-badge" aria-hidden="true"><svg class="nesc-tile-svg" viewBox="0 0 48 48"><g class="anim-spin-cw"><circle cx="24" cy="24" r="14" fill="none" stroke="var(--md-primary)" stroke-width="1.5"/><circle cx="24" cy="7" r="2.6" fill="var(--glitch-cyan)"/><circle cx="24" cy="41" r="2.6" fill="var(--md-secondary)"/></g><circle cx="24" cy="24" r="5" fill="none" stroke="var(--md-tertiary)" stroke-width="1.6" class="anim-pulse-core"/></svg></span><span class="nesc-tile-meta"><span class="nesc-tile-kicker">CICLO SOLARE</span><span class="nesc-tile-title">Anno Personale</span></span><span class="nesc-tile-dot" aria-hidden="true"></span></button>
+          <button type="button" class="m3-seg-btn nesc-nav-tile" data-subtab="rad-karmic"><span class="nesc-tile-badge" aria-hidden="true"><svg class="nesc-tile-svg" viewBox="0 0 48 48"><g class="anim-spin-cw"><polygon points="24,6 40,34 8,34" fill="none" stroke="var(--md-primary)" stroke-width="1.5"/></g><circle cx="24" cy="25" r="4.5" fill="var(--glitch-cyan)" class="anim-pulse-core"/></svg></span><span class="nesc-tile-meta"><span class="nesc-tile-kicker">STESA 3 LAME</span><span class="nesc-tile-title">Numeri Karmici &amp; 3 Lame</span></span><span class="nesc-tile-dot" aria-hidden="true"></span></button>
+          <button type="button" class="m3-seg-btn nesc-nav-tile" data-subtab="war-energia"><span class="nesc-tile-badge" aria-hidden="true"><svg class="nesc-tile-svg" viewBox="0 0 48 48"><circle cx="24" cy="24" r="16" fill="none" stroke="var(--md-secondary)" stroke-width="1.4" stroke-dasharray="4 3" class="anim-spin-ccw"/><polygon points="26,9 14,26 23,26 21,39 34,21 25,21" fill="none" stroke="var(--glitch-cyan)" stroke-width="1.7" class="anim-pulse-core"/></svg></span><span class="nesc-tile-meta"><span class="nesc-tile-kicker">RAM MENTALE</span><span class="nesc-tile-title">Triage Energetico</span></span><span class="nesc-tile-dot" aria-hidden="true"></span></button>
         </div>
 
         <div id="calendarioLoadedBody">
@@ -784,11 +784,11 @@
           </button>
         </div>
 
-        <div class="m3-segmented-bar" role="tablist">
-          <button type="button" class="m3-seg-btn active" data-subtab="tar-celtica">Croce Celtica</button>
-          <button type="button" class="m3-seg-btn" data-subtab="tar-albero">Albero Della Vita</button>
-          <button type="button" class="m3-seg-btn" data-subtab="tar-elementi">Elementi &amp; Semi</button>
-          <button type="button" class="m3-seg-btn" data-subtab="tar-galleria">Lame</button>
+        <div class="m3-segmented-bar nesc-tile-grid" role="tablist">
+          <button type="button" class="m3-seg-btn nesc-nav-tile active" data-subtab="tar-celtica"><span class="nesc-tile-badge" aria-hidden="true"><svg class="nesc-tile-svg" viewBox="0 0 48 48"><g class="anim-spin-cw"><circle cx="24" cy="24" r="15" fill="none" stroke="var(--md-primary)" stroke-width="1.4"/><line x1="24" y1="6" x2="24" y2="42" stroke="var(--glitch-cyan)" stroke-width="1.7"/><line x1="6" y1="24" x2="42" y2="24" stroke="var(--glitch-cyan)" stroke-width="1.7"/></g><circle cx="24" cy="24" r="4" fill="var(--md-tertiary)" class="anim-pulse-core"/></svg></span><span class="nesc-tile-meta"><span class="nesc-tile-kicker">10 LAME RWS</span><span class="nesc-tile-title">Tarocchi Croce Celtica</span></span><span class="nesc-tile-dot" aria-hidden="true"></span></button>
+          <button type="button" class="m3-seg-btn nesc-nav-tile" data-subtab="tar-albero"><span class="nesc-tile-badge" aria-hidden="true"><svg class="nesc-tile-svg" viewBox="0 0 48 48"><polygon points="24,6 38,16 38,32 24,42 10,32 10,16" fill="none" stroke="var(--md-primary)" stroke-width="1.4"/><line x1="24" y1="6" x2="24" y2="42" stroke="var(--md-secondary)" stroke-width="1.3"/><line x1="10" y1="16" x2="38" y2="32" stroke="var(--md-secondary)" stroke-width="1.1"/><line x1="38" y1="16" x2="10" y2="32" stroke="var(--md-secondary)" stroke-width="1.1"/><circle cx="24" cy="24" r="4.2" fill="var(--glitch-cyan)" class="anim-pulse-core"/></svg></span><span class="nesc-tile-meta"><span class="nesc-tile-kicker">10 SEPHIROTH</span><span class="nesc-tile-title">Albero Della Vita</span></span><span class="nesc-tile-dot" aria-hidden="true"></span></button>
+          <button type="button" class="m3-seg-btn nesc-nav-tile" data-subtab="tar-elementi"><span class="nesc-tile-badge" aria-hidden="true"><svg class="nesc-tile-svg" viewBox="0 0 48 48"><g class="anim-spin-cw"><polygon points="24,6 39,33 9,33" fill="none" stroke="var(--md-primary)" stroke-width="1.5"/></g><g class="anim-spin-ccw"><polygon points="24,42 39,15 9,15" fill="none" stroke="var(--glitch-cyan)" stroke-width="1.5"/></g></svg></span><span class="nesc-tile-meta"><span class="nesc-tile-kicker">PIRAMIDE &amp; TEMPI</span><span class="nesc-tile-title">Elementi &amp; Semi</span></span><span class="nesc-tile-dot" aria-hidden="true"></span></button>
+          <button type="button" class="m3-seg-btn nesc-nav-tile" data-subtab="tar-galleria"><span class="nesc-tile-badge" aria-hidden="true"><svg class="nesc-tile-svg" viewBox="0 0 48 48"><rect x="13" y="6" width="22" height="36" rx="4" fill="none" stroke="var(--md-primary)" stroke-width="1.6"/><path d="M24 15l2.2 6.8L33 24l-6.8 2.2L24 33l-2.2-6.8L15 24l6.8-2.2z" fill="var(--glitch-cyan)" class="anim-pulse-core"/></svg></span><span class="nesc-tile-meta"><span class="nesc-tile-kicker">MAZZO 78 CARTE</span><span class="nesc-tile-title">Grimorio Lame</span></span><span class="nesc-tile-dot" aria-hidden="true"></span></button>
         </div>
 
         <div class="sub-pane active" id="sub-tar-celtica">
@@ -1000,12 +1000,12 @@
           </button>
         </div>
 
-        <div class="m3-segmented-bar" role="tablist">
-          <button type="button" class="m3-seg-btn active" data-subtab="tav-pipeline">Protocollo 3 Livelli</button>
-          <button type="button" class="m3-seg-btn" data-subtab="ora-incrocio">Oracolo</button>
-          <button type="button" class="m3-seg-btn" data-subtab="pan-review">Prospettive</button>
-          <button type="button" class="m3-seg-btn" data-subtab="tav-guerra">Sala Guerra &amp; Triage</button>
-          <button type="button" class="m3-seg-btn" data-subtab="tav-dossier">Dossier &amp; Chat</button>
+        <div class="m3-segmented-bar nesc-tile-grid" role="tablist">
+          <button type="button" class="m3-seg-btn nesc-nav-tile active" data-subtab="tav-pipeline"><span class="nesc-tile-badge" aria-hidden="true"><svg class="nesc-tile-svg" viewBox="0 0 48 48"><g class="anim-spin-cw"><circle cx="24" cy="24" r="15" fill="none" stroke="var(--md-primary)" stroke-width="1.5" stroke-dasharray="6 4"/></g><polyline points="17,19 24,25 31,19" fill="none" stroke="var(--glitch-cyan)" stroke-width="1.8" stroke-linecap="round"/><polyline points="17,26 24,32 31,26" fill="none" stroke="var(--md-tertiary)" stroke-width="1.8" stroke-linecap="round" class="anim-pulse-core"/></svg></span><span class="nesc-tile-meta"><span class="nesc-tile-kicker">1 TOCCO • 3 LIVELLI</span><span class="nesc-tile-title">Protocollo 3 Livelli</span></span><span class="nesc-tile-dot" aria-hidden="true"></span></button>
+          <button type="button" class="m3-seg-btn nesc-nav-tile" data-subtab="ora-incrocio"><span class="nesc-tile-badge" aria-hidden="true"><svg class="nesc-tile-svg" viewBox="0 0 48 48"><path d="M6 24s6.5-11 18-11 18 11 18 11-6.5 11-18 11-18-11-18-11z" fill="none" stroke="var(--md-primary)" stroke-width="1.6"/><circle cx="24" cy="24" r="4.2" fill="var(--glitch-cyan)" class="anim-eye-scan"/></svg></span><span class="nesc-tile-meta"><span class="nesc-tile-kicker">INCROCIO DATE</span><span class="nesc-tile-title">Oracolo</span></span><span class="nesc-tile-dot" aria-hidden="true"></span></button>
+          <button type="button" class="m3-seg-btn nesc-nav-tile" data-subtab="pan-review"><span class="nesc-tile-badge" aria-hidden="true"><svg class="nesc-tile-svg" viewBox="0 0 48 48"><g class="anim-spin-cw"><polygon points="24,6 41,19 34,39 14,39 7,19" fill="none" stroke="var(--md-secondary)" stroke-width="1.5"/></g><circle cx="24" cy="24" r="4.5" fill="var(--md-primary)" class="anim-pulse-core"/></svg></span><span class="nesc-tile-meta"><span class="nesc-tile-kicker">5 CONSIGLIERI</span><span class="nesc-tile-title">Prospettive</span></span><span class="nesc-tile-dot" aria-hidden="true"></span></button>
+          <button type="button" class="m3-seg-btn nesc-nav-tile" data-subtab="tav-guerra"><span class="nesc-tile-badge" aria-hidden="true"><svg class="nesc-tile-svg" viewBox="0 0 48 48"><polygon points="24,6 42,38 6,38" fill="none" stroke="var(--md-primary)" stroke-width="1.6"/><circle cx="24" cy="27" r="4.5" fill="none" stroke="var(--glitch-cyan)" stroke-width="1.7" class="anim-pulse-core"/></svg></span><span class="nesc-tile-meta"><span class="nesc-tile-kicker">4 PROTOCOLLI</span><span class="nesc-tile-title">Sala Guerra &amp; Triage</span></span><span class="nesc-tile-dot" aria-hidden="true"></span></button>
+          <button type="button" class="m3-seg-btn nesc-nav-tile" data-subtab="tav-dossier"><span class="nesc-tile-badge" aria-hidden="true"><svg class="nesc-tile-svg" viewBox="0 0 48 48"><rect x="9" y="9" width="30" height="24" rx="5" fill="none" stroke="var(--md-primary)" stroke-width="1.6"/><path d="M15 33l-4 7 9-7" fill="none" stroke="var(--md-primary)" stroke-width="1.6" stroke-linejoin="round"/><path d="M15 21h18" stroke="var(--glitch-cyan)" stroke-width="1.8" stroke-linecap="round" class="anim-wave-flow"/></svg></span><span class="nesc-tile-meta"><span class="nesc-tile-kicker">MEMORIA &amp; LINEA</span><span class="nesc-tile-title">Dossier &amp; Chat</span></span><span class="nesc-tile-dot" aria-hidden="true"></span></button>
         </div>
 
         <div class="sub-pane active" id="sub-tav-pipeline">
@@ -1254,11 +1254,11 @@
         </div>
 
         <div class="sub-pane hidden" id="sub-tav-guerra">
-          <div class="m3-segmented-bar" id="warInnerTabs" role="tablist" style="margin-bottom:0.85rem;">
-            <button type="button" class="m3-seg-btn active" data-war-pane="warPaneDominio">Dominio &amp; Negoziazione</button>
-            <button type="button" class="m3-seg-btn" data-war-pane="warPaneMessaggi">Specchio Messaggi</button>
-            <button type="button" class="m3-seg-btn" data-war-pane="warPaneSogni">Radiografia Onirica</button>
-            <button type="button" class="m3-seg-btn" data-war-pane="warPanePortali">Discesa 7 Portali</button>
+          <div class="m3-segmented-bar nesc-tile-grid" id="warInnerTabs" role="tablist" style="margin-bottom:0.85rem;">
+            <button type="button" class="m3-seg-btn nesc-nav-tile active" data-war-pane="warPaneDominio"><span class="nesc-tile-badge" aria-hidden="true"><svg class="nesc-tile-svg" viewBox="0 0 48 48"><polygon points="9,34 12,15 24,23 36,15 39,34" fill="none" stroke="var(--md-primary)" stroke-width="1.6" stroke-linejoin="round"/><circle cx="24" cy="13" r="3" fill="var(--glitch-cyan)" class="anim-pulse-core"/></svg></span><span class="nesc-tile-meta"><span class="nesc-tile-kicker">LEVE &amp; POTERE</span><span class="nesc-tile-title">Dominio &amp; Negoziazione</span></span><span class="nesc-tile-dot" aria-hidden="true"></span></button>
+            <button type="button" class="m3-seg-btn nesc-nav-tile" data-war-pane="warPaneMessaggi"><span class="nesc-tile-badge" aria-hidden="true"><svg class="nesc-tile-svg" viewBox="0 0 48 48"><circle cx="21" cy="21" r="11" fill="none" stroke="var(--md-primary)" stroke-width="1.6"/><line x1="29" y1="29" x2="40" y2="40" stroke="var(--glitch-cyan)" stroke-width="2" stroke-linecap="round"/><circle cx="21" cy="21" r="3.2" fill="var(--md-tertiary)" class="anim-eye-scan"/></svg></span><span class="nesc-tile-meta"><span class="nesc-tile-kicker">AUTOPSIA TESTO</span><span class="nesc-tile-title">Specchio Messaggi</span></span><span class="nesc-tile-dot" aria-hidden="true"></span></button>
+            <button type="button" class="m3-seg-btn nesc-nav-tile" data-war-pane="warPaneSogni"><span class="nesc-tile-badge" aria-hidden="true"><svg class="nesc-tile-svg" viewBox="0 0 48 48"><path d="M29 10a14 14 0 1 0 10 23 11 11 0 1 1-10-23z" fill="none" stroke="var(--md-primary)" stroke-width="1.6"/><circle cx="33" cy="15" r="2.6" fill="var(--glitch-cyan)" class="anim-pulse-core"/></svg></span><span class="nesc-tile-meta"><span class="nesc-tile-kicker">INCONSCIO</span><span class="nesc-tile-title">Radiografia Onirica</span></span><span class="nesc-tile-dot" aria-hidden="true"></span></button>
+            <button type="button" class="m3-seg-btn nesc-nav-tile" data-war-pane="warPanePortali"><span class="nesc-tile-badge" aria-hidden="true"><svg class="nesc-tile-svg" viewBox="0 0 48 48"><circle cx="24" cy="24" r="17" fill="none" stroke="var(--md-primary)" stroke-width="1.4" stroke-dasharray="5 3" class="anim-spin-cw"/><circle cx="24" cy="24" r="11" fill="none" stroke="var(--md-secondary)" stroke-width="1.4" stroke-dasharray="4 3" class="anim-spin-ccw"/><circle cx="24" cy="24" r="4" fill="var(--glitch-cyan)" class="anim-pulse-core"/></svg></span><span class="nesc-tile-meta"><span class="nesc-tile-kicker">SPOLIAZIONE</span><span class="nesc-tile-title">Discesa 7 Portali</span></span><span class="nesc-tile-dot" aria-hidden="true"></span></button>
           </div>
 
           <div class="war-inner-pane active" id="warPaneDominio">
@@ -1466,11 +1466,11 @@
           </button>
         </div>
 
-        <div class="m3-segmented-bar" role="tablist">
-          <button type="button" class="m3-seg-btn active" data-subtab="sys-temi">Temi Pixel (10)</button>
-          <button type="button" class="m3-seg-btn" data-subtab="sys-ai">Chiavi AI &amp; Guide</button>
-          <button type="button" class="m3-seg-btn" data-subtab="sys-dati">Backup &amp; Profili</button>
-          <button type="button" class="m3-seg-btn" data-subtab="sys-guida">Manuale App</button>
+        <div class="m3-segmented-bar nesc-tile-grid" role="tablist">
+          <button type="button" class="m3-seg-btn nesc-nav-tile active" data-subtab="sys-temi"><span class="nesc-tile-badge" aria-hidden="true"><svg class="nesc-tile-svg" viewBox="0 0 48 48"><g class="anim-spin-cw"><circle cx="24" cy="24" r="15" fill="none" stroke="var(--md-primary)" stroke-width="1.5" stroke-dasharray="6 3"/><circle cx="24" cy="9" r="2.5" fill="var(--glitch-cyan)"/><circle cx="37" cy="31" r="2.5" fill="var(--md-secondary)"/><circle cx="11" cy="31" r="2.5" fill="var(--md-tertiary)"/></g></svg></span><span class="nesc-tile-meta"><span class="nesc-tile-kicker">MATERIAL YOU</span><span class="nesc-tile-title">Temi Pixel (10)</span></span><span class="nesc-tile-dot" aria-hidden="true"></span></button>
+          <button type="button" class="m3-seg-btn nesc-nav-tile" data-subtab="sys-ai"><span class="nesc-tile-badge" aria-hidden="true"><svg class="nesc-tile-svg" viewBox="0 0 48 48"><circle cx="17" cy="24" r="7" fill="none" stroke="var(--glitch-cyan)" stroke-width="1.7" class="anim-pulse-core"/><path d="M24 24h16M34 24v5M39 24v4" fill="none" stroke="var(--md-primary)" stroke-width="1.8" stroke-linecap="round"/></svg></span><span class="nesc-tile-meta"><span class="nesc-tile-kicker">SBLOCCO 100%</span><span class="nesc-tile-title">Chiavi AI &amp; Guide</span></span><span class="nesc-tile-dot" aria-hidden="true"></span></button>
+          <button type="button" class="m3-seg-btn nesc-nav-tile" data-subtab="sys-dati"><span class="nesc-tile-badge" aria-hidden="true"><svg class="nesc-tile-svg" viewBox="0 0 48 48"><g class="anim-spin-cw"><path d="M11 21a13 13 0 0 1 23-7" fill="none" stroke="var(--glitch-cyan)" stroke-width="1.7" stroke-linecap="round"/><path d="M37 27a13 13 0 0 1-23 7" fill="none" stroke="var(--md-primary)" stroke-width="1.7" stroke-linecap="round"/></g></svg></span><span class="nesc-tile-meta"><span class="nesc-tile-kicker">JSON &amp; PROFILI</span><span class="nesc-tile-title">Backup &amp; Profili</span></span><span class="nesc-tile-dot" aria-hidden="true"></span></button>
+          <button type="button" class="m3-seg-btn nesc-nav-tile" data-subtab="sys-guida"><span class="nesc-tile-badge" aria-hidden="true"><svg class="nesc-tile-svg" viewBox="0 0 48 48"><polygon points="24,6 39,15 39,33 24,42 9,33 9,15" fill="none" stroke="var(--md-primary)" stroke-width="1.5"/><circle cx="24" cy="17" r="2" fill="var(--glitch-cyan)"/><line x1="24" y1="22" x2="24" y2="33" stroke="var(--glitch-cyan)" stroke-width="2" stroke-linecap="round" class="anim-pulse-core"/></svg></span><span class="nesc-tile-meta"><span class="nesc-tile-kicker">MANUALE APP</span><span class="nesc-tile-title">Guida Operativa</span></span><span class="nesc-tile-dot" aria-hidden="true"></span></button>
         </div>
 
         <div class="sub-pane active" id="sub-sys-temi">
@@ -1767,7 +1767,7 @@
 
         <div class="sub-pane hidden" id="sub-sys-guida">
           <div class="m3-card info-workflow-banner" style="margin-bottom:0.9rem;">
-            <span class="m3-overline">Architettura a 5 Pilastri • Versione 42</span>
+            <span class="m3-overline">Architettura a 5 Pilastri • Versione 43</span>
             <h2>Manuale Operativo NESC</h2>
             <p class="m3-helper-text" style="margin-top:0.35rem;">
               <strong>NESC</strong> integra Numerologia Pitagorica, 78 Tarocchi Rider-Waite-Smith, Oracolo sincronico, Consiglio dei 5 Esperti e Sala Guerra. In modalità offline opera come <strong>Nesc Demo</strong>; collegando la tua API Key passa a <strong>Nesc Ai</strong> e si sblocca al 100%.
@@ -1948,15 +1948,15 @@
       }
     })();
   </script>
-  <script src="auth-sync.js?v=42"></script>
-  <script src="lexicon.js?v=42"></script>
-  <script src="engine.js?v=42"></script>
-  <script src="tarot-art.js?v=42"></script>
-  <script src="charts.js?v=42"></script>
-  <script src="modules/session-prompts.js?v=42"></script>
-  <script src="modules/arcana-pro.js?v=42"></script>
-  <script src="modules/radar-triage.js?v=42"></script>
-  <script src="modules/war-room.js?v=42"></script>
-  <script src="app.js?v=42"></script>
+  <script src="auth-sync.js?v=43"></script>
+  <script src="lexicon.js?v=43"></script>
+  <script src="engine.js?v=43"></script>
+  <script src="tarot-art.js?v=43"></script>
+  <script src="charts.js?v=43"></script>
+  <script src="modules/session-prompts.js?v=43"></script>
+  <script src="modules/arcana-pro.js?v=43"></script>
+  <script src="modules/radar-triage.js?v=43"></script>
+  <script src="modules/war-room.js?v=43"></script>
+  <script src="app.js?v=43"></script>
 </body>
 </html>
