@@ -7,7 +7,7 @@
 (function () {
   'use strict';
 
-  const CACHE_VERSION = 'nesc-m3-v40';
+  const CACHE_VERSION = 'nesc-m3-v42';
   const STORAGE_MORNING_REMINDER = 'nesc_morning_reminder_v1';
   const STORAGE_AI_KEY = 'nesc_ai_settings_v1';
   const STORAGE_AI_LIVE_MODELS_KEY = 'nesc_ai_live_models_v1';
@@ -286,15 +286,26 @@
   }
 
   function renderActiveCaseBanner() {
-    const bar = $('activeCaseBanner');
-    if (!bar) return;
-    if (!activeSessionCase || !activeSessionCase.text) {
-      bar.classList.add('hidden');
-      return;
+    // Banner rapido disattivato in UI: i casi attivi vengono letti automaticamente da Nesc in Chat e in Dossier.
+  }
+
+  function buildActiveCasesContextDigest() {
+    const items = [];
+    if (activeSessionCase && activeSessionCase.text) {
+      items.push(
+        `• [CASO ATTIVO CORRENTE - ${activeSessionCase.source}] ${activeSessionCase.title}: ${activeSessionCase.text.slice(0, 440).replace(/\s+/g, ' ')}`
+      );
     }
-    bar.classList.remove('hidden');
-    if ($('activeCaseSourceTag')) $('activeCaseSourceTag').textContent = `📌 ${activeSessionCase.source.toUpperCase()}`;
-    if ($('activeCaseTitleText')) $('activeCaseTitleText').textContent = activeSessionCase.title;
+    if (window.NescAuthSync && typeof NescAuthSync.loadLocalHistory === 'function') {
+      const openDossiers = NescAuthSync.loadLocalHistory()
+        .filter((d) => !d.outcome)
+        .slice(0, 5);
+      openDossiers.forEach((d) => {
+        const snippet = String(d.outputText || d.plainText || '').slice(0, 320).replace(/\s+/g, ' ');
+        items.push(`• [DOSSIER APERTO - ${(d.type || 'lettura').toUpperCase()}] ${d.title || 'Senza titolo'}: ${snippet}`);
+      });
+    }
+    return items.join('\n');
   }
 
   function formatDossierAsXml(source, title, bodyText, dateStr) {
@@ -1996,7 +2007,7 @@
 
     const brandEl = $('brandTitleText');
     if (brandEl) {
-      const nextBrand = isLive ? 'Nesc AI' : 'NESC';
+      const nextBrand = isLive ? 'Nesc Ai' : 'Nesc Demo';
       brandEl.textContent = nextBrand;
       brandEl.setAttribute('data-text', nextBrand);
     }
@@ -2170,6 +2181,7 @@
           kind,
           profileSummary: kind === 'tarocchi' || kind === 'tarocchi_balistici' ? null : buildCompactProfileSummary(currentProfile),
           panelOptions: kind === 'consiglio' ? extraOptions : undefined,
+          activeCasesSummary: buildActiveCasesContextDigest() || undefined,
           userPrompt
         })
       });
@@ -3120,6 +3132,14 @@
       return NescEngine.getPromptRefusalReply(currentProfile?.callName);
     }
 
+    if (/\b(casi\s*attivi|caso\s*attivo|dossier|situazioni\s*aperte|cosa\s*abbiamo\s*sul\s*tavolo)\b/i.test(text)) {
+      const digest = buildActiveCasesContextDigest();
+      if (!digest) {
+        return 'Al momento non risultano casi attivi o dossier aperti sul tavolo. Esegui una lettura in qualsiasi modulo e la troverò subito qui.';
+      }
+      return `📌 Casi attivi e dossier aperti sul tavolo:\n\n${digest}\n\nDimmi su quale vuoi intervenire oppure chiedimi un incrocio su una data.`;
+    }
+
     if (!currentProfile) {
       return 'Prima inserisci nome completo di nascita e data in Identità: senza il tuo registro non calcolo i giorni personali.';
     }
@@ -3199,7 +3219,7 @@
       }
     } else if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.protocol === 'http:')) {
       navigator.serviceWorker
-        .register('./sw.js?v=40')
+        .register('./sw.js?v=42')
         .then((reg) => {
           reg.update().catch(() => {});
         })
@@ -3299,9 +3319,14 @@
   }
 
   document.addEventListener('DOMContentLoaded', async () => {
+    // Boot immediato da localStorage per evitare flash del form di login se già loggato
+    tryBootSavedProfile();
+    loadAiSettings();
+
     if (window.NescAuthSync && NescAuthSync.hydrateFromNativePreferences) {
       try {
         await NescAuthSync.hydrateFromNativePreferences();
+        if (!currentProfile) tryBootSavedProfile();
       } catch (_) {}
     }
 
@@ -3329,7 +3354,7 @@
 
     if ($('settingsMetaInfo') && window.NescLexicon?.getPhraseStats) {
       const st = NescLexicon.getPhraseStats();
-      $('settingsMetaInfo').textContent = `NESC v40 • ${st.total} varianti offline (${NescLexicon.version})`;
+      $('settingsMetaInfo').textContent = `NESC v42 • ${st.total} varianti offline (${NescLexicon.version})`;
     }
 
     switchMainMenu('registro', false, false);
@@ -3584,7 +3609,7 @@
         const res = await NescLexicon.syncRemoteLexicon();
         if (res.updated) {
           const st = NescLexicon.getPhraseStats();
-          if ($('settingsMetaInfo')) $('settingsMetaInfo').textContent = `NESC v40 • ${st.total} varianti (${res.version})`;
+          if ($('settingsMetaInfo')) $('settingsMetaInfo').textContent = `NESC v42 • ${st.total} varianti (${res.version})`;
           showToast(`Dizionario aggiornato (${res.total} varianti).`, 'ok');
         } else {
           showToast(`Aggiornamento non riuscito: ${res.reason || 'offline'}.`, 'err');
@@ -4361,7 +4386,11 @@
       btn.textContent = '...';
       try {
         const todayC = NescEngine.calculateDateNumbers(currentProfile, todayIso());
-        const enrichedMsg = `[Data odierna: ${todayC.dateIt}, Età ${todayC.age}, Anno personale ${todayC.personalYear.value}, Mese personale ${todayC.personalMonth.value}, Giorno personale ${todayC.personalDay.value}] Messaggio di ${currentProfile.callName}: ${msg}`;
+        const casesDigest = buildActiveCasesContextDigest();
+        const casesBlock = casesDigest
+          ? `\n\n[CASI ATTIVI E DOSSIER APERTI DELL'UTENTE — USA QUESTE INFORMAZIONI SE PERTINENTI]\n${casesDigest}\n[FINE CASI ATTIVI]`
+          : '';
+        const enrichedMsg = `[Data odierna: ${todayC.dateIt}, Età ${todayC.age}, Anno personale ${todayC.personalYear.value}, Mese personale ${todayC.personalMonth.value}, Giorno personale ${todayC.personalDay.value}]${casesBlock}\nMessaggio di ${currentProfile.callName}: ${msg}`;
         const reply = await callSealedAi('oracolo', enrichedMsg);
         appendChatMessage('nesc', reply.replace(/^#{1,6}\s*/gm, ''));
       } catch (err) {

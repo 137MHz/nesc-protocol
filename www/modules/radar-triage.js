@@ -5,22 +5,163 @@
   'use strict';
 
   let lastKarmicScan = null;
-  let lastKarmicTriad = [];
+  let karmicSlots = [
+    { id: '', reversed: false },
+    { id: '', reversed: false },
+    { id: '', reversed: false }
+  ];
 
-  function drawTriad3() {
+  const KARMIC_POSITIONS = [
+    { pos: 1, name: 'Azione / Apertura', role: 'Spinta iniziale e mossa sul campo' },
+    { pos: 2, name: 'Ostacolo / Attrito', role: 'Resistenza o nodo da attraversare' },
+    { pos: 3, name: 'Esito / Caduta', role: 'Risultato concreto della finestra' }
+  ];
+
+  function getDeckCard(id) {
+    return (global.NescEngine?.FULL_TAROT_DECK || []).find((c) => c.id === id) || null;
+  }
+
+  function escapeHtml(str) {
+    return String(str ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function buildKarmicSlotsUi() {
+    const host = document.getElementById('karmicTriadCardsHost');
+    if (!host || !global.NescEngine) return;
+
+    const optionsHtml =
+      '<option value="">— Scegli carta —</option>' +
+      global.NescEngine.FULL_TAROT_DECK.map((c) => `<option value="${c.id}">${escapeHtml(c.displayName)}</option>`).join('');
+
+    host.innerHTML = KARMIC_POSITIONS.map(
+      (p, idx) => `
+      <div class="celtic-slot" id="karmicSlot_${idx}">
+        <div class="celtic-slot-thumb" id="karmicThumb_${idx}" title="Tocca per ingrandire la carta">⟁</div>
+        <div class="celtic-slot-controls">
+          <div class="celtic-slot-head">
+            <span class="celtic-pos-title">${p.pos}. ${escapeHtml(p.name)}</span>
+            <button type="button" class="rev-toggle-btn" data-karmic-rev="${idx}">▲ Dritta</button>
+          </div>
+          <div class="celtic-pos-role">${escapeHtml(p.role)}</div>
+          <select class="m3-input" id="karmicSelect_${idx}" data-karmic-idx="${idx}">
+            ${optionsHtml}
+          </select>
+        </div>
+      </div>`
+    ).join('');
+
+    host.querySelectorAll('select[data-karmic-idx]').forEach((sel) => {
+      sel.addEventListener('change', () => {
+        const idx = Number(sel.dataset.karmicIdx);
+        karmicSlots[idx].id = sel.value;
+        syncKarmicSlotVisual(idx);
+        refreshKarmicCardContext();
+        if (karmicSlots.every((s) => s.id)) {
+          if (global.NescBridge?.isAiActive?.()) global.NescBridge.triggerAi('btnAiRunKarmicRadar');
+          else runKarmicRadarOffline(false);
+        }
+      });
+    });
+
+    host.querySelectorAll('button[data-karmic-rev]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const idx = Number(btn.dataset.karmicRev);
+        karmicSlots[idx].reversed = !karmicSlots[idx].reversed;
+        syncKarmicSlotVisual(idx);
+        refreshKarmicCardContext();
+        if (karmicSlots.every((s) => s.id)) {
+          if (global.NescBridge?.isAiActive?.()) global.NescBridge.triggerAi('btnAiRunKarmicRadar');
+          else runKarmicRadarOffline(false);
+        }
+      });
+    });
+
+    for (let i = 0; i < 3; i++) {
+      document.getElementById(`karmicThumb_${i}`)?.addEventListener('click', () => {
+        const st = karmicSlots[i];
+        if (!st.id) return;
+        const card = getDeckCard(st.id);
+        if (card) global.NescBridge?.openCardModal?.(card, st.reversed, global.NescEngine.FULL_TAROT_DECK);
+      });
+    }
+  }
+
+  function syncKarmicSlotVisual(idx) {
+    const slot = karmicSlots[idx];
+    const sel = document.getElementById(`karmicSelect_${idx}`);
+    const thumb = document.getElementById(`karmicThumb_${idx}`);
+    const btn = document.querySelector(`button[data-karmic-rev="${idx}"]`);
+    const cardBox = document.getElementById(`karmicSlot_${idx}`);
+
+    if (sel) sel.value = slot.id || '';
+    if (cardBox) cardBox.classList.toggle('is-reversed', Boolean(slot.reversed));
+    if (btn) btn.textContent = slot.reversed ? '▼ Rev' : '▲ Dritta';
+
+    if (slot.id && global.NescTarotArt && thumb) {
+      const cardObj = getDeckCard(slot.id);
+      thumb.innerHTML = cardObj ? global.NescTarotArt.renderTarotCardSvg(cardObj, slot.reversed) : '⟁';
+      thumb.style.cursor = 'pointer';
+    } else if (thumb) {
+      thumb.innerHTML = '⟁';
+      thumb.style.cursor = 'default';
+    }
+  }
+
+  function syncAllKarmicSlots() {
+    for (let i = 0; i < 3; i++) syncKarmicSlotVisual(i);
+  }
+
+  function drawRandomKarmic3() {
     const deck = [...(global.NescEngine?.FULL_TAROT_DECK || [])];
     for (let i = deck.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
       [deck[i], deck[j]] = [deck[j], deck[i]];
     }
-    return deck.slice(0, 3).map((card, i) => ({
-      role: i === 0 ? 'Azione' : i === 1 ? 'Ostacolo' : 'Esito',
-      card,
-      reversed: Math.random() < 0.3
+    const allowRev = document.getElementById('chkKarmicReversed')?.checked ?? true;
+    karmicSlots = deck.slice(0, 3).map((card) => ({
+      id: card.id,
+      reversed: allowRev ? Math.random() < 0.3 : false
     }));
+    syncAllKarmicSlots();
+    refreshKarmicCardContext();
   }
 
-  function prepareKarmicScanAndCards() {
+  function drawOneKarmicCard() {
+    const used = new Set(karmicSlots.map((s) => s.id).filter(Boolean));
+    const available = (global.NescEngine?.FULL_TAROT_DECK || []).filter((c) => !used.has(c.id));
+    if (!available.length) return;
+    const pick = available[Math.floor(Math.random() * available.length)];
+    const allowRev = document.getElementById('chkKarmicReversed')?.checked ?? true;
+    const emptyIdx = karmicSlots.findIndex((s) => !s.id);
+    const targetIdx = emptyIdx !== -1 ? emptyIdx : 2;
+    karmicSlots[targetIdx] = {
+      id: pick.id,
+      reversed: allowRev ? Math.random() < 0.3 : false
+    };
+    syncAllKarmicSlots();
+    refreshKarmicCardContext();
+  }
+
+  function refreshKarmicCardContext() {
+    const first = karmicSlots.find((s) => s.id);
+    if (!first) return;
+    const dateInput = document.getElementById('inputKarmicRadarDate');
+    const iso = dateInput?.value || new Date().toISOString().slice(0, 10);
+    const scan = global.NescSessionPrompts?.calculateKarmicDateScan?.(iso);
+    global.NescBridge?.refreshCard(
+      'calendario',
+      '',
+      first.id,
+      first.reversed,
+      scan ? `Lama Azione del ${scan.dateIt} (N.${scan.universalScan.final})` : 'Lama attiva su Numeri Karmici'
+    );
+  }
+
+  function ensureKarmicTriadReady(forceDrawIfIncomplete = true) {
     const dateInput = document.getElementById('inputKarmicRadarDate');
     const iso = dateInput?.value || new Date().toISOString().slice(0, 10);
     if (dateInput && !dateInput.value) dateInput.value = iso;
@@ -31,52 +172,49 @@
       return null;
     }
     lastKarmicScan = scan;
-    lastKarmicTriad = drawTriad3();
+
+    if (forceDrawIfIncomplete && karmicSlots.some((s) => !s.id)) {
+      drawRandomKarmic3();
+    } else {
+      syncAllKarmicSlots();
+      refreshKarmicCardContext();
+    }
 
     const outPanel = document.getElementById('karmicRadarOutputPanel');
-    const triadHost = document.getElementById('karmicTriadCardsHost');
     if (outPanel) outPanel.classList.remove('hidden');
 
-    if (triadHost) {
-      triadHost.innerHTML = lastKarmicTriad
-        .map(
-          (item) => `
-        <div class="celtic-slot" style="flex-direction:column;align-items:center;text-align:center;">
-          <span class="m3-overline">${item.role}</span>
-          <div style="width:110px;">${global.NescTarotArt ? global.NescTarotArt.renderTarotCardSvg(item.card, item.reversed) : ''}</div>
-          <strong>${item.card.displayName}</strong>
-          <span class="m3-helper-text">${item.reversed ? '▼ Rovesciata' : '▲ Dritta'}</span>
-        </div>`
-        )
-        .join('');
-    }
-
-    if (lastKarmicTriad[0]) {
-      global.NescBridge?.refreshCard(
-        'calendario',
-        '',
-        lastKarmicTriad[0].card.id,
-        lastKarmicTriad[0].reversed,
-        `Lama Azione del ${scan.dateIt} (N.${scan.universalScan.final})`
-      );
-    }
     return scan;
   }
 
-  function runKarmicRadarOffline() {
-    const scan = prepareKarmicScanAndCards();
+  function getResolvedTriadItems() {
+    return karmicSlots
+      .map((s, idx) => {
+        const card = getDeckCard(s.id);
+        if (!card) return null;
+        return {
+          role: KARMIC_POSITIONS[idx].name,
+          card,
+          reversed: Boolean(s.reversed)
+        };
+      })
+      .filter(Boolean);
+  }
+
+  function runKarmicRadarOffline(forceDrawIfIncomplete = true) {
+    const scan = ensureKarmicTriadReady(forceDrawIfIncomplete);
     if (!scan) return null;
     const textHost = document.getElementById('karmicRadarNarrative');
+    const resolvedTriad = getResolvedTriadItems();
 
     const karmicBadge = scan.allKarmic.length
       ? `⚠️ Numeri Maestri/Karmici attivi: ${scan.allKarmic.join(', ')}`
       : 'Nessun debito karmico puro (flusso lineare)';
 
-    const triadSummary = lastKarmicTriad
+    const triadSummary = resolvedTriad
       .map((t) => `• ${t.role}: **${t.card.displayName}** (${t.reversed ? 'Rovesciata' : 'Dritta'}) — ${t.reversed ? t.card.shadow : t.card.open}`)
       .join('\n');
 
-    const report = `📡 Bollettino Tattico — ${scan.dateIt}\n• Giorno Universale: **${scan.universalScan.final}** (catena: ${scan.universalScan.chain.join(' → ')})\n• Riduzioni: Giorno ${scan.dayScan.final} • Mese ${scan.monthScan.final} • Anno ${scan.yearScan.final}\n• ${karmicBadge}\n• Finestre tattiche: ${scan.tacticalWindows}\n\n🃏 Stesa Secca a 3 Lame\n${triadSummary}`;
+    const report = `📡 Bollettino Tattico — ${scan.dateIt}\n• Giorno Universale: **${scan.universalScan.final}** (catena: ${scan.universalScan.chain.join(' → ')})\n• Riduzioni: Giorno ${scan.dayScan.final} • Mese ${scan.monthScan.final} • Anno ${scan.yearScan.final}\n• ${karmicBadge}\n• Finestre tattiche: ${scan.tacticalWindows}\n\n🃏 Stesa a 3 Lame\n${triadSummary}`;
     if (textHost) global.NescBridge?.renderText(textHost, report);
     global.NescBridge?.setActiveCase?.('Numeri Karmici & 3 Lame', `Scansione ${scan.dateIt}`, report);
     return scan;
@@ -150,11 +288,37 @@ Non giustificarti e non scrivere muri di testo. Usa una di queste due risposte s
   }
 
   function init() {
+    buildKarmicSlotsUi();
+
     const dateInput = document.getElementById('inputKarmicRadarDate');
     if (dateInput && !dateInput.value) dateInput.value = new Date().toISOString().slice(0, 10);
 
     dateInput?.addEventListener('change', (e) => {
       global.NescBridge?.refreshCard('calendario', e.target.value, null, false, `Scansione data ${e.target.value}`);
+    });
+
+    document.getElementById('btnDrawKarmic3')?.addEventListener('click', () => {
+      drawRandomKarmic3();
+      if (global.NescBridge?.isAiActive?.()) global.NescBridge.triggerAi('btnAiRunKarmicRadar');
+      else runKarmicRadarOffline(false);
+    });
+
+    document.getElementById('btnDrawKarmic1')?.addEventListener('click', () => {
+      drawOneKarmicCard();
+      if (karmicSlots.every((s) => s.id)) {
+        if (global.NescBridge?.isAiActive?.()) global.NescBridge.triggerAi('btnAiRunKarmicRadar');
+        else runKarmicRadarOffline(false);
+      }
+    });
+
+    document.getElementById('btnClearKarmic3')?.addEventListener('click', () => {
+      karmicSlots = [
+        { id: '', reversed: false },
+        { id: '', reversed: false },
+        { id: '', reversed: false }
+      ];
+      syncAllKarmicSlots();
+      document.getElementById('karmicRadarOutputPanel')?.classList.add('hidden');
     });
 
     ['inputDreamText', 'inputTriageMsgText', 'inputTriageMsgContext'].forEach((id) => {
@@ -170,7 +334,7 @@ Non giustificarti e non scrivere muri di testo. Usa una di queste due risposte s
       if (global.NescBridge?.isAiActive?.()) {
         global.NescBridge.triggerAi('btnAiRunKarmicRadar');
       } else {
-        runKarmicRadarOffline();
+        runKarmicRadarOffline(true);
       }
     });
     document.getElementById('btnTtsKarmicRadar')?.addEventListener('click', (e) => {
@@ -184,9 +348,10 @@ Non giustificarti e non scrivere muri di testo. Usa una di queste due risposte s
     });
 
     document.getElementById('btnAiRunKarmicRadar')?.addEventListener('click', (e) => {
-      const scan = prepareKarmicScanAndCards();
+      const scan = ensureKarmicTriadReady(true);
       if (!scan) return;
-      const cardsTxt = lastKarmicTriad
+      const resolvedTriad = getResolvedTriadItems();
+      const cardsTxt = resolvedTriad
         .map((t) => `${t.role}: ${t.card.displayName} (${t.reversed ? 'Rovesciata' : 'Dritta'})`)
         .join(' | ');
       const sysPrompt = global.NescSessionPrompts.getPrompt('karmic_radar', global.NescBridge?.getProfile?.());
