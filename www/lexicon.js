@@ -571,6 +571,16 @@
     }
   };
 
+  function getCardVariant(card, field, seed) {
+    if (!card) return '';
+    const baseVal = card[field] || '';
+    const bank = CARD_VARIANTS[card.id]?.[field];
+    if (Array.isArray(bank) && bank.length > 0) {
+      return pick([baseVal, ...bank].filter(Boolean), seed, `cv_${card.id}_${field}`);
+    }
+    return baseVal;
+  }
+
   /* ==========================================================================
      6. SYNC REMOTO OPZIONALE (lexicon.json da GitHub — zero rebuild APK!)
      ========================================================================== */
@@ -689,7 +699,7 @@
   loadCachedRemoteLexicon();
 
   global.NescLexicon = {
-    version: 'v61-combinatorial',
+    version: 'v62-combinatorial',
     pick,
     composeTriad,
     applyVars,
