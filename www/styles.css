@@ -3558,3 +3558,309 @@ select.m3-input:focus {
 #arcanaModalArt {
   cursor: pointer;
 }
+
+
+/* ==========================================================================
+   V51: FIX TILE GRID (DOMINIO & NEGOZIAZIONE) + VISTA TAVOLO REALE SIBILLA
+   ========================================================================== */
+
+/* 1. Uniformità e tenuta perfetta delle tile su mobile (nessun testo che spacca il pulsante) */
+.m3-segmented-bar.nesc-tile-grid {
+  align-items: stretch !important;
+}
+.nesc-nav-tile {
+  min-width: 0 !important;
+  max-width: 100% !important;
+  height: 100% !important;
+  overflow: hidden !important;
+  padding: 0.5rem 0.54rem !important;
+  gap: 0.46rem !important;
+}
+.nesc-tile-badge {
+  width: 32px !important;
+  height: 32px !important;
+  border-radius: 10px !important;
+  flex-shrink: 0 !important;
+}
+.nesc-tile-svg {
+  width: 21px !important;
+  height: 21px !important;
+}
+.nesc-tile-meta {
+  min-width: 0 !important;
+  flex: 1 1 auto !important;
+  overflow: hidden !important;
+}
+.nesc-tile-kicker {
+  font-size: 0.54rem !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  max-width: 100% !important;
+}
+.nesc-tile-title {
+  font-size: clamp(0.72rem, 2.7vw, 0.8rem) !important;
+  line-height: 1.2 !important;
+  white-space: normal !important;
+  word-break: normal !important;
+  overflow-wrap: break-word !important;
+  hyphens: auto !important;
+  -webkit-hyphens: auto !important;
+  max-width: 100% !important;
+}
+.nesc-tile-dot {
+  width: 5px !important;
+  height: 5px !important;
+  flex-shrink: 0 !important;
+}
+
+/* 2. Vista Tavolo Reale Vera Sibilla (Piramide 10/15, 369 in linea, Quadrato 3x3) */
+.sibilla-real-board {
+  padding: 0.78rem 0.65rem;
+  margin-bottom: 0.85rem;
+  border-radius: 18px;
+  background: var(--md-surface-low);
+  border: 1px solid var(--md-outline-variant);
+}
+.sib-table-caption {
+  text-align: center;
+  font-family: 'Roboto Mono', monospace !important;
+  font-size: 0.67rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--glitch-cyan);
+  margin-bottom: 0.7rem;
+  padding-bottom: 0.45rem;
+  border-bottom: 1px dashed var(--md-outline-variant);
+}
+.sib-table-canvas {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.62rem;
+  width: 100%;
+}
+.sib-table-row {
+  display: grid;
+  grid-template-columns: repeat(var(--cols, 3), minmax(0, 94px));
+  justify-content: center;
+  gap: 0.45rem;
+  width: 100%;
+}
+.sib-table-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.22rem;
+  cursor: pointer;
+  min-width: 0;
+  transition: transform 0.16s ease;
+}
+.sib-table-cell:hover {
+  transform: translateY(-2px);
+}
+.sib-table-cell .cc-slot-art {
+  width: 100%;
+  max-width: 92px;
+}
+.sib-table-cell .cc-slot-caption {
+  font-size: 0.58rem;
+  line-height: 1.15;
+  max-width: 100%;
+  overflow-wrap: break-word;
+}
+
+@media (max-width: 520px) {
+  .sib-layout-piramide15 .sib-table-row {
+    gap: 0.26rem;
+  }
+  .sib-layout-piramide15 .cc-slot-caption {
+    font-size: 0.5rem;
+  }
+  .sib-layout-piramide10 .sib-table-row {
+    gap: 0.34rem;
+  }
+}
+
+
+/* ==========================================================================
+   V54: M3 BOTTOM SHEET NATIVO ANDROID • SNAP CAROUSELS (GRAFICI & CONSIGLIO) •
+        COLLAPSIBLE SECTION HEADERS ALLO SCROLL
+   ========================================================================== */
+
+/* 1. Bottom Sheet Drag Handle & Mobile Sheet Layout */
+.m3-sheet-handle {
+  display: none;
+}
+
+@media (max-width: 760px) {
+  .m3-sheet-backdrop {
+    align-items: flex-end !important;
+    justify-content: center !important;
+    padding: 0 !important;
+  }
+
+  .m3-dialog.m3-bottom-sheet {
+    width: 100% !important;
+    max-width: 100% !important;
+    max-height: 90dvh !important;
+    border-radius: 28px 28px 0 0 !important;
+    border-left: none !important;
+    border-right: none !important;
+    border-bottom: none !important;
+    border-top: 1px solid rgba(0, 240, 255, 0.32) !important;
+    padding: 0.55rem 1.1rem calc(1.35rem + env(safe-area-inset-bottom, 0px)) !important;
+    box-shadow: 0 -14px 38px rgba(0, 0, 0, 0.65) !important;
+    animation: m3BottomSheetUp 0.26s cubic-bezier(0.22, 1, 0.36, 1) both !important;
+    will-change: transform, opacity;
+  }
+
+  .m3-sheet-handle {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    padding: 0.28rem 0 0.65rem;
+    cursor: grab;
+    touch-action: none;
+  }
+  .m3-sheet-handle span {
+    display: block;
+    width: 38px;
+    height: 4px;
+    border-radius: 999px;
+    background: var(--md-outline);
+    opacity: 0.72;
+  }
+}
+
+@keyframes m3BottomSheetUp {
+  0% {
+    opacity: 0.4;
+    transform: translate3d(0, 100%, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+/* 2. Desktop span per i 2 grafici larghi (Onda Vita + Timeline Oracolo) */
+@media (min-width: 761px) {
+  .charts-grid-layout .chart-span-wide {
+    grid-column: 1 / -1;
+  }
+  .carousel-dots-bar {
+    display: none !important;
+  }
+}
+
+/* 3. Carosello Orizzontale con Scroll-Snap su Mobile per 6 Grafici SVG e Consiglieri */
+.carousel-dots-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.42rem;
+  margin: -0.25rem 0 0.9rem;
+  padding: 0.2rem 0;
+}
+.carousel-dot-btn {
+  width: 8px;
+  height: 8px;
+  padding: 0;
+  border: none;
+  border-radius: 999px;
+  background: var(--md-outline);
+  opacity: 0.45;
+  cursor: pointer;
+  transition: width 0.2s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease, opacity 0.2s ease;
+}
+.carousel-dot-btn.active {
+  width: 22px;
+  background: var(--glitch-cyan);
+  opacity: 1;
+  box-shadow: 0 0 8px rgba(0, 240, 255, 0.45);
+}
+
+@media (max-width: 760px) {
+  #chartsVisualContainer.charts-grid-layout,
+  .panel-advisors-grid {
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+    scroll-snap-type: x mandatory !important;
+    scroll-behavior: smooth;
+    -webkit-overflow-scrolling: touch;
+    gap: 0.72rem !important;
+    padding: 0.15rem 0.1rem 0.45rem !important;
+    scrollbar-width: none;
+  }
+  #chartsVisualContainer.charts-grid-layout::-webkit-scrollbar,
+  .panel-advisors-grid::-webkit-scrollbar {
+    display: none;
+  }
+
+  #chartsVisualContainer.charts-grid-layout > div,
+  .panel-advisors-grid > .advisor-take-card {
+    flex: 0 0 89% !important;
+    max-width: 89% !important;
+    scroll-snap-align: center !important;
+    scroll-snap-stop: always;
+  }
+}
+
+/* 4. Header di Sezione "Collapsible" (Compattazione automatica allo scroll) */
+.section-esoteric-header {
+  position: sticky;
+  top: calc(60px + env(safe-area-inset-top, 0px));
+  z-index: 850;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  background: color-mix(in srgb, var(--md-surface-container) 92%, transparent);
+  transition: padding 0.2s cubic-bezier(0.22, 1, 0.36, 1), border-radius 0.2s ease, box-shadow 0.2s ease;
+}
+.sec-sigil-badge,
+.sec-sigil-svg,
+.ctx-tarot-frame,
+.ctx-tarot-btn {
+  transition: width 0.2s cubic-bezier(0.22, 1, 0.36, 1), height 0.2s cubic-bezier(0.22, 1, 0.36, 1), padding 0.2s ease;
+}
+
+body.is-scrolled .section-esoteric-header {
+  padding: 0.38rem 0.72rem !important;
+  border-radius: 15px !important;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.34);
+  border-color: rgba(0, 240, 255, 0.26);
+}
+body.is-scrolled .sec-sigil-badge {
+  width: 32px !important;
+  height: 32px !important;
+  border-radius: 9px !important;
+}
+body.is-scrolled .sec-sigil-svg {
+  width: 22px !important;
+  height: 22px !important;
+}
+body.is-scrolled .sec-sigil-code,
+body.is-scrolled .sec-tarot-reason,
+body.is-scrolled .ctx-tarot-kicker {
+  display: none !important;
+}
+body.is-scrolled .sec-sigil-title {
+  font-size: 0.86rem !important;
+}
+body.is-scrolled .ctx-tarot-btn {
+  padding: 0.2rem 0.34rem 0.2rem 0.55rem !important;
+  border-radius: 11px !important;
+}
+body.is-scrolled .ctx-tarot-frame {
+  width: 28px !important;
+  height: 42px !important;
+  border-radius: 5px !important;
+}
+body.is-scrolled .ctx-tarot-name {
+  font-size: 0.68rem !important;
+}

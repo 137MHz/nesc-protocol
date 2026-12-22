@@ -33,7 +33,7 @@
     const outBox = document.getElementById('dominioOutputPanel');
     const outBody = document.getElementById('dominioNarrative');
     if (outBox) outBox.classList.remove('hidden');
-    global.NescBridge?.refreshCard('tavolo', `${goal} ${scenario}`, 'M04', false, 'Assetto Dominio & Negoziazione');
+    global.NescBridge?.refreshCard('guerra', `${goal} ${scenario}`, 'M04', false, 'Assetto Dominio & Negoziazione');
 
     const lower = scenario.toLowerCase();
     const hasMoney = /(soldi|prezz|pagament|preventiv|quota|contrat|euro)/i.test(lower);
@@ -103,7 +103,7 @@ Script: "Per quanto mi riguarda i termini sono questi: ${goal || 'accordo chiaro
       document.getElementById(id)?.addEventListener('input', (e) => {
         const val = e.target.value.trim();
         if (val) {
-          global.NescBridge?.refreshCard('tavolo', val, null, false, 'Lama tattica calibrata sullo scenario');
+          global.NescBridge?.refreshCard('guerra', val, null, false, 'Lama tattica calibrata sullo scenario');
         }
       });
     });
@@ -146,7 +146,7 @@ Script: "Per quanto mi riguarda i termini sono questi: ${goal || 'accordo chiaro
         return;
       }
       document.getElementById('dominioOutputPanel')?.classList.remove('hidden');
-      global.NescBridge?.refreshCard('tavolo', `${goal} ${scenario}`, 'M04', false, 'Assetto Dominio & Negoziazione');
+      global.NescBridge?.refreshCard('guerra', `${goal} ${scenario}`, 'M04', false, 'Assetto Dominio & Negoziazione');
       const profile = global.NescBridge?.getProfile?.();
       const userName = global.NescSessionPrompts.getUserCallName(profile);
       const sysPrompt = global.NescSessionPrompts.getPrompt('dominio_sociale', profile);

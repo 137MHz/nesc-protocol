@@ -7,7 +7,7 @@
 (function () {
   'use strict';
 
-  const CACHE_VERSION = 'nesc-m3-v50';
+  const CACHE_VERSION = 'nesc-m3-v54';
   const STORAGE_MORNING_REMINDER = 'nesc_morning_reminder_v1';
   const STORAGE_AI_KEY = 'nesc_ai_settings_v1';
   const STORAGE_AI_LIVE_MODELS_KEY = 'nesc_ai_live_models_v1';
@@ -84,6 +84,7 @@
     oracolo: ['tavolo', 'ora-incrocio'],
     consiglio: ['tavolo', 'pan-review'],
     guerra: ['tavolo', 'tav-guerra'],
+    'sala-guerra': ['tavolo', 'tav-guerra'],
     impostazioni: ['impostazioni', null],
     sistema: ['impostazioni', null],
     aikeys: ['impostazioni', 'sys-ai'],
@@ -195,6 +196,7 @@
     calendario: { id: 'M10', reversed: false },
     tarocchi: { id: 'M01', reversed: false },
     tavolo: { id: 'M11', reversed: false },
+    guerra: { id: 'M04', reversed: false },
     impostazioni: { id: 'M14', reversed: false }
   };
 
@@ -225,6 +227,12 @@
   function todayIso() {
     const now = new Date();
     return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  }
+
+  function parseDateParts(dateStr) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(dateStr || '').trim());
+    if (!m) return null;
+    return { year: parseInt(m[1], 10), month: parseInt(m[2], 10), day: parseInt(m[3], 10) };
   }
 
   function addDaysIso(isoStr, days) {
@@ -533,7 +541,6 @@
     const meta = $('metaThemeColor');
     if (meta) meta.setAttribute('content', found.meta);
     if ($('settingsThemeBadge')) $('settingsThemeBadge').textContent = found.name;
-    if ($('topbarThemeName')) $('topbarThemeName').textContent = found.short || found.name;
 
     document.querySelectorAll('.pixel-theme-card').forEach((card) => {
       card.classList.toggle('active', card.dataset.themePick === found.id);
@@ -612,6 +619,25 @@
     menuEl.querySelectorAll('.m3-seg-btn[data-subtab]').forEach((btn) => {
       btn.classList.toggle('active', btn.dataset.subtab === subTabKey);
     });
+    menuEl.querySelectorAll('.m3-seg-btn[data-sibilla-nav]').forEach((btn) => {
+      btn.classList.remove('active');
+    });
+    if (menuEl.id === 'menu-tavolo') {
+      const warBar = $('warInnerTabs');
+      if (subTabKey === 'tav-guerra') {
+        if (warBar && !warBar.querySelector('[data-war-pane].active')) {
+          const firstWar = warBar.querySelector('[data-war-pane="warPaneDominio"]');
+          if (firstWar) firstWar.classList.add('active');
+          document.querySelectorAll('.war-inner-pane').forEach((p) => {
+            const m = p.id === 'warPaneDominio';
+            p.classList.toggle('hidden', !m);
+            p.classList.toggle('active', m);
+          });
+        }
+      } else if (warBar) {
+        warBar.querySelectorAll('[data-war-pane]').forEach((b) => b.classList.remove('active'));
+      }
+    }
     menuEl.querySelectorAll('.sub-pane').forEach((pane) => {
       const match = pane.id === `sub-${subTabKey}`;
       pane.classList.toggle('hidden', !match);
@@ -842,7 +868,7 @@
 
   function mountContextualTarot(menuId, cardObj, reasonText, reversed = false) {
     if (!window.NescTarotArt || !cardObj) return;
-    const targetMenu = MENU_ALIASES[menuId] ? MENU_ALIASES[menuId][0] : menuId;
+    const targetMenu = menuId === 'guerra' ? 'guerra' : (MENU_ALIASES[menuId] ? MENU_ALIASES[menuId][0] : menuId);
     const frame = document.querySelector(`[data-tarot-frame="${targetMenu}"]`);
     const labelEl = document.querySelector(`[data-tarot-label="${targetMenu}"]`);
     const reasonEl = document.querySelector(`[data-tarot-reason="${targetMenu}"]`);
@@ -879,9 +905,34 @@
     return [$('card1Select')?.value, $('card2Select')?.value, $('card3Select')?.value].filter(Boolean);
   }
 
+  function getDailyWarArcanaInfo() {
+    const today = todayIso();
+    if (currentProfile && NescEngine.calculateDateNumbers) {
+      const calc = NescEngine.calculateDateNumbers(currentProfile, today);
+      const pd = calc.personalDay.value;
+      const card = pd === 22 ? findMajorByNum(0) : pd === 11 ? findMajorByNum(8) : findMajorByNum(calc.personalDay.single);
+      const debtTag = calc.personalDay.karmicDebt ? ` • Debito ${calc.personalDay.karmicDebt}` : '';
+      return {
+        card,
+        reason: `Arcano del Giorno (${calc.dateIt}) • Giorno Pers. ${pd}${debtTag}`
+      };
+    }
+    const scan = window.NescSessionPrompts?.calculateKarmicDateScan?.(today);
+    if (scan) {
+      const uVal = scan.universalScan.final;
+      const card = uVal === 22 ? findMajorByNum(0) : uVal === 11 ? findMajorByNum(8) : findMajorByNum(uVal % 9 || 9);
+      const kTag = scan.allKarmic.length ? ` • Karmico ${scan.allKarmic.join('/')}` : '';
+      return {
+        card,
+        reason: `Arcano del Giorno (${scan.dateIt}) • Universale ${uVal}${kTag}`
+      };
+    }
+    return { card: findMajorByNum(4), reason: 'Arcano del Giorno calibrato sui numeri karmici' };
+  }
+
   function refreshContextualTarot(menuId) {
     if (!window.NescTarotArt) return;
-    const targetMenu = MENU_ALIASES[menuId] ? MENU_ALIASES[menuId][0] : menuId;
+    const targetMenu = menuId === 'guerra' ? 'guerra' : (MENU_ALIASES[menuId] ? MENU_ALIASES[menuId][0] : menuId);
 
     if (targetMenu === 'registro') {
       if (currentProfile) {
@@ -967,6 +1018,12 @@
       return;
     }
 
+    if (targetMenu === 'guerra') {
+      const dailyWar = getDailyWarArcanaInfo();
+      mountContextualTarot('guerra', dailyWar.card, dailyWar.reason, false);
+      return;
+    }
+
     if (targetMenu === 'impostazioni') {
       mountContextualTarot('impostazioni', findMajorByNum(14), '10 Temi Pixel • Chiavi AI • Backup', false);
     }
@@ -974,6 +1031,8 @@
 
   function refreshAllContextualTarots() {
     Object.keys(MENU_SUBTITLES).forEach((m) => refreshContextualTarot(m));
+    refreshContextualTarot('guerra');
+    window.NescSibillaAndOlistica?.renderSibillaDailyCard?.();
   }
 
   function renderModalCardAtCurrentIndex() {
@@ -1597,6 +1656,7 @@
       });
     }
 
+    bindSnapCarouselDots($('chartsVisualContainer'), $('chartsCarouselDots'));
     if ($('chartsSectionsCount')) $('chartsSectionsCount').textContent = `${rows.length} moduli attivi`;
     if ($('chartsTelemetryBody')) {
       $('chartsTelemetryBody').innerHTML = rows
@@ -1836,7 +1896,6 @@
             </div>
           </div>
           <div class="bar-btns">
-            <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" data-hist-xml="${escapeHtml(item.id)}" title="Copia XML strutturato">📋 XML</button>
             ${item.type === 'tarocchi' ? `<button type="button" class="m3-btn m3-btn-tonal m3-btn-sm" data-hist-oracle="${escapeHtml(item.id)}">Oracolo</button>` : ''}
             ${item.type === 'oracolo' || item.type === 'tarocchi' ? `<button type="button" class="m3-btn m3-btn-tonal m3-btn-sm" data-hist-panel="${escapeHtml(item.id)}">Consiglio</button>` : ''}
             <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" data-hist-open="${escapeHtml(item.id)}">Apri</button>
@@ -1845,20 +1904,6 @@
         </div>`;
       })
       .join('');
-
-    container.querySelectorAll('[data-hist-xml]').forEach((btn) => {
-      btn.addEventListener('click', async () => {
-        const found = NescAuthSync.loadLocalHistory().find((x) => x.id === btn.dataset.histXml);
-        if (!found) return;
-        const xmlStr = formatDossierAsXml(found.type || 'dossier', found.title || 'Lettura', found.outputText || found.plainText || '', found.readingDate || todayIso());
-        try {
-          await navigator.clipboard.writeText(xmlStr);
-          showToast('Blocco XML / Dossier copiato negli appunti.', 'ok');
-        } catch (_) {
-          showToast('Impossibile accedere agli appunti su questo browser.', 'err');
-        }
-      });
-    });
 
     container.querySelectorAll('[data-hist-rate]').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -2868,6 +2913,53 @@
     };
   }
 
+  function bindSnapCarouselDots(trackEl, dotsEl) {
+    if (!trackEl || !dotsEl) return;
+    const slides = Array.from(trackEl.children).filter((el) => el && el.nodeType === 1);
+    if (slides.length <= 1) {
+      dotsEl.innerHTML = '';
+      return;
+    }
+    dotsEl.innerHTML = slides
+      .map((_, idx) => `<button type="button" class="carousel-dot-btn ${idx === 0 ? 'active' : ''}" data-slide-idx="${idx}" aria-label="Scheda ${idx + 1}"></button>`)
+      .join('');
+
+    const dotBtns = Array.from(dotsEl.querySelectorAll('.carousel-dot-btn'));
+    dotBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const idx = Number(btn.dataset.slideIdx);
+        const target = slides[idx];
+        if (target) {
+          trackEl.scrollTo({ left: target.offsetLeft - trackEl.offsetLeft, behavior: 'smooth' });
+        }
+      });
+    });
+
+    let scrollRaf = null;
+    trackEl.addEventListener(
+      'scroll',
+      () => {
+        if (scrollRaf) return;
+        scrollRaf = requestAnimationFrame(() => {
+          scrollRaf = null;
+          const center = trackEl.scrollLeft + trackEl.clientWidth / 2;
+          let bestIdx = 0;
+          let bestDist = Infinity;
+          slides.forEach((sl, idx) => {
+            const slCenter = (sl.offsetLeft - trackEl.offsetLeft) + sl.offsetWidth / 2;
+            const d = Math.abs(center - slCenter);
+            if (d < bestDist) {
+              bestDist = d;
+              bestIdx = idx;
+            }
+          });
+          dotBtns.forEach((b, idx) => b.classList.toggle('active', idx === bestIdx));
+        });
+      },
+      { passive: true }
+    );
+  }
+
   function renderPanelReviewVisualInto(targetEl, res, isAiGenerated = false) {
     if (!targetEl) return;
     const cardsHtml = (res.takes || [])
@@ -2898,7 +2990,9 @@
         <p class="nesc-list-line" style="opacity:0.92;"><strong>Dinamica &amp; Peso (★):</strong> ${formatRichLine(res.faultLine)}</p>
       </div>
       <div class="panel-advisors-grid">${cardsHtml}</div>
+      <div class="carousel-dots-bar panel-carousel-dots" aria-label="Navigazione consiglieri"></div>
     `;
+    bindSnapCarouselDots(targetEl.querySelector('.panel-advisors-grid'), targetEl.querySelector('.panel-carousel-dots'));
   }
 
   function renderPanelReviewVisual(res, isAiGenerated = false) {
@@ -3510,7 +3604,7 @@
       }
     } else if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.protocol === 'http:')) {
       navigator.serviceWorker
-        .register('./sw.js?v=50')
+        .register('./sw.js?v=54')
         .then((reg) => {
           reg.update().catch(() => {});
         })
@@ -3611,7 +3705,7 @@
 
 
   /* ==========================================================================
-     MODERNIZZAZIONE CAMPI DI SCRITTURA (HUD INPUT • INCOLLA • SVUOTA • DETTA)
+     MODERNIZZAZIONE CAMPI DI SCRITTURA (HUD INPUT • INCOLLA • SVUOTA)
      ========================================================================== */
   function enhanceModernWritingFields() {
     const textareas = document.querySelectorAll('textarea.m3-textarea');
@@ -3630,7 +3724,6 @@
         <div class="nesc-editor-actions">
           <button type="button" class="nesc-ed-chip" data-ed-paste="1" title="Incolla dagli appunti">📋 Incolla</button>
           <button type="button" class="nesc-ed-chip" data-ed-clear="1" title="Svuota campo">✕ Svuota</button>
-          <button type="button" class="nesc-ed-chip" data-ed-dictate="1" title="Dettatura vocale">🎙️ Detta</button>
         </div>
         <span class="nesc-ed-counter">0 car • 0 parole</span>
       `;
@@ -3675,33 +3768,6 @@
         ta.focus();
       });
 
-      toolbar.querySelector('[data-ed-dictate]')?.addEventListener('click', (e) => {
-        const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
-        if (!SpeechRec) {
-          showToast('Dettatura vocale non disponibile su questo browser: usa il microfono della tastiera.', 'err');
-          return;
-        }
-        const btn = e.currentTarget;
-        const rec = new SpeechRec();
-        rec.lang = 'it-IT';
-        rec.interimResults = false;
-        btn.textContent = '🔴 Ascolto...';
-        rec.onresult = (ev) => {
-          const transcript = ev.results?.[0]?.[0]?.transcript || '';
-          if (transcript) {
-            ta.value = ta.value.trim() ? `${ta.value.trim()} ${transcript}` : transcript;
-            ta.dispatchEvent(new Event('input', { bubbles: true }));
-          }
-        };
-        rec.onend = () => {
-          btn.textContent = '🎙️ Detta';
-        };
-        rec.onerror = () => {
-          btn.textContent = '🎙️ Detta';
-        };
-        rec.start();
-      });
-
       updateMetaAndHeight();
     });
   }
@@ -3743,7 +3809,7 @@
 
     if ($('settingsMetaInfo') && window.NescLexicon?.getPhraseStats) {
       const st = NescLexicon.getPhraseStats();
-      $('settingsMetaInfo').textContent = `NESC v50 • ${st.total} varianti offline (${NescLexicon.version})`;
+      $('settingsMetaInfo').textContent = `NESC v54 • ${st.total} varianti offline (${NescLexicon.version})`;
     }
 
     switchMainMenu('registro', false, false);
@@ -3837,13 +3903,6 @@
       }
       runFullThreeLevelPipeline(true);
     });
-    $('btnCopyPipelineXml')?.addEventListener('click', async () => {
-      if (!lastPipelineDigest) return;
-      try {
-        await navigator.clipboard.writeText(lastPipelineDigest);
-        showToast('Protocollo 3 Livelli copiato in formato XML.', 'ok');
-      } catch (_) {}
-    });
 
     document.querySelectorAll('[data-goto-registro]').forEach((btn) => {
       btn.addEventListener('click', () => switchMainMenu('registro'));
@@ -3875,12 +3934,22 @@
         btn.addEventListener('click', (e) => {
           e.stopPropagation();
           const target = btn.dataset.warPane;
+          const menuTavolo = $('menu-tavolo');
+          if (menuTavolo) {
+            menuTavolo.querySelectorAll('#tavoloMainTabs .m3-seg-btn[data-subtab]').forEach((b) => b.classList.remove('active'));
+            menuTavolo.querySelectorAll('.sub-pane').forEach((pane) => {
+              const isWarSub = pane.id === 'sub-tav-guerra';
+              pane.classList.toggle('hidden', !isWarSub);
+              pane.classList.toggle('active', isWarSub);
+            });
+          }
           warBar.querySelectorAll('[data-war-pane]').forEach((b) => b.classList.toggle('active', b === btn));
           document.querySelectorAll('.war-inner-pane').forEach((pane) => {
             const isMatch = pane.id === target;
             pane.classList.toggle('hidden', !isMatch);
             pane.classList.toggle('active', isMatch);
           });
+          pushAndroidHistoryGuard(target);
         });
       });
     }
@@ -3902,28 +3971,92 @@
     };
     $('btnFlipArcanaModal')?.addEventListener('click', flipModalCard);
     $('arcanaModalArt')?.addEventListener('click', flipModalCard);
-    $('btnTopbarThemeShortcut')?.addEventListener('click', () => {
-      switchMainMenu('impostazioni');
-      switchSubTab($('menu-impostazioni'), 'sys-temi');
-    });
     $('btnPrevArcanaModal')?.addEventListener('click', () => stepArcanaModal(-1));
     $('btnNextArcanaModal')?.addEventListener('click', () => stepArcanaModal(1));
     $('btnCloseArcanaModal')?.addEventListener('click', () => $('arcanaModal').classList.add('hidden'));
 
-    let modalSwipeX = 0;
-    $('arcanaModalDialog')?.addEventListener(
-      'touchstart',
-      (e) => {
-        if (e.touches.length) modalSwipeX = e.touches[0].clientX;
-      },
-      { passive: true }
-    );
-    $('arcanaModalDialog')?.addEventListener(
-      'touchend',
-      (e) => {
-        if (!e.changedTouches.length) return;
-        const dx = e.changedTouches[0].clientX - modalSwipeX;
-        if (Math.abs(dx) > 48) stepArcanaModal(dx < 0 ? 1 : -1);
+    function bindBottomSheetSwipeDismiss(backdropId, dialogId, allowHorizontalStep = false) {
+      const backdrop = $(backdropId);
+      const dialog = $(dialogId);
+      if (!backdrop || !dialog) return;
+      let startX = 0;
+      let startY = 0;
+      let curDy = 0;
+      let trackingVertical = false;
+
+      dialog.addEventListener(
+        'touchstart',
+        (e) => {
+          if (!e.touches.length) return;
+          startX = e.touches[0].clientX;
+          startY = e.touches[0].clientY;
+          curDy = 0;
+          trackingVertical = dialog.scrollTop <= 2;
+        },
+        { passive: true }
+      );
+
+      dialog.addEventListener(
+        'touchmove',
+        (e) => {
+          if (!trackingVertical || !e.touches.length) return;
+          const dx = e.touches[0].clientX - startX;
+          const dy = e.touches[0].clientY - startY;
+          if (dy > 10 && Math.abs(dy) > Math.abs(dx) * 1.2) {
+            curDy = dy;
+            dialog.style.transition = 'none';
+            dialog.style.transform = `translate3d(0, ${Math.min(260, dy)}px, 0)`;
+          }
+        },
+        { passive: true }
+      );
+
+      dialog.addEventListener(
+        'touchend',
+        (e) => {
+          if (!e.changedTouches.length) return;
+          const dx = e.changedTouches[0].clientX - startX;
+          const dy = e.changedTouches[0].clientY - startY;
+          dialog.style.transition = 'transform 0.2s cubic-bezier(0.22, 1, 0.36, 1)';
+          if (trackingVertical && curDy > 78) {
+            dialog.style.transform = 'translate3d(0, 100%, 0)';
+            setTimeout(() => {
+              backdrop.classList.add('hidden');
+              dialog.style.transform = '';
+              dialog.style.transition = '';
+            }, 180);
+            curDy = 0;
+            return;
+          }
+          dialog.style.transform = '';
+          if (allowHorizontalStep && Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.3) {
+            stepArcanaModal(dx < 0 ? 1 : -1);
+          }
+          curDy = 0;
+        },
+        { passive: true }
+      );
+    }
+
+    bindBottomSheetSwipeDismiss('arcanaModal', 'arcanaModalDialog', true);
+    bindBottomSheetSwipeDismiss('accountDrawer', 'accountDrawerDialog', false);
+
+    // Collapsible Section Headers on scroll (with hysteresis to avoid jitter)
+    let scrollHeaderTicking = false;
+    window.addEventListener(
+      'scroll',
+      () => {
+        if (scrollHeaderTicking) return;
+        scrollHeaderTicking = true;
+        requestAnimationFrame(() => {
+          scrollHeaderTicking = false;
+          const y = window.scrollY || window.pageYOffset || 0;
+          if (y > 64 && !document.body.classList.contains('is-scrolled')) {
+            document.body.classList.add('is-scrolled');
+          } else if (y < 22 && document.body.classList.contains('is-scrolled')) {
+            document.body.classList.remove('is-scrolled');
+          }
+        });
       },
       { passive: true }
     );
@@ -4015,7 +4148,7 @@
         const res = await NescLexicon.syncRemoteLexicon();
         if (res.updated) {
           const st = NescLexicon.getPhraseStats();
-          if ($('settingsMetaInfo')) $('settingsMetaInfo').textContent = `NESC v50 • ${st.total} varianti (${res.version})`;
+          if ($('settingsMetaInfo')) $('settingsMetaInfo').textContent = `NESC v54 • ${st.total} varianti (${res.version})`;
           showToast(`Dizionario aggiornato (${res.total} varianti).`, 'ok');
         } else {
           showToast(`Aggiornamento non riuscito: ${res.reason || 'offline'}.`, 'err');
@@ -5038,7 +5171,7 @@
         return true;
       }
       if (isAiModeActive() && window.NescSessionPrompts) {
-        const sysP = global.NescSessionPrompts.getPrompt('triage_messaggi', currentProfile);
+        const sysP = window.NescSessionPrompts.getPrompt('triage_messaggi', currentProfile);
         const aiReply = await executeDirectProviderCall(
           aiSettings.provider,
           aiSettings.apiKey,
@@ -5068,26 +5201,7 @@
       return true;
     }
 
-    if (cmd === '/xml') {
-      const src = activeSessionCase?.text || lastOraclePlainText || lastCelticResult?.plainText || '';
-      if (!src) {
-        appendChatMessage('nesc', 'Nessuna lettura attiva da esportare in XML. Esegui prima /taglio o una lettura.');
-        return true;
-      }
-      const xmlOut = `<prompt_package>
-  <compiled_prompt>
-${formatDossierAsXml(activeSessionCase?.source || 'NESC', activeSessionCase?.title || 'Sessione', src, todayIso())}
-  </compiled_prompt>
-</prompt_package>`;
-      try {
-        await navigator.clipboard.writeText(xmlOut);
-        showToast('Pacchetto XML copiato negli appunti!', 'ok');
-      } catch (_) {}
-      appendChatMessage('nesc', xmlOut);
-      return true;
-    }
-
-    appendChatMessage('nesc', 'Comandi disponibili: /oggi • /casi • /taglio [domanda] • /rispondi [messaggio] • /xml');
+    appendChatMessage('nesc', 'Comandi disponibili: /oggi • /casi • /taglio [domanda] • /rispondi [messaggio]');
     return true;
   }
 
@@ -5131,27 +5245,6 @@ ${formatDossierAsXml(activeSessionCase?.source || 'NESC', activeSessionCase?.tit
         btn.disabled = false;
         btn.textContent = 'Invia';
       }
-    });
-
-
-    // Universal 📋 XML export buttons across all response panels
-    document.querySelectorAll('[data-export-xml]').forEach((btn) => {
-      btn.addEventListener('click', async () => {
-        const targetId = btn.getAttribute('data-export-xml');
-        const title = btn.getAttribute('data-export-title') || 'Lettura NESC';
-        const rawText = $(targetId)?.innerText?.trim() || '';
-        if (!rawText) {
-          showToast('Nessun contenuto disponibile da esportare in XML.', 'err');
-          return;
-        }
-        const xmlStr = formatDossierAsXml(title, title, rawText, todayIso());
-        try {
-          await navigator.clipboard.writeText(xmlStr);
-          showToast(`Blocco XML "${title}" copiato negli appunti.`, 'ok');
-        } catch (_) {
-          showToast('Impossibile accedere agli appunti su questo browser.', 'err');
-        }
-      });
     });
 
     // Croce Celtica Real Table toggle + initial HUD
@@ -5282,7 +5375,7 @@ ${formatDossierAsXml(activeSessionCase?.source || 'NESC', activeSessionCase?.tit
       renderText: (el, txt) => renderPlainAiText(el, txt),
       openCardModal: (cardObj, rev, listOverride) => openArcanaDetailModal(cardObj, Boolean(rev), listOverride),
       refreshCard: (menuId, hintText, explicitCardId, reversed = false, reason = '') => {
-        const targetMenu = MENU_ALIASES[menuId] ? MENU_ALIASES[menuId][0] : menuId;
+        const targetMenu = menuId === 'guerra' ? 'guerra' : (MENU_ALIASES[menuId] ? MENU_ALIASES[menuId][0] : menuId);
         if (!targetMenu || targetMenu === 'registro') return;
         if (explicitCardId) {
           mountContextualTarot(targetMenu, findCardById(explicitCardId), reason, Boolean(reversed));

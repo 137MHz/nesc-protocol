@@ -131,7 +131,16 @@
   };
 
   let currentSibillaMode = 'piramide10';
+  let isSibillaRealView = false;
   let sibillaSlots = Array.from({ length: 15 }, () => ({ id: '', reversed: false }));
+  let currentDailySibillaCard = SIBILLA_CARDS[0];
+
+  const SIBILLA_MODE_TITLES = {
+    piramide10: 'Piramide Rovesciata (10 Lame • 4-3-2-1)',
+    piramide15: 'Piramide Rovesciata (15 Lame • 5-4-3-2-1)',
+    sibilla369: 'Sibilla 369 (In linea 1-2-3)',
+    quadrato9: 'Quadrato 9 Lame (Griglia 3×3)'
+  };
 
   function getSibillaCard(id) {
     return SIBILLA_CARDS.find((c) => c.id === id) || null;
@@ -143,6 +152,49 @@
       .replace(/</g, '&lt;')
       .replace(/>/g, '&gt;')
       .replace(/"/g, '&quot;');
+  }
+
+  function getTodayIsoLocal() {
+    const now = new Date();
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  }
+
+  function renderSibillaDailyCard() {
+    const frame = document.getElementById('sibillaDailyFrame');
+    const nameEl = document.getElementById('sibillaDailyName');
+    const reasonEl = document.getElementById('sibillaDailyReason');
+    if (!frame) return;
+
+    const todayIso = getTodayIsoLocal();
+    const prof = global.NescBridge?.getProfile?.() || null;
+    let cardIndex = 0;
+    let reasonText = 'Carta del Giorno calibrata sui numeri karmici';
+
+    if (prof && global.NescEngine?.calculateDateNumbers) {
+      const calc = global.NescEngine.calculateDateNumbers(prof, todayIso);
+      const seed = (calc.personalDay.raw * 7) + (calc.universalDay.raw * 3) + calc.parts.day;
+      cardIndex = Math.abs(seed) % SIBILLA_CARDS.length;
+      const debtTag = calc.personalDay.karmicDebt ? ` • Debito ${calc.personalDay.karmicDebt}` : '';
+      reasonText = `Carta del Giorno (${calc.dateIt}) • Giorno Pers. ${calc.personalDay.value}${debtTag}`;
+    } else if (global.NescSessionPrompts?.calculateKarmicDateScan) {
+      const scan = global.NescSessionPrompts.calculateKarmicDateScan(todayIso);
+      if (scan) {
+        const seed = (scan.universalScan.final * 11) + (scan.dayScan.final * 3) + scan.monthScan.final;
+        cardIndex = Math.abs(seed) % SIBILLA_CARDS.length;
+        const karmicTag = scan.allKarmic.length ? ` • Karmico ${scan.allKarmic.join('/')}` : '';
+        reasonText = `Carta del Giorno (${scan.dateIt}) • Universale ${scan.universalScan.final}${karmicTag}`;
+      }
+    }
+
+    currentDailySibillaCard = SIBILLA_CARDS[cardIndex] || SIBILLA_CARDS[0];
+    if (nameEl) nameEl.textContent = currentDailySibillaCard.name;
+    if (reasonEl) reasonEl.textContent = reasonText;
+
+    if (global.NescTarotArt?.renderSibillaCardSvg) {
+      frame.innerHTML = global.NescTarotArt.renderSibillaCardSvg(currentDailySibillaCard, false);
+    } else {
+      frame.innerHTML = `<span>${escapeHtml(currentDailySibillaCard.rank || '❖')}</span>`;
+    }
   }
 
   /* ==========================================================================
@@ -240,10 +292,79 @@
     return out;
   }
 
+  function renderSibillaRealTable() {
+    const board = document.getElementById('sibillaRealTableView');
+    if (!board) return;
+    if (!isSibillaRealView) {
+      board.classList.add('hidden');
+      return;
+    }
+    board.classList.remove('hidden');
+
+    const cfg = SIBILLA_SPREADS[currentSibillaMode] || SIBILLA_SPREADS.piramide10;
+    const modeClass = `sib-layout-${cfg.id}`;
+
+    const rowsHtml = cfg.rows
+      .map((row) => {
+        const cardsHtml = row.indices
+          .map((idx) => {
+            const st = sibillaSlots[idx];
+            const card = st?.id ? getSibillaCard(st.id) : null;
+            const artHtml =
+              card && global.NescTarotArt?.renderSibillaCardSvg
+                ? global.NescTarotArt.renderSibillaCardSvg(card, Boolean(st.reversed))
+                : `<span>${idx + 1}</span>`;
+            const cap = card
+              ? `${idx + 1}. ${card.name}${st.reversed ? ' (R)' : ''}`
+              : `${cfg.roles[idx] || `Pos. ${idx + 1}`}`;
+            return `
+              <div class="sib-table-cell" data-sib-board-idx="${idx}">
+                <div class="cc-slot-art">${artHtml}</div>
+                <div class="cc-slot-caption">${escapeHtml(cap)}</div>
+              </div>`;
+          })
+          .join('');
+        return `<div class="sib-table-row" style="--cols:${row.indices.length};">${cardsHtml}</div>`;
+      })
+      .join('');
+
+    const schemaCaption =
+      cfg.id === 'piramide10'
+        ? 'Piramide Rovesciata 10 Lame • Dall’alto: 4 – 3 – 2 – 1'
+        : cfg.id === 'piramide15'
+          ? 'Piramide Rovesciata 15 Lame • Dall’alto: 5 – 4 – 3 – 2 – 1'
+          : cfg.id === 'sibilla369'
+            ? 'Sibilla 369 • Disposizione in linea 1 – 2 – 3'
+            : 'Quadrato 9 Lame • Griglia 3×3 (1-2-3 / 4-5-6 / 7-8-9)';
+
+    board.innerHTML = `
+      <div class="sib-table-caption">${escapeHtml(schemaCaption)}</div>
+      <div class="sib-table-canvas ${modeClass}">${rowsHtml}</div>
+    `;
+
+    board.querySelectorAll('[data-sib-board-idx]').forEach((el) => {
+      el.addEventListener('click', () => {
+        const idx = Number(el.dataset.sibBoardIdx);
+        const st = sibillaSlots[idx];
+        if (!st?.id) return;
+        const card = getSibillaCard(st.id);
+        if (card) {
+          const all52 = SIBILLA_CARDS.map((c) => ({ ...c, isSibilla: true }));
+          global.NescBridge?.openCardModal?.({ ...card, isSibilla: true }, st.reversed, all52);
+        }
+      });
+    });
+  }
+
   function buildSibillaBoardUi() {
     const board = document.getElementById('sibillaBoardHost');
     if (!board) return;
     const cfg = SIBILLA_SPREADS[currentSibillaMode] || SIBILLA_SPREADS.piramide10;
+
+    const titleEl = document.getElementById('sibillaSpreadTitle');
+    if (titleEl) {
+      titleEl.textContent = SIBILLA_MODE_TITLES[currentSibillaMode] || cfg.label;
+    }
 
     const optionsHtml =
       '<option value="">— Scegli carta —</option>' +
@@ -307,6 +428,7 @@
       syncSibillaSlotVisual(i);
     }
     updateSibillaHuds();
+    renderSibillaRealTable();
   }
 
   function syncSibillaSlotVisual(idx) {
@@ -334,6 +456,7 @@
       thumb.innerHTML = '❖';
     }
     updateSibillaHuds();
+    renderSibillaRealTable();
   }
 
   function updateSibillaHuds() {
@@ -367,6 +490,7 @@
       }
     }
     for (let i = 0; i < cfg.count; i++) syncSibillaSlotVisual(i);
+    renderSibillaRealTable();
   }
 
   function runSibillaOffline() {
@@ -503,21 +627,49 @@ ${proto.protocol}`;
     });
   }
 
+  function activateSibillaSpreadPane(modeKey) {
+    currentSibillaMode = SIBILLA_SPREADS[modeKey] ? modeKey : 'piramide10';
+    const menuTarocchi = document.getElementById('menu-tarocchi');
+    if (menuTarocchi) {
+      menuTarocchi.querySelectorAll('.m3-seg-btn[data-subtab], .m3-seg-btn[data-sibilla-nav]').forEach((b) => {
+        b.classList.toggle('active', b.getAttribute('data-sibilla-nav') === currentSibillaMode);
+      });
+      menuTarocchi.querySelectorAll('.sub-pane').forEach((pane) => {
+        const match = pane.id === 'sub-tar-sibilla';
+        pane.classList.toggle('hidden', !match);
+        pane.classList.toggle('active', match);
+      });
+    }
+    buildSibillaBoardUi();
+    document.getElementById('sibillaOutputPanel')?.classList.add('hidden');
+  }
+
   function init() {
+    renderSibillaDailyCard();
+    document.getElementById('btnSibillaDailyCard')?.addEventListener('click', () => {
+      const all52 = SIBILLA_CARDS.map((c) => ({ ...c, isSibilla: true }));
+      global.NescBridge?.openCardModal?.({ ...currentDailySibillaCard, isSibilla: true }, false, all52);
+    });
+
     renderSibillaGallery('all');
     document.querySelectorAll('[data-sibilla-filter]').forEach((btn) => {
       btn.addEventListener('click', () => renderSibillaGallery(btn.getAttribute('data-sibilla-filter') || 'all'));
     });
 
-    // Sibilla mode selector
-    document.querySelectorAll('[data-sibilla-mode]').forEach((btn) => {
+    // Sibilla top menu selector (Piramide 10, Piramide 15, Sibilla 369, Quadrato 9)
+    document.querySelectorAll('[data-sibilla-nav]').forEach((btn) => {
       btn.addEventListener('click', (e) => {
         e.stopPropagation();
-        currentSibillaMode = btn.getAttribute('data-sibilla-mode') || 'piramide10';
-        document.querySelectorAll('[data-sibilla-mode]').forEach((b) => b.classList.toggle('active', b === btn));
-        buildSibillaBoardUi();
-        document.getElementById('sibillaOutputPanel')?.classList.add('hidden');
+        const mode = btn.getAttribute('data-sibilla-nav') || 'piramide10';
+        activateSibillaSpreadPane(mode);
       });
+    });
+
+    document.getElementById('btnToggleSibillaView')?.addEventListener('click', (e) => {
+      isSibillaRealView = !isSibillaRealView;
+      e.currentTarget.textContent = isSibillaRealView ? '☰ Vista Lista Slot' : '⟁ Vista Tavolo Reale';
+      document.getElementById('sibillaBoardHost')?.classList.toggle('hidden', isSibillaRealView);
+      renderSibillaRealTable();
     });
 
     buildSibillaBoardUi();
@@ -631,6 +783,7 @@ Dettagli / Sintomi concreti: ${notes || 'Nessuna nota aggiuntiva'}`,
 
   global.NescSibillaAndOlistica = {
     init,
+    renderSibillaDailyCard,
     renderBallisticChronometer,
     computeUniversalBallisticMetrics
   };

@@ -236,7 +236,7 @@
     const outBox = document.getElementById('dreamOutputPanel');
     const outBody = document.getElementById('dreamNarrative');
     if (outBox) outBox.classList.remove('hidden');
-    global.NescBridge?.refreshCard('tavolo', dream, 'M18', false, 'Radiografia Onirica attiva');
+    global.NescBridge?.refreshCard('guerra', dream, 'M18', false, 'Radiografia Onirica attiva');
 
     const lower = dream.toLowerCase();
     const patterns = [];
@@ -269,7 +269,7 @@ Traccia entro 24 ore un confine pratico verificabile sulla questione che hai rim
     const outBox = document.getElementById('msgTriageOutputPanel');
     const outBody = document.getElementById('msgTriageNarrative');
     if (outBox) outBox.classList.remove('hidden');
-    global.NescBridge?.refreshCard('tavolo', `${ctx} ${msg}`, 'M02', false, 'Autopsia sottotesto messaggio');
+    global.NescBridge?.refreshCard('guerra', `${ctx} ${msg}`, 'M02', false, 'Autopsia sottotesto messaggio');
 
     const lower = msg.toLowerCase();
     const flags = [];
@@ -332,7 +332,7 @@ Non giustificarti e non scrivere muri di testo. Usa una di queste due risposte s
       document.getElementById(id)?.addEventListener('input', (e) => {
         const val = e.target.value.trim();
         if (val) {
-          global.NescBridge?.refreshCard('tavolo', val, null, false, 'Arcano calibrato sul segnale inserito');
+          global.NescBridge?.refreshCard('guerra', val, null, false, 'Arcano calibrato sul segnale inserito');
         }
       });
     });
@@ -398,7 +398,7 @@ Non giustificarti e non scrivere muri di testo. Usa una di queste due risposte s
         return;
       }
       document.getElementById('dreamOutputPanel')?.classList.remove('hidden');
-      global.NescBridge?.refreshCard('tavolo', dream, 'M18', false, 'Autopsia Onirica AI');
+      global.NescBridge?.refreshCard('guerra', dream, 'M18', false, 'Autopsia Onirica AI');
       const sysPrompt = global.NescSessionPrompts.getPrompt('radiografia_onirica', global.NescBridge?.getProfile?.());
       global.NescBridge?.runCustomAi(
         e.currentTarget,
@@ -436,7 +436,7 @@ Non giustificarti e non scrivere muri di testo. Usa una di queste due risposte s
         return;
       }
       document.getElementById('msgTriageOutputPanel')?.classList.remove('hidden');
-      global.NescBridge?.refreshCard('tavolo', `${ctx} ${msg}`, 'M02', false, 'Autopsia sottotesto messaggio');
+      global.NescBridge?.refreshCard('guerra', `${ctx} ${msg}`, 'M02', false, 'Autopsia sottotesto messaggio');
       const sysPrompt = global.NescSessionPrompts.getPrompt('triage_messaggi', global.NescBridge?.getProfile?.());
       global.NescBridge?.runCustomAi(
         e.currentTarget,
