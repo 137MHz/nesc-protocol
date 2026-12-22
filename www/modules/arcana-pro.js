@@ -206,6 +206,16 @@
   }
 
   function getActiveTreeCards() {
+    for (let i = 0; i < 10; i++) {
+      const sel = document.getElementById(`treeSelect_${i}`);
+      const box = document.getElementById(`treeSlot_${i}`);
+      if (sel && sel.options.length > 1) {
+        treeSlots[i] = {
+          id: sel.value || treeSlots[i]?.id || '',
+          reversed: box ? box.classList.contains('is-reversed') : Boolean(treeSlots[i]?.reversed)
+        };
+      }
+    }
     return treeSlots
       .map((s, idx) => ({
         pos: idx + 1,

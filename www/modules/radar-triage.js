@@ -193,6 +193,16 @@
   }
 
   function getResolvedTriadItems() {
+    for (let i = 0; i < 3; i++) {
+      const sel = document.getElementById(`karmicSelect_${i}`);
+      const box = document.getElementById(`karmicSlot_${i}`);
+      if (sel && sel.options.length > 1) {
+        karmicSlots[i] = {
+          id: sel.value || karmicSlots[i]?.id || '',
+          reversed: box ? box.classList.contains('is-reversed') : Boolean(karmicSlots[i]?.reversed)
+        };
+      }
+    }
     return karmicSlots
       .map((s, idx) => {
         const card = getDeckCard(s.id);

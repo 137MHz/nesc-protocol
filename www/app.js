@@ -7,7 +7,7 @@
 (function () {
   'use strict';
 
-  const CACHE_VERSION = 'nesc-m3-v63';
+  const CACHE_VERSION = 'nesc-m3-v70';
   const STORAGE_MORNING_REMINDER = 'nesc_morning_reminder_v1';
   const STORAGE_AI_KEY = 'nesc_ai_settings_v1';
   const STORAGE_AI_LIVE_MODELS_KEY = 'nesc_ai_live_models_v1';
@@ -2806,7 +2806,21 @@
     saveCurrentDraftState();
   }
 
+  function syncCelticSlotsFromDom() {
+    for (let i = 0; i < 10; i++) {
+      const sel = $(`celticSelect_${i}`);
+      const box = $(`celticSlot_${i}`);
+      if (sel && sel.options.length > 1) {
+        celticSlotsState[i] = {
+          id: sel.value || celticSlotsState[i]?.id || '',
+          reversed: box ? box.classList.contains('is-reversed') : Boolean(celticSlotsState[i]?.reversed)
+        };
+      }
+    }
+  }
+
   function runCelticCrossLocal() {
+    syncCelticSlotsFromDom();
     $('celticError').classList.add('hidden');
     const question = $('inputCelticQuestion').value;
 
@@ -4029,7 +4043,7 @@
 
     if ($('settingsMetaInfo') && window.NescLexicon?.getPhraseStats) {
       const st = NescLexicon.getPhraseStats();
-      $('settingsMetaInfo').textContent = `NESC v63 • ${st.total} varianti offline (${NescLexicon.version})`;
+      $('settingsMetaInfo').textContent = `NESC v70 • ${st.total} varianti offline (${NescLexicon.version})`;
     }
 
     switchMainMenu('registro', false, false);
@@ -4411,11 +4425,11 @@
         const res = await NescLexicon.syncRemoteLexicon();
         const st = NescLexicon.getPhraseStats();
         if (res.updated) {
-          const msg = `NESC v63 • ${st.total} varianti (${res.source || 'Sync'}: ${res.version})`;
+          const msg = `NESC v70 • ${st.total} varianti (${res.source || 'Sync'}: ${res.version})`;
           if ($('settingsMetaInfo')) $('settingsMetaInfo').textContent = msg;
           showToast(`Dizionario sincronizzato (${st.total} varianti attive).`, 'ok');
         } else {
-          const msg = `NESC v63 • ${st.total} varianti locali (${res.reason || 'offline'})`;
+          const msg = `NESC v70 • ${st.total} varianti locali (${res.reason || 'offline'})`;
           if ($('settingsMetaInfo')) $('settingsMetaInfo').textContent = msg;
           showToast(`Dizionario locale attivo (${st.total} varianti). ${res.reason || ''}`, 'info');
         }
@@ -5039,6 +5053,7 @@
     });
 
     $('btnAiRunCeltic')?.addEventListener('click', (e) => {
+      syncCelticSlotsFromDom();
       const q = $('inputCelticQuestion').value.trim();
       if (q.length < 5 || celticSlotsState.some((s) => !s.id)) {
         $('celticError').textContent = 'Inserisci Domanda/Contesto e seleziona tutte le 10 carte.';
@@ -5363,8 +5378,22 @@
     else runQuickCutLocal();
   }
 
+  function syncQuickCutSlotsFromDom() {
+    for (let i = 0; i < 2; i++) {
+      const sel = $(`qcSelect_${i}`);
+      const box = $(`qcSlot_${i}`);
+      if (sel && sel.options.length > 1) {
+        quickCutSlots[i] = {
+          id: sel.value || quickCutSlots[i]?.id || '',
+          reversed: box ? box.classList.contains('is-reversed') : Boolean(quickCutSlots[i]?.reversed)
+        };
+      }
+    }
+  }
+
   function runQuickCutLocal() {
     try {
+      syncQuickCutSlotsFromDom();
       const q = $('inputQuickCutQuestion')?.value || '';
       const res = NescEngine.buildQuickCutReading(q, quickCutSlots);
       renderNescBlocks($('quickCutNarrative'), res.blocks);
@@ -5609,6 +5638,16 @@
       sendReadingTextToOracle($('quickCutNarrative')?.innerText || '');
     });
     $('btnAiRunQuickCut')?.addEventListener('click', (e) => {
+      for (let i = 0; i < 2; i++) {
+        const sel = $(`qcSelect_${i}`);
+        const box = $(`qcSlot_${i}`);
+        if (sel) {
+          quickCutSlots[i] = {
+            id: sel.value || '',
+            reversed: box ? box.classList.contains('is-reversed') : Boolean(quickCutSlots[i]?.reversed)
+          };
+        }
+      }
       const filled = quickCutSlots
         .map((s) => (s.id ? { card: findCardById(s.id), reversed: Boolean(s.reversed) } : null))
         .filter(Boolean);

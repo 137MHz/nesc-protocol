@@ -282,7 +282,23 @@
     `;
   }
 
+  function syncSibillaSlotsFromDom() {
+    const cfg = SIBILLA_SPREADS[currentSibillaMode] || SIBILLA_SPREADS.piramide10;
+    for (let i = 0; i < cfg.count; i++) {
+      const sel = document.getElementById(`sibSelect_${i}`);
+      const cardBox = document.getElementById(`sibSlot_${i}`);
+      if (sel && sel.options.length > 1) {
+        const val = sel.value || '';
+        sibillaSlots[i] = {
+          id: val || sibillaSlots[i]?.id || '',
+          reversed: cardBox ? cardBox.classList.contains('is-reversed') : Boolean(sibillaSlots[i]?.reversed)
+        };
+      }
+    }
+  }
+
   function getActiveSibillaItems() {
+    syncSibillaSlotsFromDom();
     const cfg = SIBILLA_SPREADS[currentSibillaMode] || SIBILLA_SPREADS.piramide10;
     const out = [];
     for (let i = 0; i < cfg.count; i++) {
@@ -493,6 +509,14 @@
         sibillaSlots[i] = { id: '', reversed: false };
       }
     }
+    buildSibillaBoardUi();
+    for (let i = 0; i < cfg.count; i++) {
+      const sel = document.getElementById(`sibSelect_${i}`);
+      if (sel && sel.options.length <= 1) {
+        buildSibillaBoardUi();
+        break;
+      }
+    }
     for (let i = 0; i < cfg.count; i++) syncSibillaSlotVisual(i);
     renderSibillaRealTable();
   }
@@ -509,30 +533,24 @@
     const chrono = computeUniversalBallisticMetrics(active.map((x) => ({ card: x.card, reversed: x.reversed })));
     const apex = active[active.length - 1];
 
+    const activeByPos = new Map(active.map((it) => [it.pos - 1, it]));
+    const orderedRoster = active
+      .map((it) => `${it.pos}. **${it.card.name}**${it.reversed ? ' (Rev)' : ''}`)
+      .join(' • ');
     const levelSummaries = cfg.rows.map((row) => {
-      const rowCards = row.indices.map((idx) => active[idx]).filter(Boolean);
+      const rowCards = row.indices.map((idx) => activeByPos.get(idx)).filter(Boolean);
       const desc = rowCards
-        .map((it) => `**${it.card.name}** (${it.card.suit}${it.reversed ? ', Rev' : ''}): ${it.reversed ? it.card.shadow : it.card.open}`)
+        .map((it) => `${it.role}: **${it.card.name}** (${it.card.suit}${it.reversed ? ', Rev' : ''}) — ${it.reversed ? it.card.shadow : it.card.open}`)
         .join(' • ');
       return `• ${row.label}: ${desc}`;
     });
 
     const apexMeaning = apex.reversed ? apex.card.shadow : apex.card.open;
     const report =
-      `🃏 ${cfg.label} — Quesito: "${q}"
-
-` +
-      `📐 Scomposizione dei livelli
-${levelSummaries.join('\n')}
-
-` +
-      `⏱️ Cronometro Balistico
-• Finestra temporale: ${chrono.windowLabel}
-• Velocità semi: ${chrono.speedIndex}/100 • Probabilità di impatto: ${chrono.probability}%
-
-` +
-      `🎯 Punta della stesa & Verdetto secco
-La stesa converge su **${apex.card.name}** (${apex.card.suit}${apex.reversed ? ' Rovesciata' : ''}): ${apexMeaning}. Taglia le dispersioni dei livelli esterni e agisci sul nodo indicato dalla punta.`;
+      `🃏 ${cfg.label} — Quesito: "${q}"\n• Lame lette: ${orderedRoster}\n\n` +
+      `📐 Scomposizione dei livelli\n${levelSummaries.join('\n')}\n\n` +
+      `⏱️ Cronometro Balistico\n• Finestra temporale: ${chrono.windowLabel}\n• Velocità semi: ${chrono.speedIndex}/100 • Probabilità di impatto: ${chrono.probability}%\n\n` +
+      `🎯 Punta della stesa & Verdetto secco\nLa stesa converge su **${apex.card.name}** (${apex.card.suit}${apex.reversed ? ' Rovesciata' : ''}): ${apexMeaning}. Taglia le dispersioni dei livelli esterni e agisci sul nodo indicato dalla punta.`;
 
     const outBox = document.getElementById('sibillaOutputPanel');
     const outBody = document.getElementById('sibillaNarrative');
@@ -721,13 +739,13 @@ ${proto.protocol}`;
       const q = document.getElementById('inputSibillaQuestion')?.value.trim() || 'Lettura situazione attuale';
       const chrono = computeUniversalBallisticMetrics(active.map((x) => ({ card: x.card, reversed: x.reversed })));
       const cardsList = active
-        .map((it) => `${it.role}: ${it.card.name} (${it.card.suit}${it.reversed ? ' - Rovesciata' : ' - Dritta'})`)
+        .map((it) => `${it.role} [ID ${it.card.id}]: ${it.card.name} (${it.card.suit}${it.reversed ? ' - Rovesciata' : ' - Dritta'})`)
         .join('\n');
 
       document.getElementById('sibillaOutputPanel')?.classList.remove('hidden');
       const userName = global.NescSessionPrompts?.getUserCallName?.(global.NescBridge?.getProfile?.()) || "l'utente";
       const sysPrompt = `Sei Nesc, analista implacabile della Vera Sibilla Italiana (mazzo da 52 carte), e ti rivolgi direttamente a ${userName}.
-REGOLA ASSOLUTA: Basati ESCLUSIVAMENTE sul significato delle carte della Vera Sibilla estratte e sulla domanda attuale. Divieto assoluto di alludere a dati biografici esterni.
+REGOLA ASSOLUTA: Basati ESCLUSIVAMENTE sulle carte della Vera Sibilla ELENCATE QUI SOTTO (rispettando posizione, nome esatto e verso Dritto/Rovesciato senza sostituirle o inventarne altre) e sulla domanda attuale. Divieto assoluto di alludere a dati biografici esterni.
 Stesa attiva: ${cfg.label}.
 Niente cancelletti (#) nei titoli: usa emoji + Titolo con prima lettera maiuscola e nomi carte in **grassetto**.
 Struttura obbligatoria in 3 blocchi:
@@ -740,8 +758,8 @@ Struttura obbligatoria in 3 blocchi:
         document.getElementById('sibillaNarrative'),
         sysPrompt,
         `Domanda: ${q}
+Conteggio esatto lame: ${cfg.count} (usa SOLO queste, in questo ordine esatto):
 
-Carte Vera Sibilla Italiana:
 ${cardsList}`,
         0.72,
         false,
