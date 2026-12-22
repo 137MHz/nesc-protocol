@@ -240,6 +240,8 @@
     const hudMeta = document.getElementById('pitaHudMetaGrid');
     const coreGrid = document.getElementById('pitaCoreCardsGrid');
     const eqBadge = document.getElementById('pitaEquationBadge');
+    const guestBanner = document.getElementById('pitaGuestBanner');
+    if (guestBanner) guestBanner.classList.toggle('hidden', Boolean(profile));
     const M = global.NescEngine?.MEANINGS;
     if (!M) return;
 
@@ -287,7 +289,7 @@
           .map((p) => {
             const isDebt = p.tone === 'debt';
             return `
-              <button type="button" class="num-card ${isDebt ? 'karmic-debt-card' : ''}" data-pita-digit="${p.digit}" style="text-align:left;cursor:pointer;">
+              <button type="button" class="num-card ${isDebt ? 'karmic-debt-card' : ''}" data-pita-code="${esc(p.code)}" data-pita-digit="${p.digit}" style="text-align:left;cursor:pointer;">
                 <div class="num-card-label">${esc(p.tag)} • ${esc(p.sub)}</div>
                 <div class="num-card-value-row">
                   <div class="num-card-value">${esc(p.code)}</div>

@@ -4099,7 +4099,7 @@ input[type="time"].m3-input::-webkit-calendar-picker-indicator {
 
 
 /* ==========================================================================
-   V60: MINI-PLAYER AUDIO FLOTTANTE TTS + CONTROLLI VOCE NEURALE
+   V72: MINI-PLAYER AUDIO FLOTTANTE MATERIAL 3 CYBERPUNK (PLAY • PAUSA • STOP • RATE)
    ========================================================================== */
 .nesc-audio-player {
   position: fixed;
@@ -4109,31 +4109,46 @@ input[type="time"].m3-input::-webkit-calendar-picker-indicator {
   margin: 0 auto;
   z-index: 1150;
   width: auto;
-  max-width: min(560px, calc(100vw - 20px));
+  max-width: min(540px, calc(100vw - 20px));
   box-sizing: border-box;
+  overflow: hidden;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.5rem;
-  padding: 0.5rem 0.72rem;
-  border-radius: 18px;
-  background: color-mix(in srgb, var(--md-surface-container) 95%, var(--md-bg));
-  border: 1px solid var(--glitch-cyan);
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.52), 0 0 16px rgba(0, 240, 255, 0.14);
+  gap: 0.55rem;
+  padding: 0.48rem 0.68rem 0.56rem;
+  border-radius: 22px;
+  background: color-mix(in srgb, var(--md-surface-low) 92%, transparent);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid var(--md-outline-variant);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.05);
   animation: m3BottomSheetUp 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.nesc-audio-player::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 16px;
+  right: 16px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--glitch-cyan), var(--md-primary), transparent);
+  opacity: 0.8;
+  pointer-events: none;
 }
 
 .audio-player-info {
   display: flex;
   align-items: center;
-  gap: 0.55rem;
+  gap: 0.52rem;
   min-width: 0;
   flex: 1;
 }
 
 .audio-wave-dot {
-  width: 10px;
-  height: 10px;
+  width: 9px;
+  height: 9px;
   border-radius: 50%;
   background: var(--glitch-cyan);
   box-shadow: 0 0 10px var(--glitch-cyan);
@@ -4141,22 +4156,35 @@ input[type="time"].m3-input::-webkit-calendar-picker-indicator {
   animation: coreBeat 1.2s ease-in-out infinite;
 }
 
+.nesc-audio-player.is-paused .audio-wave-dot {
+  animation: none;
+  background: var(--md-secondary);
+  box-shadow: none;
+  opacity: 0.65;
+}
+
 .audio-player-meta {
   display: flex;
   flex-direction: column;
   min-width: 0;
+  gap: 1px;
 }
 
 .audio-player-kicker {
   font-family: 'Roboto Mono', monospace !important;
-  font-size: 0.6rem;
+  font-size: 0.58rem;
   font-weight: 800;
   letter-spacing: 0.07em;
   color: var(--glitch-cyan);
+  text-transform: uppercase;
+}
+
+.nesc-audio-player.is-paused .audio-player-kicker {
+  color: var(--md-on-surface-variant);
 }
 
 .audio-player-preview {
-  font-size: 0.76rem;
+  font-size: 0.74rem;
   font-weight: 600;
   color: var(--md-on-surface);
   white-space: nowrap;
@@ -4167,6 +4195,93 @@ input[type="time"].m3-input::-webkit-calendar-picker-indicator {
 .audio-player-controls {
   display: flex;
   align-items: center;
-  gap: 0.38rem;
+  gap: 0.3rem;
   flex-shrink: 0;
+}
+
+.audio-ico-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 12px;
+  border: 1px solid var(--md-outline-variant);
+  background: var(--md-surface-container);
+  color: var(--md-on-surface);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  cursor: pointer;
+  transition: transform 0.14s cubic-bezier(0.34, 1.56, 0.64, 1),
+              background-color 0.16s ease,
+              border-color 0.16s ease,
+              color 0.16s ease;
+}
+
+.audio-ico-btn svg {
+  width: 16px;
+  height: 16px;
+  display: block;
+}
+
+.audio-ico-btn:active {
+  transform: scale(0.91);
+}
+
+.audio-ico-btn.is-active {
+  background: var(--md-primary-container);
+  border-color: var(--glitch-cyan);
+  color: var(--glitch-cyan);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--glitch-cyan) 22%, transparent);
+}
+
+.audio-ico-btn.is-stop:hover,
+.audio-ico-btn.is-stop:active {
+  border-color: var(--md-error);
+  color: var(--md-error);
+}
+
+.audio-rate-pill {
+  min-width: 44px;
+  height: 34px;
+  padding: 0 0.45rem;
+  border-radius: 12px;
+  border: 1px solid var(--md-outline-variant);
+  background: var(--md-surface-high);
+  color: var(--md-on-surface);
+  font-family: 'Roboto Mono', monospace !important;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.14s cubic-bezier(0.34, 1.56, 0.64, 1),
+              border-color 0.16s ease,
+              color 0.16s ease;
+}
+
+.audio-rate-pill:active {
+  transform: scale(0.92);
+  border-color: var(--glitch-cyan);
+  color: var(--glitch-cyan);
+}
+
+.audio-player-progress-track {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background: color-mix(in srgb, var(--md-outline-variant) 45%, transparent);
+  pointer-events: none;
+}
+
+.audio-player-progress-fill {
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, var(--glitch-cyan), var(--md-primary));
+  transform-origin: left center;
+  transform: scaleX(0);
+  transition: transform 0.25s ease;
 }

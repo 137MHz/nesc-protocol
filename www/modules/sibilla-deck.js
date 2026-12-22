@@ -290,15 +290,15 @@
       if (sel && sel.options.length > 1) {
         const val = sel.value || '';
         sibillaSlots[i] = {
-          id: val || sibillaSlots[i]?.id || '',
+          id: val,
           reversed: cardBox ? cardBox.classList.contains('is-reversed') : Boolean(sibillaSlots[i]?.reversed)
         };
       }
     }
   }
 
-  function getActiveSibillaItems() {
-    syncSibillaSlotsFromDom();
+  function getActiveSibillaItems(syncFromDom = false) {
+    if (syncFromDom) syncSibillaSlotsFromDom();
     const cfg = SIBILLA_SPREADS[currentSibillaMode] || SIBILLA_SPREADS.piramide10;
     const out = [];
     for (let i = 0; i < cfg.count; i++) {
@@ -445,13 +445,13 @@
           global.NescBridge?.openCardModal?.({ ...card, isSibilla: true }, st.reversed, all52);
         }
       });
-      syncSibillaSlotVisual(i);
+      syncSibillaSlotVisual(i, true);
     }
     updateSibillaHuds();
     renderSibillaRealTable();
   }
 
-  function syncSibillaSlotVisual(idx) {
+  function syncSibillaSlotVisual(idx, skipHud = false) {
     const slot = sibillaSlots[idx];
     const sel = document.getElementById(`sibSelect_${idx}`);
     const thumb = document.getElementById(`sibThumb_${idx}`);
@@ -475,8 +475,10 @@
     } else if (thumb) {
       thumb.innerHTML = '❖';
     }
-    updateSibillaHuds();
-    renderSibillaRealTable();
+    if (!skipHud) {
+      updateSibillaHuds();
+      renderSibillaRealTable();
+    }
   }
 
   function updateSibillaHuds() {
@@ -510,19 +512,10 @@
       }
     }
     buildSibillaBoardUi();
-    for (let i = 0; i < cfg.count; i++) {
-      const sel = document.getElementById(`sibSelect_${i}`);
-      if (sel && sel.options.length <= 1) {
-        buildSibillaBoardUi();
-        break;
-      }
-    }
-    for (let i = 0; i < cfg.count; i++) syncSibillaSlotVisual(i);
-    renderSibillaRealTable();
   }
 
   function runSibillaOffline() {
-    const active = getActiveSibillaItems();
+    const active = getActiveSibillaItems(true);
     const cfg = SIBILLA_SPREADS[currentSibillaMode] || SIBILLA_SPREADS.piramide10;
     if (active.length < cfg.count) {
       global.NescBridge?.toast(`Completa o estrai tutte le ${cfg.count} lame della ${cfg.label}.`, 'err');
@@ -730,7 +723,7 @@ ${proto.protocol}`;
     });
 
     document.getElementById('btnAiRunSibilla')?.addEventListener('click', (e) => {
-      const active = getActiveSibillaItems();
+      const active = getActiveSibillaItems(true);
       const cfg = SIBILLA_SPREADS[currentSibillaMode] || SIBILLA_SPREADS.piramide10;
       if (active.length < cfg.count) {
         global.NescBridge?.toast(`Estrai o seleziona tutte le ${cfg.count} lame della ${cfg.label}.`, 'err');

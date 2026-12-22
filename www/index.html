@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Roboto+Mono:wght@400;500;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=61" />
+  <link rel="stylesheet" href="styles.css?v=72" />
 </head>
 <body>
   <svg width="0" height="0" style="position:absolute;visibility:hidden;" aria-hidden="true">
@@ -489,6 +489,15 @@
           </div>
 
           <div class="sub-pane hidden" id="sub-reg-mappa-pitagorica">
+            <div class="m3-card hidden" id="pitaGuestBanner" style="margin-bottom:0.85rem;">
+              <div class="card-header-row" style="margin-bottom:0;">
+                <div>
+                  <span class="m3-overline">Modalità Consultazione Libera</span>
+                  <div class="m3-box-title">Nessun profilo personale attivo</div>
+                </div>
+                <button type="button" class="m3-btn m3-btn-filled m3-btn-sm" id="btnPitaBackToOnboarding">← Crea Profilo Identità</button>
+              </div>
+            </div>
             <div class="m3-card" style="margin-bottom:0.85rem;">
               <div class="card-header-row">
                 <div>
@@ -2297,9 +2306,10 @@
                 <div class="field-group field-grow">
                   <label for="selectTtsRate">Ritmo lettura</label>
                   <select id="selectTtsRate" class="m3-input">
-                    <option value="0.94">0.94× (Calmo)</option>
+                    <option value="0.9">0.90× (Calmo)</option>
                     <option value="1.0" selected>1.00× (Naturale)</option>
-                    <option value="1.12">1.12× (Dinamico)</option>
+                    <option value="1.15">1.15× (Dinamico)</option>
+                    <option value="1.25">1.25× (Rapido)</option>
                   </select>
                 </div>
                 <div class="field-group field-grow">
@@ -2355,7 +2365,7 @@
             </div>
 
             <div class="card-header-row" style="margin-top:0.75rem;margin-bottom:0;padding-top:0.65rem;border-top:1px solid var(--md-outline-variant);">
-              <span class="m3-helper-text" id="settingsMetaInfo">NESC v70 • Dizionario combinatorio pronto</span>
+              <span class="m3-helper-text" id="settingsMetaInfo">NESC v73 • Dizionario combinatorio pronto</span>
               <button type="button" class="m3-btn m3-btn-text m3-btn-sm" id="btnSyncRemoteLexicon">↻ Aggiorna dizionario</button>
             </div>
           </div>
@@ -2433,13 +2443,24 @@
     <div class="audio-player-info">
       <span class="audio-wave-dot" aria-hidden="true"></span>
       <div class="audio-player-meta">
-        <span class="audio-player-kicker" id="audioPlayerStatus">VOCE NESC IN RIPRODUZIONE</span>
+        <span class="audio-player-kicker" id="audioPlayerStatus">VOCE NESC • PLAY</span>
         <span class="audio-player-preview" id="audioPlayerPreview">Lettura responso in corso...</span>
       </div>
     </div>
     <div class="audio-player-controls">
-      <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm" id="btnAudioPlayerRate" title="Cambia velocità">1.0×</button>
-      <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnAudioPlayerStop" title="Ferma lettura">⏹ Stop</button>
+      <button type="button" class="audio-ico-btn is-active" id="btnAudioPlayerPlay" title="Riproduci / Riprendi" aria-label="Play">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5L8 5.5z" fill="currentColor"/></svg>
+      </button>
+      <button type="button" class="audio-ico-btn" id="btnAudioPlayerPause" title="Metti in pausa" aria-label="Pausa">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="5.5" width="4" height="13" rx="1.2" fill="currentColor"/><rect x="13.5" y="5.5" width="4" height="13" rx="1.2" fill="currentColor"/></svg>
+      </button>
+      <button type="button" class="audio-ico-btn is-stop" id="btnAudioPlayerStop" title="Ferma e chiudi" aria-label="Stop">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="6.5" width="11" height="11" rx="2" fill="currentColor"/></svg>
+      </button>
+      <button type="button" class="audio-rate-pill" id="btnAudioPlayerRate" title="Cambia velocità di lettura" aria-label="Velocità">1.0×</button>
+    </div>
+    <div class="audio-player-progress-track" aria-hidden="true">
+      <div class="audio-player-progress-fill" id="audioPlayerProgressFill"></div>
     </div>
   </div>
 
@@ -2506,17 +2527,17 @@
       }
     })();
   </script>
-  <script src="auth-sync.js?v=61"></script>
-  <script src="lexicon.js?v=61"></script>
-  <script src="engine.js?v=61"></script>
-  <script src="tarot-art.js?v=61"></script>
-  <script src="charts.js?v=61"></script>
-  <script src="modules/session-prompts.js?v=61"></script>
-  <script src="modules/arcana-pro.js?v=61"></script>
-  <script src="modules/radar-triage.js?v=61"></script>
-  <script src="modules/war-room.js?v=61"></script>
-  <script src="modules/sibilla-deck.js?v=61"></script>
-  <script src="modules/pitagorica-map.js?v=61"></script>
-  <script src="app.js?v=61"></script>
+  <script src="auth-sync.js?v=72"></script>
+  <script src="lexicon.js?v=72"></script>
+  <script src="engine.js?v=72"></script>
+  <script src="tarot-art.js?v=72"></script>
+  <script src="charts.js?v=72"></script>
+  <script src="modules/session-prompts.js?v=72"></script>
+  <script src="modules/arcana-pro.js?v=72"></script>
+  <script src="modules/radar-triage.js?v=72"></script>
+  <script src="modules/war-room.js?v=72"></script>
+  <script src="modules/sibilla-deck.js?v=72"></script>
+  <script src="modules/pitagorica-map.js?v=72"></script>
+  <script src="app.js?v=72"></script>
 </body>
 </html>

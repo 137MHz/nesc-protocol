@@ -162,7 +162,7 @@
     });
   }
 
-  function syncTreeSlotVisual(idx) {
+  function syncTreeSlotVisual(idx, skipHud = false) {
     const slot = treeSlots[idx];
     const sel = document.getElementById(`treeSelect_${idx}`);
     const thumb = document.getElementById(`treeThumb_${idx}`);
@@ -187,7 +187,7 @@
       void thumb.offsetWidth;
       thumb.classList.add('nesc-card-flip');
     }
-    renderTreeRealTableAndHud();
+    if (!skipHud) renderTreeRealTableAndHud();
   }
 
   function drawTreeOfLife10() {
@@ -201,19 +201,22 @@
       id: c.id,
       reversed: allowRev ? Math.random() < 0.35 : false
     }));
-    for (let i = 0; i < 10; i++) syncTreeSlotVisual(i);
+    for (let i = 0; i < 10; i++) syncTreeSlotVisual(i, true);
+    renderTreeRealTableAndHud();
     syncContextualCardFromTree();
   }
 
-  function getActiveTreeCards() {
-    for (let i = 0; i < 10; i++) {
-      const sel = document.getElementById(`treeSelect_${i}`);
-      const box = document.getElementById(`treeSlot_${i}`);
-      if (sel && sel.options.length > 1) {
-        treeSlots[i] = {
-          id: sel.value || treeSlots[i]?.id || '',
-          reversed: box ? box.classList.contains('is-reversed') : Boolean(treeSlots[i]?.reversed)
-        };
+  function getActiveTreeCards(syncFromDom = false) {
+    if (syncFromDom) {
+      for (let i = 0; i < 10; i++) {
+        const sel = document.getElementById(`treeSelect_${i}`);
+        const box = document.getElementById(`treeSlot_${i}`);
+        if (sel && sel.options.length > 1) {
+          treeSlots[i] = {
+            id: sel.value || '',
+            reversed: box ? box.classList.contains('is-reversed') : Boolean(treeSlots[i]?.reversed)
+          };
+        }
       }
     }
     return treeSlots
@@ -227,7 +230,7 @@
   }
 
   function runTreeReadingOffline() {
-    const active = getActiveTreeCards();
+    const active = getActiveTreeCards(true);
     const outBox = document.getElementById('treeOutputPanel');
     const outBody = document.getElementById('treeNarrative');
     if (!active.length) {
@@ -266,7 +269,7 @@
     const rawBlock = document.getElementById('inputElementsBlock')?.value.trim() || '';
 
     if (source === 'tree') {
-      const cards = getActiveTreeCards();
+      const cards = getActiveTreeCards(true);
       if (!cards.length) {
         global.NescBridge?.toast('Stendi prima le carte sull’Albero della Vita o scegli "Blocco testuale".', 'err');
         return null;
@@ -465,7 +468,7 @@ ${gateObj.price} Se resti fermo a metà del guado, paghi il logorio del blocco s
     });
 
     document.getElementById('btnAiRunTree')?.addEventListener('click', (e) => {
-      const active = getActiveTreeCards();
+      const active = getActiveTreeCards(true);
       if (!active.length) {
         global.NescBridge?.toast('Stendi prima le 10 carte sull’Albero della Vita.', 'err');
         return;

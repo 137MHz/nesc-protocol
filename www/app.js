@@ -7,7 +7,7 @@
 (function () {
   'use strict';
 
-  const CACHE_VERSION = 'nesc-m3-v70';
+  const CACHE_VERSION = 'nesc-m3-v73';
   const STORAGE_MORNING_REMINDER = 'nesc_morning_reminder_v1';
   const STORAGE_AI_KEY = 'nesc_ai_settings_v1';
   const STORAGE_AI_LIVE_MODELS_KEY = 'nesc_ai_live_models_v1';
@@ -353,12 +353,24 @@
   }
 
   const STORAGE_TTS_PREFS = 'nesc_tts_prefs_v2';
+  const TTS_RATE_STEPS = [0.9, 1.0, 1.15, 1.25];
   let ttsPrefs = { voiceUri: 'auto', rate: 1.0, pitch: 1.0 };
   let activeTtsBtn = null;
-  let isNativeTtsSpeaking = false;
   let activeNeuralAudio = null;
-  let lastSpokenRawText = '';
+  let activeNeuralUrl = '';
   let cachedItalianVoices = [];
+
+  let ttsSessionId = 0;
+  let ttsState = 'idle'; // 'idle' | 'playing' | 'paused'
+  let ttsChunks = [];
+  let ttsChunkIndex = 0;
+  let ttsFullCleanText = '';
+  let ttsEngineLabel = 'IT-IT';
+
+  function formatRateLabel(r) {
+    const val = Number(r) || 1.0;
+    return `${val.toFixed(2).replace(/0$/, '')}×`;
+  }
 
   function loadTtsPrefs() {
     try {
@@ -425,9 +437,14 @@
     const sel = $('selectTtsVoice');
     const rateSel = $('selectTtsRate');
     const pitchSel = $('selectTtsPitch');
-    if (rateSel) rateSel.value = String(ttsPrefs.rate || 1.0);
+    const nearestRate = TTS_RATE_STEPS.reduce((best, s) =>
+      Math.abs(s - (Number(ttsPrefs.rate) || 1.0)) < Math.abs(best - (Number(ttsPrefs.rate) || 1.0)) ? s : best,
+      1.0
+    );
+    ttsPrefs.rate = nearestRate;
+    if (rateSel) rateSel.value = String(nearestRate);
     if (pitchSel) pitchSel.value = String(ttsPrefs.pitch || 1.0);
-    if ($('btnAudioPlayerRate')) $('btnAudioPlayerRate').textContent = `${Number(ttsPrefs.rate || 1.0).toFixed(2).replace(/\.00$/, '.0')}×`;
+    if ($('btnAudioPlayerRate')) $('btnAudioPlayerRate').textContent = formatRateLabel(nearestRate);
 
     if (!sel) return;
     const voices = await discoverItalianVoices();
@@ -457,127 +474,126 @@
       .trim();
   }
 
-  function showAudioMiniPlayer(previewText, labelText = 'VOCE NESC IN RIPRODUZIONE') {
+  function splitTextIntoSpeechChunks(cleanText) {
+    const rawParts = cleanText.match(/[^.!?]+[.!?]*/g) || [cleanText];
+    const chunks = [];
+    let buffer = '';
+    for (const part of rawParts) {
+      const trimmed = part.trim();
+      if (!trimmed) continue;
+      if (buffer && (buffer.length + trimmed.length + 1) > 220) {
+        chunks.push(buffer);
+        buffer = trimmed;
+      } else {
+        buffer = buffer ? `${buffer} ${trimmed}` : trimmed;
+      }
+    }
+    if (buffer) chunks.push(buffer);
+    return chunks.length ? chunks : [cleanText];
+  }
+
+  function updateAudioMiniPlayerUi() {
     const bar = $('nescAudioPlayer');
     if (!bar) return;
-    if ($('audioPlayerStatus')) $('audioPlayerStatus').textContent = labelText;
-    if ($('audioPlayerPreview')) $('audioPlayerPreview').textContent = previewText.slice(0, 85);
-    bar.classList.remove('hidden');
-  }
-
-  function hideAudioMiniPlayer() {
-    $('nescAudioPlayer')?.classList.add('hidden');
-  }
-
-  function stopSpeech() {
-    const nativeTts = getNativeTtsPlugin();
-    if (nativeTts && isNativeTtsSpeaking) {
-      isNativeTtsSpeaking = false;
-      nativeTts.stop().catch(() => {});
+    if (ttsState === 'idle') {
+      bar.classList.add('hidden');
+      bar.classList.remove('is-paused');
+      return;
     }
-    if (activeNeuralAudio) {
-      try {
-        activeNeuralAudio.pause();
-        activeNeuralAudio.src = '';
-      } catch (_) {}
-      activeNeuralAudio = null;
+    bar.classList.remove('hidden');
+    bar.classList.toggle('is-paused', ttsState === 'paused');
+
+    const playBtn = $('btnAudioPlayerPlay');
+    const pauseBtn = $('btnAudioPlayerPause');
+    if (playBtn) playBtn.classList.toggle('is-active', ttsState === 'playing');
+    if (pauseBtn) pauseBtn.classList.toggle('is-active', ttsState === 'paused');
+
+    if ($('btnAudioPlayerRate')) {
+      $('btnAudioPlayerRate').textContent = formatRateLabel(ttsPrefs.rate);
+    }
+
+    const total = Math.max(1, ttsChunks.length);
+    const cur = Math.min(ttsChunkIndex + 1, total);
+    const statusTxt = ttsState === 'paused'
+      ? `IN PAUSA • ${ttsEngineLabel}`
+      : `VOCE NESC • ${ttsEngineLabel}`;
+    if ($('audioPlayerStatus')) $('audioPlayerStatus').textContent = statusTxt;
+
+    const previewSrc = ttsChunks[ttsChunkIndex] || ttsFullCleanText || 'Lettura responso...';
+    if ($('audioPlayerPreview')) $('audioPlayerPreview').textContent = previewSrc.slice(0, 90);
+
+    const progFill = $('audioPlayerProgressFill');
+    if (progFill) {
+      let ratio = cur / total;
+      if (activeNeuralAudio && activeNeuralAudio.duration > 0) {
+        ratio = Math.min(1, Math.max(0, activeNeuralAudio.currentTime / activeNeuralAudio.duration));
+      }
+      progFill.style.transform = `scaleX(${ratio.toFixed(3)})`;
+    }
+  }
+
+  async function haltCurrentAudioEngines(keepNeuralAudio = false) {
+    const nativeTts = getNativeTtsPlugin();
+    if (nativeTts) {
+      try { await nativeTts.stop(); } catch (_) {}
     }
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       try { window.speechSynthesis.cancel(); } catch (_) {}
     }
+    if (activeNeuralAudio) {
+      try { activeNeuralAudio.pause(); } catch (_) {}
+      if (!keepNeuralAudio) {
+        try { activeNeuralAudio.src = ''; } catch (_) {}
+        if (activeNeuralUrl) {
+          try { URL.revokeObjectURL(activeNeuralUrl); } catch (_) {}
+          activeNeuralUrl = '';
+        }
+        activeNeuralAudio = null;
+      }
+    }
+  }
+
+  function stopSpeech() {
+    ttsSessionId += 1;
+    ttsState = 'idle';
+    ttsChunks = [];
+    ttsChunkIndex = 0;
+    haltCurrentAudioEngines(false);
     if (activeTtsBtn) {
       activeTtsBtn.textContent = '🔊 Ascolta';
       activeTtsBtn = null;
     }
-    hideAudioMiniPlayer();
+    updateAudioMiniPlayerUi();
   }
 
-  async function speakWithOpenAiNeural(cleanText, btnEl) {
-    if (btnEl) {
-      activeTtsBtn = btnEl;
-      btnEl.textContent = '⏹ Stop';
-    }
-    showAudioMiniPlayer(cleanText, 'VOCE NEURALE HD • ONYX');
-    const res = await fetch('https://api.openai.com/v1/audio/speech', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${aiSettings.apiKey}`
-      },
-      body: JSON.stringify({
-        model: 'tts-1',
-        voice: 'onyx',
-        input: cleanText.slice(0, 4000),
-        speed: Number(ttsPrefs.rate) || 1.0
-      })
-    });
-    if (!res.ok) throw new Error('OpenAI TTS non disponibile');
-    const blob = await res.blob();
-    const url = URL.createObjectURL(blob);
-    const audio = new Audio(url);
-    activeNeuralAudio = audio;
-    audio.onended = () => {
-      URL.revokeObjectURL(url);
-      if (activeTtsBtn === btnEl) stopSpeech();
-    };
-    audio.onerror = () => {
-      URL.revokeObjectURL(url);
-      stopSpeech();
-    };
-    await audio.play();
+  async function pauseSpeech() {
+    if (ttsState !== 'playing') return;
+    ttsSessionId += 1;
+    ttsState = 'paused';
+    await haltCurrentAudioEngines(true);
+    if (activeTtsBtn) activeTtsBtn.textContent = '▶ Riprendi';
+    updateAudioMiniPlayerUi();
   }
 
-  async function speakItalianText(rawText, btnEl) {
+  async function playFromCurrentChunk(mySession) {
     const nativeTts = getNativeTtsPlugin();
     const hasWebSpeech = typeof window !== 'undefined' && 'speechSynthesis' in window;
-
-    if (activeTtsBtn === btnEl && (isNativeTtsSpeaking || activeNeuralAudio || (hasWebSpeech && window.speechSynthesis.speaking))) {
-      stopSpeech();
-      return;
-    }
-    stopSpeech();
-
-    lastSpokenRawText = String(rawText || '');
-    const clean = cleanTextForSpeech(lastSpokenRawText);
-
-    if (!clean) {
-      showToast('Nessun testo disponibile da leggere.', 'err');
-      return;
-    }
-
-    if (
-      ttsPrefs.voiceUri === 'openai_neural' &&
-      aiSettings.mode === 'byok' &&
-      aiSettings.provider === 'openai' &&
-      aiSettings.apiKey
-    ) {
-      try {
-        await speakWithOpenAiNeural(clean, btnEl);
-        return;
-      } catch (_) {}
-    }
-
     const explicitVoice =
       ttsPrefs.voiceUri && ttsPrefs.voiceUri !== 'auto'
         ? cachedItalianVoices.find((v) => v.voiceURI === ttsPrefs.voiceUri) || null
         : null;
-
     const rateVal = Number(ttsPrefs.rate) || 1.0;
     const pitchVal = Number(ttsPrefs.pitch) || 1.0;
 
     if (nativeTts) {
+      ttsEngineLabel = 'IT-IT';
+      updateAudioMiniPlayerUi();
       try {
-        if (btnEl) {
-          activeTtsBtn = btnEl;
-          btnEl.textContent = '⏹ Stop';
-        }
-        isNativeTtsSpeaking = true;
-        showAudioMiniPlayer(clean, 'VOCE NESC • IT-IT');
-        const chunks = clean.match(/.{1,3000}(?:\s|$)/g) || [clean];
-        for (const chunk of chunks) {
-          if (!isNativeTtsSpeaking) break;
+        while (ttsChunkIndex < ttsChunks.length) {
+          if (mySession !== ttsSessionId || ttsState !== 'playing') return;
+          updateAudioMiniPlayerUi();
           const opts = {
-            text: chunk.trim(),
+            text: ttsChunks[ttsChunkIndex],
             lang: 'it-IT',
             rate: rateVal,
             pitch: pitchVal,
@@ -588,36 +604,195 @@
             opts.voice = explicitVoice.index;
           }
           await nativeTts.speak(opts);
+          if (mySession !== ttsSessionId || ttsState !== 'playing') return;
+          ttsChunkIndex += 1;
         }
-        if (activeTtsBtn === btnEl) stopSpeech();
-        return;
+        if (mySession === ttsSessionId) stopSpeech();
       } catch (err) {
+        if (mySession !== ttsSessionId) return;
         stopSpeech();
         showToast(`Errore voce Android: ${err?.message || 'voce italiana non disponibile'}`, 'err');
-        return;
       }
+      return;
     }
 
     if (!hasWebSpeech) {
+      stopSpeech();
       showToast('Sintesi vocale non supportata in questo browser.', 'err');
       return;
     }
 
-    const utter = new SpeechSynthesisUtterance(clean);
-    utter.lang = 'it-IT';
-    utter.rate = rateVal || 1.02;
-    utter.pitch = pitchVal || 1.0;
-    if (explicitVoice?.rawVoice) {
-      utter.voice = explicitVoice.rawVoice;
+    ttsEngineLabel = 'IT-IT';
+    updateAudioMiniPlayerUi();
+
+    const speakNextWebChunk = () => {
+      if (mySession !== ttsSessionId || ttsState !== 'playing') return;
+      if (ttsChunkIndex >= ttsChunks.length) {
+        stopSpeech();
+        return;
+      }
+      updateAudioMiniPlayerUi();
+      const utter = new SpeechSynthesisUtterance(ttsChunks[ttsChunkIndex]);
+      utter.lang = 'it-IT';
+      utter.rate = rateVal;
+      utter.pitch = pitchVal;
+      if (explicitVoice?.rawVoice) {
+        utter.voice = explicitVoice.rawVoice;
+      }
+      utter.onend = () => {
+        if (mySession !== ttsSessionId || ttsState !== 'playing') return;
+        ttsChunkIndex += 1;
+        speakNextWebChunk();
+      };
+      utter.onerror = () => {
+        if (mySession !== ttsSessionId) return;
+        stopSpeech();
+      };
+      window.speechSynthesis.speak(utter);
+    };
+
+    speakNextWebChunk();
+  }
+
+  async function resumeSpeech() {
+    if (ttsState === 'playing') return;
+    if (ttsState !== 'paused') return;
+
+    ttsState = 'playing';
+    if (activeTtsBtn) activeTtsBtn.textContent = '⏹ Stop';
+
+    if (activeNeuralAudio) {
+      activeNeuralAudio.playbackRate = Number(ttsPrefs.rate) || 1.0;
+      updateAudioMiniPlayerUi();
+      try {
+        await activeNeuralAudio.play();
+      } catch (_) {
+        stopSpeech();
+      }
+      return;
     }
-    utter.onend = () => stopSpeech();
-    utter.onerror = () => stopSpeech();
+
+    const mySession = ++ttsSessionId;
+    updateAudioMiniPlayerUi();
+    await playFromCurrentChunk(mySession);
+  }
+
+  async function changeSpeechRate(nextRate) {
+    ttsPrefs.rate = nextRate;
+    if ($('selectTtsRate')) $('selectTtsRate').value = String(nextRate);
+    if ($('btnAudioPlayerRate')) $('btnAudioPlayerRate').textContent = formatRateLabel(nextRate);
+    saveTtsPrefs();
+
+    if (ttsState === 'idle') return;
+
+    if (activeNeuralAudio) {
+      activeNeuralAudio.playbackRate = nextRate;
+      updateAudioMiniPlayerUi();
+      return;
+    }
+
+    if (ttsState === 'playing') {
+      const mySession = ++ttsSessionId;
+      await haltCurrentAudioEngines(true);
+      await new Promise((r) => setTimeout(r, 45));
+      if (mySession !== ttsSessionId || ttsState !== 'playing') return;
+      updateAudioMiniPlayerUi();
+      await playFromCurrentChunk(mySession);
+    } else {
+      updateAudioMiniPlayerUi();
+    }
+  }
+
+  async function speakWithOpenAiNeural(cleanText, btnEl, mySession) {
+    ttsEngineLabel = 'HD ONYX';
+    ttsState = 'playing';
     if (btnEl) {
       activeTtsBtn = btnEl;
       btnEl.textContent = '⏹ Stop';
     }
-    showAudioMiniPlayer(clean, 'VOCE NESC • IT-IT');
-    window.speechSynthesis.speak(utter);
+    updateAudioMiniPlayerUi();
+    const res = await fetch('https://api.openai.com/v1/audio/speech', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${aiSettings.apiKey}`
+      },
+      body: JSON.stringify({
+        model: 'tts-1',
+        voice: 'onyx',
+        input: cleanText.slice(0, 4000),
+        speed: 1.0
+      })
+    });
+    if (mySession !== ttsSessionId) return;
+    if (!res.ok) throw new Error('OpenAI TTS non disponibile');
+    const blob = await res.blob();
+    if (mySession !== ttsSessionId) return;
+    const url = URL.createObjectURL(blob);
+    activeNeuralUrl = url;
+    const audio = new Audio(url);
+    audio.playbackRate = Number(ttsPrefs.rate) || 1.0;
+    activeNeuralAudio = audio;
+    audio.ontimeupdate = () => {
+      if (mySession === ttsSessionId) updateAudioMiniPlayerUi();
+    };
+    audio.onended = () => {
+      if (mySession === ttsSessionId) stopSpeech();
+    };
+    audio.onerror = () => {
+      if (mySession === ttsSessionId) stopSpeech();
+    };
+    await audio.play();
+  }
+
+  async function speakItalianText(rawText, btnEl) {
+    // Clicking the same card button toggles Pause/Resume or Stop cleanly
+    if (activeTtsBtn && activeTtsBtn === btnEl && ttsState === 'playing') {
+      stopSpeech();
+      return;
+    }
+    if (activeTtsBtn && activeTtsBtn === btnEl && ttsState === 'paused') {
+      await resumeSpeech();
+      return;
+    }
+
+    const clean = cleanTextForSpeech(rawText);
+    if (!clean) {
+      showToast('Nessun testo disponibile da leggere.', 'err');
+      return;
+    }
+
+    // Start fresh session safely (await stopping any previous engine first)
+    const mySession = ++ttsSessionId;
+    await haltCurrentAudioEngines(false);
+    if (mySession !== ttsSessionId) return;
+
+    if (activeTtsBtn && activeTtsBtn !== btnEl) {
+      activeTtsBtn.textContent = '🔊 Ascolta';
+    }
+    activeTtsBtn = btnEl || null;
+    if (activeTtsBtn) activeTtsBtn.textContent = '⏹ Stop';
+
+    ttsFullCleanText = clean;
+    ttsChunks = splitTextIntoSpeechChunks(clean);
+    ttsChunkIndex = 0;
+    ttsState = 'playing';
+
+    if (
+      ttsPrefs.voiceUri === 'openai_neural' &&
+      aiSettings.mode === 'byok' &&
+      aiSettings.provider === 'openai' &&
+      aiSettings.apiKey
+    ) {
+      try {
+        await speakWithOpenAiNeural(clean, btnEl, mySession);
+        return;
+      } catch (_) {
+        if (mySession !== ttsSessionId) return;
+      }
+    }
+
+    await playFromCurrentChunk(mySession);
   }
 
   function isVerdictBlockTitle(titleStr) {
@@ -780,6 +955,13 @@
 
   function switchSubTab(menuEl, subTabKey) {
     if (!menuEl || !subTabKey) return;
+    if (menuEl.id === 'menu-registro' && !currentProfile && subTabKey !== 'reg-mappa-pitagorica') {
+      $('registroLoadedContent')?.classList.add('hidden');
+      $('onboardingSection')?.classList.remove('hidden');
+      return;
+    }
+    const progElSub = $('topbarScrollProgress');
+    if (progElSub) progElSub.style.transform = 'scaleX(0)';
     menuEl.querySelectorAll('.m3-seg-btn[data-subtab]').forEach((btn) => {
       btn.classList.toggle('active', btn.dataset.subtab === subTabKey);
     });
@@ -840,6 +1022,8 @@
     }
 
     activeMainMenu = menuName;
+    const progElMenu = $('topbarScrollProgress');
+    if (progElMenu) progElMenu.style.transform = 'scaleX(0)';
 
     $('decodingOverlay')?.classList.add('hidden');
     $('workspaceSection')?.classList.remove('hidden');
@@ -2761,7 +2945,7 @@
     });
   }
 
-  function syncSingleCelticSlot(idx) {
+  function syncSingleCelticSlot(idx, skipHud = false) {
     const state = celticSlotsState[idx];
     const slotEl = $(`celticSlot_${idx}`);
     const selectEl = $(`celticSelect_${idx}`);
@@ -2782,11 +2966,12 @@
       thumbEl.style.cursor = 'default';
     }
     replayAnimClass(thumbEl, 'nesc-card-flip');
-    renderCelticRealTableAndHud();
+    if (!skipHud) renderCelticRealTableAndHud();
   }
 
   function syncCelticSlotsToDom() {
-    for (let i = 0; i < 10; i++) syncSingleCelticSlot(i);
+    for (let i = 0; i < 10; i++) syncSingleCelticSlot(i, true);
+    renderCelticRealTableAndHud();
   }
 
   function drawRandomCeltic10() {
@@ -2812,7 +2997,7 @@
       const box = $(`celticSlot_${i}`);
       if (sel && sel.options.length > 1) {
         celticSlotsState[i] = {
-          id: sel.value || celticSlotsState[i]?.id || '',
+          id: sel.value || '',
           reversed: box ? box.classList.contains('is-reversed') : Boolean(celticSlotsState[i]?.reversed)
         };
       }
@@ -3833,7 +4018,7 @@
       }
     } else if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.protocol === 'http:')) {
       navigator.serviceWorker
-        .register('./sw.js?v=61')
+        .register('./sw.js?v=73')
         .then((reg) => {
           reg.update().catch(() => {});
         })
@@ -4043,7 +4228,7 @@
 
     if ($('settingsMetaInfo') && window.NescLexicon?.getPhraseStats) {
       const st = NescLexicon.getPhraseStats();
-      $('settingsMetaInfo').textContent = `NESC v70 • ${st.total} varianti offline (${NescLexicon.version})`;
+      $('settingsMetaInfo').textContent = `NESC v73 • ${st.total} varianti offline (${NescLexicon.version})`;
     }
 
     switchMainMenu('registro', false, false);
@@ -4083,33 +4268,7 @@
     $('btnTtsPipe2')?.addEventListener('click', (e) => speakItalianText($('pipelineLevel2Out')?.innerText || '', e.currentTarget));
     $('btnTtsPipe3')?.addEventListener('click', (e) => speakItalianText($('pipelineLevel3Out')?.innerText || '', e.currentTarget));
 
-    $('btnCaseToOracle')?.addEventListener('click', () => {
-      if (!activeSessionCase) return;
-      $('inputOracleReadingText').value = activeSessionCase.text;
-      switchMainMenu('oracolo');
-    });
-    $('btnCaseToPanel')?.addEventListener('click', () => {
-      if (!activeSessionCase) return;
-      $('inputPanelOracleData').value = activeSessionCase.text;
-      switchMainMenu('consiglio');
-    });
-    $('btnCopyActiveCaseXml')?.addEventListener('click', async () => {
-      if (!activeSessionCase) return;
-      const xml = formatDossierAsXml(activeSessionCase.source, activeSessionCase.title, activeSessionCase.text, todayIso());
-      try {
-        await navigator.clipboard.writeText(xml);
-        showToast('Caso Attivo copiato in formato XML.', 'ok');
-      } catch (_) {
-        showToast('Copia non riuscita su questo browser.', 'err');
-      }
-    });
 
-    $('btnCloseActiveCase')?.addEventListener('click', () => {
-      activeSessionCase = null;
-      try { localStorage.removeItem(STORAGE_ACTIVE_CASE_KEY); } catch (_) {}
-      renderActiveCaseBanner();
-      showToast('Caso chiuso e rimosso dal tavolo.', 'ok');
-    });
 
     $('btnLoadActiveCaseToOracle')?.addEventListener('click', () => {
       if (!activeSessionCase) {
@@ -4383,9 +4542,8 @@
       saveTtsPrefs();
     });
     $('selectTtsRate')?.addEventListener('change', (e) => {
-      ttsPrefs.rate = parseFloat(e.target.value) || 1.0;
-      if ($('btnAudioPlayerRate')) $('btnAudioPlayerRate').textContent = `${ttsPrefs.rate.toFixed(2).replace(/\.00$/, '.0')}×`;
-      saveTtsPrefs();
+      const nextRate = parseFloat(e.target.value) || 1.0;
+      changeSpeechRate(nextRate);
     });
     $('selectTtsPitch')?.addEventListener('change', (e) => {
       ttsPrefs.pitch = parseFloat(e.target.value) || 1.0;
@@ -4395,19 +4553,13 @@
       await populateTtsVoicesUi();
       showToast(`Rilevate ${cachedItalianVoices.length} voci italiane sul dispositivo.`, 'ok');
     });
+    $('btnAudioPlayerPlay')?.addEventListener('click', () => resumeSpeech());
+    $('btnAudioPlayerPause')?.addEventListener('click', () => pauseSpeech());
     $('btnAudioPlayerStop')?.addEventListener('click', () => stopSpeech());
     $('btnAudioPlayerRate')?.addEventListener('click', () => {
-      const steps = [0.94, 1.0, 1.12];
-      const curIdx = steps.findIndex((x) => Math.abs(x - (Number(ttsPrefs.rate) || 1.0)) < 0.03);
-      const nextRate = steps[(curIdx + 1) % steps.length];
-      ttsPrefs.rate = nextRate;
-      if ($('selectTtsRate')) $('selectTtsRate').value = String(nextRate);
-      if ($('btnAudioPlayerRate')) $('btnAudioPlayerRate').textContent = `${nextRate.toFixed(2).replace(/\.00$/, '.0')}×`;
-      saveTtsPrefs();
-      if (lastSpokenRawText && activeTtsBtn) {
-        const resumeBtn = activeTtsBtn;
-        speakItalianText(lastSpokenRawText, resumeBtn);
-      }
+      const curIdx = TTS_RATE_STEPS.findIndex((x) => Math.abs(x - (Number(ttsPrefs.rate) || 1.0)) < 0.03);
+      const nextRate = TTS_RATE_STEPS[(curIdx + 1) % TTS_RATE_STEPS.length];
+      changeSpeechRate(nextRate);
     });
     $('btnSettingsTestVoice')?.addEventListener('click', (e) => {
       speakItalianText('Registro sincronizzato. Qui Nesc: dimmi la data o metti le lame sul tavolo e tagliamo corto.', e.currentTarget);
@@ -4425,11 +4577,11 @@
         const res = await NescLexicon.syncRemoteLexicon();
         const st = NescLexicon.getPhraseStats();
         if (res.updated) {
-          const msg = `NESC v70 • ${st.total} varianti (${res.source || 'Sync'}: ${res.version})`;
+          const msg = `NESC v73 • ${st.total} varianti (${res.source || 'Sync'}: ${res.version})`;
           if ($('settingsMetaInfo')) $('settingsMetaInfo').textContent = msg;
           showToast(`Dizionario sincronizzato (${st.total} varianti attive).`, 'ok');
         } else {
-          const msg = `NESC v70 • ${st.total} varianti locali (${res.reason || 'offline'})`;
+          const msg = `NESC v73 • ${st.total} varianti locali (${res.reason || 'offline'})`;
           if ($('settingsMetaInfo')) $('settingsMetaInfo').textContent = msg;
           showToast(`Dizionario locale attivo (${st.total} varianti). ${res.reason || ''}`, 'info');
         }
@@ -5384,7 +5536,7 @@
       const box = $(`qcSlot_${i}`);
       if (sel && sel.options.length > 1) {
         quickCutSlots[i] = {
-          id: sel.value || quickCutSlots[i]?.id || '',
+          id: sel.value || '',
           reversed: box ? box.classList.contains('is-reversed') : Boolean(quickCutSlots[i]?.reversed)
         };
       }
@@ -5764,6 +5916,11 @@
       $('registroLoadedContent')?.classList.remove('hidden');
       switchSubTab($('menu-registro'), 'reg-mappa-pitagorica');
       window.NescPitagoricaMap?.refresh?.();
+    });
+    $('btnPitaBackToOnboarding')?.addEventListener('click', () => {
+      $('registroLoadedContent')?.classList.add('hidden');
+      $('onboardingSection')?.classList.remove('hidden');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     });
     // GPU & Battery Power Guard: pause offscreen/background animations & release will-change
     document.addEventListener('visibilitychange', () => {
