@@ -70,7 +70,7 @@
   const SIBILLA_SPREADS = {
     piramide10: {
       id: 'piramide10',
-      label: 'Piramide Rovesciata (10 Lame)',
+      label: 'Piramide 10',
       count: 10,
       rows: [
         { label: 'Livello 1 • Superficie & Fatti Visibili (1–4)', indices: [0, 1, 2, 3] },
@@ -87,7 +87,7 @@
     },
     piramide15: {
       id: 'piramide15',
-      label: 'Piramide Rovesciata (15 Lame)',
+      label: 'Piramide 15',
       count: 15,
       rows: [
         { label: 'Livello 1 • Scenario Esterno & Contesto (1–5)', indices: [0, 1, 2, 3, 4] },
@@ -106,7 +106,7 @@
     },
     sibilla369: {
       id: 'sibilla369',
-      label: 'Sibilla 369 (3 Lame Secche)',
+      label: 'Sibilla 369',
       count: 3,
       rows: [
         { label: 'Frequenza 3 • 6 • 9', indices: [0, 1, 2] }
@@ -115,7 +115,7 @@
     },
     quadrato9: {
       id: 'quadrato9',
-      label: 'Quadrato delle 9 Lame (3×3)',
+      label: 'Sibilla 3x3',
       count: 9,
       rows: [
         { label: 'Riga 1 • Mente & Proiezioni (1–3)', indices: [0, 1, 2] },
@@ -136,10 +136,10 @@
   let currentDailySibillaCard = SIBILLA_CARDS[0];
 
   const SIBILLA_MODE_TITLES = {
-    piramide10: 'Piramide Rovesciata (10 Lame • 4-3-2-1)',
-    piramide15: 'Piramide Rovesciata (15 Lame • 5-4-3-2-1)',
+    piramide10: 'Piramide 10 (4-3-2-1)',
+    piramide15: 'Piramide 15 (5-4-3-2-1)',
     sibilla369: 'Sibilla 369 (In linea 1-2-3)',
-    quadrato9: 'Quadrato 9 Lame (Griglia 3×3)'
+    quadrato9: 'Sibilla 3x3 (Griglia 9 Lame)'
   };
 
   const SIBILLA_BY_ID_MAP = new Map(SIBILLA_CARDS.map((c) => [c.id, c]));
@@ -339,7 +339,7 @@
           ? 'Piramide Rovesciata 15 Lame • Dall’alto: 5 – 4 – 3 – 2 – 1'
           : cfg.id === 'sibilla369'
             ? 'Sibilla 369 • Disposizione in linea 1 – 2 – 3'
-            : 'Quadrato 9 Lame • Griglia 3×3 (1-2-3 / 4-5-6 / 7-8-9)';
+            : 'Sibilla 3x3 • Griglia 9 Lame (1-2-3 / 4-5-6 / 7-8-9)';
 
     board.innerHTML = `
       <div class="sib-table-caption">${escapeHtml(schemaCaption)}</div>

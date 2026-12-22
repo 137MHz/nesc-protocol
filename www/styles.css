@@ -3941,3 +3941,158 @@ body.app-paused *::after,
 .arcana-gallery-item {
   contain-intrinsic-size: 130px 215px;
 }
+
+
+/* ==========================================================================
+   V59: RIFINITURA GRAFICA FINALE (SPRING PRESS • EMPTY STATES • SCROLL LINE •
+        ACCENT TOP LINE • DOSSIER COUNTER PILL • ANDROID DATE/TIME UNIFORMITY)
+   ========================================================================== */
+
+/* 1. Barra avanzamento lettura / scroll (GPU scaleX) sotto la Topbar */
+.topbar-scroll-track {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background: transparent;
+  pointer-events: none;
+  overflow: hidden;
+}
+.topbar-scroll-fill {
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, var(--glitch-cyan), var(--md-primary), var(--glitch-pink));
+  transform-origin: left center;
+  transform: scaleX(0);
+  will-change: transform;
+}
+
+/* 2. Micro-animazioni tattili (Spring Press) su tile, pulsanti, chip e carte */
+.nesc-nav-tile,
+.m3-btn,
+.m3-chip,
+.nesc-slash-chip,
+.arcana-gallery-item,
+.pixel-theme-card,
+.ctx-tarot-btn {
+  transition: transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1),
+              border-color 0.18s ease,
+              background-color 0.18s ease,
+              box-shadow 0.18s ease !important;
+}
+.nesc-nav-tile:active,
+.arcana-gallery-item:active,
+.pixel-theme-card:active,
+.ctx-tarot-btn:active {
+  transform: scale(0.968) !important;
+}
+.m3-btn:active,
+.m3-chip:active,
+.nesc-slash-chip:active {
+  transform: scale(0.955) !important;
+}
+
+/* 3. Filetto superiore luminoso adattivo al tema sulle card principali */
+.m3-card-elevated,
+.oracle-today-card,
+.panel-exec-box,
+.fool-featured-banner {
+  position: relative;
+  overflow: hidden;
+}
+.m3-card-elevated::before,
+.oracle-today-card::before,
+.panel-exec-box::before,
+.fool-featured-banner::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 14px;
+  right: 14px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--glitch-cyan), var(--md-primary), transparent);
+  opacity: 0.72;
+  pointer-events: none;
+}
+
+/* 4. Empty States illustrati e uniformi */
+.nesc-empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 0.48rem;
+  padding: 1.35rem 1rem;
+  border-radius: 18px;
+  background: var(--md-surface-container);
+  border: 1px dashed var(--md-outline-variant);
+}
+.nesc-empty-sigil {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--md-surface-high);
+  border: 1px solid rgba(0, 240, 255, 0.28);
+  color: var(--glitch-cyan);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.nesc-empty-title {
+  font-size: 0.88rem;
+  font-weight: 800;
+  color: var(--md-on-surface);
+}
+.nesc-empty-sub {
+  font-size: 0.78rem;
+  color: var(--md-on-surface-variant);
+  max-width: 44ch;
+  line-height: 1.45;
+}
+
+/* 5. Badge contatore dossier aperti sulla tile Dossier & Chat */
+.tile-count-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 19px;
+  height: 18px;
+  padding: 0 0.36rem;
+  margin-left: 0.28rem;
+  border-radius: 999px;
+  font-family: 'Roboto Mono', monospace !important;
+  font-size: 0.64rem;
+  font-weight: 800;
+  line-height: 1;
+  vertical-align: middle;
+  background: var(--md-primary-container);
+  border: 1px solid var(--glitch-cyan);
+  color: var(--glitch-cyan);
+}
+
+/* 6. Rifinitura tipografica e allineamento input date / time su Android WebView */
+input[type="date"].m3-input,
+input[type="time"].m3-input {
+  min-height: 42px;
+  height: 42px;
+  padding: 0.45rem 0.78rem;
+  font-family: 'Roboto Mono', monospace !important;
+  font-size: 0.82rem;
+  letter-spacing: 0.02em;
+  line-height: 1.2;
+  color-scheme: inherit;
+}
+input[type="date"].m3-input::-webkit-calendar-picker-indicator,
+input[type="time"].m3-input::-webkit-calendar-picker-indicator {
+  cursor: pointer;
+  opacity: 0.82;
+  filter: invert(0.85) sepia(0.3) saturate(3) hue-rotate(155deg);
+}
+[data-theme="light"] input[type="date"].m3-input::-webkit-calendar-picker-indicator,
+[data-theme="light"] input[type="time"].m3-input::-webkit-calendar-picker-indicator,
+[data-theme="pixel-porcelain"] input[type="date"].m3-input::-webkit-calendar-picker-indicator,
+[data-theme="pixel-porcelain"] input[type="time"].m3-input::-webkit-calendar-picker-indicator {
+  filter: none;
+}

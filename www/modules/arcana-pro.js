@@ -33,7 +33,7 @@
   function syncContextualCardFromTree() {
     const firstFilled = treeSlots.find((s) => s.id);
     if (firstFilled) {
-      global.NescBridge?.refreshCard('tarocchi', '', firstFilled.id, firstFilled.reversed, 'Lama attiva su Albero Della Vita');
+      global.NescBridge?.refreshCard('tarocchi', '', firstFilled.id, firstFilled.reversed, 'Lama attiva su Albero della Vita');
       return;
     }
     const q = document.getElementById('inputTreeQuestion')?.value.trim() || '';
@@ -41,7 +41,7 @@
     const g = document.getElementById('inputGateAttachment')?.value.trim() || '';
     const hint = q || b || g;
     if (hint) {
-      global.NescBridge?.refreshCard('tarocchi', hint, null, false, 'Arcano calibrato su Albero Della Vita');
+      global.NescBridge?.refreshCard('tarocchi', hint, null, false, 'Arcano calibrato su Albero della Vita');
     }
   }
 
@@ -221,7 +221,7 @@
     const outBox = document.getElementById('treeOutputPanel');
     const outBody = document.getElementById('treeNarrative');
     if (!active.length) {
-      global.NescBridge?.toast('Estrai o seleziona almeno una carta sull’Albero Della Vita.', 'err');
+      global.NescBridge?.toast('Estrai o seleziona almeno una carta sull’Albero della Vita.', 'err');
       return null;
     }
 
@@ -243,11 +243,11 @@
 
     const q = document.getElementById('inputTreeQuestion')?.value.trim() || '';
     const qHeader = q ? `Domanda / Contesto: ${q}\n\n` : '';
-    const text = `${qHeader}🌳 Albero Della Vita — Lettura Strutturale\n\n${lines.join('\n')}\n\n⚖️ Bilancio Pilastri\nSeverità: ${pillarScores.Severità} • Misericordia: ${pillarScores.Misericordia} • Centrale: ${pillarScores.Centrale}\n${verdict}`;
+    const text = `${qHeader}🌳 Albero della Vita — Lettura Strutturale\n\n${lines.join('\n')}\n\n⚖️ Bilancio Pilastri\nSeverità: ${pillarScores.Severità} • Misericordia: ${pillarScores.Misericordia} • Centrale: ${pillarScores.Centrale}\n${verdict}`;
     if (outBox) outBox.classList.remove('hidden');
     if (outBody) global.NescBridge?.renderText(outBody, text);
     syncContextualCardFromTree();
-    global.NescBridge?.setActiveCase?.('Albero Della Vita', q || 'Stesa 10 Sephiroth', text);
+    global.NescBridge?.setActiveCase?.('Albero della Vita', q || 'Stesa 10 Sephiroth', text);
     return { active, text };
   }
 
@@ -258,11 +258,11 @@
     if (source === 'tree') {
       const cards = getActiveTreeCards();
       if (!cards.length) {
-        global.NescBridge?.toast('Stendi prima le carte sull’Albero Della Vita o scegli "Blocco testuale".', 'err');
+        global.NescBridge?.toast('Stendi prima le carte sull’Albero della Vita o scegli "Blocco testuale".', 'err');
         return null;
       }
       const stats = global.NescSessionPrompts.analyzeCardsElementsAndSpeed(cards);
-      return { stats, modeLabel: `Analisi su ${cards.length} lame dell'Albero Della Vita`, rawBlock };
+      return { stats, modeLabel: `Analisi su ${cards.length} lame dell'Albero della Vita`, rawBlock };
     } else {
       if (!rawBlock) {
         global.NescBridge?.toast('Scrivi il blocco o la situazione da analizzare.', 'err');
@@ -457,7 +457,7 @@ ${gateObj.price} Se resti fermo a metà del guado, paghi il logorio del blocco s
     document.getElementById('btnAiRunTree')?.addEventListener('click', (e) => {
       const active = getActiveTreeCards();
       if (!active.length) {
-        global.NescBridge?.toast('Stendi prima le 10 carte sull’Albero Della Vita.', 'err');
+        global.NescBridge?.toast('Stendi prima le 10 carte sull’Albero della Vita.', 'err');
         return;
       }
       const q = document.getElementById('inputTreeQuestion')?.value.trim() || 'Lettura sistemica generale';
@@ -469,10 +469,10 @@ ${gateObj.price} Se resti fermo a metà del guado, paghi il logorio del blocco s
         e.currentTarget,
         document.getElementById('treeNarrative'),
         sysPrompt,
-        `Domanda: ${q}\n\nCarte sull'Albero Della Vita:\n${list}`,
+        `Domanda: ${q}\n\nCarte sull'Albero della Vita:\n${list}`,
         0.72,
         false,
-        (reply) => global.NescBridge?.setActiveCase?.('Albero Della Vita', q, reply)
+        (reply) => global.NescBridge?.setActiveCase?.('Albero della Vita', q, reply)
       );
     });
 

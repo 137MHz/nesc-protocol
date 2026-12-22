@@ -7,7 +7,7 @@
 (function () {
   'use strict';
 
-  const CACHE_VERSION = 'nesc-m3-v57';
+  const CACHE_VERSION = 'nesc-m3-v59';
   const STORAGE_MORNING_REMINDER = 'nesc_morning_reminder_v1';
   const STORAGE_AI_KEY = 'nesc_ai_settings_v1';
   const STORAGE_AI_LIVE_MODELS_KEY = 'nesc_ai_live_models_v1';
@@ -1659,8 +1659,17 @@
     bindSnapCarouselDots($('chartsVisualContainer'), $('chartsCarouselDots'));
     if ($('chartsSectionsCount')) $('chartsSectionsCount').textContent = `${rows.length} moduli attivi`;
     if ($('chartsTelemetryBody')) {
-      $('chartsTelemetryBody').innerHTML = rows
-        .map(
+      if (!rows.length) {
+        $('chartsTelemetryBody').innerHTML = `<tr><td colspan="4">
+          <div class="nesc-empty-state" style="margin:0.35rem 0;">
+            <div class="nesc-empty-sigil"><svg class="eso-ico"><use href="#ico-grafici" /></svg></div>
+            <div class="nesc-empty-title">Nessun modulo telemetrico sincronizzato</div>
+            <div class="nesc-empty-sub">Compila il tuo profilo in Identità o esegui una lettura per popolare i vettori e la tabella telemetrica.</div>
+          </div>
+        </td></tr>`;
+      } else {
+        $('chartsTelemetryBody').innerHTML = rows
+          .map(
           (r) => `
           <tr>
             <td><strong>${escapeHtml(r.module)}</strong></td>
@@ -1669,7 +1678,8 @@
             <td>${escapeHtml(r.signal)}</td>
           </tr>`
         )
-        .join('');
+          .join('');
+      }
     }
   }
 
@@ -1848,9 +1858,19 @@
     renderHistoryList();
   }
 
+  function updateDossierTileCounter(listOverride) {
+    const badge = $('dossierTileCounter');
+    if (!badge || !window.NescAuthSync) return;
+    const items = Array.isArray(listOverride) ? listOverride : NescAuthSync.loadLocalHistory();
+    const openCount = items.filter((x) => !x.outcome).length;
+    badge.textContent = String(openCount);
+    badge.classList.toggle('hidden', openCount === 0);
+  }
+
   function renderHistoryList() {
     if (!window.NescAuthSync) return;
     const list = NescAuthSync.loadLocalHistory();
+    updateDossierTileCounter(list);
     if ($('historyCountLabel')) $('historyCountLabel').textContent = `${list.length} salvati`;
     const accBox = $('historyAccuracySummary');
     if (accBox && NescAuthSync.getHistoryAccuracyStats) {
@@ -1884,7 +1904,12 @@
     if (!container) return;
 
     if (list.length === 0) {
-      container.innerHTML = `<div class="m3-helper-text">Nessuna lettura salvata ancora. Le tue Croci Celtiche, i responsi dell'Oracolo e i verdetti del Consiglio vengono archiviati qui automaticamente.</div>`;
+      container.innerHTML = `
+        <div class="nesc-empty-state">
+          <div class="nesc-empty-sigil"><svg class="eso-ico"><use href="#ico-tarocchi" /></svg></div>
+          <div class="nesc-empty-title">Archivio Dossier Vuoto</div>
+          <div class="nesc-empty-sub">Le tue Croci Celtiche, i responsi dell'Oracolo e i verdetti del Consiglio vengono salvati qui automaticamente per il tracciamento degli esiti.</div>
+        </div>`;
       return;
     }
 
@@ -3614,7 +3639,7 @@
       }
     } else if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.protocol === 'http:')) {
       navigator.serviceWorker
-        .register('./sw.js?v=57')
+        .register('./sw.js?v=59')
         .then((reg) => {
           reg.update().catch(() => {});
         })
@@ -3824,7 +3849,7 @@
 
     if ($('settingsMetaInfo') && window.NescLexicon?.getPhraseStats) {
       const st = NescLexicon.getPhraseStats();
-      $('settingsMetaInfo').textContent = `NESC v57 • ${st.total} varianti offline (${NescLexicon.version})`;
+      $('settingsMetaInfo').textContent = `NESC v59 • ${st.total} varianti offline (${NescLexicon.version})`;
     }
 
     switchMainMenu('registro', false, false);
@@ -4069,6 +4094,12 @@
           } else if (y < 22 && document.body.classList.contains('is-scrolled')) {
             document.body.classList.remove('is-scrolled');
           }
+          const progEl = $('topbarScrollProgress');
+          if (progEl) {
+            const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+            const ratio = Math.min(1, Math.max(0, y / maxScroll));
+            progEl.style.transform = `scaleX(${ratio.toFixed(3)})`;
+          }
         });
       },
       { passive: true }
@@ -4161,7 +4192,7 @@
         const res = await NescLexicon.syncRemoteLexicon();
         if (res.updated) {
           const st = NescLexicon.getPhraseStats();
-          if ($('settingsMetaInfo')) $('settingsMetaInfo').textContent = `NESC v57 • ${st.total} varianti (${res.version})`;
+          if ($('settingsMetaInfo')) $('settingsMetaInfo').textContent = `NESC v59 • ${st.total} varianti (${res.version})`;
           showToast(`Dizionario aggiornato (${res.total} varianti).`, 'ok');
         } else {
           showToast(`Aggiornamento non riuscito: ${res.reason || 'offline'}.`, 'err');

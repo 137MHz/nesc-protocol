@@ -554,7 +554,12 @@
     const host = document.getElementById('pitaLogsList');
     if (!host) return;
     if (!state.logs.length) {
-      host.innerHTML = `<div class="m3-helper-text">Nessuna osservazione registrata ancora. Annota qui sotto quando un debito karmico o una lezione mancante si manifesta nei fatti.</div>`;
+      host.innerHTML = `
+        <div class="nesc-empty-state">
+          <div class="nesc-empty-sigil"><svg class="eso-ico"><use href="#ico-registro" /></svg></div>
+          <div class="nesc-empty-title">Log Osservazioni Vuoto</div>
+          <div class="nesc-empty-sub">Registra qui sopra quando un Debito Karmico o una Lezione Mancante si manifesta nei fatti concreti.</div>
+        </div>`;
       return;
     }
     host.innerHTML = state.logs

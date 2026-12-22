@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Roboto+Mono:wght@400;500;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=57" />
+  <link rel="stylesheet" href="styles.css?v=59" />
 </head>
 <body>
   <svg width="0" height="0" style="position:absolute;visibility:hidden;" aria-hidden="true">
@@ -85,6 +85,7 @@
         <span id="accountStatusLabel">Profili</span>
       </button>
     </div>
+    <div class="topbar-scroll-track" aria-hidden="true"><div class="topbar-scroll-fill" id="topbarScrollProgress"></div></div>
   </header>
 
   <section class="m3-sheet-backdrop hidden" id="accountDrawer" aria-label="Gestione Profili">
@@ -1041,7 +1042,7 @@
             <div class="sec-sigil-meta">
               <span class="sec-sigil-code">PILASTRO 03 • 78 SENTIERI RWS</span>
               <div class="sec-sigil-title m3-glitch" data-text="Tarocchi">Tarocchi</div>
-              <div class="sec-tarot-reason" data-tarot-reason="tarocchi">Croce Celtica • Albero Della Vita • Elementi • Lame</div>
+              <div class="sec-tarot-reason" data-tarot-reason="tarocchi">Croce Celtica • Albero della Vita • Elementi &amp; Semi • Taglio Secco • Carte</div>
             </div>
           </div>
           <button type="button" class="ctx-tarot-btn" data-ctx-tarot="tarocchi" title="Tocca per ispezionare l'Arcano dominante">
@@ -1054,11 +1055,11 @@
         </div>
 
         <div class="m3-segmented-bar nesc-tile-grid" id="tarocchiMainTabs" role="tablist">
-          <button type="button" class="m3-seg-btn nesc-nav-tile active" data-subtab="tar-celtica"><span class="nesc-tile-badge" aria-hidden="true"><svg class="nesc-tile-svg" viewBox="0 0 48 48"><g class="anim-spin-cw"><circle cx="24" cy="24" r="15" fill="none" stroke="var(--md-primary)" stroke-width="1.4"/><line x1="24" y1="6" x2="24" y2="42" stroke="var(--glitch-cyan)" stroke-width="1.7"/><line x1="6" y1="24" x2="42" y2="24" stroke="var(--glitch-cyan)" stroke-width="1.7"/></g><circle cx="24" cy="24" r="4" fill="var(--md-tertiary)" class="anim-pulse-core"/></svg></span><span class="nesc-tile-meta"><span class="nesc-tile-kicker">10 LAME RWS</span><span class="nesc-tile-title">Tarocchi Croce Celtica</span></span><span class="nesc-tile-dot" aria-hidden="true"></span></button>
-          <button type="button" class="m3-seg-btn nesc-nav-tile" data-subtab="tar-albero"><span class="nesc-tile-badge" aria-hidden="true"><svg class="nesc-tile-svg" viewBox="0 0 48 48"><polygon points="24,6 38,16 38,32 24,42 10,32 10,16" fill="none" stroke="var(--md-primary)" stroke-width="1.4"/><line x1="24" y1="6" x2="24" y2="42" stroke="var(--md-secondary)" stroke-width="1.3"/><line x1="10" y1="16" x2="38" y2="32" stroke="var(--md-secondary)" stroke-width="1.1"/><line x1="38" y1="16" x2="10" y2="32" stroke="var(--md-secondary)" stroke-width="1.1"/><circle cx="24" cy="24" r="4.2" fill="var(--glitch-cyan)" class="anim-pulse-core"/></svg></span><span class="nesc-tile-meta"><span class="nesc-tile-kicker">10 SEPHIROTH</span><span class="nesc-tile-title">Albero Della Vita</span></span><span class="nesc-tile-dot" aria-hidden="true"></span></button>
+          <button type="button" class="m3-seg-btn nesc-nav-tile active" data-subtab="tar-celtica"><span class="nesc-tile-badge" aria-hidden="true"><svg class="nesc-tile-svg" viewBox="0 0 48 48"><g class="anim-spin-cw"><circle cx="24" cy="24" r="15" fill="none" stroke="var(--md-primary)" stroke-width="1.4"/><line x1="24" y1="6" x2="24" y2="42" stroke="var(--glitch-cyan)" stroke-width="1.7"/><line x1="6" y1="24" x2="42" y2="24" stroke="var(--glitch-cyan)" stroke-width="1.7"/></g><circle cx="24" cy="24" r="4" fill="var(--md-tertiary)" class="anim-pulse-core"/></svg></span><span class="nesc-tile-meta"><span class="nesc-tile-kicker">10 LAME RWS</span><span class="nesc-tile-title">Croce Celtica</span></span><span class="nesc-tile-dot" aria-hidden="true"></span></button>
+          <button type="button" class="m3-seg-btn nesc-nav-tile" data-subtab="tar-albero"><span class="nesc-tile-badge" aria-hidden="true"><svg class="nesc-tile-svg" viewBox="0 0 48 48"><polygon points="24,6 38,16 38,32 24,42 10,32 10,16" fill="none" stroke="var(--md-primary)" stroke-width="1.4"/><line x1="24" y1="6" x2="24" y2="42" stroke="var(--md-secondary)" stroke-width="1.3"/><line x1="10" y1="16" x2="38" y2="32" stroke="var(--md-secondary)" stroke-width="1.1"/><line x1="38" y1="16" x2="10" y2="32" stroke="var(--md-secondary)" stroke-width="1.1"/><circle cx="24" cy="24" r="4.2" fill="var(--glitch-cyan)" class="anim-pulse-core"/></svg></span><span class="nesc-tile-meta"><span class="nesc-tile-kicker">10 SEPHIROTH</span><span class="nesc-tile-title">Albero della Vita</span></span><span class="nesc-tile-dot" aria-hidden="true"></span></button>
           <button type="button" class="m3-seg-btn nesc-nav-tile" data-subtab="tar-elementi"><span class="nesc-tile-badge" aria-hidden="true"><svg class="nesc-tile-svg" viewBox="0 0 48 48"><g class="anim-spin-cw"><polygon points="24,6 39,33 9,33" fill="none" stroke="var(--md-primary)" stroke-width="1.5"/></g><g class="anim-spin-ccw"><polygon points="24,42 39,15 9,15" fill="none" stroke="var(--glitch-cyan)" stroke-width="1.5"/></g></svg></span><span class="nesc-tile-meta"><span class="nesc-tile-kicker">PIRAMIDE &amp; TEMPI</span><span class="nesc-tile-title">Elementi &amp; Semi</span></span><span class="nesc-tile-dot" aria-hidden="true"></span></button>
-          <button type="button" class="m3-seg-btn nesc-nav-tile" data-subtab="tar-galleria"><span class="nesc-tile-badge" aria-hidden="true"><svg class="nesc-tile-svg" viewBox="0 0 48 48"><rect x="13" y="6" width="22" height="36" rx="4" fill="none" stroke="var(--md-primary)" stroke-width="1.6"/><path d="M24 15l2.2 6.8L33 24l-6.8 2.2L24 33l-2.2-6.8L15 24l6.8-2.2z" fill="var(--glitch-cyan)" class="anim-pulse-core"/></svg></span><span class="nesc-tile-meta"><span class="nesc-tile-kicker">MAZZO 78 CARTE</span><span class="nesc-tile-title">Grimorio Lame</span></span><span class="nesc-tile-dot" aria-hidden="true"></span></button>
           <button type="button" class="m3-seg-btn nesc-nav-tile" data-subtab="tar-taglio"><span class="nesc-tile-badge" aria-hidden="true"><svg class="nesc-tile-svg" viewBox="0 0 48 48"><line x1="12" y1="36" x2="36" y2="12" stroke="var(--glitch-cyan)" stroke-width="2.2" stroke-linecap="round"/><circle cx="24" cy="24" r="13" fill="none" stroke="var(--md-primary)" stroke-width="1.4" stroke-dasharray="5 3" class="anim-spin-cw"/></svg></span><span class="nesc-tile-meta"><span class="nesc-tile-kicker">EMERGENZA • 60S</span><span class="nesc-tile-title">Taglio Secco</span></span><span class="nesc-tile-dot" aria-hidden="true"></span></button>
+          <button type="button" class="m3-seg-btn nesc-nav-tile" data-subtab="tar-galleria"><span class="nesc-tile-badge" aria-hidden="true"><svg class="nesc-tile-svg" viewBox="0 0 48 48"><rect x="13" y="6" width="22" height="36" rx="4" fill="none" stroke="var(--md-primary)" stroke-width="1.6"/><path d="M24 15l2.2 6.8L33 24l-6.8 2.2L24 33l-2.2-6.8L15 24l6.8-2.2z" fill="var(--glitch-cyan)" class="anim-pulse-core"/></svg></span><span class="nesc-tile-meta"><span class="nesc-tile-kicker">MAZZO 78 LAME</span><span class="nesc-tile-title">Carte</span></span><span class="nesc-tile-dot" aria-hidden="true"></span></button>
         </div>
 
         <div class="section-esoteric-header" id="sibillaSectionHeader">
@@ -1092,7 +1093,7 @@
             </span>
             <span class="nesc-tile-meta">
               <span class="nesc-tile-kicker">4-3-2-1 ROVESCIATA</span>
-              <span class="nesc-tile-title">Piramide 10 Lame</span>
+              <span class="nesc-tile-title">Piramide 10</span>
             </span>
             <span class="nesc-tile-dot" aria-hidden="true"></span>
           </button>
@@ -1103,7 +1104,7 @@
             </span>
             <span class="nesc-tile-meta">
               <span class="nesc-tile-kicker">5-4-3-2-1 ROVESCIATA</span>
-              <span class="nesc-tile-title">Piramide 15 Lame</span>
+              <span class="nesc-tile-title">Piramide 15</span>
             </span>
             <span class="nesc-tile-dot" aria-hidden="true"></span>
           </button>
@@ -1125,14 +1126,14 @@
             </span>
             <span class="nesc-tile-meta">
               <span class="nesc-tile-kicker">GRIGLIA 3×3</span>
-              <span class="nesc-tile-title">Quadrato 9 Lame</span>
+              <span class="nesc-tile-title">Sibilla 3x3</span>
             </span>
             <span class="nesc-tile-dot" aria-hidden="true"></span>
           </button>
 
           <button type="button" class="m3-seg-btn nesc-nav-tile" data-subtab="tar-sibilla-galleria">
             <span class="nesc-tile-badge" aria-hidden="true"><svg class="nesc-tile-svg" viewBox="0 0 48 48"><rect x="11" y="7" width="20" height="32" rx="3.5" fill="none" stroke="var(--md-secondary)" stroke-width="1.5"/><rect x="17" y="10" width="20" height="32" rx="3.5" fill="none" stroke="var(--glitch-cyan)" stroke-width="1.6"/><circle cx="27" cy="26" r="3.5" fill="var(--md-primary)" class="anim-pulse-core"/></svg></span>
-            <span class="nesc-tile-meta"><span class="nesc-tile-kicker">MAZZO 52 CARTE</span><span class="nesc-tile-title">Grimorio Sibilla</span></span>
+            <span class="nesc-tile-meta"><span class="nesc-tile-kicker">MAZZO 52 LAME</span><span class="nesc-tile-title">Carte</span></span>
             <span class="nesc-tile-dot" aria-hidden="true"></span>
           </button>
         </div>
@@ -1205,7 +1206,7 @@
             <div class="card-header-row">
               <div>
                 <span class="m3-overline">Stesa sistemica Rider-Waite-Smith • 10 Sephiroth</span>
-                <h2>Albero Della Vita</h2>
+                <h2>Albero della Vita</h2>
               </div>
               <span class="m3-badge-tonal">Muro tagliafuoco attivo</span>
             </div>
@@ -1230,12 +1231,12 @@
             <div class="celtic-slots-grid" id="treeOfLifeGrid"></div>
             <div class="field-row" style="justify-content:flex-end;gap:0.5rem;">
               <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm nesc-ai-badge" id="btnAiRunTree">Nesc AI</button>
-              <button type="button" class="m3-btn m3-btn-filled m3-btn-lg" id="btnRunTreeOffline">Leggi Albero Della Vita</button>
+              <button type="button" class="m3-btn m3-btn-filled m3-btn-lg" id="btnRunTreeOffline">Leggi Albero della Vita</button>
             </div>
           </div>
           <div class="m3-card hidden" id="treeOutputPanel">
             <div class="card-header-row">
-              <span class="m3-overline">Analisi Albero Della Vita</span>
+              <span class="m3-overline">Analisi Albero della Vita</span>
               <div class="bar-btns">
                 <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnTtsTree" title="Ascolta il responso">🔊 Ascolta</button>
                 <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm" id="btnSendTreeToPanel">Prospettive →</button>
@@ -1259,7 +1260,7 @@
               <div class="field-group field-grow">
                 <label for="selectElementsSource">Sorgente dati</label>
                 <select id="selectElementsSource" class="m3-input">
-                  <option value="tree">Carte attive sull'Albero Della Vita</option>
+                  <option value="tree">Carte attive sull'Albero della Vita</option>
                   <option value="text">Blocco o situazione dichiarata a mano</option>
                 </select>
               </div>
@@ -1312,8 +1313,8 @@
 
           <div class="m3-card">
             <div class="section-head">
-              <span class="m3-overline">Grimorio Cyberpunk Rider-Waite-Smith (78 Lame)</span>
-              <h2>Mazzo Completo — Arcani Maggiori &amp; Minori</h2>
+              <span class="m3-overline">Carte Rider-Waite-Smith (78 Lame)</span>
+              <h2>Carte — Mazzo Completo RWS (78)</h2>
               <p class="m3-helper-text">Filtra il mazzo e tocca qualsiasi carta per ispezionarla e scorrere avanti e indietro tra le 78 lame.</p>
             </div>
             <div class="m3-segmented-bar nesc-tile-grid" id="deckFilterBar" style="margin-bottom:0.85rem;">
@@ -1402,7 +1403,7 @@
             <div class="card-header-row">
               <div>
                 <span class="m3-overline">Vera Sibilla Italiana • Mazzo da 52 Carte</span>
-                <h2 id="sibillaSpreadTitle">Piramide Rovesciata (10 Lame • 4-3-2-1)</h2>
+                <h2 id="sibillaSpreadTitle">Piramide 10 (4-3-2-1)</h2>
               </div>
               <span class="m3-badge-tonal">Muro tagliafuoco attivo</span>
             </div>
@@ -1451,8 +1452,8 @@
         <div class="sub-pane hidden" id="sub-tar-sibilla-galleria">
           <div class="m3-card">
             <div class="section-head">
-              <span class="m3-overline">Grimorio Cyberpunk Vera Sibilla Italiana (52 Lame)</span>
-              <h2>Mazzo Completo — Cuori, Quadri, Fiori &amp; Picche</h2>
+              <span class="m3-overline">Carte Vera Sibilla Italiana (52 Lame)</span>
+              <h2>Carte — Vera Sibilla Italiana (52)</h2>
               <p class="m3-helper-text">Filtra i semi della Vera Sibilla Italiana e tocca qualsiasi carta per ispezionare il significato dritto, la polarità rovesciata e l'indice balistico.</p>
             </div>
             <div class="m3-segmented-bar nesc-tile-grid" id="sibillaFilterBar" style="margin-bottom:0.85rem;">
@@ -1517,7 +1518,7 @@
           <button type="button" class="m3-seg-btn nesc-nav-tile active" data-subtab="tav-pipeline"><span class="nesc-tile-badge" aria-hidden="true"><svg class="nesc-tile-svg" viewBox="0 0 48 48"><g class="anim-spin-cw"><circle cx="24" cy="24" r="15" fill="none" stroke="var(--md-primary)" stroke-width="1.5" stroke-dasharray="6 4"/></g><polyline points="17,19 24,25 31,19" fill="none" stroke="var(--glitch-cyan)" stroke-width="1.8" stroke-linecap="round"/><polyline points="17,26 24,32 31,26" fill="none" stroke="var(--md-tertiary)" stroke-width="1.8" stroke-linecap="round" class="anim-pulse-core"/></svg></span><span class="nesc-tile-meta"><span class="nesc-tile-kicker">1 TOCCO • 3 LIVELLI</span><span class="nesc-tile-title">Protocollo 3 Livelli</span></span><span class="nesc-tile-dot" aria-hidden="true"></span></button>
           <button type="button" class="m3-seg-btn nesc-nav-tile" data-subtab="ora-incrocio"><span class="nesc-tile-badge" aria-hidden="true"><svg class="nesc-tile-svg" viewBox="0 0 48 48"><path d="M6 24s6.5-11 18-11 18 11 18 11-6.5 11-18 11-18-11-18-11z" fill="none" stroke="var(--md-primary)" stroke-width="1.6"/><circle cx="24" cy="24" r="4.2" fill="var(--glitch-cyan)" class="anim-eye-scan"/></svg></span><span class="nesc-tile-meta"><span class="nesc-tile-kicker">INCROCIO DATE</span><span class="nesc-tile-title">Oracolo</span></span><span class="nesc-tile-dot" aria-hidden="true"></span></button>
           <button type="button" class="m3-seg-btn nesc-nav-tile" data-subtab="pan-review"><span class="nesc-tile-badge" aria-hidden="true"><svg class="nesc-tile-svg" viewBox="0 0 48 48"><g class="anim-spin-cw"><polygon points="24,6 41,19 34,39 14,39 7,19" fill="none" stroke="var(--md-secondary)" stroke-width="1.5"/></g><circle cx="24" cy="24" r="4.5" fill="var(--md-primary)" class="anim-pulse-core"/></svg></span><span class="nesc-tile-meta"><span class="nesc-tile-kicker">5 CONSIGLIERI</span><span class="nesc-tile-title">Prospettive</span></span><span class="nesc-tile-dot" aria-hidden="true"></span></button>
-          <button type="button" class="m3-seg-btn nesc-nav-tile" data-subtab="tav-dossier"><span class="nesc-tile-badge" aria-hidden="true"><svg class="nesc-tile-svg" viewBox="0 0 48 48"><rect x="9" y="9" width="30" height="24" rx="5" fill="none" stroke="var(--md-primary)" stroke-width="1.6"/><path d="M15 33l-4 7 9-7" fill="none" stroke="var(--md-primary)" stroke-width="1.6" stroke-linejoin="round"/><path d="M15 21h18" stroke="var(--glitch-cyan)" stroke-width="1.8" stroke-linecap="round" class="anim-wave-flow"/></svg></span><span class="nesc-tile-meta"><span class="nesc-tile-kicker">MEMORIA &amp; LINEA</span><span class="nesc-tile-title">Dossier &amp; Chat</span></span><span class="nesc-tile-dot" aria-hidden="true"></span></button>
+          <button type="button" class="m3-seg-btn nesc-nav-tile" data-subtab="tav-dossier"><span class="nesc-tile-badge" aria-hidden="true"><svg class="nesc-tile-svg" viewBox="0 0 48 48"><rect x="9" y="9" width="30" height="24" rx="5" fill="none" stroke="var(--md-primary)" stroke-width="1.6"/><path d="M15 33l-4 7 9-7" fill="none" stroke="var(--md-primary)" stroke-width="1.6" stroke-linejoin="round"/><path d="M15 21h18" stroke="var(--glitch-cyan)" stroke-width="1.8" stroke-linecap="round" class="anim-wave-flow"/></svg></span><span class="nesc-tile-meta"><span class="nesc-tile-kicker">MEMORIA &amp; LINEA</span><span class="nesc-tile-title">Dossier &amp; Chat <span class="tile-count-pill hidden" id="dossierTileCounter">0</span></span></span><span class="nesc-tile-dot" aria-hidden="true"></span></button>
         </div>
 
         <div class="section-esoteric-header" id="warRoomSectionHeader">
@@ -2387,14 +2388,12 @@
                 <span class="drawer-icon"><svg class="eso-ico"><use href="#nav-ico-lame" /></svg></span>
                 <div>
                   <span class="m3-overline">Pilastro 03</span>
-                  <h3>Lame (78 Arcani RWS)</h3>
+                  <h3>Lame (Tarocchi &amp; Sibilla)</h3>
                 </div>
               </div>
               <p class="m3-helper-text">
-                • <strong>Croce Celtica a 10 Carte:</strong> lettura completa con muro tagliafuoco biografico e polarità d'Ombra.<br>
-                • <strong>Albero Della Vita:</strong> mappatura sulle 10 Sephiroth e bilancio dei Tre Pilastri.<br>
-                • <strong>Elementi &amp; Semi:</strong> diagnosi dei 4 Elementi e cronometro dei semi.<br>
-                • <strong>Lame:</strong> grimorio completo delle 78 carte filtrabile e sfogliabile.
+                • <strong>Tarocchi:</strong> <em>Croce Celtica</em>, <em>Albero della Vita</em>, <em>Elementi &amp; Semi</em>, <em>Taglio Secco</em> e <em>Carte</em> (78 lame RWS).<br>
+                • <strong>Sibilla:</strong> <em>Piramide 10</em>, <em>Piramide 15</em>, <em>Sibilla 369</em>, <em>Sibilla 3x3</em> e <em>Carte</em> (52 lame Vera Sibilla).
               </p>
               <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm" data-menu="tarocchi">Apri Lame →</button>
             </article>
@@ -2502,17 +2501,17 @@
       }
     })();
   </script>
-  <script src="auth-sync.js?v=57"></script>
-  <script src="lexicon.js?v=57"></script>
-  <script src="engine.js?v=57"></script>
-  <script src="tarot-art.js?v=57"></script>
-  <script src="charts.js?v=57"></script>
-  <script src="modules/session-prompts.js?v=57"></script>
-  <script src="modules/arcana-pro.js?v=57"></script>
-  <script src="modules/radar-triage.js?v=57"></script>
-  <script src="modules/war-room.js?v=57"></script>
-  <script src="modules/sibilla-deck.js?v=57"></script>
-  <script src="modules/pitagorica-map.js?v=57"></script>
-  <script src="app.js?v=57"></script>
+  <script src="auth-sync.js?v=59"></script>
+  <script src="lexicon.js?v=59"></script>
+  <script src="engine.js?v=59"></script>
+  <script src="tarot-art.js?v=59"></script>
+  <script src="charts.js?v=59"></script>
+  <script src="modules/session-prompts.js?v=59"></script>
+  <script src="modules/arcana-pro.js?v=59"></script>
+  <script src="modules/radar-triage.js?v=59"></script>
+  <script src="modules/war-room.js?v=59"></script>
+  <script src="modules/sibilla-deck.js?v=59"></script>
+  <script src="modules/pitagorica-map.js?v=59"></script>
+  <script src="app.js?v=59"></script>
 </body>
 </html>
