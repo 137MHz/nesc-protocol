@@ -7,7 +7,7 @@
 (function () {
   'use strict';
 
-  const CACHE_VERSION = 'nesc-m3-v54';
+  const CACHE_VERSION = 'nesc-m3-v57';
   const STORAGE_MORNING_REMINDER = 'nesc_morning_reminder_v1';
   const STORAGE_AI_KEY = 'nesc_ai_settings_v1';
   const STORAGE_AI_LIVE_MODELS_KEY = 'nesc_ai_live_models_v1';
@@ -270,11 +270,16 @@
     return txt;
   }
 
-  function triggerGlitchBurst(el) {
+  function replayAnimClass(el, className) {
     if (!el) return;
-    el.classList.remove('glitch-burst');
-    void el.offsetWidth;
-    el.classList.add('glitch-burst');
+    el.classList.remove(className);
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => el.classList.add(className));
+    });
+  }
+
+  function triggerGlitchBurst(el) {
+    replayAnimClass(el, 'glitch-burst');
   }
 
   function loadActiveCase() {
@@ -441,23 +446,6 @@
     );
   }
 
-  function wireVerdictCopyButtons(container) {
-    if (!container) return;
-    container.querySelectorAll('[data-copy-verdict]').forEach((btn) => {
-      btn.addEventListener('click', async () => {
-        const block = btn.closest('.nesc-block');
-        const txt = block ? block.innerText.replace(/^📋\s*Copia\s*mossa\s*/i, '').trim() : '';
-        if (!txt) return;
-        try {
-          await navigator.clipboard.writeText(txt);
-          showToast('Verdetto / Mossa copiata negli appunti.', 'ok');
-        } catch (_) {
-          showToast('Impossibile accedere agli appunti.', 'err');
-        }
-      });
-    });
-  }
-
   function renderNescBlocks(container, blocks) {
     if (!container) return;
     container.innerHTML = blocks
@@ -475,13 +463,11 @@
         return `<div class="nesc-block ${isVerdict ? 'nesc-verdict-block' : ''}">
           <div class="nesc-block-head-row">
             <div class="nesc-section-title">${escapeHtml(b.title)}</div>
-            ${isVerdict ? '<button type="button" class="m3-btn m3-btn-outlined m3-btn-sm nesc-copy-move-btn" data-copy-verdict="1">📋 Copia mossa</button>' : ''}
           </div>
           ${linesHtml}
         </div>`;
       })
       .join('');
-    wireVerdictCopyButtons(container);
   }
 
   function renderPlainAiText(container, rawText) {
@@ -511,7 +497,6 @@
           return `<div class="nesc-block ${isVerdict ? 'nesc-verdict-block' : ''}">
             <div class="nesc-block-head-row">
               <div class="nesc-section-title">${escapeHtml(first.replace(/\*\*/g, ''))}</div>
-              ${isVerdict ? '<button type="button" class="m3-btn m3-btn-outlined m3-btn-sm nesc-copy-move-btn" data-copy-verdict="1">📋 Copia mossa</button>' : ''}
             </div>
             ${rest}
           </div>`;
@@ -527,7 +512,6 @@
           .join('')}</div>`;
       })
       .join('');
-    wireVerdictCopyButtons(container);
   }
 
   function renderAiLoadingState(container, label = 'Nesc AI sta elaborando il responso...') {
@@ -644,6 +628,9 @@
       pane.classList.toggle('active', match);
     });
 
+    if (subTabKey === 'reg-mappa-pitagorica') {
+      window.NescPitagoricaMap?.refresh?.();
+    }
     if (subTabKey === 'reg-grafici') {
       const pasteEl = $('inputChartsPasteData');
       if (pasteEl && !pasteEl.value.trim()) syncAllSectionsToCharts(true);
@@ -832,12 +819,15 @@
     return list;
   }
 
+  const DECK_CARD_MAP = new Map(NescEngine.FULL_TAROT_DECK.map((c) => [c.id, c]));
+  const MAJOR_NUM_MAP = new Map(NescEngine.FULL_TAROT_DECK.filter((c) => c.isMajor).map((c) => [c.num, c]));
+
   function findCardById(cardId) {
-    return NescEngine.FULL_TAROT_DECK.find((c) => c.id === cardId) || NescEngine.FULL_TAROT_DECK[0];
+    return DECK_CARD_MAP.get(cardId) || NescEngine.FULL_TAROT_DECK[0];
   }
 
   function findMajorByNum(num) {
-    return NescEngine.FULL_TAROT_DECK.find((c) => c.isMajor && c.num === num) || NescEngine.FULL_TAROT_DECK[0];
+    return MAJOR_NUM_MAP.get(num) || NescEngine.FULL_TAROT_DECK[0];
   }
 
   function formatCardShortLabel(cardObj, isReversed) {
@@ -1117,17 +1107,22 @@
     });
   }
 
+  let tarotGalleryRendered = false;
+  let currentTarotGalleryCards = [];
+
   function renderDeckGallery(filterKey = 'all') {
-    if (!window.NescTarotArt || !$('arcanaGalleryGrid')) return;
+    const grid = $('arcanaGalleryGrid');
+    if (!window.NescTarotArt || !grid) return;
     activeDeckFilter = filterKey;
+    tarotGalleryRendered = true;
 
     document.querySelectorAll('[data-deck-filter]').forEach((btn) => {
       btn.classList.toggle('active', btn.dataset.deckFilter === filterKey);
     });
 
-    const cards = getFilteredDeckCards(filterKey);
+    currentTarotGalleryCards = getFilteredDeckCards(filterKey);
 
-    $('arcanaGalleryGrid').innerHTML = cards
+    grid.innerHTML = currentTarotGalleryCards
       .map((c) => {
         const label = c.isMajor ? `${NescTarotArt.ROMAN[c.num]} • ${c.name}` : c.name;
         return `
@@ -1139,11 +1134,14 @@
       })
       .join('');
 
-    $('arcanaGalleryGrid').querySelectorAll('[data-card-id]').forEach((el) => {
-      el.addEventListener('click', () => {
-        openArcanaDetailModal(findCardById(el.dataset.cardId), false, cards);
+    if (!grid.dataset.delegated) {
+      grid.dataset.delegated = '1';
+      grid.addEventListener('click', (e) => {
+        const item = e.target.closest('[data-card-id]');
+        if (!item) return;
+        openArcanaDetailModal(findCardById(item.dataset.cardId), false, currentTarotGalleryCards);
       });
-    });
+    }
   }
 
   function initArcanaShowcaseAndGallery() {
@@ -1163,7 +1161,9 @@
       });
     }
 
-    renderDeckGallery('all');
+    document.querySelector('[data-subtab="tar-galleria"]')?.addEventListener('click', () => {
+      if (!tarotGalleryRendered) renderDeckGallery('all');
+    });
 
     document.querySelectorAll('[data-deck-filter]').forEach((btn) => {
       btn.addEventListener('click', () => renderDeckGallery(btn.dataset.deckFilter));
@@ -1756,7 +1756,9 @@
     autosavePillTimer = setTimeout(() => el.classList.add('hidden'), 1800);
   }
 
-  function saveCurrentDraftState() {
+  let draftSaveDebounceTimer = null;
+
+  function flushCurrentDraftState() {
     if (!window.NescAuthSync) return;
     NescAuthSync.saveWorkspaceState({
       activeMenu: activeMainMenu,
@@ -1782,6 +1784,11 @@
       dayCardsDomain: $('dayCardsDomain')?.value || 'lavoro',
       dayCardsQuestion: $('dayCardsQuestion')?.value || ''
     });
+  }
+
+  function saveCurrentDraftState() {
+    clearTimeout(draftSaveDebounceTimer);
+    draftSaveDebounceTimer = setTimeout(flushCurrentDraftState, 350);
   }
 
   function restoreWorkspaceDraft() {
@@ -1837,6 +1844,7 @@
 
     renderTodayOraclePanel();
     refreshAllContextualTarots();
+    window.NescPitagoricaMap?.refresh?.();
     renderHistoryList();
   }
 
@@ -2568,9 +2576,7 @@
       thumbEl.innerHTML = '⟁';
       thumbEl.style.cursor = 'default';
     }
-    thumbEl.classList.remove('nesc-card-flip');
-    void thumbEl.offsetWidth;
-    thumbEl.classList.add('nesc-card-flip');
+    replayAnimClass(thumbEl, 'nesc-card-flip');
     renderCelticRealTableAndHud();
   }
 
@@ -3358,6 +3364,7 @@
     runTacticMode();
     renderTodayOraclePanel();
     refreshAllContextualTarots();
+    window.NescPitagoricaMap?.refresh?.();
   }
 
 
@@ -3393,14 +3400,17 @@
       `);
     }
     grid.innerHTML = cells.join('');
-    grid.querySelectorAll('[data-sem-iso]').forEach((btn) => {
-      btn.addEventListener('click', () => {
+    if (!grid.dataset.delegated) {
+      grid.dataset.delegated = '1';
+      grid.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-sem-iso]');
+        if (!btn) return;
         const picked = btn.dataset.semIso;
         if ($('inputDayDate')) $('inputDayDate').value = picked;
         if (isAiModeActive()) triggerDirectAi('btnAiRunDay');
         else runDayMode();
       });
-    });
+    }
   }
 
   function runDayMode() {
@@ -3604,7 +3614,7 @@
       }
     } else if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.protocol === 'http:')) {
       navigator.serviceWorker
-        .register('./sw.js?v=54')
+        .register('./sw.js?v=57')
         .then((reg) => {
           reg.update().catch(() => {});
         })
@@ -3730,15 +3740,20 @@
       shell.appendChild(toolbar);
 
       const counterEl = toolbar.querySelector('.nesc-ed-counter');
+      let resizeRaf = null;
       const updateMetaAndHeight = () => {
         const val = ta.value || '';
         const chars = val.length;
         const words = val.trim() ? val.trim().split(/\s+/).length : 0;
         if (counterEl) counterEl.textContent = `${chars} car • ${words} parole`;
         shell.classList.toggle('has-content', chars > 0);
-        ta.style.height = 'auto';
-        const nextH = Math.min(260, Math.max(76, ta.scrollHeight));
-        ta.style.height = `${nextH}px`;
+        if (resizeRaf) return;
+        resizeRaf = requestAnimationFrame(() => {
+          resizeRaf = null;
+          ta.style.height = 'auto';
+          const nextH = Math.min(260, Math.max(76, ta.scrollHeight));
+          ta.style.height = `${nextH}px`;
+        });
       };
 
       ta.addEventListener('input', updateMetaAndHeight);
@@ -3809,7 +3824,7 @@
 
     if ($('settingsMetaInfo') && window.NescLexicon?.getPhraseStats) {
       const st = NescLexicon.getPhraseStats();
-      $('settingsMetaInfo').textContent = `NESC v54 • ${st.total} varianti offline (${NescLexicon.version})`;
+      $('settingsMetaInfo').textContent = `NESC v57 • ${st.total} varianti offline (${NescLexicon.version})`;
     }
 
     switchMainMenu('registro', false, false);
@@ -3964,9 +3979,7 @@
       renderModalCardAtCurrentIndex();
       const artEl = $('arcanaModalArt');
       if (artEl) {
-        artEl.classList.remove('nesc-card-flip');
-        void artEl.offsetWidth;
-        artEl.classList.add('nesc-card-flip');
+        replayAnimClass(artEl, 'nesc-card-flip');
       }
     };
     $('btnFlipArcanaModal')?.addEventListener('click', flipModalCard);
@@ -4148,7 +4161,7 @@
         const res = await NescLexicon.syncRemoteLexicon();
         if (res.updated) {
           const st = NescLexicon.getPhraseStats();
-          if ($('settingsMetaInfo')) $('settingsMetaInfo').textContent = `NESC v54 • ${st.total} varianti (${res.version})`;
+          if ($('settingsMetaInfo')) $('settingsMetaInfo').textContent = `NESC v57 • ${st.total} varianti (${res.version})`;
           showToast(`Dizionario aggiornato (${res.total} varianti).`, 'ok');
         } else {
           showToast(`Aggiornamento non riuscito: ${res.reason || 'offline'}.`, 'err');
@@ -5066,9 +5079,7 @@
       thumb.style.cursor = 'default';
     }
     if (thumb) {
-      thumb.classList.remove('nesc-card-flip');
-      void thumb.offsetWidth;
-      thumb.classList.add('nesc-card-flip');
+      replayAnimClass(thumb, 'nesc-card-flip');
     }
     const filled = quickCutSlots
       .map((s) => (s.id ? { card: findCardById(s.id), reversed: Boolean(s.reversed) } : null))
@@ -5452,6 +5463,47 @@
     window.NescRadarTriage?.init();
     window.NescWarRoom?.init();
     window.NescSibillaAndOlistica?.init();
+    window.NescPitagoricaMap?.init();
+
+    $('btnOpenPitagoricaGuest')?.addEventListener('click', () => {
+      $('onboardingSection')?.classList.add('hidden');
+      $('registroLoadedContent')?.classList.remove('hidden');
+      switchSubTab($('menu-registro'), 'reg-mappa-pitagorica');
+      window.NescPitagoricaMap?.refresh?.();
+    });
+    // GPU & Battery Power Guard: pause offscreen/background animations & release will-change
+    document.addEventListener('visibilitychange', () => {
+      document.body.classList.toggle('app-paused', document.hidden);
+      if (document.hidden && draftSaveDebounceTimer) {
+        clearTimeout(draftSaveDebounceTimer);
+        flushCurrentDraftState();
+      }
+    });
+
+    document.addEventListener(
+      'animationend',
+      (e) => {
+        if (e.target && e.target.style) {
+          e.target.style.willChange = 'auto';
+        }
+      },
+      { passive: true }
+    );
+
+    if ('IntersectionObserver' in window) {
+      const visObserver = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            entry.target.classList.toggle('is-offscreen', !entry.isIntersecting);
+          });
+        },
+        { rootMargin: '120px 0px' }
+      );
+      document.querySelectorAll('.cyber-chart, .arcana-gallery-grid, .section-esoteric-header').forEach((el) => {
+        visObserver.observe(el);
+      });
+    }
+
     enhanceModernWritingFields();
   });
 })();

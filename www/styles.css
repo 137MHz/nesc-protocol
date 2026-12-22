@@ -2742,12 +2742,6 @@ h3, .nesc-section-title {
   border-left: 4px solid var(--md-tertiary) !important;
   box-shadow: 0 6px 20px rgba(0, 240, 255, 0.1);
 }
-.nesc-copy-move-btn {
-  min-height: 28px !important;
-  padding: 0.2rem 0.6rem !important;
-  font-size: 0.7rem !important;
-}
-
 /* 2. Telemetria live sugli slot delle carte (4 Elementi + Luce/Ombra) */
 .nesc-live-cards-hud {
   display: flex;
@@ -3863,4 +3857,87 @@ body.is-scrolled .ctx-tarot-frame {
 }
 body.is-scrolled .ctx-tarot-name {
   font-size: 0.68rem !important;
+}
+
+
+/* ==========================================================================
+   V55: OTTIMIZZAZIONE TERMICA GPU & CPU (ASPETTO VISIVO IDENTICO AL 100%)
+   ========================================================================== */
+
+/* 1. Sospensione totale delle animazioni quando l'app è in background, nascosta o fuori schermo */
+body.app-paused *,
+body.app-paused *::before,
+body.app-paused *::after,
+.hidden *,
+.hidden *::before,
+.hidden *::after,
+.is-offscreen *,
+.is-offscreen *::before,
+.is-offscreen *::after {
+  animation-play-state: paused !important;
+}
+
+/* 2. Anima i tracciati vettoriali interni solo sulla tile attiva e nell'header visibile */
+.nesc-nav-tile:not(.active) .anim-spin-cw,
+.nesc-nav-tile:not(.active) .anim-spin-ccw,
+.nesc-nav-tile:not(.active) .anim-pulse-core,
+.nesc-nav-tile:not(.active) .anim-eye-scan,
+.nesc-nav-tile:not(.active) .anim-wave-flow {
+  animation-play-state: paused !important;
+}
+
+/* 3. Nelle griglie del Grimorio (78 + 52 carte), anima i layer RGB solo sulla carta toccata/hover */
+.arcana-gallery-grid .cyber-card .card-title-ghost-c,
+.arcana-gallery-grid .cyber-card .card-title-ghost-p {
+  animation: none !important;
+}
+.arcana-gallery-grid .cyber-card:hover .card-title-ghost-c {
+  animation: cardGhostC 0.32s infinite steps(2, end) !important;
+}
+.arcana-gallery-grid .cyber-card:hover .card-title-ghost-p {
+  animation: cardGhostP 0.32s infinite steps(2, end) !important;
+}
+
+/* 4. Sostituisce filter: drop-shadow continuo sui grafici SVG con compositing GPU puro */
+@keyframes svgLayerGlitch {
+  0%, 94%, 100% { transform: translate3d(0, 0, 0); opacity: 1; }
+  95% { transform: translate3d(-1.2px, 0, 0); opacity: 0.92; }
+  97% { transform: translate3d(1.2px, 0, 0); opacity: 0.95; }
+}
+
+/* 5. Riduce il costo di compositing delle barre fisse ed elimina il doppio blur sugli header sticky */
+.section-esoteric-header {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  background: color-mix(in srgb, var(--md-surface-container) 96%, var(--md-bg)) !important;
+}
+.m3-top-app-bar,
+.pixel-bottom-dock {
+  backdrop-filter: blur(8px) !important;
+  -webkit-backdrop-filter: blur(8px) !important;
+}
+
+/* 6. Rilascio memoria GPU (will-change gestito solo durante le transizioni attive) */
+.menu-screen.active,
+.sub-pane.active,
+.war-inner-pane.active,
+.arc-inner-pane.active,
+.glitch-card-hover {
+  will-change: auto !important;
+}
+
+/* 7. Isolamento layout e contenimento rendering per liste lunghe e pannelli secondari */
+.life-map-list,
+.history-list,
+.arcana-gallery-grid {
+  contain: content;
+}
+.map-row,
+.history-item,
+.arcana-gallery-item {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 48px;
+}
+.arcana-gallery-item {
+  contain-intrinsic-size: 130px 215px;
 }

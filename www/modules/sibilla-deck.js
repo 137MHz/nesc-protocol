@@ -142,8 +142,12 @@
     quadrato9: 'Quadrato 9 Lame (Griglia 3×3)'
   };
 
+  const SIBILLA_BY_ID_MAP = new Map(SIBILLA_CARDS.map((c) => [c.id, c]));
+  let sibillaGalleryRendered = false;
+  let currentSibillaGalleryFiltered = [];
+
   function getSibillaCard(id) {
-    return SIBILLA_CARDS.find((c) => c.id === id) || null;
+    return SIBILLA_BY_ID_MAP.get(id) || null;
   }
 
   function escapeHtml(str) {
@@ -600,15 +604,16 @@ ${proto.protocol}`;
   function renderSibillaGallery(filterSuit = 'all') {
     const grid = document.getElementById('sibillaGalleryGrid');
     if (!grid) return;
+    sibillaGalleryRendered = true;
 
     document.querySelectorAll('[data-sibilla-filter]').forEach((btn) => {
       btn.classList.toggle('active', btn.getAttribute('data-sibilla-filter') === filterSuit);
     });
 
     const all52 = SIBILLA_CARDS.map((c) => ({ ...c, isSibilla: true }));
-    const filtered = filterSuit === 'all' ? all52 : all52.filter((c) => c.suit === filterSuit);
+    currentSibillaGalleryFiltered = filterSuit === 'all' ? all52 : all52.filter((c) => c.suit === filterSuit);
 
-    grid.innerHTML = filtered
+    grid.innerHTML = currentSibillaGalleryFiltered
       .map(
         (c) => `
         <div class="arcana-gallery-item glitch-card-hover" data-sib-gal-id="${escapeHtml(c.id)}">
@@ -618,13 +623,16 @@ ${proto.protocol}`;
       )
       .join('');
 
-    grid.querySelectorAll('[data-sib-gal-id]').forEach((el) => {
-      el.addEventListener('click', () => {
-        const id = el.getAttribute('data-sib-gal-id');
-        const found = filtered.find((x) => x.id === id);
-        if (found) global.NescBridge?.openCardModal?.(found, false, filtered);
+    if (!grid.dataset.delegated) {
+      grid.dataset.delegated = '1';
+      grid.addEventListener('click', (e) => {
+        const item = e.target.closest('[data-sib-gal-id]');
+        if (!item) return;
+        const id = item.getAttribute('data-sib-gal-id');
+        const found = currentSibillaGalleryFiltered.find((x) => x.id === id);
+        if (found) global.NescBridge?.openCardModal?.(found, false, currentSibillaGalleryFiltered);
       });
-    });
+    }
   }
 
   function activateSibillaSpreadPane(modeKey) {
@@ -651,7 +659,9 @@ ${proto.protocol}`;
       global.NescBridge?.openCardModal?.({ ...currentDailySibillaCard, isSibilla: true }, false, all52);
     });
 
-    renderSibillaGallery('all');
+    document.querySelector('[data-subtab="tar-sibilla-galleria"]')?.addEventListener('click', () => {
+      if (!sibillaGalleryRendered) renderSibillaGallery('all');
+    });
     document.querySelectorAll('[data-sibilla-filter]').forEach((btn) => {
       btn.addEventListener('click', () => renderSibillaGallery(btn.getAttribute('data-sibilla-filter') || 'all'));
     });

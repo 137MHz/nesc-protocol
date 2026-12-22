@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Roboto+Mono:wght@400;500;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=54" />
+  <link rel="stylesheet" href="styles.css?v=57" />
 </head>
 <body>
   <svg width="0" height="0" style="position:absolute;visibility:hidden;" aria-hidden="true">
@@ -267,6 +267,14 @@
                   <span>Apri il tuo Registro Karmico</span>
                 </button>
               </form>
+
+              <div class="m3-surface-box" style="margin-top:0.95rem;margin-bottom:0;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.6rem;">
+                <div>
+                  <div class="m3-box-title">Atlante Debiti Karmici &amp; Mappa Pitagorica</div>
+                  <div class="m3-box-sub">Consulta subito i significati di 13/4, 14/5, 16/7, 19/1 e la Matrice 1–9 anche senza profilo.</div>
+                </div>
+                <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm" id="btnOpenPitagoricaGuest">Apri Mappa Pitagorica →</button>
+              </div>
             </div>
           </div>
         </div>
@@ -278,6 +286,7 @@
             <button type="button" class="m3-seg-btn nesc-nav-tile" data-subtab="reg-mappa"><span class="nesc-tile-badge" aria-hidden="true"><svg class="nesc-tile-svg" viewBox="0 0 48 48"><path d="M6 31 Q15 13 24 24 T42 16" fill="none" stroke="var(--glitch-cyan)" stroke-width="2" stroke-linecap="round" class="anim-wave-flow"/><circle cx="24" cy="24" r="4" fill="var(--md-primary)" class="anim-pulse-core"/></svg></span><span class="nesc-tile-meta"><span class="nesc-tile-kicker">LINEA VITA</span><span class="nesc-tile-title">Mappa 0–100</span></span><span class="nesc-tile-dot" aria-hidden="true"></span></button>
             <button type="button" class="m3-seg-btn nesc-nav-tile" data-subtab="reg-grafici"><span class="nesc-tile-badge" aria-hidden="true"><svg class="nesc-tile-svg" viewBox="0 0 48 48"><line x1="7" y1="39" x2="41" y2="39" stroke="var(--md-secondary)" stroke-width="1.6" stroke-linecap="round"/><rect x="11" y="23" width="5.5" height="13" rx="1.5" fill="none" stroke="var(--md-primary)" stroke-width="1.5"/><rect x="21.2" y="13" width="5.5" height="23" rx="1.5" fill="none" stroke="var(--glitch-cyan)" stroke-width="1.7" class="anim-pulse-core"/><rect x="31.5" y="18" width="5.5" height="18" rx="1.5" fill="none" stroke="var(--md-tertiary)" stroke-width="1.5"/></svg></span><span class="nesc-tile-meta"><span class="nesc-tile-kicker">VETTORI SVG</span><span class="nesc-tile-title">Telemetria &amp; Grafici</span></span><span class="nesc-tile-dot" aria-hidden="true"></span></button>
             <button type="button" class="m3-seg-btn nesc-nav-tile" data-subtab="reg-sinastria"><span class="nesc-tile-badge" aria-hidden="true"><svg class="nesc-tile-svg" viewBox="0 0 48 48"><circle cx="19" cy="24" r="11" fill="none" stroke="var(--md-primary)" stroke-width="1.6"/><circle cx="29" cy="24" r="11" fill="none" stroke="var(--glitch-cyan)" stroke-width="1.6" class="anim-pulse-core"/></svg></span><span class="nesc-tile-meta"><span class="nesc-tile-kicker">SINASTRIA</span><span class="nesc-tile-title">Incrocio a Due</span></span><span class="nesc-tile-dot" aria-hidden="true"></span></button>
+            <button type="button" class="m3-seg-btn nesc-nav-tile" data-subtab="reg-mappa-pitagorica"><span class="nesc-tile-badge" aria-hidden="true"><svg class="nesc-tile-svg" viewBox="0 0 48 48"><polygon points="24,6 41,38 7,38" fill="none" stroke="var(--glitch-cyan)" stroke-width="1.6"/><circle cx="24" cy="26" r="5" fill="none" stroke="var(--md-primary)" stroke-width="1.6" class="anim-pulse-core"/></svg></span><span class="nesc-tile-meta"><span class="nesc-tile-kicker">DEBITI &amp; ATLANTE</span><span class="nesc-tile-title">Mappa Pitagorica</span></span><span class="nesc-tile-dot" aria-hidden="true"></span></button>
           </div>
 
           <div class="sub-pane active" id="sub-reg-pilastri">
@@ -475,6 +484,165 @@
                 </div>
               </div>
               <div id="synastryNarrative" class="nesc-prose"></div>
+            </div>
+          </div>
+
+          <div class="sub-pane hidden" id="sub-reg-mappa-pitagorica">
+            <div class="m3-card" style="margin-bottom:0.85rem;">
+              <div class="card-header-row">
+                <div>
+                  <span class="m3-overline">Diagnostica di Registro &amp; Atlante Universale</span>
+                  <h2>Mappa Numerologica Pitagorica</h2>
+                </div>
+                <span class="m3-badge-tonal" id="pitaEquationBadge">Atlante Debiti Karmici</span>
+              </div>
+              <p class="m3-helper-text" style="margin-bottom:0.85rem;">
+                Esplora i numeri incisi nel tuo registro, i <strong>Debiti Karmici (13/4, 14/5, 16/7, 19/1)</strong>, i Numeri Maestri e gli archetipi da 1 a 9. Tocca qualsiasi cella o scheda per ispezionare funzionamento e attriti.
+              </p>
+              <div class="two-col-grid" id="pitaHudMetaGrid" style="margin-bottom:0.85rem;"></div>
+              <div class="core-numbers-grid" id="pitaCoreCardsGrid"></div>
+            </div>
+
+            <div class="two-col-grid" style="margin-bottom:0.85rem;">
+              <div class="m3-card">
+                <div class="card-header-row">
+                  <div>
+                    <span class="m3-overline">Griglia Interattiva</span>
+                    <h3>Matrice Pitagorica 1–9</h3>
+                  </div>
+                  <span class="m3-badge-tonal">Tocca un nodo</span>
+                </div>
+                <div class="matrix-grid" id="pitaInteractiveMatrix" style="margin-bottom:0.85rem;"></div>
+
+                <div class="m3-surface-box" style="margin-bottom:0;">
+                  <div class="card-header-row" style="margin-bottom:0.45rem;">
+                    <span class="m3-overline" id="pitaInspectorKicker" style="margin:0;">ISPEZIONE NODO</span>
+                    <span class="q-badge" id="pitaInspectorBadge">—</span>
+                  </div>
+                  <h3 id="pitaInspectorTitle" style="margin-bottom:0.35rem;">—</h3>
+                  <p class="m3-helper-text" id="pitaInspectorSummary" style="margin-bottom:0.5rem;">—</p>
+                  <div id="pitaInspectorBullets" class="nesc-prose"></div>
+                </div>
+              </div>
+
+              <div class="m3-card m3-form">
+                <div class="card-header-row">
+                  <div>
+                    <span class="m3-overline">Simulatore Operativo</span>
+                    <h3>Attivazione Transiti &amp; Attriti</h3>
+                  </div>
+                  <span class="q-badge debt" id="pitaActiveCountBadge">2 Attivi</span>
+                </div>
+
+                <div class="bar-btns" id="pitaTransitChips"></div>
+
+                <div class="m3-surface-box" style="margin:0;">
+                  <div class="field-row align-end">
+                    <div class="field-group field-grow">
+                      <label for="pitaDateInput">Verifica vibrazione di una data</label>
+                      <input type="date" id="pitaDateInput" class="m3-input" />
+                    </div>
+                    <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm" id="btnPitaApplyDate">Applica al simulatore</button>
+                  </div>
+                  <div class="m3-helper-text" id="pitaDateReadout" style="margin-top:0.45rem;">—</div>
+                </div>
+
+                <div class="m3-surface-box" style="margin:0;">
+                  <div class="card-header-row" style="margin-bottom:0.35rem;">
+                    <span class="m3-overline" style="margin:0;">Indice di Attrito &amp; Dispersione</span>
+                    <span class="q-badge" id="pitaFrictionLabel">ALTO • 45%</span>
+                  </div>
+                  <div class="m3-progress-track">
+                    <div class="m3-progress-fill" id="pitaFrictionFill" style="width:45%;"></div>
+                  </div>
+                  <div id="pitaSimulatorAlerts" class="nesc-prose" style="margin-top:0.65rem;"></div>
+                  <div style="margin-top:0.65rem;padding-top:0.55rem;border-top:1px solid var(--md-outline-variant);">
+                    <span class="m3-overline">Diagnosi Incrociata</span>
+                    <p class="m3-helper-text" id="pitaSynthesisText">—</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="m3-card" style="margin-bottom:0.85rem;">
+              <div class="card-header-row">
+                <div>
+                  <span class="m3-overline">Significati Completi Accessibili a Chiunque</span>
+                  <h3>Atlante Debiti Karmici (13/4, 14/5, 16/7, 19/1) &amp; Numeri Maestri</h3>
+                </div>
+                <span class="m3-badge-tonal">Consultazione libera</span>
+              </div>
+              <div class="two-col-grid" id="pitaDebtsAtlasGrid"></div>
+            </div>
+
+            <div class="m3-card" style="margin-bottom:0.85rem;">
+              <div class="card-header-row">
+                <div>
+                  <span class="m3-overline">Archivio Completo</span>
+                  <h3>Tabella Sinottica del Registro</h3>
+                </div>
+              </div>
+              <div class="field-row align-end" style="margin-bottom:0.75rem;">
+                <div class="bar-btns">
+                  <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm active" data-pita-filter="all">Tutti</button>
+                  <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" data-pita-filter="debito">Debiti &amp; Maestri</button>
+                  <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" data-pita-filter="mancante">Lezioni Mancanti</button>
+                  <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" data-pita-filter="ipertrofia">Ipertrofia</button>
+                </div>
+                <div class="field-group field-grow">
+                  <label for="pitaTableSearch">Cerca numero, archetipo o attrito</label>
+                  <input type="text" id="pitaTableSearch" class="m3-input" placeholder="Es. Torre, 16/7, burocrazia, pazienza..." />
+                </div>
+              </div>
+              <div class="glitch-table-wrap">
+                <table class="glitch-table">
+                  <thead>
+                    <tr>
+                      <th>Numero</th>
+                      <th>Ruolo / Archetipo</th>
+                      <th>Origine / Stato</th>
+                      <th>Funzionamento &amp; Attrito</th>
+                    </tr>
+                  </thead>
+                  <tbody id="pitaSynopticBody"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="m3-card">
+              <div class="card-header-row">
+                <div>
+                  <span class="m3-overline">Telemetria Personale</span>
+                  <h3>Log Osservazioni &amp; Transiti Rilevati</h3>
+                </div>
+                <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnPitaClearLogs">Svuota Log</button>
+              </div>
+              <form id="pitaLogForm" class="m3-form" style="margin-bottom:0.85rem;">
+                <div class="field-row align-end">
+                  <div class="field-group">
+                    <label for="pitaLogNodeSelect">Vettore Attivato</label>
+                    <select id="pitaLogNodeSelect" class="m3-input">
+                      <option value="13/4">13/4 — Debito Karmico (La Morte)</option>
+                      <option value="14/5">14/5 — Debito Karmico (La Temperanza)</option>
+                      <option value="16/7" selected>16/7 — Debito Karmico (La Torre)</option>
+                      <option value="19/1">19/1 — Debito Karmico (Il Sole)</option>
+                      <option value="11/2">11/2 — Numero Maestro</option>
+                      <option value="22/4">22/4 — Numero Maestro</option>
+                      <option value="33/6">33/6 — Numero Maestro</option>
+                      <option value="2">2 — Lezione Mancante</option>
+                      <option value="7">7 — Lezione Mancante</option>
+                      <option value="8">8 — Lezione Mancante</option>
+                      <option value="3">3 — Ipertrofia</option>
+                    </select>
+                  </div>
+                  <div class="field-group field-grow">
+                    <label for="pitaLogNoteInput">Episodio o attrito rilevato</label>
+                    <input type="text" id="pitaLogNoteInput" class="m3-input" placeholder="Es. Rallentamento su firma, scontro d'orgoglio..." />
+                  </div>
+                  <button type="submit" class="m3-btn m3-btn-filled m3-btn-sm">+ Registra Nota</button>
+                </div>
+              </form>
+              <div id="pitaLogsList" class="history-list"></div>
             </div>
           </div>
         </div>
@@ -2334,16 +2502,17 @@
       }
     })();
   </script>
-  <script src="auth-sync.js?v=54"></script>
-  <script src="lexicon.js?v=54"></script>
-  <script src="engine.js?v=54"></script>
-  <script src="tarot-art.js?v=54"></script>
-  <script src="charts.js?v=54"></script>
-  <script src="modules/session-prompts.js?v=54"></script>
-  <script src="modules/arcana-pro.js?v=54"></script>
-  <script src="modules/radar-triage.js?v=54"></script>
-  <script src="modules/war-room.js?v=54"></script>
-  <script src="modules/sibilla-deck.js?v=54"></script>
-  <script src="app.js?v=54"></script>
+  <script src="auth-sync.js?v=57"></script>
+  <script src="lexicon.js?v=57"></script>
+  <script src="engine.js?v=57"></script>
+  <script src="tarot-art.js?v=57"></script>
+  <script src="charts.js?v=57"></script>
+  <script src="modules/session-prompts.js?v=57"></script>
+  <script src="modules/arcana-pro.js?v=57"></script>
+  <script src="modules/radar-triage.js?v=57"></script>
+  <script src="modules/war-room.js?v=57"></script>
+  <script src="modules/sibilla-deck.js?v=57"></script>
+  <script src="modules/pitagorica-map.js?v=57"></script>
+  <script src="app.js?v=57"></script>
 </body>
 </html>

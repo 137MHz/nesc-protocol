@@ -573,9 +573,13 @@
     };
   }
 
+  const DATE_NUMBERS_MEMO = new Map();
+
   function calculateDateNumbers(profile, targetDateStr) {
     const d = parseDateParts(targetDateStr);
     if (!d) throw new Error('Data non valida.');
+    const memoKey = `${profile.fullName}|${profile.birthDateStr}|${targetDateStr}`;
+    if (DATE_NUMBERS_MEMO.has(memoKey)) return DATE_NUMBERS_MEMO.get(memoKey);
 
     const univRaw = d.day + d.month + d.year;
     const universalDay = reduceNumber(univRaw, true);
@@ -606,7 +610,7 @@
     if (personalDay.karmicDebt) activeDebts.push({ where: 'Giorno personale', code: personalDay.karmicDebt });
     if (universalDay.karmicDebt) activeDebts.push({ where: 'Giorno universale', code: universalDay.karmicDebt });
 
-    return {
+    const computedResult = {
       dateStr: targetDateStr,
       dateIt: formatItDate(targetDateStr),
       parts: d,
@@ -630,6 +634,9 @@
       activeDebts,
       activePhase: getPhaseAtAge(profile, age)
     };
+    if (DATE_NUMBERS_MEMO.size > 600) DATE_NUMBERS_MEMO.clear();
+    DATE_NUMBERS_MEMO.set(memoKey, computedResult);
+    return computedResult;
   }
 
   function getArcanaForNumber(numValue) {
@@ -730,13 +737,32 @@
     return blocks;
   }
 
+  const CARD_BY_ID_MAP = new Map();
+  const CARD_BY_NORM_MAP = new Map();
+  const CARD_NORM_ENTRIES = [];
+  FULL_TAROT_DECK.forEach((c) => {
+    CARD_BY_ID_MAP.set(c.id, c);
+    const nName = normalizeText(c.name);
+    const nDisp = normalizeText(c.displayName);
+    CARD_BY_NORM_MAP.set(nName, c);
+    CARD_BY_NORM_MAP.set(nDisp, c);
+    if (c.alt) CARD_BY_NORM_MAP.set(normalizeText(c.alt), c);
+    CARD_NORM_ENTRIES.push({ card: c, normName: nName });
+  });
+
+  function findTarotCardById(id) {
+    return CARD_BY_ID_MAP.get(id) || null;
+  }
+
   function findTarotCardByText(query) {
     const q = normalizeText(query).replace(/\b(REV|ROVESCIATA|ROVESCIATO|R)\b/g, '').trim();
     if (!q) return null;
-    return (
-      FULL_TAROT_DECK.find((c) => normalizeText(c.name) === q || (c.alt && normalizeText(c.alt) === q) || normalizeText(c.displayName) === q) ||
-      FULL_TAROT_DECK.find((c) => normalizeText(c.name).includes(q) || q.includes(normalizeText(c.name)))
-    );
+    if (CARD_BY_NORM_MAP.has(q)) return CARD_BY_NORM_MAP.get(q);
+    for (let i = 0; i < CARD_NORM_ENTRIES.length; i++) {
+      const entry = CARD_NORM_ENTRIES[i];
+      if (entry.normName.includes(q) || q.includes(entry.normName)) return entry.card;
+    }
+    return null;
   }
 
   function buildDayReading(profile, dateStr, cardsText) {
@@ -2747,6 +2773,7 @@ ${b.lines.join('\n')}`).join('\n\n');
     MEANINGS,
     CELTIC_POSITIONS,
     FULL_TAROT_DECK,
+    findTarotCardById,
     DEFAULT_ADVISORS,
     PRESET_EXTRA_ADVISORS,
     BALLISTIC_DOMAINS,
