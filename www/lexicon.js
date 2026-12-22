@@ -1,13 +1,14 @@
 /* ==========================================================================
-   NESC // DIZIONARIO & MOTORE DI VARIAZIONE LINGUISTICA (OFFLINE + ZERO API)
-   Centinaia di varianti, sinonimi, aperture, ponti e verdetti in italiano vivo
-   per eliminare la ripetitività del motore interno.
+   NESC // DIZIONARIO ESPANSO & MOTORE COMBINATORIO ANTI-RIPETIZIONE (v60)
+   Oltre 500 varianti strutturate + grammatica combinatoria a 3 stadi +
+   memoria anti-ripetizione per sessione + espansioni per tutti i 5 pilastri
    ========================================================================== */
 
 (function (global) {
   'use strict';
 
   let sessionRoll = 0;
+  const recentPickMemory = new Map();
   const STORAGE_REMOTE_LEXICON = 'nesc_remote_lexicon_v1';
   const DEFAULT_REMOTE_LEXICON_URL = 'https://raw.githubusercontent.com/137MHz/nesc-protocol/main/www/lexicon.json';
 
@@ -24,8 +25,26 @@
   function pick(list, seed, salt = '') {
     if (!Array.isArray(list) || list.length === 0) return '';
     if (list.length === 1) return list[0];
+    const bucketKey = `${salt}|${list.length}`;
+    const lastIdx = recentPickMemory.has(bucketKey) ? recentPickMemory.get(bucketKey) : -1;
     const h = hashStr(`${seed}|${salt}|${sessionRoll}`);
-    return list[h % list.length];
+    let idx = h % list.length;
+    if (idx === lastIdx) {
+      idx = (idx + 1 + (sessionRoll % Math.max(1, list.length - 1))) % list.length;
+    }
+    recentPickMemory.set(bucketKey, idx);
+    if (recentPickMemory.size > 400) {
+      const firstKey = recentPickMemory.keys().next().value;
+      recentPickMemory.delete(firstKey);
+    }
+    return list[idx];
+  }
+
+  function composeTriad(openers, pivots, closers, seed, salt = '', vars = {}) {
+    const o = pick(openers, seed, `${salt}_o`);
+    const p = pick(pivots, seed, `${salt}_p`);
+    const c = pick(closers, seed, `${salt}_c`);
+    return applyVars(`${o} ${p} ${c}`.replace(/\s+/g, ' ').trim(), vars);
   }
 
   function bumpRoll() {
@@ -53,35 +72,50 @@
         'Guardando dritto alla cassa, ai costi e a quello che resta davvero in tasca',
         'Dentro il perimetro freddo dei numeri economici e delle entrate reali',
         'Sul piano nudo del denaro, degli incassi e degli equilibri finanziari',
-        'Dove si pesano cifre vere, uscite di cassa e resa materiale'
+        'Dove si pesano cifre vere, uscite di cassa e resa materiale',
+        'Sulla bilancia reale tra entrate incassabili, uscite fisse e margine netto',
+        'Nel perimetro asciutto degli accordi economici e della tenuta di cassa',
+        'Senza raccontarsi favole sui bilanci, guardando solo ciò che entra ed esce'
       ],
       lavoro: [
         'Sul fronte operativo del lavoro, del metodo e dei rapporti di esecuzione',
         'Nel vivo della routine professionale, tra priorità, carichi e scadenze',
         'Sul tavolo concreto del mestiere, dove contano consegna, ruoli e tenuta',
         'Sulla linea operativa tra progetto, attriti di squadra e risultato tangibile',
-        'Nel cantiere quotidiano del lavoro, dove le promesse si scontrano coi fatti'
+        'Nel cantiere quotidiano del lavoro, dove le promesse si scontrano coi fatti',
+        'Dove si misurano disciplina operativa, tempi di consegna e gerarchie reali',
+        'Sul piano pratico dell’esecuzione, tagliando via riunioni inutili e fumo',
+        'Nel punto esatto in cui il progetto chiede metodo, confini e risultati verificabili'
       ],
       salute: [
         'Sul piano simbolico dell’energia vitale, della tenuta nervosa e dei ritmi di recupero',
         'Osservando la riserva fisica ed emotiva, lo stress accumulato e la qualità del riposo',
         'Sul fronte funzionale della carica quotidiana, delle tensioni somatiche e della tenuta',
         'Nel bilancio tra sforzo sostenuto, consumo nervoso e capacità reale di ricarica',
-        'Misurando la pressione interna, il respiro dei ritmi e la sostenibilità del carico'
+        'Misurando la pressione interna, il respiro dei ritmi e la sostenibilità del carico',
+        'Sul livello della batteria psicofisica, tra recupero profondo e sovraccarico',
+        'Leggendo i segnali di tenuta del sistema nervoso prima di andare in riserva',
+        'Nel rapporto diretto tra disciplina dei ritmi, scarico dello stress e lucidità'
       ],
       sesso: [
         'Nella dinamica magnetica del desiderio, della presenza fisica e dell’attrazione reale',
         'Sul piano diretto della chimica corporea, dell’impulso e della tensione erotica',
         'Nel gioco scoperto tra slancio fisico, complicità e confini del desiderio',
         'Dove parlano l’istinto, la presenza reciproca e il calore senza filtri',
-        'Nella scossa viva tra attrazione immediata, vulnerabilità e presa reciproca'
+        'Nella scossa viva tra attrazione immediata, vulnerabilità e presa reciproca',
+        'Sul terreno crudo dell’intesa fisica, dove cadono le maschere verbali',
+        'Tra tensione magnetica, iniziativa scoperta e capacità di reggere il contatto',
+        'Dove l’impulso fisico chiede presenza vera invece di calcoli mentali'
       ],
       decisione: [
         'Dentro il perimetro pratico della decisione messa sul tavolo',
         'Davanti al bivio operativo che chiede una scelta netta senza rinvii',
         'Nel nodo concreto tra opzioni, rischi e direzione da imboccare',
         'Sulla linea d’impatto dove serve scegliere un solo binario e reggerlo',
-        'Guardando in faccia la scelta attuale senza filtri né alibi'
+        'Guardando in faccia la scelta attuale senza filtri né alibi',
+        'Al punto di snodo in cui rimandare costa più che tagliare subito',
+        'Sul piano asciutto delle conseguenze reali di ogni mossa sul campo',
+        'Dove contano solo i fatti verificabili e il peso effettivo di ogni opzione'
       ]
     },
 
@@ -90,7 +124,10 @@
       'Sulla domanda messa sul tavolo ("{q}"), {domLower}',
       'Tagliando corto sul punto che chiedi ("{q}"), {domLower}',
       'Mirando dritto al bersaglio ("{q}"), {domLower}',
-      'Per rispondere senza giri di parole a "{q}", {domLower}'
+      'Per rispondere senza giri di parole a "{q}", {domLower}',
+      'Andando dritti al midollo di "{q}", {domLower}',
+      'Senza girare intorno al nodo ("{q}"), {domLower}',
+      'Mettendo sotto lente "{q}", {domLower}'
     ],
 
     elementPairs: {
@@ -98,43 +135,57 @@
         'la doppia frequenza di {el} amplifica la spinta senza filtri intermedi',
         'il raddoppio di {el} concentra tutta la scena sulla stessa corda, zero dispersioni',
         'due carte di {el} in fila caricano al massimo lo stesso vettore: o sfondi o ti saturi',
-        'l’eco diretta di {el} non ammette mezze misure e accelera la natura della stesa'
+        'l’eco diretta di {el} non ammette mezze misure e accelera la natura della stesa',
+        'la risonanza doppia di {el} spinge l’acceleratore sullo stesso piano fino in fondo',
+        'due lame di {el} consecutive moltiplicano la pressione sullo stesso asse operativo'
       ],
       'Aria+Fuoco': [
         'Fuoco e Aria si alimentano a vicenda trasformando l’intenzione in taglio rapido e manovra incisiva',
         'la scintilla tra Fuoco e Aria accende lucidità e scatto: l’idea diventa subito azione',
         'Aria soffia sul Fuoco alzando ritmo, decisione netta e voglia di chiudere senza trascinarsi',
-        'la combinazione Fuoco–Aria dà benzina alla strategia e accelera ogni passaggio'
+        'la combinazione Fuoco–Aria dà benzina alla strategia e accelera ogni passaggio',
+        'mente tagliente e impulso d’azione marciano insieme senza freni a mano',
+        'l’alleanza tra Aria e Fuoco trasforma una decisione mentale in colpo rapido sul campo'
       ],
       'Acqua+Terra': [
         'Acqua e Terra si fecondano dando radice concreta e continuità materiale all’intuizione',
         'l’incontro tra Terra e Acqua stabilizza l’emozione trasformandola in fatti verificabili',
         'Acqua nutre la Terra: quello che si sente dentro trova finalmente terreno solido su cui crescere',
-        'la chimica Terra–Acqua lavora piano ma mette mattoni veri e legami resistenti'
+        'la chimica Terra–Acqua lavora piano ma mette mattoni veri e legami resistenti',
+        'intuizione e concretezza si agganciano producendo risultati che durano nel tempo',
+        'la sinergia tra Acqua e Terra trasforma un’intesa latente in struttura materiale solida'
       ],
       'Acqua+Fuoco': [
         'l’impatto tra Fuoco e Acqua alza vapore e attrito drammatico tra urgenza d’azione e reazione emotiva',
         'Fuoco e Acqua si scontrano di petto: l’impulso vuole correre, la pancia frena o brucia',
         'la frizione Acqua–Fuoco crea scosse brusche, parole calde e sbalzi tra slancio e suscettibilità',
-        'tra Fuoco e Acqua non c’è neutralità: o governi il vapore con freddezza o perdi quota in reazioni di pancia'
+        'tra Fuoco e Acqua non c’è neutralità: o governi il vapore con freddezza o perdi quota in reazioni di pancia',
+        'la tensione tra spinta operativa e carico emotivo genera scintille da raffreddare subito',
+        'Fuoco e Acqua entrano in rotta di collisione: l’urgenza di fare sbatte contro ciò che brucia sotto pelle'
       ],
       'Aria+Terra': [
         'lo scontro tra Aria e Terra mette a nudo la frizione secca tra calcolo mentale e resistenza dei fatti materiali',
         'Aria e Terra parlano lingue diverse: la testa corre avanti, la realtà concreta chiede tempi e prove',
         'la tensione Aria–Terra ti obbliga a far quadrare la teoria con ciò che regge davvero sul campo',
-        'tra Aria e Terra vince chi smette di discutere in astratto e verifica i conti pezzo per pezzo'
+        'tra Aria e Terra vince chi smette di discutere in astratto e verifica i conti pezzo per pezzo',
+        'il piano mentale si scontra con i vincoli pratici: zero spazio per castelli teorici',
+        'Aria taglia ma la Terra pesa: serve tradurre subito l’analisi in numeri e scadenze reali'
       ],
       'Fuoco+Terra': [
         'il Fuoco spinge sull’inerzia della Terra chiedendo disciplina pratica per non bruciare a vuoto',
         'la coppia Fuoco–Terra unisce fame di risultato e fatica concreta: rende se tieni costante il passo',
         'l’energia del Fuoco sblocca la Terra, ma guai a saltare i passaggi pratici pur di far presto',
-        'tra spinta ignea e peso materiale serve trazione ordinata, zero strappi teatrali'
+        'tra spinta ignea e peso materiale serve trazione ordinata, zero strappi teatrali',
+        'la volontà spinge contro un terreno denso: avanzamento garantito solo se rispetti i tempi tecnici',
+        'Fuoco e Terra lavorano in trazione pesante: meno fumo scenico, più mattoni posati in fila'
       ],
       'Aria+Acqua': [
         'Aria e Acqua incrociano analisi fredda e sottocorrenti sensibili richiedendo lucidità senza irrigidimento',
         'la mescola Aria–Acqua mette a confronto ciò che pensi e ciò che temi davvero sotto pelle',
         'mente ed emozione si toccano senza fondersi del tutto: serve chiarezza onesta, non cinismo difensivo',
-        'tra pensiero tagliente e reazione emotiva il vantaggio sta nel nominare i fatti senza farsene travolgere'
+        'tra pensiero tagliente e reazione emotiva il vantaggio sta nel nominare i fatti senza farsene travolgere',
+        'la lama logica dell’Aria incide la nebbia dell’Acqua portando a galla ciò che restava taciuto',
+        'razionalità e percezione si bilanciano se separi i dati verificabili dalle proiezioni emotive'
       ]
     },
 
@@ -142,14 +193,18 @@
       '{prefix}, **{c1}** ({el1}) apre un vettore pulito di luce operativa ({open1}), piantando il baricentro della scena su {res1}. La chiave sta tutta in una mossa secca: {lev1}.',
       '{prefix}, **{c1}** ({el1}) parla senza giri di parole: il campo è attivo su {open1} e spinge dritto verso {res1}. Chiudi il cerchio scegliendo di {lev1}, zero esitazioni laterali.',
       '{prefix}, la scena si accende con **{c1}** ({el1}): trazione chiara su {open1}, con esito concreto orientato a {res1}. Non disperdere la spinta — la leva giusta è {lev1}.',
-      '{prefix}, basta guardare **{c1}** ({el1}) per leggere il polso del momento: {open1} apre lo spazio utile a {res1}. Per incassare davvero ti serve {lev1}.'
+      '{prefix}, basta guardare **{c1}** ({el1}) per leggere il polso del momento: {open1} apre lo spazio utile a {res1}. Per incassare davvero ti serve {lev1}.',
+      '{prefix}, il segnale di **{c1}** ({el1}) è netto e privo di ambiguità: domina {open1} e prepara {res1}. Affonda il colpo scegliendo di {lev1}.',
+      '{prefix}, **{c1}** ({el1}) mette sul tavolo un margine reale legato a {open1}, con caduta pratica su {res1}. Resta sul binario e applica subito: {lev1}.'
     ],
 
     singleShadow: [
       '{prefix}, **{c1}** ({el1}) espone subito una polarità d’ombra da governare ({fric1}), inchiodando il nodo critico attorno a {res1}. Qui vince chi riesce a {lev1} invece di forzare il muro.',
       '{prefix}, con **{c1}** ({el1}) emerge attrito scoperto: {fric1} frena il flusso e colora il quadro di {res1}. Non alimentare il cortocircuito; la manovra pulita è {lev1}.',
       '{prefix}, **{c1}** ({el1}) accende una spia gialla secca: sotto la superficie pesa {fric1}, e senza correzione resti agganciato a {res1}. Taglia la tensione scegliendo di {lev1}.',
-      '{prefix}, la lettura unica su **{c1}** ({el1}) è asciutta: non è terreno da corsa cieca perché comanda {fric1} in direzione di {res1}. Riporta ordine con {lev1}.'
+      '{prefix}, la lettura unica su **{c1}** ({el1}) è asciutta: non è terreno da corsa cieca perché comanda {fric1} in direzione di {res1}. Riporta ordine con {lev1}.',
+      '{prefix}, **{c1}** ({el1}) segnala resistenza attiva ({fric1}) che rallenta la chiusura verso {res1}. Invece di spingere di testa, usa la leva: {lev1}.',
+      '{prefix}, il nodo mostrato da **{c1}** ({el1}) riguarda {fric1}, con impatto diretto su {res1}. Disinnesca il blocco scegliendo di {lev1}.'
     ],
 
     double: [
@@ -157,7 +212,8 @@
       '{prefix}, l’innesco nasce con **{c1}** ({open1}); poi {pair12} spostando il peso su **{c2}**, che porta in primo piano {end2}. Qui si chiude bene solo scegliendo di {lev2}.',
       '{prefix}, **{c1}** fissa il punto di partenza su {open1}, ma il passaggio verso **{c2}** cambia passo perché {pair12}, fissando la prova concreta su {end2}. La risposta operativa è secca: {lev2}.',
       '{prefix}, prima si muove **{c1}** con {open1}; subito dopo {pair12} scaricando la traiettoria su **{c2}**, dove resta sul tavolo {end2}. Per raddrizzare o consolidare la mossa devi {lev2}.',
-      '{prefix}, tra la base di **{c1}** ({open1}) e il punto di arrivo di **{c2}** si attiva una dinamica precisa: {pair12}, così da mettere a fuoco {end2}. Regola pratica: {lev2}.'
+      '{prefix}, tra la base di **{c1}** ({open1}) e il punto di arrivo di **{c2}** si attiva una dinamica precisa: {pair12}, così da mettere a fuoco {end2}. Regola pratica: {lev2}.',
+      '{prefix}, il movimento parte da **{c1}** ({open1}) e scarica tutta la tensione su **{c2}**: qui {pair12} e mette al centro {end2}. La mossa vincente consiste nel {lev2}.'
     ],
 
     triple: [
@@ -166,39 +222,46 @@
       '{prefix}, alla radice c’è **{c1}**, segno netto di {open1}. Il movimento prende corpo con **{c2}** — dove {pair12} e mette in primo piano {mid2} — prima che il quadro arrivi al nodo finale di **{c3}**: qui {pair23}, lasciandoti in mano {end3}. Per non buttare via il margine devi {lev3}.',
       '{prefix}, tutto si apre sulla spinta di **{c1}** ({open1}), ma la vera prova passa per **{c2}**, poiché {pair12} e carica la scena di {mid2}. Nell’ultimo tratto {pair23} conducendo al verdetto di **{c3}**, che cristallizza {end3}. Non girarci intorno: adesso serve {lev3}.',
       '{prefix}, prima si impianta **{c1}** con {open1}; in mezzo si infila **{c2}** a spostare gli equilibri su {mid2} ({pair12}). La chiusura cade su **{c3}**, dove {pair23} e definisce {end3}. La mossa intelligente è una sola: {lev3}.',
-      '{prefix}, leggendo il filo da sinistra a destra, **{c1}** accende la causa ({open1}), **{c2}** diventa lo snodo attivo ({mid2}, mentre {pair12}) e **{c3}** mette il timbro finale su {end3} ({pair23}). A bocce ferme decide chi sa {lev3}.'
+      '{prefix}, leggendo il filo da sinistra a destra, **{c1}** accende la causa ({open1}), **{c2}** diventa lo snodo attivo ({mid2}, mentre {pair12}) e **{c3}** mette il timbro finale su {end3} ({pair23}). A bocce ferme decide chi sa {lev3}.',
+      '{prefix}, la sequenza non lascia dubbi: **{c1}** imposta il quadro ({open1}), **{c2}** sposta l’asse su {mid2} ({pair12}) e **{c3}** chiude il cerchio su {end3} ({pair23}). Taglia ogni dispersione e punta su {lev3}.'
     ],
 
     timing: {
       suspended: [
         'Sospensione attiva o gestazione lenta: sblocco concreto tra 1 e 3 mesi solo dopo verifica dei punti fermi.',
         'Ritmo congelato o in incubazione: non aspettarti svolte in pochi giorni, finestra realistica tra 4 e 12 settimane.',
-        'Tempo lento e da decantare: gli ingranaggi girano sotto traccia e prendono forma entro 1-3 mesi.'
+        'Tempo lento e da decantare: gli ingranaggi girano sotto traccia e prendono forma entro 1-3 mesi.',
+        'Fase di stallo tecnico: i tempi si allungano su 6-12 settimane finché non si scioglie il nodo centrale.'
       ],
       flash: [
         'Scatto rapido entro 3-12 giorni, con assestamento operativo nelle 2 settimane successive.',
         'Finestra ravvicinata e nervosa: impatto concreto in 4-10 giorni, poi consolidamento rapido.',
-        'Accelerazione netta nel giro di 1-2 settimane: chi resta fermo viene superato dai fatti.'
+        'Accelerazione netta nel giro di 1-2 settimane: chi resta fermo viene superato dai fatti.',
+        'Impatto immediato tra 48 ore e 10 giorni: finestra stretta che premia chi agisce subito.'
       ],
       fast: [
         'Movimenti rapidi e svolta netta entro 7-21 giorni.',
         'Cadenza veloce: i nodi si sciolgono o si rompono nell’arco di 1-3 settimane.',
-        'Finestra agile di 10-20 giorni, buona per chiarimenti e prese di posizione secche.'
+        'Finestra agile di 10-20 giorni, buona per chiarimenti e prese di posizione secche.',
+        'Evoluzione visibile entro 2-3 settimane senza lunghe attese preliminari.'
       ],
       progressive: [
         'Sviluppo progressivo entro 2-4 settimane, con consolidamento pratico nel mese successivo.',
         'Traiettoria regolare: primi segnali tangibili in 15-30 giorni e tenuta stabile a seguire.',
-        'Crescita a gradini su 2-5 settimane: premi costanti, zero scorciatoie.'
+        'Crescita a gradini su 2-5 settimane: premi costanti, zero scorciatoie.',
+        'Avanzamento graduale nell’arco di 3-5 settimane con verifiche intermedie.'
       ],
       slow: [
         'Maturazione medio-lenta distribuita su 4-8 settimane; forzare i tempi adesso genera solo attrito.',
         'Ciclo paziente di 1-2 mesi: serve lasciar sedimentare mosse e reazioni prima di stringere.',
-        'Tempo di assestamento medio lungo (4-8 settimane), adatto a consolidare invece che correre.'
+        'Tempo di assestamento medio lungo (4-8 settimane), adatto a consolidare invece che correre.',
+        'Ritmo cadenzato su 5-8 settimane: risultati solidi solo rispettando la sequenza.'
       ],
       seasonal: [
         'Sedimentazione materiale lenta su 2-3 mesi (ciclo stagionale stabile).',
         'Orizzonte solido e graduale: i frutti veri maturano tra 8 e 12 settimane.',
-        'Costruzione di fondo su 2-3 mesi: poca scena immediata, molta sostanza a regime.'
+        'Costruzione di fondo su 2-3 mesi: poca scena immediata, molta sostanza a regime.',
+        'Ciclo lungo trimestrale (9-12 settimane): radicamento progressivo su base concreta.'
       ]
     },
 
@@ -207,19 +270,22 @@
         'Spinta alta — energia pulita e traiettoria aperta; affronta subito il nodo decisivo e fissa confini scritti mentre hai trazione.',
         'Spinta alta — riserva lucida e motore in temperatura; attacca la pratica più pesante senza rimandare a domani.',
         'Spinta alta — buona tenuta nervosa e direzione chiara; sfrutta la finestra per trattare o chiudere accordi chiave.',
-        'Spinta alta — campo libero da zavorre pesanti; porta a casa il risultato principale e poi gestisci il resto.'
+        'Spinta alta — campo libero da zavorre pesanti; porta a casa il risultato principale e poi gestisci il resto.',
+        'Spinta alta — massima resa cognitiva e operativa; concentrati sul bersaglio primario evitando dispersioni.'
       ],
       mid: [
         'Regime controllato — tenuta discreta ma attriti laterali attivi; consolida l’ordinario, chiudi le falle e non aprire fronti superflui.',
         'Regime controllato — carburante sufficiente per avanzare con metodo, vietati strappi inutili o promesse affrettate.',
         'Regime controllato — tieni un passo costante, rifinisci i dettagli e lascia fuori dalla porta le distrazioni esterne.',
-        'Regime controllato — buona stabilità se dosi le energie: una priorità vera per volta senza bruciare il serbatoio.'
+        'Regime controllato — buona stabilità se dosi le energie: una priorità vera per volta senza bruciare il serbatoio.',
+        'Regime controllato — avanza per blocchi ordinati e verifica ogni passaggio prima di impegnare risorse.'
       ],
       low: [
         'Scarico e recupero — sistema sotto pressione o bloccato; taglia il superfluo, rimanda forzature irreversibili e ripristina margine vitale.',
         'Scarico e recupero — batteria in riserva; smaltisci solo micro-attività leggere e proteggi sonno, nervi e attenzione.',
         'Scarico e recupero — troppe frizioni simultanee; frena gli scontri non urgenti e ripulisci il carico prima di spingere ancora.',
-        'Scarico e recupero — giornata da manutenzione, non da assalto: riduci il rumore e rimetti ordine nelle riserve.'
+        'Scarico e recupero — giornata da manutenzione, non da assalto: riduci il rumore e rimetti ordine nelle riserve.',
+        'Scarico e recupero — stop ai carichi pesanti non indispensabili; recupera lucidità prima di riaprire il tavolo.'
       ]
     }
   };
@@ -232,53 +298,63 @@
       '⚠️ {name}, suona la tua mina personale sul {where}: {hit}',
       '⚠️ Occhio {name}, oggi si riaccende proprio il tuo debito storico sul {where}: {hit}',
       '⚠️ Allarme rosso sul {where}, {name}: torna a galla il nodo che conosci già bene. {hit}',
-      '⚠️ {name}, giornata ad alta vigilanza sul {where}: il tuo debito personale chiede disciplina secca. {hit}'
+      '⚠️ {name}, giornata ad alta vigilanza sul {where}: il tuo debito personale chiede disciplina secca. {hit}',
+      '⚠️ Semaforo rosso personale sul {where}, {name}: qui il registro non concede sconti né scorciatoie. {hit}'
     ],
     debtOther: [
       '⚠️ {hit}',
       '⚠️ Frizione attiva nel calendario: {hit}',
-      '⚠️ Oggi gira un conto karmico esterno: {hit}'
+      '⚠️ Oggi gira un conto karmico esterno: {hit}',
+      '⚠️ Campo sotto pressione karmica esterna: {hit}'
     ],
     missingHit: [
       'Il giorno personale {pd} picchia dritto sulla tua lezione mancante {s}: {txt}',
       'Oggi il calendario tocca uno dei tuoi nervi scoperti: il {pd} attiva la lezione mancante {s}. {txt}',
       'Terreno d’esame: il giorno {pd} va a schiantarsi sulla tua casella vuota {s}. {txt}',
-      'Attrito mirato sul {pd}: nel tuo nome il {s} manca, quindi qui serve testa fredda. {txt}'
+      'Attrito mirato sul {pd}: nel tuo nome il {s} manca, quindi qui serve testa fredda. {txt}',
+      'Giornata di verifica sul {pd}: tocca esattamente la frequenza {s} assente nel tuo registro. {txt}'
     ],
     clashFastSlow: [
       'Scontro tra fuori e dentro: il mondo spinge col {ud}, ma il tuo giorno personale {pd} ti impone freno e verifica. Se corri dietro alla fretta altrui, vai fuori strada.',
       'Velocità opposte: fuori domina la spinta del {ud}, dentro il tuo {pd} chiede misura e controllo. Non farti trascinare dal caos degli altri.',
-      'Attrito di ritmo: la giornata universale {ud} accelera, il tuo numero personale {pd} rallenta per farti vedere meglio i dettagli. Usa il freno, non l’acceleratore.'
+      'Attrito di ritmo: la giornata universale {ud} accelera, il tuo numero personale {pd} rallenta per farti vedere meglio i dettagli. Usa il freno, non l’acceleratore.',
+      'Asse sfasato: fuori tutti corrono sul {ud}, mentre il tuo {pd} premia chi osserva, controlla i conti e aspetta il varco pulito.'
     ],
     clashSlowFast: [
       'Tu hai spinta da giorno {pd}, ma fuori domina il {ud}: gente lenta, attese e porte gommose. Muoviti sui fatti tuoi senza aspettare sponde.',
       'Energia personale alta ({pd}) contro un clima esterno frenato ({ud}): inutile bussare due volte alle porte chiuse, avanza sul tuo perimetro.',
-      'Mentre il mondo mastica piano sul {ud}, tu hai motore sul {pd}. Taglia la dipendenza dai tempi altrui e porta avanti la tua fetta.'
+      'Mentre il mondo mastica piano sul {ud}, tu hai motore sul {pd}. Taglia la dipendenza dai tempi altrui e porta avanti la tua fetta.',
+      'Motore personale acceso sul {pd} in mezzo a un ambiente lento ({ud}): spingi sui compiti autonomi invece di incastrarti nelle attese.'
     ],
     doubleFreq: [
       'Giorno universale e giorno personale coincidono sul {s}: frequenza raddoppiata, niente mezze misure.',
       'Doppio colpo sul {s}: fuori e dentro battono sullo stesso tamburo, quindi ogni mossa pesa il doppio.',
-      'Risonanza piena sul numero {s}: quello che funziona oggi spinge forte, quello che scricchiola si rompe subito.'
+      'Risonanza piena sul numero {s}: quello che funziona oggi spinge forte, quello che scricchiola si rompe subito.',
+      'Allineamento diretto sul {s} tra calendario collettivo e ciclo personale: amplificazione totale su questo terreno.'
     ],
     noDirectHit: [
       'Nessun impatto diretto sui tuoi buchi anagrafici; l’attrito del giorno {pd} sta qui: {risk}',
       'Oggi il calendario non morde le tue lezioni mancanti, ma sorveglia comunque il vizio del {pd}: {risk}',
-      'Struttura personale relativamente pulita oggi: il vero rischio del {pd} resta {risk}'
+      'Struttura personale relativamente pulita oggi: il vero rischio del {pd} resta {risk}',
+      'Nessuna mina anagrafica scoperta oggi; tieni gli occhi aperti solo sulla trappola tipica del {pd}: {risk}'
     ],
     homeTerrain: [
       'Terreno di casa: il {pd} parla la stessa lingua del tuo Cammino di vita. Qui hai presa concreta.',
       'Frequenza familiare: col {pd} in asse col tuo Cammino di nascita, ti muovi con piedi piantati e lucidità naturale.',
-      'Sponda piena: il numero {pd} rispecchia la tua ossatura di base, ottimo momento per costruire sul serio.'
+      'Sponda piena: il numero {pd} rispecchia la tua ossatura di base, ottimo momento per costruire sul serio.',
+      'Vento in poppa strutturale: il {pd} risuona con la tua matrice primaria, zero dispersioni.'
     ],
     pinnacleAlign: [
       'Allineamento col tuo Picco attuale {p}: quello che chiudi oggi regge nel tempo.',
       'In sintonia col Picco {p} che stai attraversando: una mossa ben fatta oggi vale più del solito.',
-      'Il giorno si aggancia al tuo Picco di vita {p}: consolida ora i risultati che vuoi duraturi.'
+      'Il giorno si aggancia al tuo Picco di vita {p}: consolida ora i risultati che vuoi duraturi.',
+      'Trampolino sul Picco {p}: ogni passo concreto fatto oggi costruisce struttura stabile.'
     ],
     debt167Warn: [
       'Col debito 16/7 nel registro, ti fai male appena irrigidisci il collo per salvare l’immagine invece di guardare la realtà nuda.',
       'Il tuo 16/7 punisce le pose d’orgoglio: se reciti la parte dell’intoccabile, il terreno si apre sotto i piedi.',
-      'Attento alla trappola del 16/7: difendere una facciata rigida costa molto più che ammettere un limite subito.'
+      'Attento alla trappola del 16/7: difendere una facciata rigida costa molto più che ammettere un limite subito.',
+      'Con il 16/7 attivo, ogni testardaggine d’ego diventa un bersaglio facile: restare lucidi e flessibili disinnesca la Torre.'
     ]
   };
 
@@ -290,33 +366,39 @@
       'Al centro del tavolo la questione si pianta su {c1}, che fotografa il presente senza filtri: {o1}.',
       'Il baricentro della stesa batte su {c1}: oggi la scena reale gira attorno a {o1}.',
       'Partendo dal cuore del problema, {c1} mette subito in chiaro lo stato attuale: {o1}.',
-      'Senza giri di parole, il presente è governato da {c1}, dove emerge {o1}.'
+      'Senza giri di parole, il presente è governato da {c1}, dove emerge {o1}.',
+      'Il nucleo immediato della situazione porta la firma di {c1}: {o1}.'
     ],
     crossConnectors: [
       'A mettersi di traverso direttamente sul baricentro c’è però {c2}, ed è qui il vero nodo d’attrito immediato: {f2}.',
       'Lo scontro frontale lo accende {c2}, che incrocia il presente portando {f2}.',
       'A complicare o sfidare la postura di partenza entra {c2}: lì brucia {f2}.',
-      'Il vero ostacolo sul tavolo porta la firma di {c2}, ovvero {f2}.'
+      'Il vero ostacolo sul tavolo porta la firma di {c2}, ovvero {f2}.',
+      'Sul baricentro pesa l’incrocio diretto di {c2}, che introduce {f2}.'
     ],
     rootBridges: [
       'Sotto la superficie, dove spesso non si guarda, la radice vera della dinamica è governata da {c3} ({o3}), figlia diretta di ciò che ti stai lasciando alle spalle nel passato recente con {c4} ({r4}).',
       'Scavando sotto la crosta, tutto poggia su {c3} ({o3}), alimentata dalle scorie o dai risultati lasciati dal passaggio recente di {c4} ({r4}).',
-      'Il motore nascosto sta in {c3} ({o3}), che raccoglie l’eredità immediata di {c4} ({r4}).'
+      'Il motore nascosto sta in {c3} ({o3}), che raccoglie l’eredità immediata di {c4} ({r4}).',
+      'Alle spalle del presente operano in profondità {c3} ({o3}) e la coda recente di {c4} ({r4}).'
     ],
     envBridges: [
       'Dall’altra parte del tavolo, l’ambiente e le persone coinvolte rispondono con {c8}: fuori trovi {o8}, con il rischio concreto di {f8}.',
       'Sul fronte esterno, chi hai davanti si muove secondo {c8} — {o8} — tenendo acceso il nodo di {f8}.',
-      'Il contesto intorno a te porta l’impronta di {c8}: l’aria esterna dice {o8}, ma va sorvegliato {f8}.'
+      'Il contesto intorno a te porta l’impronta di {c8}: l’aria esterna dice {o8}, ma va sorvegliato {f8}.',
+      'Fuori dal tuo perimetro, la controparte reagisce attraverso {c8} ({o8}), esponendo il fianco su {f8}.'
     ],
     outcomeLight: [
       'Il punto di caduta su {c10} parla chiaro: {r10}. La traiettoria che parte dal nodo tra {c1} e {c2} e passa per l’ingresso ravvicinato di {c6} porta verso questo sbocco concreto, a patto di reggere l’impatto con l’ambiente mostrato da {c8}.',
       'In cima all’asta, {c10} indica un esito leggibile e tangibile: {r10}. Se tieni la barra dritta tra la spinta di {c6} e il contesto di {c8}, porti a casa il punto senza sbandare.',
-      'La chiusura si condensa in {c10}, orientando l’intera stesa su {r10}. Il margine per riuscirci esiste davvero, purché non ignori il peso pratico di {c2}.'
+      'La chiusura si condensa in {c10}, orientando l’intera stesa su {r10}. Il margine per riuscirci esiste davvero, purché non ignori il peso pratico di {c2}.',
+      'L’approdo finale su {c10} conferma {r10}: la strada è percorribile se governi con lucidità il passaggio ravvicinato di {c6}.'
     ],
     outcomeShadow: [
       'Con {c10} in polarità d’ombra al vertice dell’asta, se le forze continuano a muoversi sugli attuali binari senza correzioni la traiettoria va a impattare su {s10}. Non è una condanna scritta nella pietra, ma il segnale netto che l’attrito centrale di {c2} e la postura di {c7} stanno frenando o distorcendo la chiusura.',
       'L’esito segnato da {c10} rovesciata accende un avviso secco: insistendo così si scivola verso {s10}. Per ribaltare il finale serve correggere subito {c7} e tagliare l’attrito di {c2}.',
-      'In chiusura {c10} in ombra mostra dove il sistema rischia di incepparsi: {s10}. Qui non basta aspettare che passi, va cambiata la postura prima dell’impatto.'
+      'In chiusura {c10} in ombra mostra dove il sistema rischia di incepparsi: {s10}. Qui non basta aspettare che passi, va cambiata la postura prima dell’impatto.',
+      'La caduta su {c10} rovesciata avverte che l’attuale inerzia porta verso {s10}: serve una correzione di rotta immediata su {c7}.'
     ]
   };
 
@@ -327,39 +409,47 @@
     operatorNo: [
       "Sulla carta suona bene, ma l'Oracolo mostra un terreno pieno di attrito operativo su {domain}. Se parti adesso a testa bassa ti incastri nell'esecuzione al primo imprevisto: ferma le macchine finché non hai i passaggi tecnici blindati.",
       "Dal lato pratico non ci siamo ancora: troppe variabili scoperte su {domain}. Manca la sequenza minima per eseguire senza spaccarti i denti a metà percorso.",
-      "Te lo dico da chi fa le cose sul campo: in questa configurazione l'attrito operativo ti mangia il doppio del tempo previsto. Prima metti in fila i passaggi, poi dai gas."
+      "Te lo dico da chi fa le cose sul campo: in questa configurazione l'attrito operativo ti mangia il doppio del tempo previsto. Prima metti in fila i passaggi, poi dai gas.",
+      "Sul piano esecutivo ci sono ancora troppi colli di bottiglia aperti su {domain}: partire ora significa rallentare a metà strada."
     ],
     operatorGo: [
       "L'operazione è fattibile sul campo, ma solo se smetti di improvvisare e concentri l'esecuzione attorno a {bestDate}. Spezza la mossa in un singolo passo verificabile{avoidClause}.",
       "Si può eseguire, ma con disciplina chirurgica: punta su {bestDate}, riduci la manovra all'osso e non aprire fronti paralleli{avoidClause}.",
-      "Sul piano pratico la porta è apribile. Prepara tutto prima di {bestDate} ed esegui un blocco concreto per volta senza fare salti al buio{avoidClause}."
+      "Sul piano pratico la porta è apribile. Prepara tutto prima di {bestDate} ed esegui un blocco concreto per volta senza fare salti al buio{avoidClause}.",
+      "Esecuzione possibile se tagli gli orpelli: usa la finestra del {bestDate} per chiudere il primo tassello verificabile{avoidClause}."
     ],
     skepticNo: [
       "Tutti guardano a cosa puoi vincere, io guardo a quanto ti costa se l'Oracolo ha ragione sugli attriti.{debtWarn} Alle condizioni attuali il rischio di scoprire il fianco supera il guadagno: per me è no finché non hai una via d'uscita scritta.",
       "Troppa fiducia e pochi freni di sicurezza.{debtWarn} Se una sola ipotesi salta su {domain}, paghi il conto pieno: meglio fermarsi qui e chiedere prove vere.",
-      "Non compro lo scenario ottimista.{debtWarn} Il lato negativo è sproporzionato rispetto al beneficio immediato: senza paracadute, voto contrario."
+      "Non compro lo scenario ottimista.{debtWarn} Il lato negativo è sproporzionato rispetto al beneficio immediato: senza paracadute, voto contrario.",
+      "Il margine d'errore è troppo stretto.{debtWarn} Prima di esporre risorse su {domain}, voglio vedere coperture scritte e un piano B reale."
     ],
     skepticCond: [
       "Non mi fido dell'entusiasmo facile: anche con semaforo verde, il punto cieco resta scoperto.{debtWarn} Approvo solo se metti un tetto massimo alle perdite prima ancora di sederti al tavolo.",
-      "Si può tentare, ma non a occhi chiusi.{debtWarn} Metti per iscritto il punto di arresto: se i fatti non tornano subito, esci senza ostinazione."
+      "Si può tentare, ma non a occhi chiusi.{debtWarn} Metti per iscritto il punto di arresto: se i fatti non tornano subito, esci senza ostinazione.",
+      "Via libera solo con cintura allacciata.{debtWarn} Fissa un limite massimo di esposizione prima di muovere il primo passo."
     ],
     visionary: [
       "Stai ragionando troppo in piccolo, come se dovessi solo sopravvivere alla settimana prossima. L'incrocio dell'Oracolo su {domain} apre una leva che nei prossimi 2-3 anni ti cambia posizione: usa la finestra del {bestDate} per prenderti spazio strategico invece di giocare in difesa.",
       "Se aspetti condizioni perfette non parti mai. Questa mossa su {domain} ti sblocca un livello superiore di controllo: muoviti attorno a {bestDate} prima che lo spazio si richiuda.",
-      "La vera perdita qui non è il piccolo attrito del breve periodo, ma restare fermo mentre la finestra su {domain} è viva. Punta al salto di scala sfruttando il {bestDate}."
+      "La vera perdita qui non è il piccolo attrito del breve periodo, ma restare fermo mentre la finestra su {domain} è viva. Punta al salto di scala sfruttando il {bestDate}.",
+      "Non farti intrappolare dal rumore di giornata: su {domain} si intravede una leva rara. Punta alla finestra del {bestDate} per allargare il tuo spazio."
     ],
     customer: [
       "Ti sei chiesto cosa vuole davvero chi hai dall'altra parte del tavolo o stai ascoltando solo la tua urgenza? Nelle dinamiche su {domain} la controparte compra chiarezza e affidabilità, non pressione: verifica l'interesse reale con una domanda secca prima di impegnarti.",
       "Smetti per un minuto di guardare solo il tuo lato della scrivania. Su {domain} decide se l'altro percepisce valore concreto e fiducia pulita: testa la reazione reale prima di forzare la chiusura.",
-      "Le persone non firmano perché spingi tu, ma perché si sentono coperte. Chiedi conferma esplicita sulle priorità della controparte e misura se i fatti seguono le parole."
+      "Le persone non firmano perché spingi tu, ma perché si sentono coperte. Chiedi conferma esplicita sulle priorità della controparte e misura se i fatti seguono le parole.",
+      "Verifica cosa muove davvero l'interlocutore su {domain}: se non vedi reciprocità concreta, stai spingendo da solo."
     ],
     financeNo: [
       "Mostrami i numeri veri: tra tempo bruciato, energia mentale e rischio di stallo segnalato dall'Oracolo, oggi il ritorno sull'investimento non ripaga l'esposizione. Proteggi cassa e margini, non muovere un euro finché il quadro non si pulisce.",
-      "I conti non reggono: alto costo di attrito, rendimento incerto. Adesso la mossa finanziariamente lucida è conservare liquidità e aspettare un ingresso pulito."
+      "I conti non reggono: alto costo di attrito, rendimento incerto. Adesso la mossa finanziariamente lucida è conservare liquidità e aspettare un ingresso pulito.",
+      "Rapporto rischio/rendimento sfavorevole: congela le uscite e non immobilizzare capitale finché i margini non sono garantiti."
     ],
     financeGo: [
       "I conti possono tornare solo se proteggi il margine e non svendi le tue condizioni pur di chiudere in fretta. Muoviti su {bestDate} fissando cifre e scadenze nette in anticipo: se i numeri non reggono nero su bianco, ci si alza dal tavolo.",
-      "Sostenibile solo a costi controllati e ROI misurabile. Definisci budget, tetto di rischio e scadenza di ritorno prima del {bestDate}: zero spese sull'onda dell'entusiasmo."
+      "Sostenibile solo a costi controllati e ROI misurabile. Definisci budget, tetto di rischio e scadenza di ritorno prima del {bestDate}: zero spese sull'onda dell'entusiasmo.",
+      "Ok ai numeri ma con disciplina ferrea: chiudi su {bestDate} solo con pagamenti e scadenze tracciati nero su bianco."
     ],
     legal: [
       "Le strette di mano e le promesse verbali su {domain} valgono zero quando l'aria gira. Procedi esclusivamente con clausole scritte, responsabilità delimitate e nessuna firma nei giorni segnati in rosso dall'Oracolo{avoidShort}.",
@@ -388,7 +478,7 @@
   };
 
   /* ==========================================================================
-     5. VARIANTI LESSICALI PER SINGOLE CARTE (MAGGIORI & SEMI MINORI)
+     5. VARIANTI LESSICALI ESTESE PER I 22 ARCANI MAGGIORI
      ========================================================================== */
   const CARD_VARIANTS = {
     M00: {
@@ -403,9 +493,21 @@
       open: ['carte coperte, attesa vigile e dati ancora sotto la superficie', 'momento di osservazione silenziosa senza scoprire la mano', 'informazioni non ancora dichiarate che pesano più di ciò che vedi'],
       lever: ['ascoltare in silenzio e raccogliere prove prima di parlare', 'tenere riservate le tue mosse finché il quadro si apre']
     },
+    M03: {
+      open: ['terreno fertile, produzione viva e dialogo fluido che porta frutti', 'espansione naturale delle risorse quando nutri ciò che funziona', 'chiarezza comunicativa e crescita concreta sul piano pratico'],
+      lever: ['coltivare la pista più produttiva senza disperdere energie', 'usare la parola chiara per far avanzare l’accordo']
+    },
     M04: {
       open: ['confini netti, struttura rigida e comando diretto della posizione', 'terreno che premia regole chiare, metodo e presidio concreto', 'assetto stabile costruito su disciplina e controllo dei passaggi'],
       lever: ['mettere regole e scadenze nero su bianco senza cedere sulla forma', 'difendere il perimetro con fermezza fredda']
+    },
+    M05: {
+      open: ['canale ufficiale, patto regolato e mediazione istituzionale', 'cornice formale che richiede rispetto delle procedure', 'accordo legittimato da regole condivise e garanzie terze'],
+      lever: ['appoggiarti a regole formali e accordi trasparenti', 'usare un mediatore autorevole per sbloccare lo stallo']
+    },
+    M06: {
+      open: ['bivio netto che impone di scegliere un solo campo con coerenza', 'alleanza da definire senza tenere il piede in due scarpe', 'decisione di campo che separa ciò che vuoi da ciò che trascini'],
+      lever: ['tagliare l’ambiguità e schierarti su un’unica opzione', 'chiarire subito i termini del patto con l’altra parte']
     },
     M07: {
       open: ['spinta frontale decisa e marcia innestata verso l’obiettivo', 'volontà compatta che forza lo stallo e prende terreno', 'direzione netta: vince chi tiene le redini dritte senza sbandare'],
@@ -427,13 +529,29 @@
       open: ['conti sul tavolo, cause ed effetti pesati al millimetro', 'giudizio freddo basato solo su fatti dimostrabili e impegni presi', 'clausole, equilibri e responsabilità che chiedono simmetria reale'],
       lever: ['mettere sul tavolo solo fatti documentati e cifre chiare', 'pretendere patti proporzionati senza zone grigie']
     },
+    M12: {
+      open: ['fermo macchina utile a ribaltare il punto di vista', 'sospensione forzata che impedisce di muoversi al buio', 'pausa strategica per lasciare che sia l’altro a scoprire il gioco'],
+      lever: ['smettere di tirare la corda e osservare da un’angolazione opposta', 'comprare tempo invece di forzare una risposta acerba']
+    },
     M13: {
       open: ['chiusura netta di un ciclo già esaurito, taglio senza anestesia', 'fine necessaria di un assetto vecchio per liberare spazio vivo', 'svolta irreversibile che archivia ciò che non regge più'],
       lever: ['chiudere definitivamente ciò che è finito invece di rattopparlo', 'accettare il taglio rapido per ripartire pulito']
     },
+    M14: {
+      open: ['dosaggio calibrato, ricomposizione paziente e misura negli scambi', 'equilibrio progressivo ottenuto evitando estremi e strappi', 'sintesi graduale che armonizza tempi diversi senza forzature'],
+      lever: ['calibrare concessioni e tempi con il contagocce', 'mantenere sangue freddo e continuità senza strappi']
+    },
+    M15: {
+      open: ['interessi materiali forti, vincoli stretti e leve di potere scoperte', 'presa concreta sul tavolo ma con un prezzo o guinzaglio da sorvegliare', 'magnetismo intenso che mette a nudo dipendenze e tornaconti'],
+      lever: ['individuare chi tiene il guinzaglio e rovesciare la leva', 'non cedere a ricatti impliciti o fame di risultato immediato']
+    },
     M16: {
       open: ['rottura brusca di ciò che si reggeva su tensioni o facciate rigide', 'scossa improvvisa che butta giù la sovrastruttura e mostra l’osso', 'imprevisto diretto che costringe a ricostruire su base vera'],
       lever: ['lasciar crollare ciò che era già crepato per salvare le fondamenta', 'guardare in faccia la verità nuda senza salvare l’apparenza']
+    },
+    M17: {
+      open: ['trasparenza piena, direzione limpida e respiro lungo sul progetto', 'campo risanato dove la chiarezza apre prospettive durature', 'fiducia lucida ancorata a una rotta pulita e verificabile'],
+      lever: ['puntare sulla trasparenza totale e su una visione a medio raggio', 'seguire la rotta chiara senza farsi sporcare dal rumore']
     },
     M18: {
       open: ['visibilità ridotta, non detti e percezioni che vanno filtrate', 'clima ambiguo dove immaginazione e realtà tendono a mescolarsi', 'zona d’ombra che sconsiglia mosse definitive al buio'],
@@ -443,21 +561,15 @@
       open: ['piena luce, chiarezza scoperta e intesa leggibile davanti a tutti', 'slancio vitale pulito e terreno finalmente privo di ombre', 'situazione trasparente dove la verità gioca a tuo favore'],
       lever: ['portare tutto allo scoperto senza lasciare angoli nascosti', 'capitalizzare la chiarezza attuale per consolidare il risultato']
     },
+    M20: {
+      open: ['chiamata decisiva, verità che affiora e verdetto che sblocca lo stallo', 'resa dei conti liberatoria che chiude i sospesi del passato', 'svolta netta che impone una risposta immediata e definitiva'],
+      lever: ['rispondere subito alla chiamata chiudendo il conto col passato', 'prendere posizione netta davanti alla verità emersa']
+    },
     M21: {
       open: ['chiusura piena di un ciclo maturo e risultato consolidato', 'sintesi riuscita di tutti i pezzi messi in moto fin qui', 'traguardo solido che ti lascia libero di aprire il capitolo successivo'],
       lever: ['incassare e sigillare il risultato senza riaprire tavoli già chiusi', 'chiudere l’ultimo miglio con ordine']
     }
   };
-
-  function getCardVariant(card, field, seed) {
-    if (!card) return '';
-    const baseVal = card[field] || '';
-    const bank = CARD_VARIANTS[card.id]?.[field];
-    if (Array.isArray(bank) && bank.length > 0) {
-      return pick([baseVal, ...bank].filter(Boolean), seed, `cv_${card.id}_${field}`);
-    }
-    return baseVal;
-  }
 
   /* ==========================================================================
      6. SYNC REMOTO OPZIONALE (lexicon.json da GitHub — zero rebuild APK!)
@@ -574,12 +686,12 @@
     };
   }
 
-  // Applica subito eventuali varianti remote salvate in cache offline
   loadCachedRemoteLexicon();
 
   global.NescLexicon = {
-    version: 'v23-extended',
+    version: 'v61-combinatorial',
     pick,
+    composeTriad,
     applyVars,
     bumpRoll,
     getRoll,

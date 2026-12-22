@@ -1,19 +1,23 @@
 {
-  "version": "v23-remote-starter",
+  "version": "v60-remote-pack",
   "BALLISTIC": {
     "questionBridges": [
       "Andando dritti sul punto (\"{q}\"), {domLower}",
-      "Senza girare intorno a \"{q}\", {domLower}"
+      "Senza girare intorno a \"{q}\", {domLower}",
+      "Mettendo a fuoco il nodo centrale (\"{q}\"), {domLower}",
+      "Tagliando ogni rumore attorno a \"{q}\", {domLower}"
     ]
   },
   "DAY": {
     "noDirectHit": [
-      "Nessuna mina personale diretta oggi sul calendario, ma resta sveglio sul punto classico del {pd}: {risk}"
+      "Nessuna mina personale diretta oggi sul calendario, ma resta sveglio sul punto classico del {pd}: {risk}",
+      "Campo anagrafico libero da urti frontali oggi: sorveglia solo la trappola del {pd}: {risk}"
     ]
   },
   "PANEL": {
     "visionary": [
-      "Non farti intrappolare dal rumore di giornata: su {domain} si intravede una leva rara. Punta alla finestra del {bestDate} per allargare il tuo spazio."
+      "Non farti intrappolare dal rumore di giornata: su {domain} si intravede una leva rara. Punta alla finestra del {bestDate} per allargare il tuo spazio.",
+      "Guarda oltre l'attrito immediato: su {domain} c'è margine per spostare gli equilibri nella finestra del {bestDate}."
     ]
   }
 }

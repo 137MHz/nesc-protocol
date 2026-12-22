@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Roboto+Mono:wght@400;500;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=59" />
+  <link rel="stylesheet" href="styles.css?v=61" />
 </head>
 <body>
   <svg width="0" height="0" style="position:absolute;visibility:hidden;" aria-hidden="true">
@@ -2248,18 +2248,45 @@
             <article class="m3-card settings-card">
               <div class="card-header-row" style="margin-bottom:0.4rem;">
                 <div>
-                  <span class="m3-overline">Notifiche &amp; Audio</span>
-                  <h3>Promemoria &amp; Voce TTS</h3>
+                  <span class="m3-overline">Notifiche &amp; Sintesi Vocale Naturale</span>
+                  <h3>Promemoria &amp; Voce Nesc</h3>
                 </div>
               </div>
-              <div class="morning-reminder-row" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0.5rem;margin-bottom:0.75rem;">
+              <div class="morning-reminder-row" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0.5rem;margin-bottom:0.65rem;">
                 <label class="inline-check" style="margin:0;cursor:pointer;">
                   <input type="checkbox" id="chkMorningReminder" />
                   <span>Promemoria mattutino Oracolo</span>
                 </label>
                 <input type="time" id="inputMorningTime" class="m3-input" value="08:30" style="width:118px;padding:0.3rem 0.55rem;" />
               </div>
-              <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnSettingsTestVoice">🔊 Testa voce italiana</button>
+              <div class="field-group" style="margin-bottom:0.55rem;">
+                <label for="selectTtsVoice">Motore &amp; Voce Italiana (Neurale / Sistema)</label>
+                <select id="selectTtsVoice" class="m3-input">
+                  <option value="auto">Auto — Migliore Voce Neurale Italiana</option>
+                </select>
+              </div>
+              <div class="field-row" style="margin-bottom:0.65rem;">
+                <div class="field-group field-grow">
+                  <label for="selectTtsRate">Ritmo lettura</label>
+                  <select id="selectTtsRate" class="m3-input">
+                    <option value="0.94">0.94× (Calmo &amp; Profondo)</option>
+                    <option value="1.0" selected>1.00× (Naturale Gemini)</option>
+                    <option value="1.12">1.12× (Dinamico)</option>
+                  </select>
+                </div>
+                <div class="field-group field-grow">
+                  <label for="selectTtsPitch">Timbro / Tono</label>
+                  <select id="selectTtsPitch" class="m3-input">
+                    <option value="0.92" selected>0.92 (Caldo / Grave)</option>
+                    <option value="1.0">1.00 (Neutro)</option>
+                    <option value="1.06">1.06 (Chiaro)</option>
+                  </select>
+                </div>
+              </div>
+              <div class="bar-btns">
+                <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm" id="btnRefreshTtsVoices">↻ Rileva voci</button>
+                <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnSettingsTestVoice">🔊 Testa voce Nesc</button>
+              </div>
             </article>
 
             <article class="m3-card settings-card">
@@ -2314,7 +2341,7 @@
             </div>
 
             <div class="card-header-row" style="margin-top:0.75rem;margin-bottom:0;padding-top:0.65rem;border-top:1px solid var(--md-outline-variant);">
-              <span class="m3-helper-text" id="settingsMetaInfo">NESC v41 • Motore offline attivo</span>
+              <span class="m3-helper-text" id="settingsMetaInfo">NESC v61 • Dizionario combinatorio pronto</span>
               <button type="button" class="m3-btn m3-btn-text m3-btn-sm" id="btnSyncRemoteLexicon">↻ Aggiorna dizionario</button>
             </div>
           </div>
@@ -2438,6 +2465,20 @@
 
   <div id="nescToastContainer" class="nesc-toast-container" aria-live="polite"></div>
 
+  <div id="nescAudioPlayer" class="nesc-audio-player hidden" role="region" aria-label="Lettore vocale Nesc">
+    <div class="audio-player-info">
+      <span class="audio-wave-dot" aria-hidden="true"></span>
+      <div class="audio-player-meta">
+        <span class="audio-player-kicker" id="audioPlayerStatus">VOCE NESC IN RIPRODUZIONE</span>
+        <span class="audio-player-preview" id="audioPlayerPreview">Lettura responso in corso...</span>
+      </div>
+    </div>
+    <div class="audio-player-controls">
+      <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm" id="btnAudioPlayerRate" title="Cambia velocità">1.0×</button>
+      <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnAudioPlayerStop" title="Ferma lettura">⏹ Stop</button>
+    </div>
+  </div>
+
   <nav class="pixel-bottom-dock" id="pixelBottomDock" aria-label="Navigazione principale">
     <div class="pixel-dock-track" id="pixelDockTrack">
       <button type="button" class="pixel-dock-item active" data-menu="registro">
@@ -2501,17 +2542,17 @@
       }
     })();
   </script>
-  <script src="auth-sync.js?v=59"></script>
-  <script src="lexicon.js?v=59"></script>
-  <script src="engine.js?v=59"></script>
-  <script src="tarot-art.js?v=59"></script>
-  <script src="charts.js?v=59"></script>
-  <script src="modules/session-prompts.js?v=59"></script>
-  <script src="modules/arcana-pro.js?v=59"></script>
-  <script src="modules/radar-triage.js?v=59"></script>
-  <script src="modules/war-room.js?v=59"></script>
-  <script src="modules/sibilla-deck.js?v=59"></script>
-  <script src="modules/pitagorica-map.js?v=59"></script>
-  <script src="app.js?v=59"></script>
+  <script src="auth-sync.js?v=61"></script>
+  <script src="lexicon.js?v=61"></script>
+  <script src="engine.js?v=61"></script>
+  <script src="tarot-art.js?v=61"></script>
+  <script src="charts.js?v=61"></script>
+  <script src="modules/session-prompts.js?v=61"></script>
+  <script src="modules/arcana-pro.js?v=61"></script>
+  <script src="modules/radar-triage.js?v=61"></script>
+  <script src="modules/war-room.js?v=61"></script>
+  <script src="modules/sibilla-deck.js?v=61"></script>
+  <script src="modules/pitagorica-map.js?v=61"></script>
+  <script src="app.js?v=61"></script>
 </body>
 </html>
