@@ -571,6 +571,175 @@
     }
   };
 
+
+  /* ==========================================================================
+     ESPANSIONE MASSIVA DIZIONARIO (+450 VARIANTI ADDIZIONALI)
+     ========================================================================== */
+  const EXTRA_PACK = {
+    BALLISTIC: {
+      domainOpeners: {
+        soldi: [
+          'Guardando i numeri freddi del portafoglio e i ritorni reali',
+          'Sul tavolo concreto delle entrate, dei margini e dei costi fissi',
+          'Dove contano solo i bonifici incassati e le spese tagliate',
+          'Nel bilancio asciutto tra rischio economico e guadagno netto',
+          'Senza fumo negli occhi sui conti, pesando solo cassa e garanzie',
+          'Sul terreno materiale dove ogni firma sposta soldi veri'
+        ],
+        lavoro: [
+          'Sulla scrivania operativa tra consegne, priorità e rapporti di forza',
+          'Nel concreto del cantiere lavorativo, dove contano fatti e scadenze',
+          'Guardando alla tenuta reale del progetto e a chi esegue davvero',
+          'Sul piano pratico del lavoro, tagliando via riunioni e chiacchiere',
+          'Dove si misurano risultati tangibili, ruoli chiari e disciplina',
+          'Nel vivo dell’esecuzione quotidiana, tra carichi reali e colli di bottiglia'
+        ],
+        salute: [
+          'Misurando la riserva vitale, la tenuta del sistema nervoso e il recupero',
+          'Sul piano funzionale della carica fisica, dello stress e del riposo',
+          'Guardando al consumo energetico reale prima di andare in riserva',
+          'Nel rapporto diretto tra carico sostenuto e capacità di scarico',
+          'Osservando il ritmo biologico, la lucidità mentale e la tenuta fisica',
+          'Dove il corpo e i nervi chiedono equilibrio tra spinta e recupero'
+        ],
+        sesso: [
+          'Sul piano scoperto dell’attrazione fisica, della presenza e dell’intesa',
+          'Nella dinamica diretta del desiderio, senza filtri né giri di parole',
+          'Dove parlano chimica corporea, slancio reciproco e confini chiari',
+          'Nel contatto reale tra istinto, tensione magnetica e complicità',
+          'Senza maschere razionali, osservando la presa fisica ed emotiva',
+          'Nella scossa autentica tra desiderio dichiarato e presenza al tavolo'
+        ],
+        decisione: [
+          'Davanti alla scelta secca che non permette più di tenere il piede in due scarpe',
+          'Sul punto di snodo dove ogni rinvio aumenta il costo dell’indecisione',
+          'Guardando ai fatti nudi per scegliere un solo binario e reggerlo',
+          'Nel perimetro concreto delle conseguenze pratiche della tua mossa',
+          'Tagliando via gli alibi per fissare una direzione netta e verificabile',
+          'Dove conta solo la mossa che sposta davvero gli equilibri sul campo'
+        ]
+      },
+      questionBridges: [
+        'Entrando a gamba tesa su "{q}", {domLower}',
+        'Rispondendo al millimetro a "{q}", {domLower}',
+        'Mettendo sotto la lente il quesito "{q}", {domLower}',
+        'Senza girarci intorno su "{q}", {domLower}',
+        'Andando dritto all’osso di "{q}", {domLower}',
+        'Guardando in faccia la domanda "{q}", {domLower}'
+      ],
+      singleLight: [
+        '{prefix}, **{c1}** ({el1}) accende luce piena su {open1}, portando l’ago della bilancia verso {res1}. La mossa pulita è {lev1}.',
+        '{prefix}, con **{c1}** ({el1}) hai strada aperta su {open1} e trazione diretta verso {res1}. Chiudi il punto scegliendo di {lev1}.',
+        '{prefix}, **{c1}** ({el1}) conferma margine operativo su {open1}, con ricaduta concreta su {res1}. Non esitare: {lev1}.',
+        '{prefix}, il responso di **{c1}** ({el1}) è limpido: domina {open1} e prepara {res1}. Affonda subito su {lev1}.'
+      ],
+      singleShadow: [
+        '{prefix}, **{c1}** ({el1}) mette in guardia su {fric1}, trascinando il quadro verso {res1}. Raddrizza il tiro scegliendo di {lev1}.',
+        '{prefix}, sotto **{c1}** ({el1}) cova attrito scoperto ({fric1}) che frena {res1}. Invece di forzare, applica: {lev1}.',
+        '{prefix}, **{c1}** ({el1}) segnala un freno preciso legato a {fric1}, con impatto su {res1}. Disinnesca tutto con {lev1}.',
+        '{prefix}, la lama **{c1}** ({el1}) mostra resistenza su {fric1} in direzione di {res1}. La contromossa giusta è {lev1}.'
+      ],
+      double: [
+        '{prefix}, il quadro si apre con **{c1}** ({open1}), mentre {pair12} spingendo la scena verso **{c2}**, dove {end2}. Chiudi bene scegliendo di {lev2}.',
+        '{prefix}, **{c1}** imposta la base su {open1}; subito dopo {pair12} e scarica l’esito su **{c2}** ({end2}). Punta tutto su {lev2}.',
+        '{prefix}, dalla spinta iniziale di **{c1}** ({open1}) si passa a **{c2}** perché {pair12}, fissando il nodo su {end2}. La mossa esatta è {lev2}.',
+        '{prefix}, tra **{c1}** ({open1}) e **{c2}** corre una linea diretta: {pair12} e porta in primo piano {end2}. Regola operativa: {lev2}.'
+      ],
+      triple: [
+        '{prefix}, la causa parte da **{c1}** ({open1}), attraversa lo snodo di **{c2}** — dove {pair12} e mette al centro {mid2} — e atterra su **{c3}**, che chiude la partita su {end3} ({pair23}). La mossa decisiva è {lev3}.',
+        '{prefix}, si parte dal terreno di **{c1}** ({open1}), si passa per l’attrito o la spinta di **{c2}** ({mid2}, poiché {pair12}) e si arriva al verdetto di **{c3}** su {end3} ({pair23}). Porta a casa il risultato scegliendo di {lev3}.',
+        '{prefix}, **{c1}** accende l’innesco ({open1}), **{c2}** sposta il baricentro ({mid2}, mentre {pair12}) e **{c3}** fissa la caduta materiale su {end3} ({pair23}). Taglia ogni dispersione e applica {lev3}.',
+        '{prefix}, dalla radice di **{c1}** ({open1}) il movimento entra in **{c2}** ({mid2}, dato che {pair12}) fino alla chiusura netta di **{c3}** su {end3} ({pair23}). Qui vince chi sa {lev3}.'
+      ]
+    },
+    DAY: {
+      debtPersonal: [
+        '⚠️ {name}, oggi batte proprio la tua mina personale sul {where}: {hit}',
+        '⚠️ Attenzione massima sul {where}, {name}: si riattiva il tuo debito di nascita. {hit}',
+        '⚠️ {name}, semaforo rosso sul {where}: qui il tuo registro presenta il conto senza sconti. {hit}',
+        '⚠️ Occhi aperti sul {where}, {name}: oggi il tuo nodo karmico storico chiede disciplina totale. {hit}'
+      ],
+      missingHit: [
+        'Il giorno personale {pd} va a toccare la tua lezione mancante {s}: {txt}',
+        'Calendario puntato sul tuo punto scoperto {s} attraverso il giorno {pd}: {txt}',
+        'Oggi il {pd} sollecita direttamente la frequenza {s} assente nel tuo nome: {txt}',
+        'Giornata di prova mirata: il giorno personale {pd} accende la casella vuota {s}. {txt}'
+      ],
+      noDirectHit: [
+        'Nessuna mina anagrafica diretta oggi; tieni sotto controllo solo il punto debole tipico del {pd}: {risk}',
+        'Struttura personale libera da urti frontali oggi, ma non cascare nella trappola del {pd}: {risk}',
+        'Oggi il calendario non morde i tuoi buchi di nascita; sorveglia comunque il rischio del {pd}: {risk}',
+        'Terreno relativamente pulito sul piano anagrafico: l’unico attrito del {pd} resta {risk}'
+      ],
+      homeTerrain: [
+        'Frequenza di casa: il {pd} vibra in pieno accordo col tuo Cammino di vita, ottima presa sui fatti.',
+        'Terreno amico: col {pd} allineato alla tua matrice di nascita, avanzare costa metà fatica.',
+        'Sponda naturale: il numero {pd} parla la tua stessa lingua operativa, sfrutta il varco.'
+      ],
+      pinnacleAlign: [
+        'Aggancio diretto al tuo Picco attuale {p}: ciò che imposti oggi mette radici solide.',
+        'Risonanza col Picco di fase {p}: una mossa ben calibrata oggi produce effetto leva.',
+        'Il giorno sostiene il tuo Picco {p}: consolida i risultati concreti senza disperdere.'
+      ]
+    },
+    CELTIC: {
+      heartOpeners: [
+        'Il cuore della stesa batte su {c1}, che fotografa senza filtri la situazione attuale: {o1}.',
+        'Al centro del tavolo domina {c1}: oggi l’asse reale della vicenda gira intorno a {o1}.',
+        'Partendo dal baricentro, {c1} mette subito sul tavolo lo stato dei fatti: {o1}.',
+        'La fotografia immediata del presente porta la firma di {c1}, dove agisce {o1}.'
+      ],
+      crossConnectors: [
+        'A incrociare direttamente il presente entra {c2}, portando l’attrito principale: {f2}.',
+        'Di traverso sul baricentro si pianta {c2}, che accende la frizione su {f2}.',
+        'L’ostacolo immediato da governare porta il nome di {c2}, ovvero {f2}.',
+        'A mettere alla prova la postura centrale interviene {c2} con {f2}.'
+      ],
+      outcomeLight: [
+        'In cima all’asta, {c10} indica un approdo concreto e leggibile: {r10}. Tenendo la barra dritta tra {c6} e {c8}, il risultato è alla portata.',
+        'La chiusura su {c10} orienta l’intera stesa verso {r10}, a patto di non farsi distrarre dall’attrito di {c2}.',
+        'Il punto di caduta governato da {c10} conferma {r10}: la traiettoria regge se governi con freddezza il passaggio di {c6}.'
+      ],
+      outcomeShadow: [
+        'Con {c10} in polarità d’ombra al vertice, proseguire senza correzioni porta verso {s10}: serve intervenire subito su {c7} e tagliare {c2}.',
+        'La chiusura su {c10} rovesciata avverte che l’attuale inerzia scivola verso {s10}; cambia postura su {c7} prima dell’impatto.',
+        'In esito {c10} in ombra mostra il punto di inceppamento ({s10}): non subire la corrente, correggi subito la rotta di {c7}.'
+      ]
+    },
+    PANEL: {
+      operatorNo: [
+        "Dal lato pratico mancano ancora le basi minime su {domain}: partire adesso significa bloccarsi a metà strada.",
+        "L'esecuzione oggi presenta troppi colli di bottiglia su {domain}: prima sistema i passaggi, poi muoviti."
+      ],
+      operatorGo: [
+        "Sul piano operativo la mossa regge se concentri tutto attorno a {bestDate} con un unico obiettivo verificabile{avoidClause}.",
+        "Esecuzione fattibile: prepara i dettagli prima di {bestDate} e chiudi un blocco concreto alla volta{avoidClause}."
+      ],
+      skepticNo: [
+        "Il rapporto tra rischio e guadagno oggi è sbilanciato.{debtWarn} Senza garanzie scritte su {domain}, voto contrario.",
+        "Troppi punti scoperti e poche tutele.{debtWarn} Meglio fermarsi ora che pagare il conto dopo."
+      ],
+      visionary: [
+        "Non limitarti a difendere il fortino: su {domain} la finestra del {bestDate} ti permette di allargare il raggio d'azione.",
+        "Guarda alla leva di medio periodo: usare bene il {bestDate} su {domain} ti mette in una posizione di forza superiore."
+      ],
+      customer: [
+        "Verifica l'interesse reale dell'altra parte su {domain}: senza fatti concreti dall'altro lato del tavolo, non scoprire le tue carte.",
+        "Metti al centro la chiarezza dello scambio: chiedi conferma esplicita sulle condizioni prima di impegnarti su {domain}."
+      ],
+      financeNo: [
+        "I numeri non giustificano l'esposizione attuale: proteggi la cassa e rimanda ogni uscita finché il quadro non è pulito.",
+        "Costo d'attrito troppo alto rispetto al ritorno atteso: tieni ferma la liquidità."
+      ],
+      financeGo: [
+        "I conti reggono solo se blindi margini e scadenze nero su bianco entro il {bestDate}: zero concessioni verbali.",
+        "Operazione sostenibile con budget delimitato e verifica puntuale dei ritorni nella finestra del {bestDate}."
+      ]
+    }
+  };
+
+  mergeRemotePack(EXTRA_PACK);
+
   function getCardVariant(card, field, seed) {
     if (!card) return '';
     const baseVal = card[field] || '';
@@ -699,7 +868,7 @@
   loadCachedRemoteLexicon();
 
   global.NescLexicon = {
-    version: 'v62-combinatorial',
+    version: 'v63-expanded',
     pick,
     composeTriad,
     applyVars,

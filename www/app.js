@@ -7,7 +7,7 @@
 (function () {
   'use strict';
 
-  const CACHE_VERSION = 'nesc-m3-v62';
+  const CACHE_VERSION = 'nesc-m3-v63';
   const STORAGE_MORNING_REMINDER = 'nesc_morning_reminder_v1';
   const STORAGE_AI_KEY = 'nesc_ai_settings_v1';
   const STORAGE_AI_LIVE_MODELS_KEY = 'nesc_ai_live_models_v1';
@@ -352,8 +352,8 @@
     }, 3200);
   }
 
-  const STORAGE_TTS_PREFS = 'nesc_tts_prefs_v1';
-  let ttsPrefs = { voiceUri: 'auto', rate: 1.0, pitch: 0.92 };
+  const STORAGE_TTS_PREFS = 'nesc_tts_prefs_v2';
+  let ttsPrefs = { voiceUri: 'auto', rate: 1.0, pitch: 1.0 };
   let activeTtsBtn = null;
   let isNativeTtsSpeaking = false;
   let activeNeuralAudio = null;
@@ -382,17 +382,6 @@
     return (typeof window !== 'undefined' && window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.TextToSpeech) || null;
   }
 
-  function scoreItalianVoice(v) {
-    const id = `${v.voiceURI || ''} ${v.name || ''}`.toLowerCase();
-    let score = 0;
-    if (/it[-_]it/i.test(v.lang || id)) score += 30;
-    if (/network|neural|natural|wavenet|studio|enhanced|premium|online/i.test(id)) score += 50;
-    // Prefer deep male / natural Italian Google voices (e.g. itd, itc, cosimo, diego, luca, matteo)
-    if (/itd|itc|cosimo|diego|luca|matteo|giorgio|male|uomo/i.test(id)) score += 20;
-    if (/google/i.test(id)) score += 12;
-    return score;
-  }
-
   async function discoverItalianVoices() {
     const nativeTts = getNativeTtsPlugin();
     const list = [];
@@ -400,34 +389,33 @@
       try {
         const res = await nativeTts.getSupportedVoices();
         const voices = Array.isArray(res?.voices) ? res.voices : [];
-        voices
-          .filter((v) => /^it/i.test(v.lang || v.voiceURI || ''))
-          .forEach((v, idx) => {
+        voices.forEach((v, idx) => {
+          if (/^it/i.test(v.lang || v.voiceURI || '')) {
             list.push({
               index: idx,
               voiceURI: v.voiceURI || v.name || String(idx),
-              name: v.name || v.voiceURI || `Voce Italiana ${idx + 1}`,
+              name: v.name || v.voiceURI || `Voce Italiana ${list.length + 1}`,
               lang: v.lang || 'it-IT',
               isNative: true
             });
-          });
+          }
+        });
       } catch (_) {}
     } else if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       const voices = window.speechSynthesis.getVoices() || [];
-      voices
-        .filter((v) => /^it/i.test(v.lang || v.name || ''))
-        .forEach((v, idx) => {
+      voices.forEach((v, idx) => {
+        if (/^it/i.test(v.lang || v.name || '')) {
           list.push({
             index: idx,
             voiceURI: v.voiceURI || v.name,
-            name: v.name || `Voce Italiana ${idx + 1}`,
+            name: v.name || `Voce Italiana ${list.length + 1}`,
             lang: v.lang || 'it-IT',
             rawVoice: v,
             isNative: false
           });
-        });
+        }
+      });
     }
-    list.sort((a, b) => scoreItalianVoice(b) - scoreItalianVoice(a));
     cachedItalianVoices = list;
     return list;
   }
@@ -438,15 +426,15 @@
     const rateSel = $('selectTtsRate');
     const pitchSel = $('selectTtsPitch');
     if (rateSel) rateSel.value = String(ttsPrefs.rate || 1.0);
-    if (pitchSel) pitchSel.value = String(ttsPrefs.pitch || 0.92);
+    if (pitchSel) pitchSel.value = String(ttsPrefs.pitch || 1.0);
     if ($('btnAudioPlayerRate')) $('btnAudioPlayerRate').textContent = `${Number(ttsPrefs.rate || 1.0).toFixed(2).replace(/\.00$/, '.0')}×`;
 
     if (!sel) return;
     const voices = await discoverItalianVoices();
     const hasOpenAi = aiSettings.mode === 'byok' && aiSettings.provider === 'openai' && Boolean(aiSettings.apiKey);
-    let opts = `<option value="auto">Auto — Migliore Voce Neurale Italiana (${voices[0]?.name ? voices[0].name.slice(0, 26) : 'Sistema'})</option>`;
+    let opts = `<option value="auto">Predefinita Android / Google (Naturale)</option>`;
     if (hasOpenAi) {
-      opts += `<option value="openai_neural">OpenAI HD Neurale (Voce Onyx • Qualità Studio)</option>`;
+      opts += `<option value="openai_neural">OpenAI HD Neurale (Voce Onyx)</option>`;
     }
     voices.forEach((v) => {
       opts += `<option value="${escapeHtml(v.voiceURI)}">${escapeHtml(v.name)} (${escapeHtml(v.lang)})</option>`;
@@ -459,23 +447,12 @@
     }
   }
 
-  function formatProsodyForItalianSpeech(rawText) {
+  function cleanTextForSpeech(rawText) {
     return String(rawText || '')
       .replace(/\*\*/g, '')
       .replace(/\b(13|14|16|19)\/(1|4|5|7)\b/g, '$1 su $2')
       .replace(/\b(11|22|33)\/(2|4|6)\b/g, '$1 su $2')
-      .replace(/\bRWS\b/g, 'Rider Waite Smith')
-      .replace(/\bGP\b/g, 'Giorno Personale')
-      .replace(/\bGU\b/g, 'Giorno Universale')
-      .replace(/\bAP\b/g, 'Anno Personale')
-      .replace(/\bMP\b/g, 'Mese Personale')
-      .replace(/\bTTS\b/g, 'sintesi vocale')
-      .replace(/\n+/g, '. ')
-      .replace(/[:;—–]/g, ', ')
-      .replace(/\s*•\s*/g, '. ')
-      .replace(/[^\p{L}\p{N}\s.,!?'"()\-]/gu, ' ')
-      .replace(/\.{2,}/g, '.')
-      .replace(/,\s*,/g, ',')
+      .replace(/[^\p{L}\p{N}\s.,;:!?'"()\-/%]/gu, ' ')
       .replace(/\s+/g, ' ')
       .trim();
   }
@@ -561,38 +538,32 @@
     stopSpeech();
 
     lastSpokenRawText = String(rawText || '');
-    const clean = formatProsodyForItalianSpeech(lastSpokenRawText);
+    const clean = cleanTextForSpeech(lastSpokenRawText);
 
     if (!clean) {
       showToast('Nessun testo disponibile da leggere.', 'err');
       return;
     }
 
-    if (!cachedItalianVoices.length) {
-      await discoverItalianVoices();
-    }
-
-    // Optional OpenAI HD Neural Voice if selected or if OpenAI key is active
     if (
-      (ttsPrefs.voiceUri === 'openai_neural' || (ttsPrefs.voiceUri === 'auto' && aiSettings.mode === 'byok' && aiSettings.provider === 'openai' && aiSettings.apiKey)) &&
+      ttsPrefs.voiceUri === 'openai_neural' &&
+      aiSettings.mode === 'byok' &&
       aiSettings.provider === 'openai' &&
       aiSettings.apiKey
     ) {
       try {
         await speakWithOpenAiNeural(clean, btnEl);
         return;
-      } catch (_) {
-        // Instant fallback to local Android/Browser Neural voice
-      }
+      } catch (_) {}
     }
 
-    const pickedVoice =
+    const explicitVoice =
       ttsPrefs.voiceUri && ttsPrefs.voiceUri !== 'auto'
-        ? cachedItalianVoices.find((v) => v.voiceURI === ttsPrefs.voiceUri) || cachedItalianVoices[0]
-        : cachedItalianVoices[0];
+        ? cachedItalianVoices.find((v) => v.voiceURI === ttsPrefs.voiceUri) || null
+        : null;
 
     const rateVal = Number(ttsPrefs.rate) || 1.0;
-    const pitchVal = Number(ttsPrefs.pitch) || 0.92;
+    const pitchVal = Number(ttsPrefs.pitch) || 1.0;
 
     if (nativeTts) {
       try {
@@ -601,22 +572,20 @@
           btnEl.textContent = '⏹ Stop';
         }
         isNativeTtsSpeaking = true;
-        showAudioMiniPlayer(clean, `VOCE NESC • ${pickedVoice ? pickedVoice.name.slice(0, 22).toUpperCase() : 'IT-IT'}`);
-        const sentences = clean.match(/[^.!?]+[.!?]*/g) || [clean];
-        for (const sentence of sentences) {
-          const sTrim = sentence.trim();
-          if (!sTrim) continue;
+        showAudioMiniPlayer(clean, 'VOCE NESC • IT-IT');
+        const chunks = clean.match(/.{1,3000}(?:\s|$)/g) || [clean];
+        for (const chunk of chunks) {
           if (!isNativeTtsSpeaking) break;
           const opts = {
-            text: sTrim,
+            text: chunk.trim(),
             lang: 'it-IT',
             rate: rateVal,
             pitch: pitchVal,
             volume: 1.0,
             category: 'playback'
           };
-          if (pickedVoice && typeof pickedVoice.index === 'number') {
-            opts.voice = pickedVoice.index;
+          if (explicitVoice && typeof explicitVoice.index === 'number') {
+            opts.voice = explicitVoice.index;
           }
           await nativeTts.speak(opts);
         }
@@ -636,10 +605,10 @@
 
     const utter = new SpeechSynthesisUtterance(clean);
     utter.lang = 'it-IT';
-    utter.rate = rateVal;
-    utter.pitch = pitchVal;
-    if (pickedVoice?.rawVoice) {
-      utter.voice = pickedVoice.rawVoice;
+    utter.rate = rateVal || 1.02;
+    utter.pitch = pitchVal || 1.0;
+    if (explicitVoice?.rawVoice) {
+      utter.voice = explicitVoice.rawVoice;
     }
     utter.onend = () => stopSpeech();
     utter.onerror = () => stopSpeech();
@@ -647,7 +616,7 @@
       activeTtsBtn = btnEl;
       btnEl.textContent = '⏹ Stop';
     }
-    showAudioMiniPlayer(clean, `VOCE NESC • ${pickedVoice ? pickedVoice.name.slice(0, 22).toUpperCase() : 'IT-IT'}`);
+    showAudioMiniPlayer(clean, 'VOCE NESC • IT-IT');
     window.speechSynthesis.speak(utter);
   }
 
@@ -4060,7 +4029,7 @@
 
     if ($('settingsMetaInfo') && window.NescLexicon?.getPhraseStats) {
       const st = NescLexicon.getPhraseStats();
-      $('settingsMetaInfo').textContent = `NESC v62 • ${st.total} varianti offline (${NescLexicon.version})`;
+      $('settingsMetaInfo').textContent = `NESC v63 • ${st.total} varianti offline (${NescLexicon.version})`;
     }
 
     switchMainMenu('registro', false, false);
@@ -4405,7 +4374,7 @@
       saveTtsPrefs();
     });
     $('selectTtsPitch')?.addEventListener('change', (e) => {
-      ttsPrefs.pitch = parseFloat(e.target.value) || 0.92;
+      ttsPrefs.pitch = parseFloat(e.target.value) || 1.0;
       saveTtsPrefs();
     });
     $('btnRefreshTtsVoices')?.addEventListener('click', async () => {
@@ -4442,11 +4411,11 @@
         const res = await NescLexicon.syncRemoteLexicon();
         const st = NescLexicon.getPhraseStats();
         if (res.updated) {
-          const msg = `NESC v62 • ${st.total} varianti (${res.source || 'Sync'}: ${res.version})`;
+          const msg = `NESC v63 • ${st.total} varianti (${res.source || 'Sync'}: ${res.version})`;
           if ($('settingsMetaInfo')) $('settingsMetaInfo').textContent = msg;
           showToast(`Dizionario sincronizzato (${st.total} varianti attive).`, 'ok');
         } else {
-          const msg = `NESC v62 • ${st.total} varianti locali (${res.reason || 'offline'})`;
+          const msg = `NESC v63 • ${st.total} varianti locali (${res.reason || 'offline'})`;
           if ($('settingsMetaInfo')) $('settingsMetaInfo').textContent = msg;
           showToast(`Dizionario locale attivo (${st.total} varianti). ${res.reason || ''}`, 'info');
         }
