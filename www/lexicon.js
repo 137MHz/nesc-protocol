@@ -1,5 +1,5 @@
 /* ==========================================================================
-   NESC // DIZIONARIO ESPANSO & MOTORE COMBINATORIO ANTI-RIPETIZIONE (v74)
+   NESC // DIZIONARIO ESPANSO & MOTORE COMBINATORIO ANTI-RIPETIZIONE (v75)
    Oltre 500 varianti strutturate + grammatica combinatoria a 3 stadi +
    memoria anti-ripetizione per sessione + espansioni per tutti i 5 pilastri
    ========================================================================== */
@@ -868,7 +868,7 @@
   loadCachedRemoteLexicon();
 
   global.NescLexicon = {
-    version: 'v74-expanded',
+    version: 'v75-expanded',
     pick,
     composeTriad,
     applyVars,

@@ -151,6 +151,15 @@ function isValidClientToken(provided, expected) {
   return crypto.timingSafeEqual(a, b);
 }
 
+function createUpstreamTimeoutSignal(ms = 8500) {
+  if (typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function') {
+    return AbortSignal.timeout(ms);
+  }
+  const controller = new AbortController();
+  setTimeout(() => controller.abort(), ms);
+  return controller.signal;
+}
+
 export default async function handler(req, res) {
   applyCors(req, res);
 
@@ -205,6 +214,7 @@ export default async function handler(req, res) {
       const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(geminiKey)}`;
       const response = await fetch(url, {
         method: 'POST',
+        signal: createUpstreamTimeoutSignal(8500),
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           system_instruction: { parts: [{ text: systemPrompt }] },
@@ -233,6 +243,7 @@ export default async function handler(req, res) {
       const model = process.env.OPENAI_MODEL || 'gpt-4o-mini';
       const response = await fetch('https://api.openai.com/v1/chat/completions', {
         method: 'POST',
+        signal: createUpstreamTimeoutSignal(8500),
         headers: {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${openaiKey}`
@@ -259,6 +270,9 @@ export default async function handler(req, res) {
       error: 'Nessuna variabile GEMINI_API_KEY o OPENAI_API_KEY configurata sul server.'
     });
   } catch (err) {
+    if (err && (err.name === 'TimeoutError' || err.name === 'AbortError')) {
+      return res.status(504).json({ error: 'Timeout connessione upstream AI. Riprova tra qualche secondo.' });
+    }
     return res.status(500).json({ error: err.message || 'Errore interno del server' });
   }
 }

@@ -7,7 +7,7 @@
 (function () {
   'use strict';
 
-  const CACHE_VERSION = 'nesc-m3-v74';
+  const CACHE_VERSION = 'nesc-m3-v75';
   const STORAGE_MORNING_REMINDER = 'nesc_morning_reminder_v1';
   const STORAGE_AI_KEY = 'nesc_ai_settings_v1';
   const STORAGE_AI_LIVE_MODELS_KEY = 'nesc_ai_live_models_v1';
@@ -2524,11 +2524,20 @@
     return sel.value || DEFAULT_MODELS[provider] || 'gemini-3.1-flash-lite';
   }
 
+  function fetchWithTimeout(url, options = {}, timeoutMs = 25000) {
+    if (typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function') {
+      return fetch(url, { ...options, signal: AbortSignal.timeout(timeoutMs) });
+    }
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+    return fetch(url, { ...options, signal: ctrl.signal }).finally(() => clearTimeout(timer));
+  }
+
   async function fetchLiveModelsForProvider(provider, apiKey) {
     if (!apiKey) throw new Error('Incolla prima la tua API Key nel campo sopra.');
 
     if (provider === 'gemini') {
-      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?pageSize=100&key=${encodeURIComponent(apiKey)}`);
+      const res = await fetchWithTimeout(`https://generativelanguage.googleapis.com/v1beta/models?pageSize=100&key=${encodeURIComponent(apiKey)}`, {}, 12000);
       const data = await res.json();
       if (!res.ok) throw new Error(data.error?.message || 'Impossibile leggere i modelli Gemini.');
       const ids = (data.models || [])
@@ -2551,10 +2560,10 @@
     if (provider === 'groq') url = 'https://api.groq.com/openai/v1/models';
     if (provider === 'openrouter') url = 'https://openrouter.ai/api/v1/models';
 
-    const res = await fetch(url, {
+    const res = await fetchWithTimeout(url, {
       method: 'GET',
       headers: { Authorization: `Bearer ${apiKey}` }
-    });
+    }, 12000);
     const data = await res.json();
     if (!res.ok) throw new Error(data.error?.message || 'Impossibile caricare la lista modelli dal provider.');
     return (data.data || [])
@@ -2662,7 +2671,7 @@
       for (let i = 0; i < fallbackChain.length; i++) {
         const model = fallbackChain[i];
         const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(cleanKey)}`;
-        const res = await fetch(url, {
+        const res = await fetchWithTimeout(url, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -2717,7 +2726,7 @@
 
     if (provider === 'claude') {
       const model = (customModel || '').trim() || DEFAULT_MODELS.claude;
-      const res = await fetch('https://api.anthropic.com/v1/messages', {
+      const res = await fetchWithTimeout('https://api.anthropic.com/v1/messages', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -2749,7 +2758,7 @@
     }
 
     const model = (customModel || '').trim() || defaultModel;
-    const res = await fetch(endpoint, {
+    const res = await fetchWithTimeout(endpoint, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -2786,7 +2795,7 @@
       if (aiSettings.cloudToken && aiSettings.cloudToken.trim()) {
         cloudHeaders['x-nesc-token'] = aiSettings.cloudToken.trim();
       }
-      const res = await fetch(targetUrl, {
+      const res = await fetchWithTimeout(targetUrl, {
         method: 'POST',
         headers: cloudHeaders,
         body: JSON.stringify({
@@ -4069,7 +4078,8 @@
   }
 
   function setupPwaAndServiceWorker() {
-    if (isCapacitorNative()) {
+    const isNativeOrWv = isCapacitorNative() || Boolean(window.NescAuthSync?.isCapacitorOrWebView?.());
+    if (isNativeOrWv) {
       if ('serviceWorker' in navigator) {
         navigator.serviceWorker
           .getRegistrations()
@@ -4078,7 +4088,7 @@
       }
     } else if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.protocol === 'http:')) {
       navigator.serviceWorker
-        .register('./sw.js?v=74')
+        .register('./sw.js?v=75')
         .then((reg) => {
           reg.update().catch(() => {});
         })
@@ -4096,7 +4106,7 @@
         .catch(() => {});
     }
 
-    if (!isCapacitorNative() && $('btnInstallPwa')) {
+    if (!isNativeOrWv && $('btnInstallPwa')) {
       window.addEventListener('beforeinstallprompt', (e) => {
         e.preventDefault();
         deferredInstallPrompt = e;
@@ -4275,8 +4285,14 @@
       if (window.NescAuthSync && NescAuthSync.hydrateFromNativePreferences) {
         try {
           const hydRes = await NescAuthSync.hydrateFromNativePreferences();
+          if (hydRes && hydRes.restoredCount > 0) {
+            initTheme();
+            loadSavedPanelAdvisors();
+            renderAdvisorsCustomizerUi();
+            loadAiSettings();
+            populateTtsVoicesUi();
+          }
           if (!currentProfile) tryBootSavedProfile();
-          if (hydRes && hydRes.restoredCount > 0) loadAiSettings();
         } catch (_) {}
       }
     } catch (bootErr) {
@@ -4288,7 +4304,7 @@
 
     if ($('settingsMetaInfo') && window.NescLexicon?.getPhraseStats) {
       const st = NescLexicon.getPhraseStats();
-      $('settingsMetaInfo').textContent = `NESC v74 • ${st.total} varianti offline (${NescLexicon.version})`;
+      $('settingsMetaInfo').textContent = `NESC v75 • ${st.total} varianti offline (${NescLexicon.version})`;
     }
 
     switchMainMenu('registro', false, false);
@@ -4637,11 +4653,11 @@
         const res = await NescLexicon.syncRemoteLexicon();
         const st = NescLexicon.getPhraseStats();
         if (res.updated) {
-          const msg = `NESC v74 • ${st.total} varianti (${res.source || 'Sync'}: ${res.version})`;
+          const msg = `NESC v75 • ${st.total} varianti (${res.source || 'Sync'}: ${res.version})`;
           if ($('settingsMetaInfo')) $('settingsMetaInfo').textContent = msg;
           showToast(`Dizionario sincronizzato (${st.total} varianti attive).`, 'ok');
         } else {
-          const msg = `NESC v74 • ${st.total} varianti locali (${res.reason || 'offline'})`;
+          const msg = `NESC v75 • ${st.total} varianti locali (${res.reason || 'offline'})`;
           if ($('settingsMetaInfo')) $('settingsMetaInfo').textContent = msg;
           showToast(`Dizionario locale attivo (${st.total} varianti). ${res.reason || ''}`, 'info');
         }

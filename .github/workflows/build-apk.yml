@@ -1,4 +1,4 @@
-name: Build Android APK (Capacitor Offline)
+name: Build Android APK & Play Store AAB (Capacitor Offline)
 
 on:
   push:
@@ -69,11 +69,12 @@ jobs:
           fi
           npx cap sync android
 
-      - name: Genera icone Android Adaptive senza bianco (Google Pixel / Android)
+      - name: Sincronizza versione Android (v75 / 1.75.0) e icone Adaptive
         run: |
           if [ -f "nesc-protocol/package.json" ] && [ ! -f "package.json" ]; then
             cd nesc-protocol
           fi
+          python3 scripts/sync-android-version.py
           python3 -m pip install --quiet pillow
           python3 scripts/generate-android-icons.py
           npx cap sync android
@@ -98,7 +99,7 @@ jobs:
             echo "GitHub Secrets di firma release non ancora impostati: compilo APK debug."
           fi
 
-      - name: Compila APK installabile (Release firmato o Debug)
+      - name: Compila APK installabile e Play Store AAB
         run: |
           if [ -d "nesc-protocol/android" ] && [ ! -d "android" ]; then
             cd nesc-protocol
@@ -106,15 +107,19 @@ jobs:
           cd android
           chmod +x gradlew
           if [ "$RELEASE_MODE" = "true" ]; then
-            ./gradlew assembleRelease
+            ./gradlew assembleRelease bundleRelease
             cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/NESC-Protocollo-Karmico.apk"
+            cp app/build/outputs/bundle/release/app-release.aab "$GITHUB_WORKSPACE/NESC-Protocollo-Karmico-PlayStore.aab"
           else
             ./gradlew assembleDebug
             cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/NESC-Protocollo-Karmico.apk"
           fi
 
-      - name: Carica file APK pronto al download
+      - name: Carica pacchetti Android pronti al download (APK + Play Store AAB)
         uses: actions/upload-artifact@v6
         with:
-          name: NESC-Protocollo-Karmico-APK
-          path: NESC-Protocollo-Karmico.apk
+          name: NESC-Protocollo-Karmico-v75
+          path: |
+            NESC-Protocollo-Karmico.apk
+            NESC-Protocollo-Karmico-PlayStore.aab
+          if-no-files-found: warn

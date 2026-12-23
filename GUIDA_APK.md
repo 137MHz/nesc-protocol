@@ -1,4 +1,4 @@
-# Come generare il file `.apk` di NESC v40 (Capacitor Offline)
+# Come generare il file `.apk` di NESC v75 (Capacitor Offline)
 
 Il progetto è già configurato per **Capacitor Android Offline**: tutti i file della WebApp sono incapsulati nella cartella `www/` e funzionano sul telefono **anche senza connessione internet (modalità aereo)**.
 
@@ -23,3 +23,9 @@ Nel repository è incluso il workflow `.github/workflows/build-apk.yml` che comp
    .\build-apk-local.ps1
    ```
 3. Troverai **`NESC-Protocollo-Karmico.apk`** nella cartella principale del progetto.
+
+---
+
+## Pubblicazione su Google Play Console (`.aab` firmato)
+
+Quando imposti i 4 GitHub Secrets (`ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`), la pipeline GitHub Actions genera automaticamente anche il file **`NESC-Protocollo-Karmico-PlayStore.aab`** (con `versionCode 75` / `versionName 1.75.0`), pronto da caricare direttamente nei test interni / chiusi / produzione su Google Play Console.

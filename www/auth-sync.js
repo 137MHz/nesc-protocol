@@ -266,7 +266,7 @@
     return JSON.stringify(
       {
         app: 'NESC',
-        version: 25,
+        version: 75,
         exportedAt: new Date().toISOString(),
         includesAiKey: false,
         profile: loadActiveProfileData(),
@@ -431,7 +431,7 @@
     if (Array.isArray(data.advisors) && data.advisors.length > 0) {
       persistSet(STORAGE_PANEL_KEY, JSON.stringify(data.advisors));
     }
-    if (typeof data.theme === 'string' && /^(dark|light|(?:pixel|cyber)-[a-z]+)$/.test(data.theme)) {
+    if (typeof data.theme === 'string' && /^(dark|light|(?:pixel|cyber|light)-[a-z]+)$/.test(data.theme)) {
       persistSet(STORAGE_THEME_KEY, data.theme);
     }
     if (data.morningReminder && typeof data.morningReminder === 'object') {

@@ -1,20 +1,20 @@
-const CACHE_NAME = 'nesc-m3-v74';
+const CACHE_NAME = 'nesc-m3-v75';
 const ASSETS = [
   './',
   './index.html',
-  './styles.css?v=73',
-  './auth-sync.js?v=73',
-  './lexicon.js?v=73',
-  './engine.js?v=73',
-  './tarot-art.js?v=73',
-  './charts.js?v=73',
-  './modules/session-prompts.js?v=73',
-  './modules/arcana-pro.js?v=73',
-  './modules/radar-triage.js?v=73',
-  './modules/war-room.js?v=73',
-  './modules/sibilla-deck.js?v=73',
-  './modules/pitagorica-map.js?v=73',
-  './app.js?v=73',
+  './styles.css?v=75',
+  './auth-sync.js?v=75',
+  './lexicon.js?v=75',
+  './engine.js?v=75',
+  './tarot-art.js?v=75',
+  './charts.js?v=75',
+  './modules/session-prompts.js?v=75',
+  './modules/arcana-pro.js?v=75',
+  './modules/radar-triage.js?v=75',
+  './modules/war-room.js?v=75',
+  './modules/sibilla-deck.js?v=75',
+  './modules/pitagorica-map.js?v=75',
+  './app.js?v=75',
   './manifest.json',
   './icons/icon-source.png',
   './icons/icon-192.png',
@@ -39,17 +39,36 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
+
+  let reqUrl;
+  try {
+    reqUrl = new URL(event.request.url);
+  } catch (_) {
+    return;
+  }
+
+  // Escludi richieste cross-origin ed endpoint dinamici /api/* dal caching del Service Worker
+  if (reqUrl.origin !== self.location.origin || reqUrl.pathname.startsWith('/api/')) {
+    return;
+  }
+
   event.respondWith(
     fetch(event.request)
       .then((networkRes) => {
-        const clone = networkRes.clone();
-        caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone)).catch(() => {});
+        if (networkRes && networkRes.ok && (networkRes.type === 'basic' || networkRes.type === 'cors')) {
+          const clone = networkRes.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone)).catch(() => {});
+        }
         return networkRes;
       })
       .catch(() =>
-        caches
-          .match(event.request, { ignoreSearch: true })
-          .then((cached) => cached || caches.match('./index.html', { ignoreSearch: true }))
+        caches.match(event.request, { ignoreSearch: true }).then((cached) => {
+          if (cached) return cached;
+          if (event.request.mode === 'navigate') {
+            return caches.match('./index.html', { ignoreSearch: true });
+          }
+          return new Response('Offline', { status: 503, statusText: 'Service Unavailable' });
+        })
       )
   );
 });

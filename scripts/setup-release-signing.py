@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Inietta la configurazione di firma release fissa in android/app/build.gradle."""
+import re
 from pathlib import Path
 
 gradle_path = Path("android/app/build.gradle")
@@ -27,12 +28,13 @@ signing_block = (
 if "keystorePropertiesFile" not in text:
     text = props_header + text
 if "signingConfigs {" not in text:
-    text = text.replace("    buildTypes {", signing_block + "    buildTypes {", 1)
+    text = re.sub(r"(\bbuildTypes\s*\{)", signing_block + r"\1", text, count=1)
 if "signingConfig signingConfigs.release" not in text:
-    text = text.replace(
-        "        release {\n",
-        "        release {\n            signingConfig signingConfigs.release\n",
-        1,
+    text = re.sub(
+        r"(\brelease\s*\{)",
+        r"\1\n            signingConfig signingConfigs.release",
+        text,
+        count=1,
     )
 
 gradle_path.write_text(text, encoding="utf-8")
