@@ -7,7 +7,7 @@
 (function () {
   'use strict';
 
-  const CACHE_VERSION = 'nesc-m3-v73';
+  const CACHE_VERSION = 'nesc-m3-v74';
   const STORAGE_MORNING_REMINDER = 'nesc_morning_reminder_v1';
   const STORAGE_AI_KEY = 'nesc_ai_settings_v1';
   const STORAGE_AI_LIVE_MODELS_KEY = 'nesc_ai_live_models_v1';
@@ -60,7 +60,18 @@
     { id: 'cyber-kuro', group: 'cyber', tag: 'WAVE', name: 'Cyber Kuro Oni', short: 'Kuro Oni', sub: 'Glitch: Onda Distorta', swatches: ['#08060c', '#9d4edd', '#ff007f'], meta: '#08060c' },
     { id: 'cyber-solar', group: 'cyber', tag: 'EMP', name: 'Cyber Helios', short: 'Helios', sub: 'Glitch: Impulso EMP', swatches: ['#140b05', '#ff6b00', '#ffd60a'], meta: '#140b05' },
     { id: 'cyber-ice', group: 'cyber', tag: 'ICE', name: 'Cyber Subzero ICE', short: 'Subzero', sub: 'Glitch: Frattura Cristallo', swatches: ['#040d14', '#00bbf9', '#90e0ef'], meta: '#040d14' },
-    { id: 'cyber-void', group: 'cyber', tag: 'GHOST', name: 'Cyber Void Zero', short: 'Void Zero', sub: 'Glitch: Fase Fantasma', swatches: ['#020205', '#e2e8f0', '#38bdf8'], meta: '#020205' }
+    { id: 'cyber-void', group: 'cyber', tag: 'GHOST', name: 'Cyber Void Zero', short: 'Void Zero', sub: 'Glitch: Fase Fantasma', swatches: ['#020205', '#e2e8f0', '#38bdf8'], meta: '#020205' },
+    // 10 TEMI CHIARI DEDICATI
+    { id: 'light-snow', group: 'light', tag: 'LIGHT', name: 'Alabastro Neve', short: 'Neve', sub: 'Bianco Ghiaccio & Cobalto', swatches: ['#f8fafc', '#2563eb', '#0891b2'], meta: '#f8fafc' },
+    { id: 'light-mint', group: 'light', tag: 'LIGHT', name: 'Menta Botanica', short: 'Menta', sub: 'Verde Chiaro & Smeraldo', swatches: ['#f1faf5', '#047857', '#0d9488'], meta: '#f1faf5' },
+    { id: 'light-sky', group: 'light', tag: 'LIGHT', name: 'Cielo Nordico', short: 'Cielo', sub: 'Azzurro Aria & Indaco', swatches: ['#f0f7ff', '#1d4ed8', '#0284c7'], meta: '#f0f7ff' },
+    { id: 'light-sand', group: 'light', tag: 'LIGHT', name: 'Sabbia Calda', short: 'Sabbia', sub: 'Avorio Caldo & Terracotta', swatches: ['#faf5ef', '#b45309', '#0f766e'], meta: '#faf5ef' },
+    { id: 'light-rose', group: 'light', tag: 'LIGHT', name: 'Quarzo Rosa', short: 'Quarzo', sub: 'Rosa Cipria & Rubino', swatches: ['#fdf2f5', '#be123c', '#7c3aed'], meta: '#fdf2f5' },
+    { id: 'light-lilac', group: 'light', tag: 'LIGHT', name: 'Glicine Chiaro', short: 'Glicine', sub: 'Lavanda Pastello & Viola', swatches: ['#f6f3ff', '#6d28d9', '#0284c7'], meta: '#f6f3ff' },
+    { id: 'light-amber', group: 'light', tag: 'LIGHT', name: 'Miele & Carta', short: 'Carta', sub: 'Pergamena & Ambra Scura', swatches: ['#fcf8ec', '#a16207', '#0e7490'], meta: '#fcf8ec' },
+    { id: 'light-sage', group: 'light', tag: 'LIGHT', name: 'Salvia Mattutina', short: 'Salvia', sub: 'Grigio-Verde & Pino', swatches: ['#f3f7f4', '#15803d', '#0f766e'], meta: '#f3f7f4' },
+    { id: 'light-slate', group: 'light', tag: 'LIGHT', name: 'Ardesia Chiara', short: 'Ardesia', sub: 'Grigio Perla & Grafite', swatches: ['#f3f5f8', '#334155', '#0284c7'], meta: '#f3f5f8' },
+    { id: 'light-ivory', group: 'light', tag: 'LIGHT', name: 'Avorio Solare', short: 'Avorio', sub: 'Crema Luminosa & Oro Brunito', swatches: ['#fdfaf3', '#92400e', '#0369a1'], meta: '#fdfaf3' }
   ];
 
   const MENU_SUBTITLES = {
@@ -894,7 +905,8 @@
   function renderPixelThemesGrid() {
     const pixelHost = $('pixelThemesGridPixel');
     const cyberHost = $('pixelThemesGridCyber');
-    if (!pixelHost && !cyberHost) return;
+    const lightHost = $('pixelThemesGridLight');
+    if (!pixelHost && !cyberHost && !lightHost) return;
     const cur = document.documentElement.getAttribute('data-theme') || 'dark';
 
     const buildCardHtml = (t) => `
@@ -915,6 +927,9 @@
     }
     if (cyberHost) {
       cyberHost.innerHTML = PIXEL_THEMES.filter((t) => t.group === 'cyber').map(buildCardHtml).join('');
+    }
+    if (lightHost) {
+      lightHost.innerHTML = PIXEL_THEMES.filter((t) => t.group === 'light').map(buildCardHtml).join('');
     }
 
     document.querySelectorAll('[data-theme-pick]').forEach((btn) => {
@@ -1490,8 +1505,8 @@
       .map((c) => {
         const label = c.isMajor ? `${NescTarotArt.ROMAN[c.num]} • ${c.name}` : c.name;
         return `
-          <div class="arcana-gallery-item glitch-card-hover" data-card-id="${escapeHtml(c.id)}">
-            ${NescTarotArt.renderTarotCardSvg(c, false)}
+          <div class="arcana-gallery-item" data-card-id="${escapeHtml(c.id)}">
+            ${NescTarotArt.renderTarotCardGalleryImg ? NescTarotArt.renderTarotCardGalleryImg(c) : NescTarotArt.renderTarotCardSvg(c, false)}
             <div class="arcana-gallery-label">${escapeHtml(label)}</div>
           </div>
         `;
@@ -3697,22 +3712,50 @@
       const isMissing = arr.length === 0;
       const isHyper = hyperSet.has(n);
       const cls = isMissing ? 'missing' : isHyper ? 'hyper' : '';
-      const statusText = isMissing ? 'Mancante' : isHyper ? `x${arr.length} (Over)` : `x${arr.length}`;
+      const statusText = isMissing ? '0× • Vuoto' : isHyper ? `×${arr.length} Over` : `×${arr.length}`;
       matrixHtml += `
-        <div class="matrix-cell ${cls}">
+        <button type="button" class="matrix-cell ${cls}" data-reg-matrix-digit="${n}">
           <div class="matrix-cell-top">
             <span class="matrix-num">${n}</span>
             <span class="matrix-count">${statusText}</span>
           </div>
-          <div class="matrix-letters">${isMissing ? '—' : arr.join(' ')}</div>
-        </div>`;
+          <div class="matrix-letters">${isMissing ? 'Mancante' : arr.join(' ')}</div>
+        </button>`;
       barItems.push({
         label: String(n),
         value: arr.length,
         tone: isMissing ? 'bad' : isHyper ? 'hot' : 'normal'
       });
     }
-    $('matrixGrid').innerHTML = matrixHtml;
+    const mgEl = $('matrixGrid');
+    if (mgEl) {
+      mgEl.innerHTML = matrixHtml;
+      if (!mgEl.dataset.delegated) {
+        mgEl.dataset.delegated = '1';
+        mgEl.addEventListener('click', (e) => {
+          const cell = e.target.closest('[data-reg-matrix-digit]');
+          if (!cell || !currentProfile) return;
+          const digit = Number(cell.dataset.regMatrixDigit);
+          mgEl.querySelectorAll('.matrix-cell').forEach((c) => c.classList.toggle('active-prof', c === cell));
+          const detailBox = $('matrixCellDetailBox');
+          const baseM = NescEngine.MEANINGS?.base?.[digit];
+          if (!detailBox || !baseM) return;
+          const letters = currentProfile.nameData.counts[digit] || [];
+          const isMiss = letters.length === 0;
+          const isHyp = currentProfile.nameData.hypertrophic.some((h) => h.number === digit);
+          const tag = isMiss ? 'Lezione Mancante (0 lettere)' : isHyp ? `Ipertrofico (${letters.length}×: ${letters.join(', ')})` : `Presente (${letters.length}×: ${letters.join(', ')})`;
+          const bodyTxt = isMiss ? baseM.missing : isHyp ? baseM.hyper : baseM.favor;
+          detailBox.innerHTML = `
+            <div class="card-header-row" style="margin-bottom:0.25rem;">
+              <strong style="font-size:0.86rem;">Nodo ${digit} — ${escapeHtml(baseM.name)}</strong>
+              <span class="q-badge ${isMiss ? 'debt' : isHyp ? 'master' : ''}">${escapeHtml(tag)}</span>
+            </div>
+            <p class="m3-helper-text" style="margin:0;">${escapeHtml(bodyTxt)}</p>
+          `;
+          detailBox.classList.remove('hidden');
+        });
+      }
+    }
 
     if (window.NescCharts) {
       NescCharts.radar(
@@ -3775,11 +3818,18 @@
   function renderMonthSemaphoreGrid(selectedIso) {
     const grid = $('monthSemaphoreGrid');
     if (!grid || !currentProfile) return;
-    const baseParts = parseDateParts(selectedIso || todayIso()) || parseDateParts(todayIso());
-    const startDt = new Date(baseParts.year, baseParts.month - 1, baseParts.day);
+    const todayStr = todayIso();
+    const targetIso = selectedIso || $('inputDayDate')?.value || todayStr;
+    const todayParts = parseDateParts(todayStr);
+    const targetParts = parseDateParts(targetIso) || todayParts;
+
+    const todayDt = new Date(todayParts.year, todayParts.month - 1, todayParts.day);
+    const targetDt = new Date(targetParts.year, targetParts.month - 1, targetParts.day);
+    const diffDays = Math.round((targetDt - todayDt) / 86400000);
+    const startDt = diffDays >= 0 && diffDays < 30 ? todayDt : targetDt;
+
     const missingSet = new Set(currentProfile.nameData.missingLessons || []);
     const homeVal = currentProfile.lifePath.single;
-    const todayStr = todayIso();
 
     const cells = [];
     for (let i = 0; i < 30; i++) {
@@ -3793,17 +3843,25 @@
       const isMissing = missingSet.has(pdSingle);
       const isGood = !hasDebt && !isMissing && (pdSingle === homeVal || [1, 3, 4, 8].includes(pdSingle));
       const tone = hasDebt || isMissing ? 'is-red' : isGood ? 'is-green' : 'is-cyan';
-      const isSelected = iso === selectedIso;
+      const isSelected = iso === targetIso;
       const isToday = iso === todayStr;
 
       cells.push(`
-        <button type="button" class="sem-day-cell ${tone} ${isSelected ? 'is-selected' : ''} ${isToday ? 'is-today' : ''}" data-sem-iso="${iso}" title="${calc.dateIt} • Giorno Personale ${pdVal}">
+        <button type="button" class="sem-day-cell ${tone} ${isSelected ? 'is-selected' : ''} ${isToday ? 'is-today' : ''}" data-sem-iso="${iso}" aria-pressed="${isSelected ? 'true' : 'false'}" title="${calc.dateIt} • Giorno Personale ${pdVal}">
           <span class="sem-day-date">${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}</span>
           <span class="sem-day-num">${pdVal}</span>
         </button>
       `);
     }
     grid.innerHTML = cells.join('');
+
+    const badge = $('semaphoreSelectedBadge');
+    if (badge) {
+      const dd = String(targetParts.day).padStart(2, '0');
+      const mm = String(targetParts.month).padStart(2, '0');
+      badge.textContent = targetIso === todayStr ? `Oggi • ${dd}/${mm}/${targetParts.year}` : `Selezionato • ${dd}/${mm}/${targetParts.year}`;
+    }
+
     if (!grid.dataset.delegated) {
       grid.dataset.delegated = '1';
       grid.addEventListener('click', (e) => {
@@ -3811,6 +3869,7 @@
         if (!btn) return;
         const picked = btn.dataset.semIso;
         if ($('inputDayDate')) $('inputDayDate').value = picked;
+        renderMonthSemaphoreGrid(picked);
         if (isAiModeActive()) triggerDirectAi('btnAiRunDay');
         else runDayMode();
       });
@@ -3820,6 +3879,7 @@
   function runDayMode() {
     if (!currentProfile) return;
     const dateStr = $('inputDayDate').value || todayIso();
+    renderMonthSemaphoreGrid(dateStr);
     const quickIds = getDayQuickCardIds();
     renderDayTriadVisualCards();
 
@@ -4018,7 +4078,7 @@
       }
     } else if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.protocol === 'http:')) {
       navigator.serviceWorker
-        .register('./sw.js?v=73')
+        .register('./sw.js?v=74')
         .then((reg) => {
           reg.update().catch(() => {});
         })
@@ -4228,7 +4288,7 @@
 
     if ($('settingsMetaInfo') && window.NescLexicon?.getPhraseStats) {
       const st = NescLexicon.getPhraseStats();
-      $('settingsMetaInfo').textContent = `NESC v73 • ${st.total} varianti offline (${NescLexicon.version})`;
+      $('settingsMetaInfo').textContent = `NESC v74 • ${st.total} varianti offline (${NescLexicon.version})`;
     }
 
     switchMainMenu('registro', false, false);
@@ -4577,11 +4637,11 @@
         const res = await NescLexicon.syncRemoteLexicon();
         const st = NescLexicon.getPhraseStats();
         if (res.updated) {
-          const msg = `NESC v73 • ${st.total} varianti (${res.source || 'Sync'}: ${res.version})`;
+          const msg = `NESC v74 • ${st.total} varianti (${res.source || 'Sync'}: ${res.version})`;
           if ($('settingsMetaInfo')) $('settingsMetaInfo').textContent = msg;
           showToast(`Dizionario sincronizzato (${st.total} varianti attive).`, 'ok');
         } else {
-          const msg = `NESC v73 • ${st.total} varianti locali (${res.reason || 'offline'})`;
+          const msg = `NESC v74 • ${st.total} varianti locali (${res.reason || 'offline'})`;
           if ($('settingsMetaInfo')) $('settingsMetaInfo').textContent = msg;
           showToast(`Dizionario locale attivo (${st.total} varianti). ${res.reason || ''}`, 'info');
         }
@@ -4655,29 +4715,36 @@
       if (!window.NescAuthSync) return;
       try {
         const res = await NescAuthSync.shareOrDownloadBackupFile();
+        if (res?.method === 'cancelled') return;
         refreshBackupReminderUi();
-        showToast(`Backup "${res.fileName}" esportato.`, 'ok');
+        const where = res?.location ? ` (${res.location})` : '';
+        showToast(`Backup pronto${where}.`, 'ok');
       } catch (err) {
-        showToast(`Errore backup: ${err.message}`, 'err');
+        showToast(`Errore condivisione backup: ${err?.message || 'riprova'}`, 'err');
       }
     });
 
-    $('btnExportBackup')?.addEventListener('click', () => {
-      const json = NescAuthSync.exportFullBackupJson();
-      const blob = new Blob([json], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `nesc-backup-${todayIso()}.json`;
-      a.click();
-      URL.revokeObjectURL(url);
-      if (NescAuthSync.recordBackupTimestamp) NescAuthSync.recordBackupTimestamp();
-      refreshBackupReminderUi();
-      showToast('Backup .json scaricato.', 'ok');
+    $('btnExportBackup')?.addEventListener('click', async () => {
+      if (!window.NescAuthSync) return;
+      try {
+        const res = await NescAuthSync.saveBackupToDevice();
+        if (res?.method === 'cancelled') return;
+        refreshBackupReminderUi();
+        if (res?.method === 'android_download') {
+          showToast(`Salvato in Download: ${res.fileName}`, 'ok');
+        } else if (res?.method === 'android_documents') {
+          showToast(`Salvato in Documenti/NESC: ${res.fileName}`, 'ok');
+        } else {
+          showToast(`Backup scaricato: ${res?.fileName || 'nesc-backup.json'}`, 'ok');
+        }
+      } catch (err) {
+        showToast(`Salvataggio fallito: ${err?.message || 'usa Condividi'}`, 'err');
+      }
     });
 
     $('inputImportBackup')?.addEventListener('change', (e) => {
-      const file = e.target.files?.[0];
+      const inputEl = e.target;
+      const file = inputEl.files?.[0];
       if (!file) return;
       const reader = new FileReader();
       reader.onload = () => {
@@ -4686,10 +4753,16 @@
           tryBootSavedProfile();
           restoreWorkspaceDraft();
           refreshBackupReminderUi();
-          showToast('Backup ripristinato!', 'ok');
+          showToast(`Backup "${file.name}" ripristinato!`, 'ok');
         } catch (err) {
           showToast(`File backup non valido: ${err.message}`, 'err');
+        } finally {
+          inputEl.value = '';
         }
+      };
+      reader.onerror = () => {
+        inputEl.value = '';
+        showToast('Impossibile leggere il file selezionato.', 'err');
       };
       reader.readAsText(file);
     });

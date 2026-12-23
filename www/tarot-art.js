@@ -874,10 +874,37 @@
     `;
   }
 
+  const galleryUriCache = new Map();
+
+  function svgToDataUri(cacheKey, svgMarkup) {
+    if (galleryUriCache.has(cacheKey)) return galleryUriCache.get(cacheKey);
+    let cleanSvg = String(svgMarkup || '').trim();
+    if (cleanSvg && !cleanSvg.includes('xmlns=')) {
+      cleanSvg = cleanSvg.replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"');
+    }
+    const uri = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(cleanSvg)}`;
+    galleryUriCache.set(cacheKey, uri);
+    return uri;
+  }
+
+  function renderTarotCardGalleryImg(cardObj) {
+    if (!cardObj) return '';
+    const uri = svgToDataUri(`t_${cardObj.id}`, renderTarotCardSvg(cardObj, false));
+    return `<img class="gallery-card-img" src="${uri}" alt="${String(cardObj.name || '').replace(/"/g, '&quot;')}" loading="lazy" decoding="async" draggable="false" />`;
+  }
+
+  function renderSibillaCardGalleryImg(cardObj) {
+    if (!cardObj) return '';
+    const uri = svgToDataUri(`s_${cardObj.id}`, renderSibillaCardSvg(cardObj, false));
+    return `<img class="gallery-card-img" src="${uri}" alt="${String(cardObj.name || '').replace(/"/g, '&quot;')}" loading="lazy" decoding="async" draggable="false" />`;
+  }
+
   global.NescTarotArt = {
     ROMAN,
     renderTarotCardSvg,
     renderSibillaCardSvg,
+    renderTarotCardGalleryImg,
+    renderSibillaCardGalleryImg,
     renderFoolHeroCard: () => {
       const fool = global.NescEngine?.FULL_TAROT_DECK?.[0] || { id: 'M00', name: 'Il Matto', num: 0, isMajor: true, element: 'Aria' };
       return renderTarotCardSvg(fool, false);

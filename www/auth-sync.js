@@ -282,12 +282,114 @@
     );
   }
 
+  function getCapacitorPlugins() {
+    return (typeof window !== 'undefined' && window.Capacitor && window.Capacitor.Plugins) || {};
+  }
+
+  function isNativeCapacitor() {
+    try {
+      return Boolean(typeof window !== 'undefined' && window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+    } catch (_) {
+      return false;
+    }
+  }
+
+  async function saveBackupToDevice() {
+    const json = exportFullBackupJson();
+    const now = new Date();
+    const dateTag = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    const fileName = `nesc-backup-${dateTag}.json`;
+    const plugins = getCapacitorPlugins();
+    const Filesystem = plugins.Filesystem || null;
+
+    if (isNativeCapacitor() && Filesystem && typeof Filesystem.writeFile === 'function') {
+      // 1. Tentativo diretto nella cartella Download di Android
+      try {
+        await Filesystem.writeFile({
+          path: `Download/${fileName}`,
+          data: json,
+          directory: 'EXTERNAL_STORAGE',
+          encoding: 'utf8',
+          recursive: true
+        });
+        recordBackupTimestamp();
+        return { method: 'android_download', fileName, location: `Download/${fileName}` };
+      } catch (_) {
+        // Android 11+ Scoped Storage: fallback su Documenti/NESC
+      }
+
+      // 2. Fallback garantito su Documenti/NESC (accessibile dal File Manager Android)
+      try {
+        await Filesystem.writeFile({
+          path: `NESC/${fileName}`,
+          data: json,
+          directory: 'DOCUMENTS',
+          encoding: 'utf8',
+          recursive: true
+        });
+        recordBackupTimestamp();
+        return { method: 'android_documents', fileName, location: `Documenti/NESC/${fileName}` };
+      } catch (_) {
+        // 3. Fallback ultimo: foglio di condivisione nativo Android con il file reale
+        return shareOrDownloadBackupFile();
+      }
+    }
+
+    // Web / Desktop browser
+    const blob = new Blob([json], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = fileName;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+    recordBackupTimestamp();
+    return { method: 'web_download', fileName, location: fileName };
+  }
+
   async function shareOrDownloadBackupFile() {
     const json = exportFullBackupJson();
     const now = new Date();
     const dateTag = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
     const fileName = `nesc-backup-${dateTag}.json`;
+    const plugins = getCapacitorPlugins();
+    const Filesystem = plugins.Filesystem || null;
+    const Share = plugins.Share || null;
 
+    // 1. Native Android Share con file reale scritto in Cache
+    if (isNativeCapacitor() && Filesystem && Share && typeof Filesystem.writeFile === 'function' && typeof Share.share === 'function') {
+      try {
+        await Filesystem.writeFile({
+          path: fileName,
+          data: json,
+          directory: 'CACHE',
+          encoding: 'utf8'
+        });
+        const uriRes = await Filesystem.getUri({
+          path: fileName,
+          directory: 'CACHE'
+        });
+        const fileUri = uriRes?.uri;
+        if (fileUri) {
+          await Share.share({
+            title: 'Backup completo NESC',
+            text: 'File di backup NESC (profili, letture e impostazioni; chiave AI esclusa).',
+            url: fileUri,
+            dialogTitle: 'Salva in Download o condividi backup NESC'
+          });
+          recordBackupTimestamp();
+          return { method: 'native_share', fileName, location: fileName };
+        }
+      } catch (err) {
+        if (err && /cancel/i.test(String(err.message || err))) {
+          return { method: 'cancelled', fileName };
+        }
+      }
+    }
+
+    // 2. Web Share API (se supportata)
     try {
       if (typeof navigator !== 'undefined' && navigator.share && typeof File === 'function') {
         const file = new File([json], fileName, { type: 'application/json' });
@@ -298,22 +400,15 @@
             files: [file]
           });
           recordBackupTimestamp();
-          return { method: 'share', fileName };
+          return { method: 'web_share', fileName, location: fileName };
         }
       }
     } catch (err) {
       if (err && err.name === 'AbortError') return { method: 'cancelled', fileName };
     }
 
-    const blob = new Blob([json], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = fileName;
-    a.click();
-    URL.revokeObjectURL(url);
-    recordBackupTimestamp();
-    return { method: 'download', fileName };
+    // 3. Fallback su salvataggio diretto
+    return saveBackupToDevice();
   }
 
   function importFullBackupJson(rawJson) {
@@ -370,6 +465,7 @@
     recordBackupTimestamp,
     getLastBackupInfo,
     exportFullBackupJson,
+    saveBackupToDevice,
     shareOrDownloadBackupFile,
     importFullBackupJson
   };

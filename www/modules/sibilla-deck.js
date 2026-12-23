@@ -627,8 +627,8 @@ ${proto.protocol}`;
     grid.innerHTML = currentSibillaGalleryFiltered
       .map(
         (c) => `
-        <div class="arcana-gallery-item glitch-card-hover" data-sib-gal-id="${escapeHtml(c.id)}">
-          ${global.NescTarotArt?.renderSibillaCardSvg ? global.NescTarotArt.renderSibillaCardSvg(c, false) : ''}
+        <div class="arcana-gallery-item" data-sib-gal-id="${escapeHtml(c.id)}">
+          ${global.NescTarotArt?.renderSibillaCardGalleryImg ? global.NescTarotArt.renderSibillaCardGalleryImg(c) : (global.NescTarotArt?.renderSibillaCardSvg ? global.NescTarotArt.renderSibillaCardSvg(c, false) : '')}
           <div class="arcana-gallery-label">${escapeHtml(c.name)}</div>
         </div>`
       )

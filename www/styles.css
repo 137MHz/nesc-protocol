@@ -4285,3 +4285,218 @@ input[type="time"].m3-input::-webkit-calendar-picker-indicator {
   transform: scaleX(0);
   transition: transform 0.25s ease;
 }
+
+
+/* ==========================================================================
+   V74: MATRICE 1-9 FIX • CALENDARIO SEMAFORICO EVIDENZIATO •
+        GALLERIE 60FPS • 10 NUOVI TEMI CHIARI
+   ========================================================================== */
+
+/* 1. Matrice Pitagorica 1-9: layout blindato su mobile + celle cliccabili */
+.matrix-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 0.48rem !important;
+}
+.matrix-cell {
+  min-width: 0;
+  width: 100%;
+  text-align: left;
+  color: var(--md-on-surface);
+  font-family: inherit;
+  cursor: pointer;
+  transition: transform 0.14s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+}
+.matrix-cell:active {
+  transform: scale(0.97);
+}
+.matrix-cell.active-prof {
+  border-color: var(--glitch-cyan) !important;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--glitch-cyan) 45%, transparent) !important;
+}
+.matrix-cell-top {
+  gap: 0.25rem;
+  flex-wrap: wrap;
+}
+.matrix-letters {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  line-height: 1.3;
+}
+
+/* 2. Calendario Semaforico 30 Giorni: giorno selezionato chiaramente evidenziato */
+.sem-day-cell.is-selected {
+  background: var(--md-primary-container) !important;
+  border-color: var(--glitch-cyan) !important;
+  box-shadow: 0 0 0 2px var(--glitch-cyan), 0 4px 14px color-mix(in srgb, var(--glitch-cyan) 28%, transparent) !important;
+  transform: translateY(-1px) scale(1.03);
+}
+.sem-day-cell.is-selected .sem-day-date {
+  opacity: 1;
+  font-weight: 800;
+  color: var(--md-on-primary-container);
+}
+.sem-day-cell.is-selected .sem-day-num {
+  color: var(--glitch-cyan) !important;
+}
+
+/* 3. Gallerie 78 & 52 Lame a 60fps fluidi su Android WebView */
+.arcana-gallery-grid {
+  contain: layout style;
+}
+.arcana-gallery-item {
+  content-visibility: visible !important;
+  contain-intrinsic-size: auto !important;
+  contain: layout paint style;
+  transform: translateZ(0);
+  transition: border-color 0.15s ease !important;
+}
+.arcana-gallery-item:hover {
+  transform: none !important;
+}
+.gallery-card-img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 220 / 360;
+  border-radius: 10px;
+  pointer-events: none;
+  user-select: none;
+}
+
+/* 4. 10 NUOVI TEMI CHIARI DEDICATI */
+[data-theme="light-snow"] {
+  --md-bg: #f8fafc; --md-surface: #f8fafc; --md-surface-low: #f1f5f9;
+  --md-surface-container: #e8eef5; --md-surface-high: #dde5f0; --md-surface-highest: #cfd9e7;
+  --md-on-surface: #0f172a; --md-on-surface-variant: #475569;
+  --md-outline: #64748b; --md-outline-variant: rgba(15, 23, 42, 0.14);
+  --md-primary: #2563eb; --md-on-primary: #ffffff; --md-primary-container: #dbeafe; --md-on-primary-container: #1e3a8a;
+  --md-secondary: #0891b2; --md-on-secondary: #ffffff; --md-secondary-container: #cffafe; --md-on-secondary-container: #164e63;
+  --md-tertiary: #059669; --md-tertiary-container: #d1fae5; --md-on-tertiary-container: #064e3b;
+  --md-error: #dc2626; --md-on-error: #ffffff; --md-error-container: #fee2e2; --md-on-error-container: #7f1d1d;
+  --glitch-cyan: #0284c7; --glitch-pink: #db2777;
+  --topbar-bg: rgba(241, 245, 249, 0.94); --md-shadow: 0 8px 22px rgba(15, 23, 42, 0.08); --md-scrim: rgba(15, 23, 42, 0.45);
+  color-scheme: light;
+}
+[data-theme="light-mint"] {
+  --md-bg: #f1faf5; --md-surface: #f1faf5; --md-surface-low: #e6f4ec;
+  --md-surface-container: #d9ece2; --md-surface-high: #cbe3d6; --md-surface-highest: #bcd8c9;
+  --md-on-surface: #0c2419; --md-on-surface-variant: #375747;
+  --md-outline: #527965; --md-outline-variant: rgba(12, 36, 25, 0.14);
+  --md-primary: #047857; --md-on-primary: #ffffff; --md-primary-container: #d1fae5; --md-on-primary-container: #064e3b;
+  --md-secondary: #0d9488; --md-on-secondary: #ffffff; --md-secondary-container: #ccfbf1; --md-on-secondary-container: #134e4a;
+  --md-tertiary: #15803d; --md-tertiary-container: #dcfce7; --md-on-tertiary-container: #14532d;
+  --md-error: #e11d48; --md-on-error: #ffffff; --md-error-container: #ffe4e6; --md-on-error-container: #881337;
+  --glitch-cyan: #0d9488; --glitch-pink: #be185d;
+  --topbar-bg: rgba(230, 244, 236, 0.94); --md-shadow: 0 8px 22px rgba(12, 36, 25, 0.08); --md-scrim: rgba(12, 36, 25, 0.45);
+  color-scheme: light;
+}
+[data-theme="light-sky"] {
+  --md-bg: #f0f7ff; --md-surface: #f0f7ff; --md-surface-low: #e4effc;
+  --md-surface-container: #d7e6f8; --md-surface-high: #c8dcf4; --md-surface-highest: #b8d1ef;
+  --md-on-surface: #0f1f38; --md-on-surface-variant: #3e5473;
+  --md-outline: #5d7699; --md-outline-variant: rgba(15, 31, 56, 0.14);
+  --md-primary: #1d4ed8; --md-on-primary: #ffffff; --md-primary-container: #dbeafe; --md-on-primary-container: #1e3a8a;
+  --md-secondary: #0284c7; --md-on-secondary: #ffffff; --md-secondary-container: #e0f2fe; --md-on-secondary-container: #0c4a6e;
+  --md-tertiary: #0d9488; --md-tertiary-container: #ccfbf1; --md-on-tertiary-container: #134e4a;
+  --md-error: #dc2626; --md-on-error: #ffffff; --md-error-container: #fee2e2; --md-on-error-container: #7f1d1d;
+  --glitch-cyan: #0284c7; --glitch-pink: #7c3aed;
+  --topbar-bg: rgba(228, 239, 252, 0.94); --md-shadow: 0 8px 22px rgba(15, 31, 56, 0.08); --md-scrim: rgba(15, 31, 56, 0.45);
+  color-scheme: light;
+}
+[data-theme="light-sand"] {
+  --md-bg: #faf5ef; --md-surface: #faf5ef; --md-surface-low: #f2e9df;
+  --md-surface-container: #e8dccf; --md-surface-high: #ded0c0; --md-surface-highest: #d2c1ae;
+  --md-on-surface: #231911; --md-on-surface-variant: #5c493a;
+  --md-outline: #836b58; --md-outline-variant: rgba(35, 25, 17, 0.14);
+  --md-primary: #b45309; --md-on-primary: #ffffff; --md-primary-container: #fef3c7; --md-on-primary-container: #78350f;
+  --md-secondary: #0f766e; --md-on-secondary: #ffffff; --md-secondary-container: #ccfbf1; --md-on-secondary-container: #134e4a;
+  --md-tertiary: #15803d; --md-tertiary-container: #dcfce7; --md-on-tertiary-container: #14532d;
+  --md-error: #b91c1c; --md-on-error: #ffffff; --md-error-container: #fee2e2; --md-on-error-container: #7f1d1d;
+  --glitch-cyan: #0f766e; --glitch-pink: #c2410c;
+  --topbar-bg: rgba(242, 233, 223, 0.94); --md-shadow: 0 8px 22px rgba(35, 25, 17, 0.09); --md-scrim: rgba(35, 25, 17, 0.45);
+  color-scheme: light;
+}
+[data-theme="light-rose"] {
+  --md-bg: #fdf2f5; --md-surface: #fdf2f5; --md-surface-low: #f7e6ec;
+  --md-surface-container: #efd8e0; --md-surface-high: #e6c8d3; --md-surface-highest: #dbb7c4;
+  --md-on-surface: #2a1019; --md-on-surface-variant: #643c4b;
+  --md-outline: #8c5d6e; --md-outline-variant: rgba(42, 16, 25, 0.14);
+  --md-primary: #be123c; --md-on-primary: #ffffff; --md-primary-container: #ffe4e6; --md-on-primary-container: #881337;
+  --md-secondary: #7c3aed; --md-on-secondary: #ffffff; --md-secondary-container: #ede9fe; --md-on-secondary-container: #4c1d95;
+  --md-tertiary: #059669; --md-tertiary-container: #d1fae5; --md-on-tertiary-container: #064e3b;
+  --md-error: #b91c1c; --md-on-error: #ffffff; --md-error-container: #fee2e2; --md-on-error-container: #7f1d1d;
+  --glitch-cyan: #9333ea; --glitch-pink: #be123c;
+  --topbar-bg: rgba(247, 230, 236, 0.94); --md-shadow: 0 8px 22px rgba(42, 16, 25, 0.08); --md-scrim: rgba(42, 16, 25, 0.45);
+  color-scheme: light;
+}
+[data-theme="light-lilac"] {
+  --md-bg: #f6f3ff; --md-surface: #f6f3ff; --md-surface-low: #ece7fc;
+  --md-surface-container: #e2daf8; --md-surface-high: #d6cbf4; --md-surface-highest: #c7b9ee;
+  --md-on-surface: #1d1236; --md-on-surface-variant: #4f4170;
+  --md-outline: #746599; --md-outline-variant: rgba(29, 18, 54, 0.14);
+  --md-primary: #6d28d9; --md-on-primary: #ffffff; --md-primary-container: #ede9fe; --md-on-primary-container: #4c1d95;
+  --md-secondary: #0284c7; --md-on-secondary: #ffffff; --md-secondary-container: #e0f2fe; --md-on-secondary-container: #0c4a6e;
+  --md-tertiary: #059669; --md-tertiary-container: #d1fae5; --md-on-tertiary-container: #064e3b;
+  --md-error: #e11d48; --md-on-error: #ffffff; --md-error-container: #ffe4e6; --md-on-error-container: #881337;
+  --glitch-cyan: #0284c7; --glitch-pink: #7c3aed;
+  --topbar-bg: rgba(236, 231, 252, 0.94); --md-shadow: 0 8px 22px rgba(29, 18, 54, 0.08); --md-scrim: rgba(29, 18, 54, 0.45);
+  color-scheme: light;
+}
+[data-theme="light-amber"] {
+  --md-bg: #fcf8ec; --md-surface: #fcf8ec; --md-surface-low: #f4edd9;
+  --md-surface-container: #ebe1c5; --md-surface-high: #e1d4b1; --md-surface-highest: #d6c69c;
+  --md-on-surface: #251d0b; --md-on-surface-variant: #5b4d2e;
+  --md-outline: #82714c; --md-outline-variant: rgba(37, 29, 11, 0.14);
+  --md-primary: #a16207; --md-on-primary: #ffffff; --md-primary-container: #fef3c7; --md-on-primary-container: #713f12;
+  --md-secondary: #0e7490; --md-on-secondary: #ffffff; --md-secondary-container: #cffafe; --md-on-secondary-container: #164e63;
+  --md-tertiary: #15803d; --md-tertiary-container: #dcfce7; --md-on-tertiary-container: #14532d;
+  --md-error: #dc2626; --md-on-error: #ffffff; --md-error-container: #fee2e2; --md-on-error-container: #7f1d1d;
+  --glitch-cyan: #0e7490; --glitch-pink: #b45309;
+  --topbar-bg: rgba(244, 237, 217, 0.94); --md-shadow: 0 8px 22px rgba(37, 29, 11, 0.09); --md-scrim: rgba(37, 29, 11, 0.45);
+  color-scheme: light;
+}
+[data-theme="light-sage"] {
+  --md-bg: #f3f7f4; --md-surface: #f3f7f4; --md-surface-low: #e8efe9;
+  --md-surface-container: #dce6de; --md-surface-high: #cedcd1; --md-surface-highest: #bfd1c3;
+  --md-on-surface: #142318; --md-on-surface-variant: #425948;
+  --md-outline: #647f6b; --md-outline-variant: rgba(20, 35, 24, 0.14);
+  --md-primary: #15803d; --md-on-primary: #ffffff; --md-primary-container: #dcfce7; --md-on-primary-container: #14532d;
+  --md-secondary: #0f766e; --md-on-secondary: #ffffff; --md-secondary-container: #ccfbf1; --md-on-secondary-container: #134e4a;
+  --md-tertiary: #047857; --md-tertiary-container: #d1fae5; --md-on-tertiary-container: #064e3b;
+  --md-error: #dc2626; --md-on-error: #ffffff; --md-error-container: #fee2e2; --md-on-error-container: #7f1d1d;
+  --glitch-cyan: #0f766e; --glitch-pink: #15803d;
+  --topbar-bg: rgba(232, 239, 233, 0.94); --md-shadow: 0 8px 22px rgba(20, 35, 24, 0.08); --md-scrim: rgba(20, 35, 24, 0.45);
+  color-scheme: light;
+}
+[data-theme="light-slate"] {
+  --md-bg: #f3f5f8; --md-surface: #f3f5f8; --md-surface-low: #e7ebf1;
+  --md-surface-container: #dce2ea; --md-surface-high: #cfd7e2; --md-surface-highest: #c1ccd9;
+  --md-on-surface: #111827; --md-on-surface-variant: #4b5563;
+  --md-outline: #6b7280; --md-outline-variant: rgba(17, 24, 39, 0.14);
+  --md-primary: #334155; --md-on-primary: #ffffff; --md-primary-container: #e2e8f0; --md-on-primary-container: #0f172a;
+  --md-secondary: #0284c7; --md-on-secondary: #ffffff; --md-secondary-container: #e0f2fe; --md-on-secondary-container: #0c4a6e;
+  --md-tertiary: #059669; --md-tertiary-container: #d1fae5; --md-on-tertiary-container: #064e3b;
+  --md-error: #dc2626; --md-on-error: #ffffff; --md-error-container: #fee2e2; --md-on-error-container: #7f1d1d;
+  --glitch-cyan: #0284c7; --glitch-pink: #475569;
+  --topbar-bg: rgba(231, 235, 241, 0.94); --md-shadow: 0 8px 22px rgba(17, 24, 39, 0.08); --md-scrim: rgba(17, 24, 39, 0.45);
+  color-scheme: light;
+}
+[data-theme="light-ivory"] {
+  --md-bg: #fdfaf3; --md-surface: #fdfaf3; --md-surface-low: #f5efe0;
+  --md-surface-container: #ece3ce; --md-surface-high: #e2d6bc; --md-surface-highest: #d7c8a8;
+  --md-on-surface: #221c10; --md-on-surface-variant: #594e38;
+  --md-outline: #807257; --md-outline-variant: rgba(34, 28, 16, 0.14);
+  --md-primary: #92400e; --md-on-primary: #ffffff; --md-primary-container: #fef3c7; --md-on-primary-container: #78350f;
+  --md-secondary: #0369a1; --md-on-secondary: #ffffff; --md-secondary-container: #e0f2fe; --md-on-secondary-container: #0c4a6e;
+  --md-tertiary: #047857; --md-tertiary-container: #d1fae5; --md-on-tertiary-container: #064e3b;
+  --md-error: #dc2626; --md-on-error: #ffffff; --md-error-container: #fee2e2; --md-on-error-container: #7f1d1d;
+  --glitch-cyan: #0369a1; --glitch-pink: #b45309;
+  --topbar-bg: rgba(245, 239, 224, 0.94); --md-shadow: 0 8px 22px rgba(34, 28, 16, 0.09); --md-scrim: rgba(34, 28, 16, 0.45);
+  color-scheme: light;
+}
+
+/* Mantieni icone date/time scure su tutti i 10 temi chiari */
+[data-theme^="light-"] input[type="date"].m3-input::-webkit-calendar-picker-indicator,
+[data-theme^="light-"] input[type="time"].m3-input::-webkit-calendar-picker-indicator {
+  filter: none;
+}
