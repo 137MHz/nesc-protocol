@@ -103,7 +103,9 @@
 
     if (slot.id && global.NescTarotArt && thumb) {
       const cardObj = getDeckCard(slot.id);
-      thumb.innerHTML = cardObj ? global.NescTarotArt.renderTarotCardSvg(cardObj, slot.reversed) : '⟁';
+      thumb.innerHTML = cardObj
+        ? (global.NescTarotArt.renderTarotSlotImg ? global.NescTarotArt.renderTarotSlotImg(cardObj, slot.reversed) : global.NescTarotArt.renderTarotCardSvg(cardObj, slot.reversed))
+        : '⟁';
       thumb.style.cursor = 'pointer';
     } else if (thumb) {
       thumb.innerHTML = '⟁';
@@ -111,8 +113,7 @@
     }
     if (thumb) {
       thumb.classList.remove('nesc-card-flip');
-      void thumb.offsetWidth;
-      thumb.classList.add('nesc-card-flip');
+      requestAnimationFrame(() => thumb.classList.add('nesc-card-flip'));
     }
     global.NescBridge?.renderCardsHud?.('karmicLiveHud', getResolvedTriadItems());
   }

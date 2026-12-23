@@ -205,13 +205,62 @@
      CRONOMETRO BALISTICO UNIVERSALE (STIMA TEMPORALE & PROBABILITÀ)
      Funziona su Tarocchi RWS (Croce Celtica, Albero, Taglio) e Vera Sibilla
      ========================================================================== */
+  function classifyUniversalCardTier(card, isReversed) {
+    const fastMajors = new Set(['M01', 'M07', 'M10', 'M16', 'M19', 'M20', 'M21']);
+    const slowMajors = new Set(['M02', 'M09', 'M12', 'M14', 'M18']);
+    const blockMajors = new Set(['M13', 'M15']);
+    const rev = Boolean(isReversed);
+
+    if (!card) return { tier: 'medium', speed: 55, isObstacle: false };
+
+    if (card.isMajor) {
+      if (rev || blockMajors.has(card.id)) return { tier: 'obstacle', speed: 20, isObstacle: true };
+      if (fastMajors.has(card.id)) return { tier: 'fast', speed: 88, isObstacle: false };
+      if (slowMajors.has(card.id)) return { tier: 'slow', speed: 38, isObstacle: false };
+      return { tier: 'medium', speed: 62, isObstacle: false };
+    }
+
+    const suit = card.suit || '';
+    const rank = String(card.rank || '');
+    const name = String(card.name || '');
+
+    // Sibilla & Tarocchi Minori mappati sulle 4 fasce cinetiche
+    if (rev || suit === 'Picche' || (suit === 'Spade' && (card.tone === 'hard' || card.tone === 'cut'))) {
+      return { tier: 'obstacle', speed: 22, isObstacle: true };
+    }
+    if (
+      suit === 'Quadri' ||
+      suit === 'Bastoni' ||
+      suit === 'Spade' ||
+      rank === 'Asso' ||
+      rank === 'Cavaliere' ||
+      /^Asso|^Cavaliere/i.test(name)
+    ) {
+      return { tier: 'fast', speed: suit === 'Spade' ? 78 : 88, isObstacle: false };
+    }
+    if (
+      suit === 'Fiori' ||
+      suit === 'Denari' ||
+      rank === 'Fante' ||
+      rank === 'Donna' ||
+      /^Fante|^Regina/i.test(name)
+    ) {
+      return { tier: 'medium', speed: 62, isObstacle: false };
+    }
+    // Cuori / Coppe / Re / figure d'attesa
+    return { tier: 'slow', speed: 38, isObstacle: false };
+  }
+
   function computeUniversalBallisticMetrics(itemsWithRev) {
     const list = (itemsWithRev || []).filter((x) => x && (x.card || x.id));
     if (!list.length) return null;
 
+    const tierScores = { fast: 0, medium: 0, slow: 0, obstacle: 0 };
+    let finalTier = 'medium';
     let speedSum = 0;
     let weightSum = 0;
-    let probSum = 0;
+    let spinta = 0;
+    let zavorra = 0;
 
     list.forEach((item, idx) => {
       const card = item.card || getSibillaCard(item.id) || (global.NescEngine?.FULL_TAROT_DECK || []).find((c) => c.id === item.id);
@@ -220,37 +269,46 @@
       const w = isFinal ? 2.0 : 1.0; // Peso doppio sull'ultima lama / punta della piramide
       const rev = Boolean(item.reversed);
 
-      let s = typeof card.speed === 'number' ? card.speed : 55;
-      if (typeof card.speed !== 'number') {
-        if (card.isMajor) {
-          const fastM = new Set(['M01', 'M07', 'M10', 'M16', 'M19', 'M20', 'M21']);
-          const slowM = new Set(['M02', 'M09', 'M12', 'M14', 'M18']);
-          s = fastM.has(card.id) ? 84 : slowM.has(card.id) ? 28 : 58;
-        } else {
-          s = card.suit === 'Bastoni' ? 86 : card.suit === 'Spade' ? 76 : card.suit === 'Coppe' ? 46 : 30;
-        }
-      }
-      if (rev) s = Math.max(15, Math.round(s * 0.72));
+      const info = classifyUniversalCardTier(card, rev);
+      tierScores[info.tier] += w;
+      if (isFinal) finalTier = info.tier;
 
-      const toneMap = { good: 84, open: 72, neutral: 56, wait: 42, cut: 40, hard: 28 };
-      let p = toneMap[card.tone] !== undefined ? toneMap[card.tone] : 55;
-      if (rev) p = Math.max(12, Math.round(p * 0.65));
-
-      speedSum += s * w;
-      probSum += p * w;
+      const baseSpeed = typeof card.speed === 'number' ? (rev ? Math.max(15, Math.round(card.speed * 0.7)) : card.speed) : info.speed;
+      speedSum += baseSpeed * w;
       weightSum += w;
+
+      const hasDrag = info.isObstacle || card.tone === 'hard' || card.tone === 'cut';
+      if (hasDrag) {
+        zavorra += w;
+      } else if (card.tone === 'wait' || card.tone === 'neutral') {
+        spinta += w * 0.6;
+        zavorra += w * 0.4;
+      } else {
+        spinta += w;
+      }
     });
 
     const speedIndex = Math.round(speedSum / Math.max(1, weightSum));
-    const probability = Math.max(12, Math.min(95, Math.round(probSum / Math.max(1, weightSum))));
+    const rawPct = spinta + zavorra > 0 ? Math.round((spinta / (spinta + zavorra)) * 100) : 50;
+    const probability = Math.max(5, Math.min(96, rawPct));
 
-    let windowLabel = '3–6 settimane (ritmo intermedio con verifica)';
-    if (speedIndex >= 80) windowLabel = '3–14 giorni (accelerazione immediata)';
-    else if (speedIndex >= 64) windowLabel = '2–4 settimane (svolta rapida)';
-    else if (speedIndex >= 45) windowLabel = '1–3 mesi (maturazione progressiva)';
-    else windowLabel = '3–9 mesi (sedimentazione lenta / ciclo lungo)';
+    const ranked = Object.entries(tierScores).sort((a, b) => {
+      if (b[1] !== a[1]) return b[1] - a[1];
+      if (a[0] === finalTier) return -1;
+      if (b[0] === finalTier) return 1;
+      return 0;
+    });
+    const dominantTier = ranked[0][0];
 
-    return { speedIndex, probability, windowLabel, count: list.length };
+    const windowMap = {
+      fast: 'Entro 3–14 giorni (mosse repentine, sviluppi a brevissimo termine)',
+      medium: 'Tra 2 e 5 settimane (costruzione fluida, massimo un paio di mesi)',
+      slow: 'Tra 2 e 5 mesi (attese legate a mutamenti emotivi o stagionali)',
+      obstacle: "Oltre 6 mesi / Blocco operativo finché non cambia l'assetto"
+    };
+    const windowLabel = windowMap[dominantTier] || windowMap.medium;
+
+    return { speedIndex, probability, windowLabel, dominantTier, count: list.length };
   }
 
   function renderBallisticChronometer(containerId, itemsWithRev) {
@@ -331,9 +389,11 @@
             const st = sibillaSlots[idx];
             const card = st?.id ? getSibillaCard(st.id) : null;
             const artHtml =
-              card && global.NescTarotArt?.renderSibillaCardSvg
-                ? global.NescTarotArt.renderSibillaCardSvg(card, Boolean(st.reversed))
-                : `<span>${idx + 1}</span>`;
+              card && global.NescTarotArt?.renderSibillaSlotImg
+                ? global.NescTarotArt.renderSibillaSlotImg(card, Boolean(st.reversed))
+                : card && global.NescTarotArt?.renderSibillaCardSvg
+                  ? global.NescTarotArt.renderSibillaCardSvg(card, Boolean(st.reversed))
+                  : `<span>${idx + 1}</span>`;
             const cap = card
               ? `${idx + 1}. ${card.name}${st.reversed ? ' (R)' : ''}`
               : `${cfg.roles[idx] || `Pos. ${idx + 1}`}`;
@@ -362,8 +422,11 @@
       <div class="sib-table-canvas ${modeClass}">${rowsHtml}</div>
     `;
 
-    board.querySelectorAll('[data-sib-board-idx]').forEach((el) => {
-      el.addEventListener('click', () => {
+    if (!board.dataset.delegated) {
+      board.dataset.delegated = '1';
+      board.addEventListener('click', (e) => {
+        const el = e.target.closest('[data-sib-board-idx]');
+        if (!el) return;
         const idx = Number(el.dataset.sibBoardIdx);
         const st = sibillaSlots[idx];
         if (!st?.id) return;
@@ -373,7 +436,7 @@
           global.NescBridge?.openCardModal?.({ ...card, isSibilla: true }, st.reversed, all52);
         }
       });
-    });
+    }
   }
 
   function buildSibillaBoardUi() {
@@ -419,32 +482,38 @@
       )
       .join('');
 
-    board.querySelectorAll('select[data-sib-idx]').forEach((sel) => {
-      sel.addEventListener('change', () => {
+    if (!board.dataset.delegated) {
+      board.dataset.delegated = '1';
+      board.addEventListener('change', (e) => {
+        const sel = e.target.closest('select[data-sib-idx]');
+        if (!sel) return;
         const idx = Number(sel.dataset.sibIdx);
         sibillaSlots[idx].id = sel.value;
         syncSibillaSlotVisual(idx);
       });
-    });
-
-    board.querySelectorAll('button[data-sib-rev]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const idx = Number(btn.dataset.sibRev);
-        sibillaSlots[idx].reversed = !sibillaSlots[idx].reversed;
-        syncSibillaSlotVisual(idx);
-      });
-    });
-
-    for (let i = 0; i < cfg.count; i++) {
-      document.getElementById(`sibThumb_${i}`)?.addEventListener('click', () => {
-        const st = sibillaSlots[i];
-        if (!st?.id) return;
-        const card = getSibillaCard(st.id);
-        if (card) {
-          const all52 = SIBILLA_CARDS.map((c) => ({ ...c, isSibilla: true }));
-          global.NescBridge?.openCardModal?.({ ...card, isSibilla: true }, st.reversed, all52);
+      board.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-sib-rev]');
+        if (btn) {
+          const idx = Number(btn.dataset.sibRev);
+          sibillaSlots[idx].reversed = !sibillaSlots[idx].reversed;
+          syncSibillaSlotVisual(idx);
+          return;
+        }
+        const thumb = e.target.closest('.celtic-slot-thumb');
+        if (thumb && thumb.id && thumb.id.startsWith('sibThumb_')) {
+          const idx = Number(thumb.id.replace('sibThumb_', ''));
+          const st = sibillaSlots[idx];
+          if (!st?.id) return;
+          const card = getSibillaCard(st.id);
+          if (card) {
+            const all52 = SIBILLA_CARDS.map((c) => ({ ...c, isSibilla: true }));
+            global.NescBridge?.openCardModal?.({ ...card, isSibilla: true }, st.reversed, all52);
+          }
         }
       });
+    }
+
+    for (let i = 0; i < cfg.count; i++) {
       syncSibillaSlotVisual(i, true);
     }
     updateSibillaHuds();
@@ -464,14 +533,17 @@
 
     if (slot.id && thumb) {
       const cardObj = getSibillaCard(slot.id);
-      if (cardObj && global.NescTarotArt?.renderSibillaCardSvg) {
+      if (cardObj && global.NescTarotArt?.renderSibillaSlotImg) {
+        thumb.innerHTML = global.NescTarotArt.renderSibillaSlotImg(cardObj, slot.reversed);
+      } else if (cardObj && global.NescTarotArt?.renderSibillaCardSvg) {
         thumb.innerHTML = global.NescTarotArt.renderSibillaCardSvg(cardObj, slot.reversed);
       } else {
         thumb.innerHTML = `<span>${escapeHtml(cardObj?.rank || '❖')}</span>`;
       }
-      thumb.classList.remove('nesc-card-flip');
-      void thumb.offsetWidth;
-      thumb.classList.add('nesc-card-flip');
+      if (!skipHud) {
+        thumb.classList.remove('nesc-card-flip');
+        requestAnimationFrame(() => thumb.classList.add('nesc-card-flip'));
+      }
     } else if (thumb) {
       thumb.innerHTML = '❖';
     }
@@ -741,9 +813,16 @@ ${proto.protocol}`;
 REGOLA ASSOLUTA: Basati ESCLUSIVAMENTE sulle carte della Vera Sibilla ELENCATE QUI SOTTO (rispettando posizione, nome esatto e verso Dritto/Rovesciato senza sostituirle o inventarne altre) e sulla domanda attuale. Divieto assoluto di alludere a dati biografici esterni.
 Stesa attiva: ${cfg.label}.
 Niente cancelletti (#) nei titoli: usa emoji + Titolo con prima lettera maiuscola e nomi carte in **grassetto**.
+<calcolo_balistico>
+  Calcolo verificato sui semi della stesa (peso DOPPIO x2 sulla punta finale):
+  - Quadri = Fascia Rapida (Giorni) | Fiori = Fascia Media (Settimane) | Cuori = Fascia Lenta (Mesi) | Picche/Rovesciate = Fascia Ostacolo (Oltre 6 mesi / Blocco).
+  - Vietato usare "1-3 mesi" come stima standard.
+  - Finestra dominante calcolata: ${chrono.windowLabel}
+  - Probabilità di impatto (Spinta vs Zavorra con peso x2 sulla punta): ${chrono.probability}%
+</calcolo_balistico>
 Struttura obbligatoria in 3 blocchi:
 📐 Scomposizione dei livelli (dalla superficie esterna fino al nucleo nascosto)
-⏱️ Cronometro Balistico (Finestra: ${chrono.windowLabel} • Velocità: ${chrono.speedIndex}/100 • Probabilità impatto: ${chrono.probability}%)
+⏱️ Cronometro Balistico (⏱️ Tempistica balistica: ${chrono.windowLabel} • 🎯 Probabilità di impatto: ${chrono.probability}%)
 🎯 Punta della stesa & Verdetto secco (risposta netta e mossa pratica)`;
 
       global.NescBridge?.runCustomAi(

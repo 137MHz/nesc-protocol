@@ -2228,79 +2228,90 @@ ${challengesXml}
     };
   }
 
-  function computeBallisticTiming(cards, hasShadowDominance, seed = '') {
+  function classifyBallisticTarotTier(c, hasShadowDominance = false) {
     const fastMajors = new Set(['M01', 'M07', 'M10', 'M16', 'M19', 'M20', 'M21']);
     const slowMajors = new Set(['M02', 'M09', 'M12', 'M14', 'M18']);
+    const blockMajors = new Set(['M13', 'M15']);
+    if (!c) return 'medium';
+    if (c.isMajor) {
+      if (blockMajors.has(c.id) || (c.id === 'M16' && hasShadowDominance)) return 'obstacle';
+      if (fastMajors.has(c.id)) return 'fast';
+      if (slowMajors.has(c.id)) return 'slow';
+      return 'medium';
+    }
+    if (c.suit === 'Bastoni' || c.suit === 'Quadri') return 'fast';
+    if (c.suit === 'Spade') {
+      return (hasShadowDominance || c.tone === 'hard' || c.tone === 'cut') ? 'obstacle' : 'fast';
+    }
+    if (c.suit === 'Denari' || c.suit === 'Fiori') return 'medium';
+    if (c.suit === 'Coppe' || c.suit === 'Cuori') return 'slow';
+    if (c.suit === 'Picche') return 'obstacle';
+    return 'medium';
+  }
 
-    let speedScore = 0; // positivo = rapido, negativo = lento/sospeso
-    let hasFastMajor = false;
-    let hasSlowMajor = false;
+  function computeBallisticTiming(cards, hasShadowDominance, seed = '') {
+    const tierScores = { fast: 0, medium: 0, slow: 0, obstacle: 0 };
+    let finalTier = 'medium';
 
     cards.forEach((c, idx) => {
-      const weight = idx === cards.length - 1 ? 1.6 : 1;
-      if (c.isMajor) {
-        if (fastMajors.has(c.id)) {
-          speedScore += 2.2 * weight;
-          hasFastMajor = true;
-        } else if (slowMajors.has(c.id)) {
-          speedScore -= 2.4 * weight;
-          hasSlowMajor = true;
-        } else {
-          speedScore += 0.3 * weight;
-        }
-      } else if (c.suit === 'Bastoni') {
-        speedScore += 2.0 * weight;
-      } else if (c.suit === 'Spade') {
-        speedScore += (hasShadowDominance ? -0.8 : 1.8) * weight;
-      } else if (c.suit === 'Coppe') {
-        speedScore -= 0.9 * weight;
-      } else if (c.suit === 'Denari') {
-        speedScore -= 1.7 * weight;
-      }
+      const isFinal = idx === cards.length - 1;
+      const w = isFinal ? 2 : 1; // Peso doppio sulla carta di caduta finale
+      const tier = classifyBallisticTarotTier(c, hasShadowDominance);
+      tierScores[tier] += w;
+      if (isFinal) finalTier = tier;
     });
+
+    const ranked = Object.entries(tierScores).sort((a, b) => {
+      if (b[1] !== a[1]) return b[1] - a[1];
+      if (a[0] === finalTier) return -1;
+      if (b[0] === finalTier) return 1;
+      return 0;
+    });
+    const dominantTier = cards.length ? ranked[0][0] : 'medium';
 
     const tBank = global.NescLexicon?.BALLISTIC?.timing;
     const pickT = (key, fallback) => (tBank && tBank[key] ? global.NescLexicon.pick(tBank[key], seed, `tm_${key}`) : fallback);
 
-    const avg = speedScore / Math.max(1, cards.length);
-    if (hasSlowMajor && avg < -1.1) {
-      return pickT('suspended', 'Sospensione attiva o gestazione lenta: sblocco concreto tra 1 e 3 mesi solo dopo verifica dei punti fermi.');
+    if (dominantTier === 'fast') {
+      const isFlash = cards.some((c) => c.isMajor && ['M01', 'M07', 'M10', 'M16', 'M19', 'M20', 'M21'].includes(c.id));
+      return isFlash
+        ? pickT('flash', 'Entro 3–10 giorni (scatto rapido e mosse repentine).')
+        : pickT('fast', 'Entro 7–14 giorni (accelerazione diretta a brevissimo termine).');
     }
-    if (hasFastMajor && avg >= 1.2) {
-      return pickT('flash', 'Scatto rapido entro 3-12 giorni, con assestamento operativo nelle 2 settimane successive.');
+    if (dominantTier === 'medium') {
+      return pickT('progressive', 'Tra 2 e 5 settimane (costruzione fluida, massimo un paio di mesi).');
     }
-    if (avg >= 1.1) {
-      return pickT('fast', 'Movimenti rapidi e svolta netta entro 7-21 giorni.');
+    if (dominantTier === 'slow') {
+      return pickT('seasonal', 'Tra 2 e 5 mesi (attese legate a mutamenti emotivi o stagionali).');
     }
-    if (avg >= 0.1) {
-      return pickT('progressive', 'Sviluppo progressivo entro 2-4 settimane, con consolidamento pratico nel mese successivo.');
-    }
-    if (avg >= -1.0) {
-      return pickT('slow', 'Maturazione medio-lenta distribuita su 4-8 settimane; forzare i tempi adesso genera solo attrito.');
-    }
-    return pickT('seasonal', 'Sedimentazione materiale lenta su 2-3 mesi (ciclo stagionale stabile).');
+    return pickT('blocked', "Oltre 6 mesi / Blocco operativo finché non cambia l'assetto attuale.");
   }
 
   function computeBallisticProbabilityAndRegime(cards, pair12, pair23, seed = '') {
-    const toneScore = { good: 84, open: 72, neutral: 56, wait: 40, cut: 36, hard: 24 };
-    let weightedSum = 0;
-    let totalWeight = 0;
+    let spinta = 0;
+    let zavorra = 0;
 
     cards.forEach((c, idx) => {
       const isFinal = idx === cards.length - 1;
       const w = isFinal ? 2 : 1; // Peso doppio alla carta di caduta finale
-      let base = toneScore[c.tone] !== undefined ? toneScore[c.tone] : 55;
-      if (c.suit === 'Bastoni' || c.suit === 'Denari') base += 4;
-      weightedSum += base * w;
-      totalWeight += w;
+      const isShadowCard = c.tone === 'hard' || c.tone === 'cut' || c.id === 'M13' || c.id === 'M15' || c.id === 'M16';
+      if (isShadowCard) {
+        zavorra += w;
+      } else if (c.tone === 'wait' || c.tone === 'neutral') {
+        spinta += w * 0.6;
+        zavorra += w * 0.4;
+      } else {
+        spinta += w;
+      }
     });
 
-    let pct = Math.round(weightedSum / Math.max(1, totalWeight));
-    if (pair12?.mode === 'light') pct += 5;
-    if (pair23?.mode === 'light') pct += 6;
-    if (pair12?.mode === 'shadow') pct -= 6;
-    if (pair23?.mode === 'shadow') pct -= 8;
-    pct = Math.max(14, Math.min(94, pct));
+    if (pair12?.mode === 'light') spinta += 0.5;
+    if (pair23?.mode === 'light') spinta += 0.7;
+    if (pair12?.mode === 'shadow') zavorra += 0.6;
+    if (pair23?.mode === 'shadow') zavorra += 0.8;
+
+    let pct = spinta + zavorra > 0 ? Math.round((spinta / (spinta + zavorra)) * 100) : 50;
+    pct = Math.max(5, Math.min(96, pct));
 
     const eBank = global.NescLexicon?.BALLISTIC?.energy;
     const pickE = (key, fallback) => (eBank && eBank[key] ? global.NescLexicon.pick(eBank[key], seed, `en_${key}`) : fallback);
@@ -2502,15 +2513,32 @@ ${challengesXml}
     7. Disciplina degli interruttori: esegui il nucleo narrativo e il modulo balistico a ogni stesa valida; attiva la riga di assetto operativo esclusivamente sugli ambiti Lavoro e Salute; mantieni spento il modulo rituale wiccan finché l'utente non invia esplicitamente il comando "rituale".
   </constraints>
 
-  <modulo_balistico>
-    - Tempistica balistica: calcola la finestra temporale esclusivamente dalla velocità intrinseca dei semi e degli Arcani dei Tarocchi RWS presenti nella stesa:
-      * Bastoni / Fuoco (velocità alta): giorni o poche settimane, accelerazione diretta.
-      * Spade / Aria (velocità rapida o tagliente): giorni-settimane per svolte nette e decisioni; attriti mentali che congelano se in ombra.
-      * Coppe / Acqua (velocità media-lenta): settimane o alcuni mesi, sviluppo legato a maturazione interna o relazionale.
-      * Denari / Terra (velocità lenta e stabile): mesi, cicli stagionali, sedimentazione materiale progressiva.
-      * Arcani Maggiori: accelerano o sospendono la finestra secondo la loro dinamica propria (Carro, Torre, Ruota della Fortuna, Sole, Mondo = scatto o svolta netta; Appeso, Eremita, Temperanza, Papessa = sospensione, attesa lunga o gestazione lenta).
-    - Probabilità di impatto: calcola il rapporto di forza tra carte di spinta/apertura (Luce, flussi costruttivi) e carte zavorra/attrito (Ombra, resistenze), attribuendo peso doppio alla carta finale di caduta. Esprimi una singola percentuale secca da 0% a 100%.
-  </modulo_balistico>
+  <calcolo_balistico>
+    <obiettivo>
+      Calcolare con precisione matematica la finestra temporale e la probabilità di successo basandosi esclusivamente sulle carte estratte nella stesa corrente.
+    </obiettivo>
+
+    <mappatura_semi_e_velocita>
+      Classifica ogni carta della stesa (dando PESO DOPPIO = x2 alla carta di caduta finale / Futuro / Esito) secondo questa tabella:
+      - FASCIA RAPIDA (1 - 14 giorni) -> Semi: Quadri (Sibilla) | Bastoni (Tarocchi) | Assi e Cavalli | Arcani rapidi (Mago, Carro, Ruota della Fortuna, Sole, Giudizio, Mondo). Valore cinetico: +3.
+      - FASCIA MEDIA (2 - 6 settimane) -> Semi: Fiori (Sibilla) | Denari (Tarocchi) | Fanti e Regine attive. Valore cinetico: +2.
+      - FASCIA LENTA (2 - 6 mesi) -> Semi: Cuori (Sibilla) | Coppe (Tarocchi) | Re e Arcani di attesa (Appeso, Temperanza, Eremita, Papessa, Luna). Valore cinetico: +1.
+      - FASCIA OSTACOLO (Oltre 6 mesi, rinvii cronici o blocco totale) -> Semi: Picche (Sibilla) | Spade in ombra (Tarocchi) | Carte di blocco/rovesciate (Torre, Morte, Diavolo, Dispiacere, Nemico). Valore cinetico: 0 (attiva moltiplicatore di ritardo).
+    </mappatura_semi_e_velocita>
+
+    <regole_calcolo_rigide>
+      1. CONTEGGIO OBBLIGATORIO: Conta le carte per fascia (ricordando che la carta finale vale 2).
+      2. DIVIETO DI MEDIA PARACULA: Non usare MAI "1-3 mesi" come risposta standard. Assegna la tempistica in base alla fascia che ottiene il punteggio dominante:
+         - Se dominano Quadri/Bastoni/Arcani rapidi -> esprimi il tempo tassativamente in GIORNI (es. "Entro 5-10 giorni", "Entro 2 settimane al massimo").
+         - Se dominano Fiori/Denari -> esprimi il tempo tassativamente in SETTIMANE (es. "Tra 3 e 5 settimane").
+         - Se dominano Cuori/Coppe -> esprimi il tempo tassativamente in MESI (es. "Tra 3 e 5 mesi", "Prossima stagione").
+         - Se dominano Picche/Spade in ombra o la carta finale è un blocco netto -> dichiara STALLO o TEMPI MORTI (es. "Oltre 6 mesi / Blocco operativo finché non cambia l'assetto").
+      3. FORMULA PROBABILITÀ:
+         - Somma punti SPINTA = numero carte favorevoli/attive (con peso x2 sulla carta finale).
+         - Somma punti ZAVORRA = numero carte Picche/Spade in ombra/ostacolo/rovesciate (con peso x2 sulla carta finale).
+         - Calcola: Probabilità = arrotonda((SPINTA / (SPINTA + ZAVORRA)) * 100)%.
+    </regole_calcolo_rigide>
+  </calcolo_balistico>
 
   <modulo_assetto_energetico>
     Attivo automaticamente ESCLUSIVAMENTE sugli ambiti Lavoro e Salute. Scegli uno solo dei tre regimi in una riga secca:

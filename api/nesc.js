@@ -62,9 +62,15 @@ function buildServerSystemPrompt(kind, profileSummary, panelOptions, customSyste
   2. Solo carte dritte: ricava Luce o Ombra dalla chimica elementale (Bastoni/Fuoco, Spade/Aria, Coppe/Acqua, Denari/Terra).
   3. Salute solo sul piano simbolico-funzionale (energia vitale, stress, recupero), mai medico.
   4. Unico blocco narrativo continuo (110-165 parole) con i nomi delle carte in **grassetto** nella progressione Causa → Movimento → Esito, chiuso da frase di verdetto pratico. Zero cancelletti markdown (#) e zero parole interamente in maiuscolo nei titoli.
-  5. Chiusura obbligatoria:
-     ⏱️ Tempistica balistica: [stima dai semi/arcani]
-     🎯 Probabilità di impatto: [0%-100%, peso doppio sulla carta finale]
+  5. Calcolo balistico rigido (VIETATO rispondere "1-3 mesi" come media generica; assegna peso DOPPIO x2 alla carta finale):
+     - Quadri/Bastoni/Assi/Cavalli/Arcani rapidi -> tempo espresso in GIORNI (1-14 giorni).
+     - Fiori/Denari/Fanti/Regine -> tempo espresso in SETTIMANE (2-6 settimane).
+     - Cuori/Coppe/Re/Arcani di attesa -> tempo espresso in MESI (2-6 mesi).
+     - Picche/Spade in ombra/carte di blocco -> STALLO oltre 6 mesi finché non cambia l'assetto.
+     - Probabilità = arrotonda((SPINTA / (SPINTA + ZAVORRA)) * 100)% con peso x2 sulla carta finale.
+     Chiusura obbligatoria:
+     ⏱️ Tempistica balistica: [tempo secco coerente con la fascia dominante]
+     🎯 Probabilità di impatto: [0%-100% secco]
      ⚡ Assetto operativo: [Spinta alta / Regime controllato / Scarico e recupero — inclusa SOLO se l'ambito è Lavoro o Salute]
   6. Se l'utente invia il comando "rituale", genera invece solo il modulo rituale simbolico (🌙 Intento e momento, 🧰 Materiali, 🕯️ Passi, ⚠️ Sicurezza, 📓 Nota di chiusura).
 </system_prompt>`;

@@ -1,5 +1,5 @@
 /* ==========================================================================
-   NESC // DIZIONARIO ESPANSO & MOTORE COMBINATORIO ANTI-RIPETIZIONE (v75)
+   NESC // DIZIONARIO ESPANSO & MOTORE COMBINATORIO ANTI-RIPETIZIONE (v76)
    Oltre 500 varianti strutturate + grammatica combinatoria a 3 stadi +
    memoria anti-ripetizione per sessione + espansioni per tutti i 5 pilastri
    ========================================================================== */
@@ -227,11 +227,17 @@
     ],
 
     timing: {
+      blocked: [
+        'Stallo operativo o rinvio cronico oltre 6 mesi finché non cambia l’assetto attuale.',
+        'Blocco netto dei tempi: nessun sblocco prima di 6 mesi senza un taglio radicale sul nodo.',
+        'Tempi morti e resistenza attiva: orizzonte oltre i 6 mesi se mantieni la posizione presente.',
+        'Paralisi operativa: finestra bloccata oltre 6 mesi finché non rimuovi la zavorra dominante.'
+      ],
       suspended: [
-        'Sospensione attiva o gestazione lenta: sblocco concreto tra 1 e 3 mesi solo dopo verifica dei punti fermi.',
-        'Ritmo congelato o in incubazione: non aspettarti svolte in pochi giorni, finestra realistica tra 4 e 12 settimane.',
-        'Tempo lento e da decantare: gli ingranaggi girano sotto traccia e prendono forma entro 1-3 mesi.',
-        'Fase di stallo tecnico: i tempi si allungano su 6-12 settimane finché non si scioglie il nodo centrale.'
+        'Stallo operativo oltre 6 mesi finché non sciogli il blocco centrale.',
+        'Tempi congelati oltre i 6 mesi: serve una rottura netta per riaprire la finestra.',
+        'Rinvio strutturale oltre 6 mesi finché l’assetto non viene ribaltato.',
+        'Blocco attivo oltre 6 mesi: forzare ora produce solo attrito a vuoto.'
       ],
       flash: [
         'Scatto rapido entro 3-12 giorni, con assestamento operativo nelle 2 settimane successive.',
@@ -258,7 +264,7 @@
         'Ritmo cadenzato su 5-8 settimane: risultati solidi solo rispettando la sequenza.'
       ],
       seasonal: [
-        'Sedimentazione materiale lenta su 2-3 mesi (ciclo stagionale stabile).',
+        'Ciclo emotivo o stagionale lento: tra 2 e 5 mesi per la maturazione completa.',
         'Orizzonte solido e graduale: i frutti veri maturano tra 8 e 12 settimane.',
         'Costruzione di fondo su 2-3 mesi: poca scena immediata, molta sostanza a regime.',
         'Ciclo lungo trimestrale (9-12 settimane): radicamento progressivo su base concreta.'
@@ -868,7 +874,7 @@
   loadCachedRemoteLexicon();
 
   global.NescLexicon = {
-    version: 'v75-expanded',
+    version: 'v76-expanded',
     pick,
     composeTriad,
     applyVars,

@@ -171,39 +171,98 @@ ${userName} ha dichiarato il proprio livello di batteria mentale e una lista di 
   function analyzeCardsElementsAndSpeed(cardsWithRev) {
     const counts = { Fuoco: 0, Aria: 0, Acqua: 0, Terra: 0 };
     const suits = { Bastoni: 0, Spade: 0, Coppe: 0, Denari: 0, Maggiori: 0 };
+    const tierScores = { fast: 0, medium: 0, slow: 0, obstacle: 0 };
+    const fastMajors = new Set(['M01', 'M07', 'M10', 'M16', 'M19', 'M20', 'M21']);
+    const slowMajors = new Set(['M02', 'M09', 'M12', 'M14', 'M18']);
+    const blockMajors = new Set(['M13', 'M15']);
+    const validList = (cardsWithRev || []).filter((it) => it && (it.card || it.id));
+
     let speedWeightedSum = 0;
     let totalWeight = 0;
+    let spinta = 0;
+    let zavorra = 0;
+    let finalTier = 'medium';
 
-    (cardsWithRev || []).forEach((item) => {
+    validList.forEach((item, idx) => {
       const card = item.card || item;
       if (!card) return;
-      const revFactor = item.reversed ? 0.72 : 1.0;
+      const isFinal = idx === validList.length - 1;
+      const w = isFinal ? 2 : 1; // Peso doppio sulla carta di caduta finale
+      const rev = Boolean(item.reversed);
       const elem = card.element || 'Aria';
       if (counts[elem] !== undefined) counts[elem] += 1;
 
+      let tier = 'medium';
+      let baseSpeed = 62;
       if (card.isMajor) {
         suits.Maggiori += 1;
-        speedWeightedSum += 68 * revFactor;
-        totalWeight += 1;
+        if (rev || blockMajors.has(card.id)) {
+          tier = 'obstacle';
+          baseSpeed = 20;
+        } else if (fastMajors.has(card.id)) {
+          tier = 'fast';
+          baseSpeed = 88;
+        } else if (slowMajors.has(card.id)) {
+          tier = 'slow';
+          baseSpeed = 38;
+        } else {
+          tier = 'medium';
+          baseSpeed = 64;
+        }
       } else {
         const s = card.suit || 'Spade';
         if (suits[s] !== undefined) suits[s] += 1;
-        const baseSpeed = s === 'Bastoni' ? 92 : s === 'Spade' ? 78 : s === 'Coppe' ? 46 : 26;
-        speedWeightedSum += baseSpeed * revFactor;
-        totalWeight += 1;
+        if (rev || s === 'Picche' || (s === 'Spade' && (card.tone === 'hard' || card.tone === 'cut'))) {
+          tier = 'obstacle';
+          baseSpeed = 22;
+        } else if (s === 'Bastoni' || s === 'Quadri' || s === 'Spade') {
+          tier = 'fast';
+          baseSpeed = s === 'Bastoni' || s === 'Quadri' ? 90 : 80;
+        } else if (s === 'Fiori' || s === 'Denari') {
+          tier = 'medium';
+          baseSpeed = 62;
+        } else {
+          tier = 'slow';
+          baseSpeed = 40;
+        }
+      }
+
+      tierScores[tier] += w;
+      if (isFinal) finalTier = tier;
+      speedWeightedSum += baseSpeed * w;
+      totalWeight += w;
+
+      const isObstacle = tier === 'obstacle' || rev || card.tone === 'hard' || card.tone === 'cut';
+      if (isObstacle) {
+        zavorra += w;
+      } else if (card.tone === 'wait' || card.tone === 'neutral') {
+        spinta += w * 0.65;
+        zavorra += w * 0.35;
+      } else {
+        spinta += w;
       }
     });
 
-    const totalCards = Math.max(1, totalWeight);
-    const speedScore = Math.round(speedWeightedSum / totalCards);
-    const reversedCount = (cardsWithRev || []).filter((x) => x.reversed).length;
-    const feasibility = Math.max(12, Math.min(96, Math.round(62 + (speedScore - 50) * 0.35 - reversedCount * 5.5)));
+    const speedScore = Math.round(speedWeightedSum / Math.max(1, totalWeight));
+    const reversedCount = validList.filter((x) => x.reversed).length;
+    const rawProb = spinta + zavorra > 0 ? Math.round((spinta / (spinta + zavorra)) * 100) : 50;
+    const feasibility = Math.max(5, Math.min(96, rawProb));
 
-    let timeframe = 'Tra 3 e 6 settimane (ritmo intermedio con aggiustamenti)';
-    if (speedScore >= 80) timeframe = 'Rapido: entro 3-14 giorni (spinta immediata)';
-    else if (speedScore >= 65) timeframe = 'Medio-rapido: tra 2 e 4 settimane (richiede taglio netto)';
-    else if (speedScore >= 45) timeframe = 'Variabile: 1-3 mesi (dipende da flussi emotivi o accordi)';
-    else timeframe = 'Lento / Strutturale: 3-9 mesi (radicamento materiale progressivo)';
+    const rankedTiers = Object.entries(tierScores).sort((a, b) => {
+      if (b[1] !== a[1]) return b[1] - a[1];
+      if (a[0] === finalTier) return -1;
+      if (b[0] === finalTier) return 1;
+      return 0;
+    });
+    const dominantTier = validList.length ? rankedTiers[0][0] : 'medium';
+
+    const timeframeMap = {
+      fast: 'Fascia Rapida: entro 3–14 giorni (mosse repentine, accelerazione diretta)',
+      medium: 'Fascia Media: tra 2 e 5 settimane (costruzione fluida, massimo un paio di mesi)',
+      slow: 'Fascia Lenta: tra 2 e 5 mesi (attese legate a mutamenti emotivi o stagionali)',
+      obstacle: "Fascia Ostacolo: oltre 6 mesi / Blocco operativo finché non cambia l'assetto"
+    };
+    const timeframe = timeframeMap[dominantTier] || timeframeMap.medium;
 
     const entries = Object.entries(counts).sort((a, b) => b[1] - a[1]);
     const dominant = entries[0];

@@ -3,8 +3,8 @@
 import re
 from pathlib import Path
 
-VERSION_CODE = 75
-VERSION_NAME = "1.75.0"
+VERSION_CODE = 76
+VERSION_NAME = "1.76.0"
 
 gradle_path = Path("android/app/build.gradle")
 if not gradle_path.exists():

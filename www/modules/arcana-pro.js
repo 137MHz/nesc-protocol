@@ -70,30 +70,33 @@
       </div>`
     ).join('');
 
-    host.querySelectorAll('select[data-tree-idx]').forEach((sel) => {
-      sel.addEventListener('change', () => {
+    if (!host.dataset.delegated) {
+      host.dataset.delegated = '1';
+      host.addEventListener('change', (e) => {
+        const sel = e.target.closest('select[data-tree-idx]');
+        if (!sel) return;
         const idx = Number(sel.dataset.treeIdx);
         treeSlots[idx].id = sel.value;
         syncTreeSlotVisual(idx);
         syncContextualCardFromTree();
       });
-    });
-
-    host.querySelectorAll('button[data-tree-rev]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const idx = Number(btn.dataset.treeRev);
-        treeSlots[idx].reversed = !treeSlots[idx].reversed;
-        syncTreeSlotVisual(idx);
-        syncContextualCardFromTree();
-      });
-    });
-
-    for (let i = 0; i < 10; i++) {
-      document.getElementById(`treeThumb_${i}`)?.addEventListener('click', () => {
-        const st = treeSlots[i];
-        if (!st.id) return;
-        const card = getDeckCard(st.id);
-        if (card) global.NescBridge?.openCardModal?.(card, st.reversed, global.NescEngine.FULL_TAROT_DECK);
+      host.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-tree-rev]');
+        if (btn) {
+          const idx = Number(btn.dataset.treeRev);
+          treeSlots[idx].reversed = !treeSlots[idx].reversed;
+          syncTreeSlotVisual(idx);
+          syncContextualCardFromTree();
+          return;
+        }
+        const thumb = e.target.closest('.celtic-slot-thumb');
+        if (thumb && thumb.id && thumb.id.startsWith('treeThumb_')) {
+          const idx = Number(thumb.id.replace('treeThumb_', ''));
+          const st = treeSlots[idx];
+          if (!st?.id) return;
+          const card = getDeckCard(st.id);
+          if (card) global.NescBridge?.openCardModal?.(card, st.reversed, global.NescEngine.FULL_TAROT_DECK);
+        }
       });
     }
   }
@@ -133,7 +136,7 @@
       const slot = treeSlots[node.idx];
       const card = slot?.id ? getDeckCard(slot.id) : null;
       const artHtml = card && global.NescTarotArt
-        ? global.NescTarotArt.renderTarotCardSvg(card, Boolean(slot.reversed))
+        ? (global.NescTarotArt.renderTarotSlotImg ? global.NescTarotArt.renderTarotSlotImg(card, Boolean(slot.reversed)) : global.NescTarotArt.renderTarotCardSvg(card, Boolean(slot.reversed)))
         : `<span>${node.idx + 1}</span>`;
       const cap = card ? `${node.short} • ${card.name}${slot.reversed ? ' (R)' : ''}` : node.short;
       return `<div class="tree-node-cell" style="grid-row:${node.row};grid-column:${node.col};" data-tree-board-idx="${node.idx}">
@@ -151,15 +154,18 @@
       <div class="tree-kabbalah-grid">${cellsHtml}</div>
     `;
 
-    board.querySelectorAll('[data-tree-board-idx]').forEach((el) => {
-      el.addEventListener('click', () => {
+    if (!board.dataset.delegated) {
+      board.dataset.delegated = '1';
+      board.addEventListener('click', (e) => {
+        const el = e.target.closest('[data-tree-board-idx]');
+        if (!el) return;
         const idx = Number(el.dataset.treeBoardIdx);
         const st = treeSlots[idx];
         if (!st?.id) return;
         const card = getDeckCard(st.id);
         if (card) global.NescBridge?.openCardModal?.(card, st.reversed, global.NescEngine.FULL_TAROT_DECK);
       });
-    });
+    }
   }
 
   function syncTreeSlotVisual(idx, skipHud = false) {
@@ -176,16 +182,19 @@
     }
     if (thumb) {
       const card = getDeckCard(slot.id);
-      if (card && global.NescTarotArt?.renderTarotCardSvg) {
-        thumb.innerHTML = global.NescTarotArt.renderTarotCardSvg(card, slot.reversed);
+      if (card && global.NescTarotArt) {
+        thumb.innerHTML = global.NescTarotArt.renderTarotSlotImg
+          ? global.NescTarotArt.renderTarotSlotImg(card, slot.reversed)
+          : global.NescTarotArt.renderTarotCardSvg(card, slot.reversed);
         thumb.style.cursor = 'pointer';
       } else {
         thumb.innerHTML = '✡';
         thumb.style.cursor = 'default';
       }
-      thumb.classList.remove('nesc-card-flip');
-      void thumb.offsetWidth;
-      thumb.classList.add('nesc-card-flip');
+      if (!skipHud) {
+        thumb.classList.remove('nesc-card-flip');
+        requestAnimationFrame(() => thumb.classList.add('nesc-card-flip'));
+      }
     }
     if (!skipHud) renderTreeRealTableAndHud();
   }

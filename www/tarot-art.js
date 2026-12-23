@@ -889,14 +889,30 @@
 
   function renderTarotCardGalleryImg(cardObj) {
     if (!cardObj) return '';
-    const uri = svgToDataUri(`t_${cardObj.id}`, renderTarotCardSvg(cardObj, false));
+    const uri = svgToDataUri(`t_${cardObj.id}_u`, renderTarotCardSvg(cardObj, false));
     return `<img class="gallery-card-img" src="${uri}" alt="${String(cardObj.name || '').replace(/"/g, '&quot;')}" loading="lazy" decoding="async" draggable="false" />`;
   }
 
   function renderSibillaCardGalleryImg(cardObj) {
     if (!cardObj) return '';
-    const uri = svgToDataUri(`s_${cardObj.id}`, renderSibillaCardSvg(cardObj, false));
+    const uri = svgToDataUri(`s_${cardObj.id}_u`, renderSibillaCardSvg(cardObj, false));
     return `<img class="gallery-card-img" src="${uri}" alt="${String(cardObj.name || '').replace(/"/g, '&quot;')}" loading="lazy" decoding="async" draggable="false" />`;
+  }
+
+  function renderTarotSlotImg(cardObj, isReversed = false, extraClass = '') {
+    if (!cardObj) return '';
+    const rev = Boolean(isReversed);
+    const uri = svgToDataUri(`t_${cardObj.id}_${rev ? 'r' : 'u'}`, renderTarotCardSvg(cardObj, rev));
+    const cls = extraClass ? `slot-card-img ${extraClass}` : 'slot-card-img';
+    return `<img class="${cls}" src="${uri}" alt="${String(cardObj.name || '').replace(/"/g, '&quot;')}" decoding="async" draggable="false" />`;
+  }
+
+  function renderSibillaSlotImg(cardObj, isReversed = false, extraClass = '') {
+    if (!cardObj) return '';
+    const rev = Boolean(isReversed);
+    const uri = svgToDataUri(`s_${cardObj.id}_${rev ? 'r' : 'u'}`, renderSibillaCardSvg(cardObj, rev));
+    const cls = extraClass ? `slot-card-img ${extraClass}` : 'slot-card-img';
+    return `<img class="${cls}" src="${uri}" alt="${String(cardObj.name || '').replace(/"/g, '&quot;')}" decoding="async" draggable="false" />`;
   }
 
   global.NescTarotArt = {
@@ -905,6 +921,8 @@
     renderSibillaCardSvg,
     renderTarotCardGalleryImg,
     renderSibillaCardGalleryImg,
+    renderTarotSlotImg,
+    renderSibillaSlotImg,
     renderFoolHeroCard: () => {
       const fool = global.NescEngine?.FULL_TAROT_DECK?.[0] || { id: 'M00', name: 'Il Matto', num: 0, isMajor: true, element: 'Aria' };
       return renderTarotCardSvg(fool, false);
