@@ -4547,3 +4547,6 @@ input[type="time"].m3-input::-webkit-calendar-picker-indicator {
 #menu-tarocchi.active .card-title-ghost-p {
   animation: none !important;
 }
+
+/* Forza .hidden anche su .nesc-tile-grid e .section-esoteric-header */
+.hidden, .nesc-tile-grid.hidden, .section-esoteric-header.hidden { display: none !important; }

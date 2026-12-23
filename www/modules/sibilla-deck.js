@@ -719,7 +719,8 @@ ${proto.protocol}`;
   }
 
   function activateSibillaSpreadPane(modeKey) {
-    currentSibillaMode = SIBILLA_SPREADS[modeKey] ? modeKey : 'piramide10';
+    currentSibillaMode = SIBILLA_SPREADS[modeKey] ? modeKey : currentSibillaMode || 'piramide10';
+    global.NescBridge?.setLameDeckMode?.('sibilla');
     const menuTarocchi = document.getElementById('menu-tarocchi');
     if (menuTarocchi) {
       menuTarocchi.querySelectorAll('.m3-seg-btn[data-subtab], .m3-seg-btn[data-sibilla-nav]').forEach((b) => {
@@ -883,6 +884,7 @@ Dettagli / Sintomi concreti: ${notes || 'Nessuna nota aggiuntiva'}`,
 
   global.NescSibillaAndOlistica = {
     init,
+    activateSpread: activateSibillaSpreadPane,
     renderSibillaDailyCard,
     renderBallisticChronometer,
     computeUniversalBallisticMetrics

@@ -1,4 +1,4 @@
-# N.E.S.C. // Protocollo Karmico, Tarocchi & Oracolo (v76)
+# N.E.S.C. // Protocollo Karmico, Tarocchi & Oracolo (v77)
 
 WebApp Cyberpunk Material Design 3 e pacchetto **Capacitor Android Offline** strutturati su **5 Pilastri Operativi**:
 

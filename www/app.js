@@ -7,7 +7,7 @@
 (function () {
   'use strict';
 
-  const CACHE_VERSION = 'nesc-m3-v76';
+  const CACHE_VERSION = 'nesc-m3-v77';
   const STORAGE_MORNING_REMINDER = 'nesc_morning_reminder_v1';
   const STORAGE_AI_KEY = 'nesc_ai_settings_v1';
   const STORAGE_AI_LIVE_MODELS_KEY = 'nesc_ai_live_models_v1';
@@ -968,6 +968,29 @@
     } catch (_) {}
   }
 
+  let activeLameDeck = 'tarocchi';
+  let lastTarocchiSubTab = 'tar-celtica';
+  let lastSibillaSubTab = 'tar-sibilla';
+
+  function setLameDeckMode(deckKey) {
+    const mode = deckKey === 'sibilla' ? 'sibilla' : 'tarocchi';
+    activeLameDeck = mode;
+
+    document.querySelectorAll('#lameDeckSwitcher [data-lame-deck]').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.lameDeck === mode);
+    });
+
+    $('tarocchiSectionHeader')?.classList.toggle('hidden', mode !== 'tarocchi');
+    $('tarocchiMainTabs')?.classList.toggle('hidden', mode !== 'tarocchi');
+    $('sibillaSectionHeader')?.classList.toggle('hidden', mode !== 'sibilla');
+    $('sibillaMainTabs')?.classList.toggle('hidden', mode !== 'sibilla');
+
+    if (activeMainMenu === 'tarocchi' && $('topbarSectionSubtitle')) {
+      $('topbarSectionSubtitle').textContent =
+        mode === 'sibilla' ? 'Lame • Vera Sibilla (52)' : 'Lame • Tarocchi RWS (78)';
+    }
+  }
+
   function switchSubTab(menuEl, subTabKey) {
     if (!menuEl || !subTabKey) return;
     if (menuEl.id === 'menu-registro' && !currentProfile && subTabKey !== 'reg-mappa-pitagorica') {
@@ -977,6 +1000,15 @@
     }
     const progElSub = $('topbarScrollProgress');
     if (progElSub) progElSub.style.transform = 'scaleX(0)';
+    if (menuEl.id === 'menu-tarocchi') {
+      if (subTabKey.startsWith('tar-sibilla')) {
+        lastSibillaSubTab = subTabKey;
+        setLameDeckMode('sibilla');
+      } else {
+        lastTarocchiSubTab = subTabKey;
+        setLameDeckMode('tarocchi');
+      }
+    }
     menuEl.querySelectorAll('.m3-seg-btn[data-subtab]').forEach((btn) => {
       btn.classList.toggle('active', btn.dataset.subtab === subTabKey);
     });
@@ -4088,7 +4120,7 @@
       }
     } else if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.protocol === 'http:')) {
       navigator.serviceWorker
-        .register('./sw.js?v=75')
+        .register('./sw.js?v=77')
         .then((reg) => {
           reg.update().catch(() => {});
         })
@@ -4304,7 +4336,7 @@
 
     if ($('settingsMetaInfo') && window.NescLexicon?.getPhraseStats) {
       const st = NescLexicon.getPhraseStats();
-      $('settingsMetaInfo').textContent = `NESC v76 • ${st.total} varianti offline (${NescLexicon.version})`;
+      $('settingsMetaInfo').textContent = `NESC v77 • ${st.total} varianti offline (${NescLexicon.version})`;
     }
 
     switchMainMenu('registro', false, false);
@@ -4387,6 +4419,23 @@
 
     document.querySelectorAll('[data-menu]').forEach((btn) => {
       btn.addEventListener('click', () => switchMainMenu(btn.dataset.menu));
+    });
+
+    document.querySelectorAll('#lameDeckSwitcher [data-lame-deck]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const mode = btn.dataset.lameDeck === 'sibilla' ? 'sibilla' : 'tarocchi';
+        setLameDeckMode(mode);
+        if (mode === 'sibilla') {
+          if (lastSibillaSubTab === 'tar-sibilla-galleria') {
+            switchSubTab($('menu-tarocchi'), 'tar-sibilla-galleria');
+          } else {
+            window.NescSibillaAndOlistica?.activateSpread?.();
+          }
+        } else {
+          switchSubTab($('menu-tarocchi'), lastTarocchiSubTab || 'tar-celtica');
+        }
+        pushAndroidHistoryGuard(`deck-${mode}`);
+      });
     });
 
     document.querySelectorAll('.m3-seg-btn[data-subtab]').forEach((btn) => {
@@ -4653,11 +4702,11 @@
         const res = await NescLexicon.syncRemoteLexicon();
         const st = NescLexicon.getPhraseStats();
         if (res.updated) {
-          const msg = `NESC v76 • ${st.total} varianti (${res.source || 'Sync'}: ${res.version})`;
+          const msg = `NESC v77 • ${st.total} varianti (${res.source || 'Sync'}: ${res.version})`;
           if ($('settingsMetaInfo')) $('settingsMetaInfo').textContent = msg;
           showToast(`Dizionario sincronizzato (${st.total} varianti attive).`, 'ok');
         } else {
-          const msg = `NESC v76 • ${st.total} varianti locali (${res.reason || 'offline'})`;
+          const msg = `NESC v77 • ${st.total} varianti locali (${res.reason || 'offline'})`;
           if ($('settingsMetaInfo')) $('settingsMetaInfo').textContent = msg;
           showToast(`Dizionario locale attivo (${st.total} varianti). ${res.reason || ''}`, 'info');
         }
@@ -5909,6 +5958,7 @@
     });
 
     window.NescBridge = {
+    setLameDeckMode,
       renderCardsHud: renderLiveCardsHud,
       toast: showToast,
       getProfile: () => currentProfile,

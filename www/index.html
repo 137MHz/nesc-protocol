@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Roboto+Mono:wght@400;500;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=76" />
+  <link rel="stylesheet" href="styles.css?v=77" />
 </head>
 <body>
   <svg width="0" height="0" style="position:absolute;visibility:hidden;" aria-hidden="true">
@@ -1038,7 +1038,37 @@
 
       <!-- PILASTRO 3: LAME -->
       <div class="menu-screen hidden" id="menu-tarocchi">
-        <div class="section-esoteric-header">
+        <div class="m3-segmented-bar nesc-tile-grid" id="lameDeckSwitcher" role="tablist" style="margin-bottom:0.85rem;">
+          <button type="button" class="m3-seg-btn nesc-nav-tile active" data-lame-deck="tarocchi">
+            <span class="nesc-tile-badge" aria-hidden="true">
+              <svg class="nesc-tile-svg" viewBox="0 0 48 48">
+                <rect x="13" y="6" width="22" height="36" rx="4" fill="none" stroke="var(--md-primary)" stroke-width="1.6"/>
+                <path d="M24 15l2.2 6.8L33 24l-6.8 2.2L24 33l-2.2-6.8L15 24l6.8-2.2z" fill="var(--glitch-cyan)" class="anim-pulse-core"/>
+              </svg>
+            </span>
+            <span class="nesc-tile-meta">
+              <span class="nesc-tile-kicker">78 SENTIERI RWS</span>
+              <span class="nesc-tile-title">Tarocchi</span>
+            </span>
+            <span class="nesc-tile-dot" aria-hidden="true"></span>
+          </button>
+
+          <button type="button" class="m3-seg-btn nesc-nav-tile" data-lame-deck="sibilla">
+            <span class="nesc-tile-badge" aria-hidden="true">
+              <svg class="nesc-tile-svg" viewBox="0 0 48 48">
+                <polygon points="8,11 40,11 24,39" fill="none" stroke="var(--glitch-cyan)" stroke-width="1.6" stroke-linejoin="round"/>
+                <circle cx="24" cy="22" r="3.5" fill="var(--md-tertiary)" class="anim-pulse-core"/>
+              </svg>
+            </span>
+            <span class="nesc-tile-meta">
+              <span class="nesc-tile-kicker">52 LAME DAL NEGRO</span>
+              <span class="nesc-tile-title">Vera Sibilla</span>
+            </span>
+            <span class="nesc-tile-dot" aria-hidden="true"></span>
+          </button>
+        </div>
+
+        <div class="section-esoteric-header" id="tarocchiSectionHeader">
           <div class="sec-sigil-left">
             <div class="sec-sigil-badge">
               <svg class="sec-sigil-svg" viewBox="0 0 48 48">
@@ -1072,7 +1102,7 @@
           <button type="button" class="m3-seg-btn nesc-nav-tile" data-subtab="tar-galleria"><span class="nesc-tile-badge" aria-hidden="true"><svg class="nesc-tile-svg" viewBox="0 0 48 48"><rect x="13" y="6" width="22" height="36" rx="4" fill="none" stroke="var(--md-primary)" stroke-width="1.6"/><path d="M24 15l2.2 6.8L33 24l-6.8 2.2L24 33l-2.2-6.8L15 24l6.8-2.2z" fill="var(--glitch-cyan)" class="anim-pulse-core"/></svg></span><span class="nesc-tile-meta"><span class="nesc-tile-kicker">MAZZO 78 LAME</span><span class="nesc-tile-title">Carte</span></span><span class="nesc-tile-dot" aria-hidden="true"></span></button>
         </div>
 
-        <div class="section-esoteric-header" id="sibillaSectionHeader">
+        <div class="section-esoteric-header hidden" id="sibillaSectionHeader">
           <div class="sec-sigil-left">
             <div class="sec-sigil-badge">
               <svg class="sec-sigil-svg" viewBox="0 0 48 48">
@@ -1096,7 +1126,7 @@
           </button>
         </div>
 
-        <div class="m3-segmented-bar nesc-tile-grid" id="sibillaMainTabs" role="tablist">
+        <div class="m3-segmented-bar nesc-tile-grid hidden" id="sibillaMainTabs" role="tablist">
           <button type="button" class="m3-seg-btn nesc-nav-tile" data-sibilla-nav="piramide10">
             <span class="nesc-tile-badge" aria-hidden="true">
               <svg class="nesc-tile-svg" viewBox="0 0 48 48"><polygon points="8,11 40,11 24,38" fill="none" stroke="var(--glitch-cyan)" stroke-width="1.6" stroke-linejoin="round"/><circle cx="24" cy="21" r="3.5" fill="var(--md-primary)" class="anim-pulse-core"/></svg>
@@ -2542,17 +2572,17 @@
       }
     })();
   </script>
-  <script src="auth-sync.js?v=76"></script>
-  <script src="lexicon.js?v=76"></script>
-  <script src="engine.js?v=76"></script>
-  <script src="tarot-art.js?v=76"></script>
-  <script src="charts.js?v=76"></script>
-  <script src="modules/session-prompts.js?v=76"></script>
-  <script src="modules/arcana-pro.js?v=76"></script>
-  <script src="modules/radar-triage.js?v=76"></script>
-  <script src="modules/war-room.js?v=76"></script>
-  <script src="modules/sibilla-deck.js?v=76"></script>
-  <script src="modules/pitagorica-map.js?v=76"></script>
-  <script src="app.js?v=76"></script>
+  <script src="auth-sync.js?v=77"></script>
+  <script src="lexicon.js?v=77"></script>
+  <script src="engine.js?v=77"></script>
+  <script src="tarot-art.js?v=77"></script>
+  <script src="charts.js?v=77"></script>
+  <script src="modules/session-prompts.js?v=77"></script>
+  <script src="modules/arcana-pro.js?v=77"></script>
+  <script src="modules/radar-triage.js?v=77"></script>
+  <script src="modules/war-room.js?v=77"></script>
+  <script src="modules/sibilla-deck.js?v=77"></script>
+  <script src="modules/pitagorica-map.js?v=77"></script>
+  <script src="app.js?v=77"></script>
 </body>
 </html>
