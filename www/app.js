@@ -7,7 +7,7 @@
 (function () {
   'use strict';
 
-  const CACHE_VERSION = 'nesc-m3-v77';
+  const CACHE_VERSION = 'nesc-m3-v79';
   const STORAGE_MORNING_REMINDER = 'nesc_morning_reminder_v1';
   const STORAGE_AI_KEY = 'nesc_ai_settings_v1';
   const STORAGE_AI_LIVE_MODELS_KEY = 'nesc_ai_live_models_v1';
@@ -179,6 +179,10 @@
   let currentProfile = null;
   let activeMainMenu = 'registro';
   let activeDeckFilter = 'all';
+  let activeDossierFilter = 'all';
+  let dossierSearchQuery = '';
+  let dossierSelectMode = false;
+  let selectedDossierIds = new Set();
   let lastDayReading = null;
   let lastDayBallisticReading = null;
   let lastYearReading = null;
@@ -991,8 +995,27 @@
     }
   }
 
+
+  function resetCardBoardsOnNavigation(keepSubTabId = '') {
+    celticSlotsState = Array.from({ length: 10 }, () => ({ id: '', reversed: false }));
+    for (let i = 0; i < 10; i++) {
+      const sel = $(`celticSelect_${i}`);
+      const box = $(`celticSlot_${i}`);
+      const thumb = $(`celticThumb_${i}`);
+      if (sel) sel.value = '';
+      if (box) box.classList.remove('is-reversed');
+      if (thumb) { thumb.innerHTML = '⟁'; thumb.style.cursor = 'default'; }
+    }
+    renderCelticRealTableAndHud();
+    if (keepSubTabId !== 'tar-celtica') $('celticOutputPanel')?.classList.add('hidden');
+    if (keepSubTabId !== 'tar-albero') $('treeOutputPanel')?.classList.add('hidden');
+    if (keepSubTabId !== 'tar-taglio') $('quickCutOutputPanel')?.classList.add('hidden');
+    if (keepSubTabId !== 'tar-sibilla') window.NescSibillaAndOlistica?.clearAllCardBoards?.();
+  }
+
   function switchSubTab(menuEl, subTabKey) {
     if (!menuEl || !subTabKey) return;
+    resetCardBoardsOnNavigation(subTabKey);
     if (menuEl.id === 'menu-registro' && !currentProfile && subTabKey !== 'reg-mappa-pitagorica') {
       $('registroLoadedContent')?.classList.add('hidden');
       $('onboardingSection')?.classList.remove('hidden');
@@ -2226,10 +2249,7 @@
     if (typeof ws.allowReversed === 'boolean' && $('chkAllowReversed')) $('chkAllowReversed').checked = ws.allowReversed;
 
     if (Array.isArray(ws.celticSlots) && ws.celticSlots.length === 10) {
-      celticSlotsState = ws.celticSlots.map((s) => ({
-        id: s?.id || '',
-        reversed: Boolean(s?.reversed)
-      }));
+      celticSlotsState = Array.from({ length: 10 }, () => ({ id: '', reversed: false }));
       syncCelticSlotsToDom();
     }
 
@@ -2259,9 +2279,7 @@
     if (ws.tacticCategory && $('inputTacticCategory')) $('inputTacticCategory').value = ws.tacticCategory;
     if (ws.tacticGoal && $('inputTacticGoal')) $('inputTacticGoal').value = ws.tacticGoal;
 
-    if (getDayQuickCardIds().length > 0 && !isAiModeActive()) {
-      runDayBallisticCardsLocal(false);
-    }
+    // Le carte ripristinate restano visibili sul tavolo in attesa di conferma lettura
 
     renderTodayOraclePanel();
     refreshAllContextualTarots();
@@ -3652,13 +3670,17 @@
       chiusura: 'Lavoro'
     };
     const domLabel = domMap[String(domainKey || 'lavoro').toLowerCase()] || 'Lavoro';
-    const cardsNames = cardIds.map((id) => findCardById(id).name);
+    const roles = ['1. Causa / Radice', '2. Movimento / Leva', '3. Esito / Caduta'];
+    const cardsDetailed = cardIds.map((id, idx) => {
+      const c = findCardById(id);
+      return `${roles[idx] || `${idx + 1}. Lama`}: ${c.name} (${c.element})`;
+    });
     const cleanQ = String(questionOrCommand || '').trim();
     if (/^\s*rituale\b/i.test(cleanQ)) {
-      return `rituale | Data: ${dateStr || todayIso()} | Ambito: ${domLabel} | Tarocchi RWS estratti: ${cardsNames.join(', ') || 'Nessuna carta specifica'}`;
+      return `rituale | Data: ${dateStr || todayIso()} | Ambito: ${domLabel} | Tarocchi RWS estratti: ${cardsDetailed.join(' ; ') || 'Nessuna carta specifica'}`;
     }
     const headerPart = cleanQ ? `${domLabel} — ${cleanQ}` : domLabel;
-    return `${headerPart} | Tarocchi RWS (${cardsNames.length} ${cardsNames.length === 1 ? 'carta' : 'carte'}, solo al dritto): ${cardsNames.join(', ')}`;
+    return `${headerPart}\nConteggio esatto lame sul tavolo: ${cardsDetailed.length}\nSTESA ESATTA TAROCCHI RWS (USA SOLO QUESTE CARTE, SOLO AL DRITTO, VIETATO CITARNE O SOSTITUIRNE ALTRE):\n${cardsDetailed.join('\n')}`;
   }
 
   function showWorkspaceWithProfile(profile) {
@@ -3941,9 +3963,7 @@
     `;
 
     renderNescBlocks($('dayNarrative'), res.blocks);
-    if (quickIds.length > 0 && !isAiModeActive()) {
-      runDayBallisticCardsLocal(false);
-    } else if (!quickIds.length) {
+    if (!quickIds.length) {
       $('dayBallisticCardPanel')?.classList.add('hidden');
     }
     refreshContextualTarot('calendario');
@@ -4120,7 +4140,7 @@
       }
     } else if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.protocol === 'http:')) {
       navigator.serviceWorker
-        .register('./sw.js?v=77')
+        .register('./sw.js?v=79')
         .then((reg) => {
           reg.update().catch(() => {});
         })
@@ -4336,7 +4356,7 @@
 
     if ($('settingsMetaInfo') && window.NescLexicon?.getPhraseStats) {
       const st = NescLexicon.getPhraseStats();
-      $('settingsMetaInfo').textContent = `NESC v77 • ${st.total} varianti offline (${NescLexicon.version})`;
+      $('settingsMetaInfo').textContent = `NESC v79 • ${st.total} varianti offline (${NescLexicon.version})`;
     }
 
     switchMainMenu('registro', false, false);
@@ -4702,11 +4722,11 @@
         const res = await NescLexicon.syncRemoteLexicon();
         const st = NescLexicon.getPhraseStats();
         if (res.updated) {
-          const msg = `NESC v77 • ${st.total} varianti (${res.source || 'Sync'}: ${res.version})`;
+          const msg = `NESC v79 • ${st.total} varianti (${res.source || 'Sync'}: ${res.version})`;
           if ($('settingsMetaInfo')) $('settingsMetaInfo').textContent = msg;
           showToast(`Dizionario sincronizzato (${st.total} varianti attive).`, 'ok');
         } else {
-          const msg = `NESC v77 • ${st.total} varianti locali (${res.reason || 'offline'})`;
+          const msg = `NESC v79 • ${st.total} varianti locali (${res.reason || 'offline'})`;
           if ($('settingsMetaInfo')) $('settingsMetaInfo').textContent = msg;
           showToast(`Dizionario locale attivo (${st.total} varianti). ${res.reason || ''}`, 'info');
         }
@@ -4846,17 +4866,9 @@
     const daySlotSelects = ['dayCard1Select', 'dayCard2Select', 'dayCard3Select'];
     const triggerDayCardsAfterPick = () => {
       renderDayTriadVisualCards();
-      if (getDayQuickCardIds().length > 0) {
-        if (isAiModeActive()) {
-          $('dayBallisticCardPanel')?.classList.remove('hidden');
-          triggerDirectAi('btnAiDayBallisticCards');
-        } else {
-          runDayBallisticCardsLocal(false);
-        }
-      } else {
-        $('dayBallisticCardPanel')?.classList.add('hidden');
-        lastDayBallisticReading = null;
-      }
+      refreshContextualTarot('calendario');
+      $('dayBallisticCardPanel')?.classList.add('hidden');
+      lastDayBallisticReading = null;
       saveCurrentDraftState();
     };
 
@@ -4911,12 +4923,9 @@
 
     const tacticSlotSelects = ['card1Select', 'card2Select', 'card3Select'];
     const triggerTacticCardsAfterPick = () => {
-      if (isAiModeActive() && getTacticCardIds().length > 0) {
-        renderTriadVisualCards();
-        triggerDirectAi('btnAiTacticCards');
-      } else {
-        runTacticMode(false);
-      }
+      renderTriadVisualCards();
+      refreshContextualTarot('calendario');
+      saveCurrentDraftState();
     };
     $('btnScanTactic')?.addEventListener('click', () => {
       if (isAiModeActive()) {
@@ -4937,7 +4946,9 @@
     });
     $('btnClearTacticCards')?.addEventListener('click', () => {
       clearSlotGroup(tacticSlotSelects);
-      runTacticMode(false);
+      renderTriadVisualCards();
+      refreshContextualTarot('calendario');
+      saveCurrentDraftState();
     });
     $('btnTacticCardsRitual')?.addEventListener('click', () => {
       if (isAiModeActive()) {
@@ -5357,7 +5368,7 @@
         .map((s, idx) => {
           const card = findCardById(s.id);
           const pos = NescEngine.CELTIC_POSITIONS[idx];
-          return `Carta ${pos.pos} (${pos.name}): ${card.name}${s.reversed ? ' (Rovesciata)' : ' (Dritta)'}`;
+          return `Carta ${pos.pos} (${pos.name}): ${card.name} (${card.element}, ${s.reversed ? 'Rovesciata' : 'Dritta'})`;
         })
         .join('\n');
 
@@ -5365,7 +5376,7 @@
         e.currentTarget,
         $('celticNarrative'),
         'tarocchi',
-        () => `Domanda / Contesto: ${q}\n\nCarte estratte nella Croce Celtica:\n${cardsListText}`,
+        () => `Domanda / Contesto: ${q}\nConteggio esatto lame sul tavolo: 10\n\nSTESA ESATTA CROCE CELTICA (USA SOLO QUESTE 10 CARTE NELL'ORDINE INDICATO, VIETATO CITARNE O SOSTITUIRNE ALTRE):\n${cardsListText}`,
         (reply) => {
           const fullPlain = `Domanda / Contesto: ${q}\n${cardsListText}\n\n${reply}`;
           lastCelticResult = { plainText: fullPlain };
@@ -5664,8 +5675,7 @@
     ];
     syncQuickCutSlotVisual(0);
     syncQuickCutSlotVisual(1);
-    if (isAiModeActive()) triggerDirectAi('btnAiRunQuickCut');
-    else runQuickCutLocal();
+    $('quickCutOutputPanel')?.classList.add('hidden');
   }
 
   function syncQuickCutSlotsFromDom() {
@@ -5959,6 +5969,11 @@
 
     window.NescBridge = {
     setLameDeckMode,
+      saveDossier: (entry) => {
+        if (!window.NescAuthSync?.addHistoryEntry || !entry) return;
+        NescAuthSync.addHistoryEntry(entry);
+        renderHistoryList();
+      },
       renderCardsHud: renderLiveCardsHud,
       toast: showToast,
       getProfile: () => currentProfile,
@@ -6093,6 +6108,67 @@
         visObserver.observe(el);
       });
     }
+
+
+    $('inputDossierSearch')?.addEventListener('input', (e) => {
+      dossierSearchQuery = e.target.value || '';
+      renderHistoryList();
+    });
+    document.querySelectorAll('[data-dossier-filter]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        activeDossierFilter = btn.dataset.dossierFilter || 'all';
+        document.querySelectorAll('[data-dossier-filter]').forEach((b) => {
+          const act = b === btn;
+          b.classList.toggle('active', act);
+          b.classList.toggle('m3-btn-tonal', act);
+          b.classList.toggle('m3-btn-outlined', !act);
+        });
+        renderHistoryList();
+      });
+    });
+    $('btnDossierSelectMode')?.addEventListener('click', () => {
+      dossierSelectMode = !dossierSelectMode;
+      if (!dossierSelectMode) selectedDossierIds.clear();
+      $('btnDossierSelectAll')?.classList.toggle('hidden', !dossierSelectMode);
+      $('btnDossierCrossSynth')?.classList.toggle('hidden', !dossierSelectMode);
+      $('btnDossierDeleteSelected')?.classList.toggle('hidden', !dossierSelectMode);
+      renderHistoryList();
+    });
+    $('btnDossierSelectAll')?.addEventListener('click', () => {
+      const list = NescAuthSync.loadLocalHistory();
+      if (selectedDossierIds.size === list.length) selectedDossierIds.clear();
+      else list.forEach((x) => selectedDossierIds.add(x.id));
+      renderHistoryList();
+    });
+    $('btnDossierDeleteSelected')?.addEventListener('click', () => {
+      if (!selectedDossierIds.size) return;
+      if (!confirm(`Eliminare ${selectedDossierIds.size} dossier selezionati?`)) return;
+      selectedDossierIds.forEach((id) => NescAuthSync.deleteHistoryEntry(id));
+      selectedDossierIds.clear();
+      renderHistoryList();
+      showToast('Dossier selezionati eliminati.', 'ok');
+    });
+    $('btnDossierClearAll')?.addEventListener('click', () => {
+      if (!confirm('Svuotare completamente tutta la memoria dei Dossier?')) return;
+      NescAuthSync.clearAllHistory();
+      selectedDossierIds.clear();
+      $('dossierCrossPanel')?.classList.add('hidden');
+      renderHistoryList();
+      showToast('Memoria dossier svuotata.', 'ok');
+    });
+    $('btnDossierCrossSynth')?.addEventListener('click', () => {
+      const list = NescAuthSync.loadLocalHistory().filter((x) => selectedDossierIds.has(x.id));
+      if (list.length < 2) {
+        showToast('Seleziona almeno 2 dossier per la sintesi incrociata.', 'err');
+        return;
+      }
+      const panel = $('dossierCrossPanel');
+      if (!panel) return;
+      const digest = list.map((x) => `• [${(x.type || '').toUpperCase()}] ${x.title}: ${(x.outputText || x.plainText || '').slice(0, 220).replace(/\s+/g, ' ')}`).join('\n');
+      panel.classList.remove('hidden');
+      panel.innerHTML = `<div class="nesc-section-title">🔗 Sintesi Incrociata (${list.length} Dossier)</div><p class="nesc-list-line" style="white-space:pre-line;">${escapeHtml(digest)}</p>`;
+      setActiveCase('Sintesi Multi-Dossier', `${list.length} letture incrociate`, digest);
+    });
 
     enhanceModernWritingFields();
   });

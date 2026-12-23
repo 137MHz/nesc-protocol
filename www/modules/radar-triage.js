@@ -60,10 +60,6 @@
         karmicSlots[idx].id = sel.value;
         syncKarmicSlotVisual(idx);
         refreshKarmicCardContext();
-        if (karmicSlots.every((s) => s.id)) {
-          if (global.NescBridge?.isAiActive?.()) global.NescBridge.triggerAi('btnAiRunKarmicRadar');
-          else runKarmicRadarOffline(false);
-        }
       });
     });
 
@@ -73,10 +69,6 @@
         karmicSlots[idx].reversed = !karmicSlots[idx].reversed;
         syncKarmicSlotVisual(idx);
         refreshKarmicCardContext();
-        if (karmicSlots.every((s) => s.id)) {
-          if (global.NescBridge?.isAiActive?.()) global.NescBridge.triggerAi('btnAiRunKarmicRadar');
-          else runKarmicRadarOffline(false);
-        }
       });
     });
 
@@ -168,7 +160,7 @@
     );
   }
 
-  function ensureKarmicTriadReady(forceDrawIfIncomplete = true) {
+  function ensureKarmicTriadReady() {
     const dateInput = document.getElementById('inputKarmicRadarDate');
     const iso = dateInput?.value || new Date().toISOString().slice(0, 10);
     if (dateInput && !dateInput.value) dateInput.value = iso;
@@ -180,12 +172,13 @@
     }
     lastKarmicScan = scan;
 
-    if (forceDrawIfIncomplete && karmicSlots.some((s) => !s.id)) {
-      drawRandomKarmic3();
-    } else {
-      syncAllKarmicSlots();
-      refreshKarmicCardContext();
+    const resolved = getResolvedTriadItems(true);
+    if (resolved.length < 3) {
+      global.NescBridge?.toast('Mischia o seleziona prima tutte e 3 le carte sul tavolo.', 'err');
+      return null;
     }
+    syncAllKarmicSlots();
+    refreshKarmicCardContext();
 
     const outPanel = document.getElementById('karmicRadarOutputPanel');
     if (outPanel) outPanel.classList.remove('hidden');
@@ -219,11 +212,11 @@
       .filter(Boolean);
   }
 
-  function runKarmicRadarOffline(forceDrawIfIncomplete = true) {
-    const scan = ensureKarmicTriadReady(forceDrawIfIncomplete);
+  function runKarmicRadarOffline() {
+    const scan = ensureKarmicTriadReady();
     if (!scan) return null;
     const textHost = document.getElementById('karmicRadarNarrative');
-    const resolvedTriad = getResolvedTriadItems();
+    const resolvedTriad = getResolvedTriadItems(true);
 
     const karmicBadge = scan.allKarmic.length
       ? `⚠️ Numeri Maestri/Karmici attivi: ${scan.allKarmic.join(', ')}`
@@ -319,16 +312,12 @@ Non giustificarti e non scrivere muri di testo. Usa una di queste due risposte s
 
     document.getElementById('btnDrawKarmic3')?.addEventListener('click', () => {
       drawRandomKarmic3();
-      if (global.NescBridge?.isAiActive?.()) global.NescBridge.triggerAi('btnAiRunKarmicRadar');
-      else runKarmicRadarOffline(false);
+      document.getElementById('karmicRadarOutputPanel')?.classList.add('hidden');
     });
 
     document.getElementById('btnDrawKarmic1')?.addEventListener('click', () => {
       drawOneKarmicCard();
-      if (karmicSlots.every((s) => s.id)) {
-        if (global.NescBridge?.isAiActive?.()) global.NescBridge.triggerAi('btnAiRunKarmicRadar');
-        else runKarmicRadarOffline(false);
-      }
+      document.getElementById('karmicRadarOutputPanel')?.classList.add('hidden');
     });
 
     document.getElementById('btnClearKarmic3')?.addEventListener('click', () => {
@@ -354,7 +343,7 @@ Non giustificarti e non scrivere muri di testo. Usa una di queste due risposte s
       if (global.NescBridge?.isAiActive?.()) {
         global.NescBridge.triggerAi('btnAiRunKarmicRadar');
       } else {
-        runKarmicRadarOffline(true);
+        runKarmicRadarOffline();
       }
     });
     document.getElementById('btnTtsKarmicRadar')?.addEventListener('click', (e) => {
@@ -368,18 +357,18 @@ Non giustificarti e non scrivere muri di testo. Usa una di queste due risposte s
     });
 
     document.getElementById('btnAiRunKarmicRadar')?.addEventListener('click', (e) => {
-      const scan = ensureKarmicTriadReady(true);
+      const scan = ensureKarmicTriadReady();
       if (!scan) return;
-      const resolvedTriad = getResolvedTriadItems();
+      const resolvedTriad = getResolvedTriadItems(true);
       const cardsTxt = resolvedTriad
-        .map((t) => `${t.role}: ${t.card.displayName} (${t.reversed ? 'Rovesciata' : 'Dritta'})`)
-        .join(' | ');
+        .map((t, idx) => `${idx + 1}. ${t.role}: ${t.card.name} (${t.card.element}, ${t.reversed ? 'Rovesciata' : 'Dritta'})`)
+        .join('\n');
       const sysPrompt = global.NescSessionPrompts.getPrompt('karmic_radar', global.NescBridge?.getProfile?.());
       global.NescBridge?.runCustomAi(
         e.currentTarget,
         document.getElementById('karmicRadarNarrative'),
         sysPrompt,
-        `Data: ${scan.dateIt}. Numero Universale: ${scan.universalScan.final}. Numeri Karmici/Maestri rilevati: ${scan.allKarmic.join(', ') || 'Nessuno'}. Finestre: ${scan.tacticalWindows}. Lame estratte: ${cardsTxt}`,
+        `Data: ${scan.dateIt}. Numero Universale: ${scan.universalScan.final}. Numeri Karmici/Maestri rilevati: ${scan.allKarmic.join(', ') || 'Nessuno'}. Finestre: ${scan.tacticalWindows}.\n\nSTESA ESATTA SUL TAVOLO (USA SOLO QUESTE 3 CARTE, VIETATO CITARNE ALTRE):\n${cardsTxt}`,
         0.72,
         false,
         (reply) => global.NescBridge?.setActiveCase?.('Numeri Karmici & 3 Lame', `Scansione ${scan.dateIt}`, reply)

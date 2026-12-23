@@ -21,7 +21,10 @@ Niente cancelletti (#) nei titoli: usa un'emoji seguita dal titolo con la sola p
   }
 
   const TAROT_FIREWALL = `
-REGOLA ASSOLUTA TAROCCHI: Basati ESCLUSIVAMENTE sul significato simbolico delle lame estratte e sulla domanda/input attuale. Divieto assoluto di usare, calcolare o alludere a dati biografici o storici esterni alla stesa.
+VINCOLO FERREO TAROCCHI (ZERO ALLUCINAZIONI):
+1. Basati ESCLUSIVAMENTE sulle lame esatte elencate nell'input attuale e sulla domanda/contesto presenti.
+2. È SEVERAMENTE VIETATO nominare, sostituire, aggiungere o inventare qualsiasi carta non presente nell'elenco estratto. Cita ogni carta estratta con il suo nome esatto in **grassetto**.
+3. Divieto assoluto di usare, calcolare o alludere a dati biografici o storici esterni alla stesa.
 `.trim();
 
   const SEPHIROTH_POSITIONS = [

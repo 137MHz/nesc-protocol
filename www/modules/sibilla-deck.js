@@ -234,7 +234,7 @@
       suit === 'Spade' ||
       rank === 'Asso' ||
       rank === 'Cavaliere' ||
-      /^Asso|^Cavaliere/i.test(name)
+      /^Asso|^Cavaliere/i.test(name)
     ) {
       return { tier: 'fast', speed: suit === 'Spade' ? 78 : 88, isObstacle: false };
     }
@@ -243,7 +243,7 @@
       suit === 'Denari' ||
       rank === 'Fante' ||
       rank === 'Donna' ||
-      /^Fante|^Regina/i.test(name)
+      /^Fante|^Regina/i.test(name)
     ) {
       return { tier: 'medium', speed: 62, isObstacle: false };
     }
@@ -622,6 +622,15 @@
     if (outBox) outBox.classList.remove('hidden');
     if (outBody) global.NescBridge?.renderText(outBody, report);
     global.NescBridge?.setActiveCase?.(`Vera Sibilla (${cfg.label})`, q, report);
+    global.NescBridge?.saveDossier?.({
+      type: 'sibilla',
+      title: `[${cfg.label}] ${q}`,
+      question: q,
+      spreadMode: cfg.id,
+      slots: JSON.parse(JSON.stringify(sibillaSlots.slice(0, cfg.count))),
+      plainText: report,
+      outputText: report
+    });
     return { active, cfg, q, chrono, report };
   }
 
@@ -736,6 +745,11 @@ ${proto.protocol}`;
     document.getElementById('sibillaOutputPanel')?.classList.add('hidden');
   }
 
+  function clearAllCardBoards() {
+    sibillaSlots = Array.from({ length: 15 }, () => ({ id: '', reversed: false }));
+    buildSibillaBoardUi();
+    document.getElementById('sibillaOutputPanel')?.classList.add('hidden');
+  }
   function init() {
     renderSibillaDailyCard();
     document.getElementById('btnSibillaDailyCard')?.addEventListener('click', () => {
@@ -770,8 +784,7 @@ ${proto.protocol}`;
 
     document.getElementById('btnDrawSibilla')?.addEventListener('click', () => {
       drawRandomSibilla();
-      if (global.NescBridge?.isAiActive?.()) global.NescBridge.triggerAi('btnAiRunSibilla');
-      else runSibillaOffline();
+      document.getElementById('sibillaOutputPanel')?.classList.add('hidden');
     });
 
     document.getElementById('btnClearSibilla')?.addEventListener('click', () => {
@@ -811,7 +824,11 @@ ${proto.protocol}`;
       document.getElementById('sibillaOutputPanel')?.classList.remove('hidden');
       const userName = global.NescSessionPrompts?.getUserCallName?.(global.NescBridge?.getProfile?.()) || "l'utente";
       const sysPrompt = `Sei Nesc, analista implacabile della Vera Sibilla Italiana (mazzo da 52 carte), e ti rivolgi direttamente a ${userName}.
-REGOLA ASSOLUTA: Basati ESCLUSIVAMENTE sulle carte della Vera Sibilla ELENCATE QUI SOTTO (rispettando posizione, nome esatto e verso Dritto/Rovesciato senza sostituirle o inventarne altre) e sulla domanda attuale. Divieto assoluto di alludere a dati biografici esterni.
+VINCOLO FERREO DI FEDELTÀ ALLE LAME ESTRATTE:
+- Usa ESCLUSIVAMENTE le ${cfg.count} carte della Vera Sibilla ELENCATE QUI SOTTO, rispettando posizione esatta, nome esatto e verso (Dritta / Rovesciata).
+- È SEVERAMENTE VIETATO nominare, sostituire, aggiungere o inventare qualsiasi altra carta non presente nell'elenco sottostante.
+- Cita nel testo TUTTE e SOLE le ${cfg.count} carte estratte con il loro nome esatto in **grassetto**.
+- Basati solo sulla stesa attuale e sulla domanda: divieto assoluto di alludere a dati biografici esterni.
 Stesa attiva: ${cfg.label}.
 Niente cancelletti (#) nei titoli: usa emoji + Titolo con prima lettera maiuscola e nomi carte in **grassetto**.
 <calcolo_balistico>
@@ -887,6 +904,7 @@ Dettagli / Sintomi concreti: ${notes || 'Nessuna nota aggiuntiva'}`,
     activateSpread: activateSibillaSpreadPane,
     renderSibillaDailyCard,
     renderBallisticChronometer,
-    computeUniversalBallisticMetrics
+    computeUniversalBallisticMetrics,
+    clearAllCardBoards
   };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Roboto+Mono:wght@400;500;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=77" />
+  <link rel="stylesheet" href="styles.css?v=79" />
 </head>
 <body>
   <svg width="0" height="0" style="position:absolute;visibility:hidden;" aria-hidden="true">
@@ -922,7 +922,7 @@
               </div>
               <div class="bar-btns">
                 <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm nesc-ai-badge" id="btnAiRunKarmicRadar">Nesc AI</button>
-                <button type="button" class="m3-btn m3-btn-filled m3-btn-lg" id="btnRunKarmicRadar">Calcola &amp; Estrai 3 Lame</button>
+                <button type="button" class="m3-btn m3-btn-filled m3-btn-lg" id="btnRunKarmicRadar">Calcola &amp; Leggi 3 Lame</button>
               </div>
             </div>
 
@@ -1301,7 +1301,7 @@
                 <label for="selectElementsSource">Sorgente dati</label>
                 <select id="selectElementsSource" class="m3-input">
                   <option value="tree">Carte attive sull'Albero della Vita</option>
-                  <option value="text">Blocco o situazione dichiarata a mano</option>
+                  <option value="text" selected>Blocco o situazione dichiarata a mano</option>
                 </select>
               </div>
             </div>
@@ -1991,6 +1991,31 @@
               <span class="m3-badge-tonal" id="historyCountLabel">0 salvati</span>
             </div>
             <div id="historyAccuracySummary" class="m3-surface-box hidden" style="margin-bottom:0.75rem;"></div>
+            <div class="field-row align-end" style="margin-bottom:0.55rem;">
+              <div class="field-group field-grow">
+                <label for="inputDossierSearch">Cerca nei dossier</label>
+                <input type="text" id="inputDossierSearch" class="m3-input" placeholder="Filtra per domanda, carta o esito..." />
+              </div>
+              <div class="bar-btns" id="dossierMultiToolbar">
+                <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnDossierSelectMode">Seleziona</button>
+                <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm hidden" id="btnDossierSelectAll">Tutti</button>
+                <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm hidden" id="btnDossierCrossSynth">Incrocia (0)</button>
+                <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm danger-btn hidden" id="btnDossierDeleteSelected">Elimina (0)</button>
+                <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm danger-btn" id="btnDossierClearAll">Svuota memoria</button>
+              </div>
+            </div>
+            <div class="bar-btns" id="dossierFilterBar" style="margin-bottom:0.65rem;">
+              <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm active" data-dossier-filter="all">Tutti</button>
+              <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" data-dossier-filter="open">Aperti</button>
+              <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" data-dossier-filter="tarocchi">Tarocchi</button>
+              <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" data-dossier-filter="sibilla">Sibilla</button>
+              <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" data-dossier-filter="oracolo">Oracolo</button>
+              <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" data-dossier-filter="consiglio">Consiglio</button>
+              <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" data-dossier-filter="hit">Centrati</button>
+              <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" data-dossier-filter="partial">Parziali</button>
+              <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" data-dossier-filter="miss">Mancati</button>
+            </div>
+            <div id="dossierCrossPanel" class="m3-surface-box hidden" style="margin-bottom:0.65rem;"></div>
             <div id="historyListContainer" class="history-list"></div>
           </div>
 
@@ -2410,7 +2435,7 @@
             </div>
 
             <div class="card-header-row" style="margin-top:0.75rem;margin-bottom:0;padding-top:0.65rem;border-top:1px solid var(--md-outline-variant);">
-              <span class="m3-helper-text" id="settingsMetaInfo">NESC v76 • Dizionario combinatorio pronto</span>
+              <span class="m3-helper-text" id="settingsMetaInfo">NESC v79 • Dizionario combinatorio pronto</span>
               <button type="button" class="m3-btn m3-btn-text m3-btn-sm" id="btnSyncRemoteLexicon">↻ Aggiorna dizionario</button>
             </div>
           </div>
@@ -2572,17 +2597,17 @@
       }
     })();
   </script>
-  <script src="auth-sync.js?v=77"></script>
-  <script src="lexicon.js?v=77"></script>
-  <script src="engine.js?v=77"></script>
-  <script src="tarot-art.js?v=77"></script>
-  <script src="charts.js?v=77"></script>
-  <script src="modules/session-prompts.js?v=77"></script>
-  <script src="modules/arcana-pro.js?v=77"></script>
-  <script src="modules/radar-triage.js?v=77"></script>
-  <script src="modules/war-room.js?v=77"></script>
-  <script src="modules/sibilla-deck.js?v=77"></script>
-  <script src="modules/pitagorica-map.js?v=77"></script>
-  <script src="app.js?v=77"></script>
+  <script src="auth-sync.js?v=79"></script>
+  <script src="lexicon.js?v=79"></script>
+  <script src="engine.js?v=79"></script>
+  <script src="tarot-art.js?v=79"></script>
+  <script src="charts.js?v=79"></script>
+  <script src="modules/session-prompts.js?v=79"></script>
+  <script src="modules/arcana-pro.js?v=79"></script>
+  <script src="modules/radar-triage.js?v=79"></script>
+  <script src="modules/war-room.js?v=79"></script>
+  <script src="modules/sibilla-deck.js?v=79"></script>
+  <script src="modules/pitagorica-map.js?v=79"></script>
+  <script src="app.js?v=79"></script>
 </body>
 </html>

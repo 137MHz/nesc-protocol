@@ -270,6 +270,14 @@
     if (outBody) global.NescBridge?.renderText(outBody, text);
     syncContextualCardFromTree();
     global.NescBridge?.setActiveCase?.('Albero della Vita', q || 'Stesa 10 Sephiroth', text);
+    global.NescBridge?.saveDossier?.({
+      type: 'albero',
+      title: `[Albero] ${q || 'Stesa 10 Sephiroth'}`,
+      question: q,
+      treeSlots: JSON.parse(JSON.stringify(treeSlots)),
+      plainText: text,
+      outputText: text
+    });
     return { active, text };
   }
 
@@ -483,7 +491,7 @@ ${gateObj.price} Se resti fermo a metà del guado, paghi il logorio del blocco s
         return;
       }
       const q = document.getElementById('inputTreeQuestion')?.value.trim() || 'Lettura sistemica generale';
-      const list = active.map((x) => `${x.pos}. ${x.sephirah.name}: ${x.card.displayName} (${x.reversed ? 'Rovesciata' : 'Dritta'})`).join('\n');
+      const list = active.map((x) => `${x.pos}. ${x.sephirah.name} [${x.sephirah.pillar}]: ${x.card.name} (${x.card.element}, ${x.reversed ? 'Rovesciata' : 'Dritta'})`).join('\n');
       document.getElementById('treeOutputPanel')?.classList.remove('hidden');
       syncContextualCardFromTree();
       const sysPrompt = global.NescSessionPrompts.getPrompt('albero_vita', global.NescBridge?.getProfile?.());
@@ -491,7 +499,7 @@ ${gateObj.price} Se resti fermo a metà del guado, paghi il logorio del blocco s
         e.currentTarget,
         document.getElementById('treeNarrative'),
         sysPrompt,
-        `Domanda: ${q}\n\nCarte sull'Albero della Vita:\n${list}`,
+        `Domanda: ${q}\nConteggio esatto lame sul tavolo: ${active.length}\n\nSTESA ESATTA SULL'ALBERO DELLA VITA (USA SOLO QUESTE CARTE, VIETATO CITARNE O SOSTITUIRNE ALTRE):\n${list}`,
         0.72,
         false,
         (reply) => global.NescBridge?.setActiveCase?.('Albero della Vita', q, reply)

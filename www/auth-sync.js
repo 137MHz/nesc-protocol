@@ -266,7 +266,7 @@
     return JSON.stringify(
       {
         app: 'NESC',
-        version: 77,
+        version: 79,
         exportedAt: new Date().toISOString(),
         includesAiKey: false,
         profile: loadActiveProfileData(),
