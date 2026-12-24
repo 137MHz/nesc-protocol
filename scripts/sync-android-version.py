@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
-"""Sincronizza versionCode e versionName in android/app/build.gradle per Google Play Console."""
+"""Sincronizza versionCode e versionName in android/app/build.gradle leggendo la versione da www/app.js."""
 import re
 from pathlib import Path
 
-VERSION_CODE = 79
-VERSION_NAME = "1.79.0"
+app_js = Path("www/app.js")
+m = re.search(r"CACHE_VERSION\s*=\s*'nesc-m3-v(\d+)'", app_js.read_text(encoding="utf-8")) if app_js.exists() else None
+VERSION_CODE = int(m.group(1)) if m else 81
+VERSION_NAME = f"1.{VERSION_CODE}.0"
 
 gradle_path = Path("android/app/build.gradle")
 if not gradle_path.exists():

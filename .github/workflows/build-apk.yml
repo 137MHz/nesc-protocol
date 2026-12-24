@@ -69,11 +69,13 @@ jobs:
           fi
           npx cap sync android
 
-      - name: Sincronizza versione Android (v79 / 1.79.0) e icone Adaptive
+      - name: Sincronizza versione Android e icone Adaptive
         run: |
           if [ -f "nesc-protocol/package.json" ] && [ ! -f "package.json" ]; then
             cd nesc-protocol
           fi
+          APP_VER=$(node -e "const fs=require('fs');const m=fs.readFileSync('www/app.js','utf8').match(/CACHE_VERSION\s*=\s*'nesc-m3-v(\d+)'/);console.log(m?m[1]:'81')")
+          echo "APP_VER=$APP_VER" >> "$GITHUB_ENV"
           python3 scripts/sync-android-version.py
           python3 -m pip install --quiet pillow
           python3 scripts/generate-android-icons.py
@@ -118,7 +120,7 @@ jobs:
       - name: Carica pacchetti Android pronti al download (APK + Play Store AAB)
         uses: actions/upload-artifact@v6
         with:
-          name: NESC-Protocollo-Karmico-v79
+          name: NESC-Protocollo-Karmico-v${{ env.APP_VER }}
           path: |
             NESC-Protocollo-Karmico.apk
             NESC-Protocollo-Karmico-PlayStore.aab
