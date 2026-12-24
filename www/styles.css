@@ -1158,17 +1158,25 @@ h1, h2, h3, .brand-title, .drawer-subject-name, .subject-name {
 }
 .subject-compact-left { display: flex; align-items: center; gap: 0.75rem; }
 .subject-avatar-initial {
-  width: 38px;
-  height: 38px;
-  border-radius: 12px;
+  width: 44px;
+  height: 62px;
+  border-radius: 9px;
   background: var(--md-primary-container);
-  border: 1px solid rgba(0, 240, 255, 0.28);
+  border: 1px solid rgba(0, 240, 255, 0.35);
   color: var(--glitch-cyan);
   display: flex;
   align-items: center;
   justify-content: center;
   font-weight: 800;
   font-size: 1.05rem;
+  overflow: hidden;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.subject-avatar-initial svg {
+  width: 100%;
+  height: 100%;
+  display: block;
 }
 .subject-name-row { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
 .subject-name { font-size: 1.08rem; font-weight: 800; }
@@ -4550,3 +4558,65 @@ input[type="time"].m3-input::-webkit-calendar-picker-indicator {
 
 /* Forza .hidden anche su .nesc-tile-grid e .section-esoteric-header */
 .hidden, .nesc-tile-grid.hidden, .section-esoteric-header.hidden { display: none !important; }
+
+/* Banner deterministico di verifica 1:1 delle lame lette */
+.nesc-locked-cards-banner {
+  margin-bottom: 0.8rem;
+  padding: 0.6rem 0.78rem;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--md-surface-high) 85%, transparent);
+  border: 1px solid color-mix(in srgb, var(--glitch-cyan) 35%, var(--md-outline-variant));
+}
+.nesc-locked-title {
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--glitch-cyan);
+  margin-bottom: 0.35rem;
+}
+.nesc-locked-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.32rem;
+}
+.nesc-locked-pill {
+  font-size: 0.71rem;
+  font-weight: 600;
+  padding: 0.16rem 0.5rem;
+  border-radius: 999px;
+  background: var(--md-surface-container);
+  border: 1px solid var(--md-outline-variant);
+  color: var(--md-on-surface);
+}
+
+/* Dossier multi-selezione + Pulsante Ascolta in Chat */
+.history-item.is-selected {
+  border-color: var(--glitch-cyan);
+  background: color-mix(in srgb, var(--glitch-cyan) 9%, var(--md-surface-container));
+}
+.dossier-chk-wrap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding-right: 0.35rem;
+  cursor: pointer;
+}
+.dossier-select-chk {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--glitch-cyan);
+  cursor: pointer;
+}
+.chat-msg-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.25rem;
+}
+.chat-tts-btn {
+  height: 24px !important;
+  padding: 0 0.5rem !important;
+  font-size: 0.68rem !important;
+}

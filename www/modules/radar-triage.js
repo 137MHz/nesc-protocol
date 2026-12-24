@@ -227,7 +227,10 @@
       .join('\n');
 
     const report = `📡 Bollettino Tattico — ${scan.dateIt}\n• Giorno Universale: **${scan.universalScan.final}** (catena: ${scan.universalScan.chain.join(' → ')})\n• Riduzioni: Giorno ${scan.dayScan.final} • Mese ${scan.monthScan.final} • Anno ${scan.yearScan.final}\n• ${karmicBadge}\n• Finestre tattiche: ${scan.tacticalWindows}\n\n🃏 Stesa a 3 Lame\n${triadSummary}`;
-    if (textHost) global.NescBridge?.renderText(textHost, report);
+    if (textHost) {
+      global.NescBridge?.renderText(textHost, report);
+      global.NescBridge?.renderLockedCardsBanner?.(textHost, resolvedTriad, 'Lame Numeri Karmici');
+    }
     global.NescBridge?.setActiveCase?.('Numeri Karmici & 3 Lame', `Scansione ${scan.dateIt}`, report);
     return scan;
   }
@@ -371,7 +374,8 @@ Non giustificarti e non scrivere muri di testo. Usa una di queste due risposte s
         `Data: ${scan.dateIt}. Numero Universale: ${scan.universalScan.final}. Numeri Karmici/Maestri rilevati: ${scan.allKarmic.join(', ') || 'Nessuno'}. Finestre: ${scan.tacticalWindows}.\n\nSTESA ESATTA SUL TAVOLO (USA SOLO QUESTE 3 CARTE, VIETATO CITARNE ALTRE):\n${cardsTxt}`,
         0.72,
         false,
-        (reply) => global.NescBridge?.setActiveCase?.('Numeri Karmici & 3 Lame', `Scansione ${scan.dateIt}`, reply)
+        (reply) => global.NescBridge?.setActiveCase?.('Numeri Karmici & 3 Lame', `Scansione ${scan.dateIt}`, reply),
+        resolvedTriad
       );
     });
 
@@ -452,5 +456,15 @@ Non giustificarti e non scrivere muri di testo. Usa una di queste due risposte s
     });
   }
 
-  global.NescRadarTriage = { init };
+  function clearAllCardBoards() {
+    karmicSlots = [
+      { id: '', reversed: false },
+      { id: '', reversed: false },
+      { id: '', reversed: false }
+    ];
+    syncAllKarmicSlots();
+    document.getElementById('karmicRadarOutputPanel')?.classList.add('hidden');
+  }
+
+  global.NescRadarTriage = { init, clearAllCardBoards };
 })(typeof window !== 'undefined' ? window : globalThis);

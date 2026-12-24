@@ -267,7 +267,10 @@
     const qHeader = q ? `Domanda / Contesto: ${q}\n\n` : '';
     const text = `${qHeader}🌳 Albero della Vita — Lettura Strutturale\n\n${lines.join('\n')}\n\n⚖️ Bilancio Pilastri\nSeverità: ${pillarScores.Severità} • Misericordia: ${pillarScores.Misericordia} • Centrale: ${pillarScores.Centrale}\n${verdict}`;
     if (outBox) outBox.classList.remove('hidden');
-    if (outBody) global.NescBridge?.renderText(outBody, text);
+    if (outBody) {
+      global.NescBridge?.renderText(outBody, text);
+      global.NescBridge?.renderLockedCardsBanner?.(outBody, active, 'Lame Albero della Vita');
+    }
     syncContextualCardFromTree();
     global.NescBridge?.setActiveCase?.('Albero della Vita', q || 'Stesa 10 Sephiroth', text);
     global.NescBridge?.saveDossier?.({
@@ -502,7 +505,8 @@ ${gateObj.price} Se resti fermo a metà del guado, paghi il logorio del blocco s
         `Domanda: ${q}\nConteggio esatto lame sul tavolo: ${active.length}\n\nSTESA ESATTA SULL'ALBERO DELLA VITA (USA SOLO QUESTE CARTE, VIETATO CITARNE O SOSTITUIRNE ALTRE):\n${list}`,
         0.72,
         false,
-        (reply) => global.NescBridge?.setActiveCase?.('Albero della Vita', q, reply)
+        (reply) => global.NescBridge?.setActiveCase?.('Albero della Vita', q, reply),
+        active
       );
     });
 
@@ -602,5 +606,12 @@ ${gateObj.price} Se resti fermo a metà del guado, paghi il logorio del blocco s
     });
   }
 
-  global.NescArcanaPro = { init };
+  function clearAllCardBoards() {
+    treeSlots = Array.from({ length: 10 }, () => ({ id: '', reversed: false }));
+    for (let i = 0; i < 10; i++) syncTreeSlotVisual(i, true);
+    renderTreeRealTableAndHud();
+    document.getElementById('treeOutputPanel')?.classList.add('hidden');
+  }
+
+  global.NescArcanaPro = { init, clearAllCardBoards };
 })(typeof window !== 'undefined' ? window : globalThis);

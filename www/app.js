@@ -7,7 +7,7 @@
 (function () {
   'use strict';
 
-  const CACHE_VERSION = 'nesc-m3-v79';
+  const CACHE_VERSION = 'nesc-m3-v81';
   const STORAGE_MORNING_REMINDER = 'nesc_morning_reminder_v1';
   const STORAGE_AI_KEY = 'nesc_ai_settings_v1';
   const STORAGE_AI_LIVE_MODELS_KEY = 'nesc_ai_live_models_v1';
@@ -94,8 +94,8 @@
     tavolo: ['tavolo', null],
     oracolo: ['tavolo', 'ora-incrocio'],
     consiglio: ['tavolo', 'pan-review'],
-    guerra: ['tavolo', 'tav-guerra'],
-    'sala-guerra': ['tavolo', 'tav-guerra'],
+    guerra: ['tavolo', 'war-dominio'],
+    'sala-guerra': ['tavolo', 'war-dominio'],
     impostazioni: ['impostazioni', null],
     sistema: ['impostazioni', null],
     aikeys: ['impostazioni', 'sys-ai'],
@@ -183,6 +183,10 @@
   let dossierSearchQuery = '';
   let dossierSelectMode = false;
   let selectedDossierIds = new Set();
+  let quickCutSlots = [
+    { id: '', reversed: false },
+    { id: '', reversed: false }
+  ];
   let lastDayReading = null;
   let lastDayBallisticReading = null;
   let lastYearReading = null;
@@ -996,21 +1000,130 @@
   }
 
 
-  function resetCardBoardsOnNavigation(keepSubTabId = '') {
-    celticSlotsState = Array.from({ length: 10 }, () => ({ id: '', reversed: false }));
-    for (let i = 0; i < 10; i++) {
-      const sel = $(`celticSelect_${i}`);
-      const box = $(`celticSlot_${i}`);
-      const thumb = $(`celticThumb_${i}`);
-      if (sel) sel.value = '';
-      if (box) box.classList.remove('is-reversed');
-      if (thumb) { thumb.innerHTML = '⟁'; thumb.style.cursor = 'default'; }
+  function normalizeCardMatchText(str) {
+    return String(str || '')
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/\(sibilla\)/g, '')
+      .replace(/['’`´]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  function findMissingCardsInReply(replyText, expectedCards) {
+    if (!Array.isArray(expectedCards) || !expectedCards.length) return [];
+    const normReply = normalizeCardMatchText(replyText);
+    return expectedCards.filter((item) => {
+      const card = item?.card || item;
+      const rawName = String(card?.name || '').replace(/\s*\(Sibilla\)\s*/i, '').trim();
+      if (!rawName) return false;
+      const fullNorm = normalizeCardMatchText(rawName);
+      if (normReply.includes(fullNorm)) return false;
+      const altNorm = card?.alt ? normalizeCardMatchText(card.alt) : '';
+      if (altNorm && normReply.includes(altNorm)) return false;
+      const stripped = normalizeCardMatchText(rawName.replace(/^(il|lo|la|l'|i|gli|le)\s+/i, ''));
+      if (stripped.length >= 4 && normReply.includes(stripped)) return false;
+      return true;
+    });
+  }
+
+  function renderLockedCardsBanner(container, expectedCards, titleLabel = 'Lame verificate sul tavolo') {
+    if (!container || !Array.isArray(expectedCards) || !expectedCards.length) return;
+    const pills = expectedCards
+      .map((item, idx) => {
+        const card = item?.card || item;
+        const rev = Boolean(item?.reversed);
+        const pos = item?.pos || idx + 1;
+        const name = String(card?.name || card?.displayName || '').trim();
+        return `<span class="nesc-locked-pill">${pos}. ${escapeHtml(name)}${rev ? ' (R)' : ''}</span>`;
+      })
+      .join('');
+    const banner = document.createElement('div');
+    banner.className = 'nesc-locked-cards-banner';
+    banner.innerHTML = `<div class="nesc-locked-title">🔒 ${escapeHtml(titleLabel)} (${expectedCards.length})</div><div class="nesc-locked-pills">${pills}</div>`;
+    container.prepend(banner);
+  }
+
+  async function verifyAndRepairAiCards(replyText, expectedCards, retryCallFn) {
+    if (!Array.isArray(expectedCards) || !expectedCards.length) return replyText;
+    const missing = findMissingCardsInReply(replyText, expectedCards);
+    if (!missing.length) return replyText;
+
+    const exactRoster = expectedCards
+      .map((item, idx) => {
+        const card = item?.card || item;
+        const pos = item?.pos || idx + 1;
+        const role = item?.role ? ` (${item.role})` : '';
+        return `${pos}${role}: ${card.name} — ${item?.reversed ? 'Rovesciata' : 'Dritta'}`;
+      })
+      .join('\n');
+
+    if (typeof retryCallFn === 'function') {
+      try {
+        const missingNames = missing.map((m) => (m.card || m).name).join(', ');
+        const repairNote = `\n\nCORREZIONE OBBLIGATORIA: nella risposta precedente hai omesso o sostituito queste carte estratte sul tavolo: ${missingNames}.\nRiscrivi l'intera lettura da zero usando ESCLUSIVAMENTE E TUTTE le ${expectedCards.length} carte qui sotto, citando ogni nome esatto in **grassetto**:\n${exactRoster}`;
+        const repaired = await retryCallFn(repairNote);
+        if (repaired && findMissingCardsInReply(repaired, expectedCards).length < missing.length) {
+          return repaired;
+        }
+      } catch (_) {}
     }
-    renderCelticRealTableAndHud();
-    if (keepSubTabId !== 'tar-celtica') $('celticOutputPanel')?.classList.add('hidden');
-    if (keepSubTabId !== 'tar-albero') $('treeOutputPanel')?.classList.add('hidden');
-    if (keepSubTabId !== 'tar-taglio') $('quickCutOutputPanel')?.classList.add('hidden');
-    if (keepSubTabId !== 'tar-sibilla') window.NescSibillaAndOlistica?.clearAllCardBoards?.();
+    return replyText;
+  }
+
+  function resetCardBoardsOnNavigation(keepSubTabId = '') {
+    if (keepSubTabId !== 'tar-celtica') {
+      celticSlotsState = Array.from({ length: 10 }, () => ({ id: '', reversed: false }));
+      for (let i = 0; i < 10; i++) {
+        const sel = $(`celticSelect_${i}`);
+        const box = $(`celticSlot_${i}`);
+        const thumb = $(`celticThumb_${i}`);
+        if (sel) sel.value = '';
+        if (box) box.classList.remove('is-reversed');
+        if (thumb) { thumb.innerHTML = '⟁'; thumb.style.cursor = 'default'; }
+      }
+      renderCelticRealTableAndHud();
+      $('celticOutputPanel')?.classList.add('hidden');
+    }
+    if (keepSubTabId !== 'tar-albero') {
+      window.NescArcanaPro?.clearAllCardBoards?.();
+      $('treeOutputPanel')?.classList.add('hidden');
+    }
+    if (keepSubTabId !== 'tar-taglio') {
+      quickCutSlots = [{ id: '', reversed: false }, { id: '', reversed: false }];
+      for (let i = 0; i < 2; i++) {
+        const sel = $(`qcSelect_${i}`);
+        const box = $(`qcSlot_${i}`);
+        const thumb = $(`qcThumb_${i}`);
+        if (sel) sel.value = '';
+        if (box) box.classList.remove('is-reversed');
+        if (thumb) { thumb.innerHTML = '🗡️'; thumb.style.cursor = 'default'; }
+      }
+      renderLiveCardsHud('quickCutLiveHud', []);
+      const qChrono = $('quickCutChronoHud');
+      if (qChrono) qChrono.innerHTML = '';
+      $('quickCutOutputPanel')?.classList.add('hidden');
+    }
+    if (keepSubTabId !== 'tar-sibilla') {
+      window.NescSibillaAndOlistica?.clearAllCardBoards?.();
+    }
+    if (keepSubTabId !== 'cal-giorno') {
+      ['dayCard1Select', 'dayCard2Select', 'dayCard3Select'].forEach((id) => {
+        if ($(id)) $(id).value = '';
+      });
+      renderDayTriadVisualCards();
+      $('dayBallisticCardPanel')?.classList.add('hidden');
+    }
+    if (keepSubTabId !== 'cal-tattica') {
+      ['card1Select', 'card2Select', 'card3Select'].forEach((id) => {
+        if ($(id)) $(id).value = '';
+      });
+      renderTriadVisualCards();
+    }
+    if (keepSubTabId !== 'rad-karmic') {
+      window.NescRadarTriage?.clearAllCardBoards?.();
+    }
   }
 
   function switchSubTab(menuEl, subTabKey) {
@@ -1038,22 +1151,6 @@
     menuEl.querySelectorAll('.m3-seg-btn[data-sibilla-nav]').forEach((btn) => {
       btn.classList.remove('active');
     });
-    if (menuEl.id === 'menu-tavolo') {
-      const warBar = $('warInnerTabs');
-      if (subTabKey === 'tav-guerra') {
-        if (warBar && !warBar.querySelector('[data-war-pane].active')) {
-          const firstWar = warBar.querySelector('[data-war-pane="warPaneDominio"]');
-          if (firstWar) firstWar.classList.add('active');
-          document.querySelectorAll('.war-inner-pane').forEach((p) => {
-            const m = p.id === 'warPaneDominio';
-            p.classList.toggle('hidden', !m);
-            p.classList.toggle('active', m);
-          });
-        }
-      } else if (warBar) {
-        warBar.querySelectorAll('[data-war-pane]').forEach((b) => b.classList.remove('active'));
-      }
-    }
     menuEl.querySelectorAll('.sub-pane').forEach((pane) => {
       const match = pane.id === `sub-${subTabKey}`;
       pane.classList.toggle('hidden', !match);
@@ -1354,6 +1451,31 @@
     return { card: findMajorByNum(4), reason: 'Arcano del Giorno calibrato sui numeri karmici' };
   }
 
+  function getDailyTarotCardInfo() {
+    const today = todayIso();
+    const parts = today.split('-').map(Number);
+    const seed = (parts[0] || 2026) * 10000 + (parts[1] || 1) * 100 + (parts[2] || 1);
+    const majors = NescEngine.FULL_TAROT_DECK.filter((c) => c.isMajor);
+    if (currentProfile && NescEngine.calculateDateNumbers) {
+      const calc = NescEngine.calculateDateNumbers(currentProfile, today);
+      const pd = calc.personalDay.value;
+      const idx = (seed + calc.personalDay.single + calc.universalDay.single) % majors.length;
+      const card = majors[idx] || findMajorByNum(1);
+      return {
+        card,
+        reason: `Carta del Giorno (${calc.dateIt}) • Giorno Pers. ${pd}`
+      };
+    }
+    const scan = window.NescSessionPrompts?.calculateKarmicDateScan?.(today);
+    const dateIt = scan?.dateIt || today.split('-').reverse().join('/');
+    const uVal = scan?.universalScan?.final ?? ((seed % 9) || 9);
+    const card = majors[seed % majors.length] || findMajorByNum(1);
+    return {
+      card,
+      reason: `Carta del Giorno (${dateIt}) • Universale ${uVal}`
+    };
+  }
+
   function refreshContextualTarot(menuId) {
     if (!window.NescTarotArt) return;
     const targetMenu = menuId === 'guerra' ? 'guerra' : (MENU_ALIASES[menuId] ? MENU_ALIASES[menuId][0] : menuId);
@@ -1394,26 +1516,10 @@
         mountContextualTarot('tarocchi', card, 'Lama centrale attiva sul tavolo RWS', firstFilled.reversed);
         return;
       }
-      const qCombined = [
-        $('inputCelticQuestion')?.value || '',
-        $('inputTreeQuestion')?.value || '',
-        $('inputElementsBlock')?.value || '',
-        $('celticNarrative')?.innerText || '',
-        $('treeNarrative')?.innerText || ''
-      ].join(' ').trim();
-      if (qCombined) {
-        const found = detectCardInText78(qCombined, 'M01');
-        if (found.matched) {
-          mountContextualTarot('tarocchi', found.card, 'Lama rilevata dalla domanda/stesa', found.reversed);
-        } else {
-          const majors = NescEngine.FULL_TAROT_DECK.filter((c) => c.isMajor);
-          let h = 0;
-          for (let i = 0; i < qCombined.length; i++) h = (h * 31 + qCombined.charCodeAt(i)) >>> 0;
-          mountContextualTarot('tarocchi', majors[h % majors.length], 'Arcano calibrato sulla tua domanda', false);
-        }
-      } else {
-        mountContextualTarot('tarocchi', findMajorByNum(1), 'Mazzo completo 78 carte RWS pronto', false);
-      }
+      const dailyInfo = getDailyTarotCardInfo();
+      const kickerEl = document.querySelector('[data-ctx-tarot="tarocchi"] .ctx-tarot-kicker');
+      if (kickerEl) kickerEl.textContent = 'CARTA DEL GIORNO';
+      mountContextualTarot('tarocchi', dailyInfo.card, dailyInfo.reason, false);
       return;
     }
 
@@ -1806,8 +1912,13 @@
 
     try {
       const prompt1 = formatBallisticAiUserPrompt(cardIds, domain, q, today);
-      const reply1 = await callSealedAi('tarocchi_balistici', prompt1);
+      const expectedPipe = pickedCards.map((c, idx) => ({ pos: idx + 1, card: c, reversed: false }));
+      let reply1 = await callSealedAi('tarocchi_balistici', prompt1);
+      reply1 = await verifyAndRepairAiCards(reply1, expectedPipe, (repairNote) =>
+        callSealedAi('tarocchi_balistici', `${prompt1}${repairNote}`)
+      );
       renderPlainAiText(out1, reply1);
+      renderLockedCardsBanner(out1, expectedPipe, 'Lame Protocollo Livello 1');
 
       let reply2 = reply1;
       if (currentProfile) {
@@ -2332,6 +2443,13 @@
     const container = $('historyListContainer');
     if (!container) return;
 
+    if ($('btnDossierDeleteSelected')) {
+      $('btnDossierDeleteSelected').textContent = `Elimina (${selectedDossierIds.size})`;
+    }
+    if ($('btnDossierSelectAll')) {
+      $('btnDossierSelectAll').textContent = list.length > 0 && selectedDossierIds.size === list.length ? 'Nessuno' : 'Tutti';
+    }
+
     if (list.length === 0) {
       container.innerHTML = `
         <div class="nesc-empty-state">
@@ -2345,9 +2463,11 @@
     container.innerHTML = list
       .map((item) => {
         const dt = item.createdAt ? new Date(item.createdAt).toLocaleString('it-IT', { dateStyle: 'short', timeStyle: 'short' }) : '';
-        const typeLabel = item.type === 'consiglio' ? '🏛️ Consiglio' : item.type === 'oracolo' ? '🔮 Oracolo' : '🃏 Croce Celtica';
+        const typeLabel = item.type === 'consiglio' ? '🏛️ Consiglio' : item.type === 'oracolo' ? '🔮 Oracolo' : item.type === 'sibilla' ? '🎴 Sibilla' : item.type === 'albero' ? '🌳 Albero' : '🃏 Tarocchi';
         const o = item.outcome || '';
-        return `<div class="history-item">
+        const isChecked = selectedDossierIds.has(item.id);
+        return `<div class="history-item${dossierSelectMode && isChecked ? ' is-selected' : ''}">
+          ${dossierSelectMode ? `<label class="dossier-chk-wrap"><input type="checkbox" class="dossier-select-chk" data-dossier-chk="${escapeHtml(item.id)}" ${isChecked ? 'checked' : ''} /></label>` : ''}
           <div class="history-meta">
             <span class="history-title">${typeLabel} — ${escapeHtml((item.title || 'Lettura').slice(0, 70))}</span>
             <span class="history-date">${escapeHtml(dt)}</span>
@@ -2366,6 +2486,21 @@
         </div>`;
       })
       .join('');
+
+    container.querySelectorAll('[data-dossier-chk]').forEach((chk) => {
+      chk.addEventListener('change', () => {
+        const id = chk.dataset.dossierChk;
+        if (chk.checked) selectedDossierIds.add(id);
+        else selectedDossierIds.delete(id);
+        chk.closest('.history-item')?.classList.toggle('is-selected', chk.checked);
+        if ($('btnDossierDeleteSelected')) {
+          $('btnDossierDeleteSelected').textContent = `Elimina (${selectedDossierIds.size})`;
+        }
+        if ($('btnDossierSelectAll')) {
+          $('btnDossierSelectAll').textContent = list.length > 0 && selectedDossierIds.size === list.length ? 'Nessuno' : 'Tutti';
+        }
+      });
+    });
 
     container.querySelectorAll('[data-hist-rate]').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -3093,6 +3228,13 @@
       const res = NescEngine.buildCelticCrossReading(question, celticSlotsState);
       lastCelticResult = res;
       renderNescBlocks($('celticNarrative'), res.blocks);
+      const expected = celticSlotsState.map((s, idx) => ({
+        pos: idx + 1,
+        role: NescEngine.CELTIC_POSITIONS[idx]?.name,
+        card: findCardById(s.id),
+        reversed: Boolean(s.reversed)
+      }));
+      renderLockedCardsBanner($('celticNarrative'), expected, 'Lame Croce Celtica');
       $('celticOutputPanel').classList.remove('hidden');
       refreshContextualTarot('tarocchi');
       setActiveCase('Croce Celtica', question.trim(), res.plainText);
@@ -3649,6 +3791,8 @@
       lastDayBallisticReading = res;
       panel.classList.remove('hidden');
       renderNescBlocks(out, [{ title: res.headerLine, lines: res.bodyLines }]);
+      const expectedDay = ids.map((id, idx) => ({ pos: idx + 1, card: findCardById(id), reversed: false })).filter((x) => x.card);
+      renderLockedCardsBanner(out, expectedDay, 'Lame del Giorno');
       refreshContextualTarot('calendario');
       setActiveCase('Carte del Giorno', rawQuestion || domain, res.plainText);
     } catch (err) {
@@ -3657,7 +3801,7 @@
     }
   }
 
-  function formatBallisticAiUserPrompt(cardIds, domainKey, questionOrCommand, dateStr) {
+  function formatBallisticAiUserPrompt(cardIds, domainKey, questionOrCommand, dateStr, reversedFlags = []) {
     const domMap = {
       soldi: 'Soldi',
       lavoro: 'Lavoro',
@@ -3673,14 +3817,15 @@
     const roles = ['1. Causa / Radice', '2. Movimento / Leva', '3. Esito / Caduta'];
     const cardsDetailed = cardIds.map((id, idx) => {
       const c = findCardById(id);
-      return `${roles[idx] || `${idx + 1}. Lama`}: ${c.name} (${c.element})`;
+      const revTag = reversedFlags[idx] ? ', Rovesciata' : ', Dritta';
+      return `${roles[idx] || `${idx + 1}. Lama`}: ${c.name} (${c.element}${revTag})`;
     });
     const cleanQ = String(questionOrCommand || '').trim();
     if (/^\s*rituale\b/i.test(cleanQ)) {
       return `rituale | Data: ${dateStr || todayIso()} | Ambito: ${domLabel} | Tarocchi RWS estratti: ${cardsDetailed.join(' ; ') || 'Nessuna carta specifica'}`;
     }
     const headerPart = cleanQ ? `${domLabel} — ${cleanQ}` : domLabel;
-    return `${headerPart}\nConteggio esatto lame sul tavolo: ${cardsDetailed.length}\nSTESA ESATTA TAROCCHI RWS (USA SOLO QUESTE CARTE, SOLO AL DRITTO, VIETATO CITARNE O SOSTITUIRNE ALTRE):\n${cardsDetailed.join('\n')}`;
+    return `${headerPart}\nConteggio esatto lame sul tavolo: ${cardsDetailed.length}\nSTESA ESATTA TAROCCHI RWS (USA SOLO QUESTE CARTE NELL'ORDINE ESATTO, VIETATO CITARNE O SOSTITUIRNE ALTRE):\n${cardsDetailed.join('\n')}`;
   }
 
   function showWorkspaceWithProfile(profile) {
@@ -3696,7 +3841,24 @@
     const today = todayIso();
     const todayCalc = NescEngine.calculateDateNumbers(profile, today);
 
-    $('subjectInitialBadge').textContent = (profile.callName[0] || 'N').toUpperCase();
+    const badgeEl = $('subjectInitialBadge');
+    if (badgeEl) {
+      const dailyInfo = getDailyTarotCardInfo();
+      if (dailyInfo?.card && window.NescTarotArt) {
+        badgeEl.innerHTML = NescTarotArt.renderTarotCardSvg(dailyInfo.card, false);
+        badgeEl.title = `${dailyInfo.card.name} — ${dailyInfo.reason}`;
+        badgeEl.dataset.dailyCardId = dailyInfo.card.id;
+        if (!badgeEl.dataset.boundModal) {
+          badgeEl.dataset.boundModal = '1';
+          badgeEl.addEventListener('click', () => {
+            const c = findCardById(badgeEl.dataset.dailyCardId);
+            if (c) openArcanaDetailModal(c, false, NescEngine.FULL_TAROT_DECK);
+          });
+        }
+      } else {
+        badgeEl.textContent = (profile.callName[0] || 'N').toUpperCase();
+      }
+    }
     $('subjectNameDisplay').textContent = profile.fullName;
     $('subjectDetailsDisplay').textContent = `${profile.birthDateIt} • ${todayCalc.age} anni`;
 
@@ -4097,7 +4259,16 @@
     if (!box) return;
     const div = document.createElement('div');
     div.className = `chat-msg ${role}`;
-    div.innerHTML = `<div class="chat-sender">${role === 'user' ? escapeHtml(currentProfile?.callName || 'Tu') : 'Nesc'}</div><div class="chat-body">${escapeHtml(text)}</div>`;
+    const ttsHtml =
+      role === 'nesc'
+        ? `<button type="button" class="m3-btn m3-btn-outlined m3-btn-sm chat-tts-btn" title="Ascolta risposta">🔊 Ascolta</button>`
+        : '';
+    div.innerHTML = `<div class="chat-msg-head"><span class="chat-sender">${role === 'user' ? escapeHtml(currentProfile?.callName || 'Tu') : 'Nesc'}</span>${ttsHtml}</div><div class="chat-body">${escapeHtml(text)}</div>`;
+    if (role === 'nesc') {
+      div.querySelector('.chat-tts-btn')?.addEventListener('click', (e) => {
+        speakItalianText(text, e.currentTarget);
+      });
+    }
     box.appendChild(div);
     box.scrollTop = box.scrollHeight;
   }
@@ -4356,7 +4527,7 @@
 
     if ($('settingsMetaInfo') && window.NescLexicon?.getPhraseStats) {
       const st = NescLexicon.getPhraseStats();
-      $('settingsMetaInfo').textContent = `NESC v79 • ${st.total} varianti offline (${NescLexicon.version})`;
+      $('settingsMetaInfo').textContent = `NESC v81 • ${st.total} varianti offline (${NescLexicon.version})`;
     }
 
     switchMainMenu('registro', false, false);
@@ -4465,32 +4636,6 @@
         pushAndroidHistoryGuard(btn.dataset.subtab);
       });
     });
-
-    const warBar = $('warInnerTabs');
-    if (warBar) {
-      warBar.querySelectorAll('[data-war-pane]').forEach((btn) => {
-        btn.addEventListener('click', (e) => {
-          e.stopPropagation();
-          const target = btn.dataset.warPane;
-          const menuTavolo = $('menu-tavolo');
-          if (menuTavolo) {
-            menuTavolo.querySelectorAll('#tavoloMainTabs .m3-seg-btn[data-subtab]').forEach((b) => b.classList.remove('active'));
-            menuTavolo.querySelectorAll('.sub-pane').forEach((pane) => {
-              const isWarSub = pane.id === 'sub-tav-guerra';
-              pane.classList.toggle('hidden', !isWarSub);
-              pane.classList.toggle('active', isWarSub);
-            });
-          }
-          warBar.querySelectorAll('[data-war-pane]').forEach((b) => b.classList.toggle('active', b === btn));
-          document.querySelectorAll('.war-inner-pane').forEach((pane) => {
-            const isMatch = pane.id === target;
-            pane.classList.toggle('hidden', !isMatch);
-            pane.classList.toggle('active', isMatch);
-          });
-          pushAndroidHistoryGuard(target);
-        });
-      });
-    }
 
     $('btnTogglePanelCustomizer')?.addEventListener('click', () => {
       $('panelCustomizerDrawer')?.classList.toggle('hidden');
@@ -5241,8 +5386,20 @@
         buttonEl.textContent = 'Nesc AI...';
         buttonEl.disabled = true;
         if (targetContainer) renderAiLoadingState(targetContainer);
-        const reply = await callSealedAi(kind, getUserPromptFn(), extraOptions);
-        if (targetContainer) renderPlainAiText(targetContainer, reply);
+        const basePrompt = getUserPromptFn();
+        let reply = await callSealedAi(kind, basePrompt, extraOptions);
+        const expectedCards = extraOptions?.expectedCards;
+        if (Array.isArray(expectedCards) && expectedCards.length) {
+          reply = await verifyAndRepairAiCards(reply, expectedCards, (repairNote) =>
+            callSealedAi(kind, `${basePrompt}${repairNote}`, extraOptions)
+          );
+        }
+        if (targetContainer) {
+          renderPlainAiText(targetContainer, reply);
+          if (Array.isArray(expectedCards) && expectedCards.length) {
+            renderLockedCardsBanner(targetContainer, expectedCards);
+          }
+        }
         if (onSuccessText) onSuccessText(reply);
       } catch (err) {
         if (err.message !== 'OUT_OF_BAND_OFFLINE') {
@@ -5300,6 +5457,7 @@
         return;
       }
       $('dayBallisticCardPanel')?.classList.remove('hidden');
+      const expectedDayAi = ids.map((id, idx) => ({ pos: idx + 1, card: findCardById(id), reversed: false })).filter((x) => x.card);
       triggerAiPanel(
         e.currentTarget,
         $('dayBallisticOutput'),
@@ -5308,7 +5466,8 @@
         (reply) => {
           refreshContextualTarot('calendario');
           setActiveCase('Carte del Giorno AI', rawQ || domain, reply);
-        }
+        },
+        { expectedCards: expectedDayAi }
       );
     });
 
@@ -5321,6 +5480,7 @@
         showToast('Pesca o seleziona prima da 1 a 3 carte nella Finestra Tattica.', 'err');
         return;
       }
+      const expectedTacticAi = ids.map((id, idx) => ({ pos: idx + 1, card: findCardById(id), reversed: false })).filter((x) => x.card);
       triggerAiPanel(
         e.currentTarget,
         $('tacticNarrative'),
@@ -5329,7 +5489,8 @@
         (reply) => {
           refreshContextualTarot('calendario');
           setActiveCase('Finestra Tattica AI', rawGoal || cat, reply);
-        }
+        },
+        { expectedCards: expectedTacticAi }
       );
     });
 
@@ -5372,6 +5533,12 @@
         })
         .join('\n');
 
+      const expectedCeltic = celticSlotsState.map((s, idx) => ({
+        pos: idx + 1,
+        role: NescEngine.CELTIC_POSITIONS[idx]?.name,
+        card: findCardById(s.id),
+        reversed: Boolean(s.reversed)
+      }));
       triggerAiPanel(
         e.currentTarget,
         $('celticNarrative'),
@@ -5392,7 +5559,8 @@
           });
           renderHistoryList();
           saveCurrentDraftState();
-        }
+        },
+        { expectedCards: expectedCeltic }
       );
     });
 
@@ -5533,10 +5701,6 @@
   /* ==========================================================================
      SINASTRIA A DUE, TAGLIO SECCO (1-2 LAME) & SLASH COMMANDS IN CHAT
      ========================================================================== */
-  let quickCutSlots = [
-    { id: '', reversed: false },
-    { id: '', reversed: false }
-  ];
 
   function populateSynastryProfilesSelect() {
     const sel = $('selectSynastrySavedProfile');
@@ -5697,6 +5861,10 @@
       const q = $('inputQuickCutQuestion')?.value || '';
       const res = NescEngine.buildQuickCutReading(q, quickCutSlots);
       renderNescBlocks($('quickCutNarrative'), res.blocks);
+      const expected = quickCutSlots
+        .map((s, idx) => (s.id ? { pos: idx + 1, card: findCardById(s.id), reversed: Boolean(s.reversed) } : null))
+        .filter((x) => x && x.card);
+      renderLockedCardsBanner($('quickCutNarrative'), expected, 'Lame Taglio Secco');
       $('quickCutOutputPanel')?.classList.remove('hidden');
       setActiveCase('Taglio Secco', q || 'Estrazione rapida', res.plainText);
     } catch (err) {
@@ -5748,7 +5916,11 @@
       const q = arg || 'Taglio rapido da chat';
       if (isAiModeActive()) {
         const promptBal = formatBallisticAiUserPrompt(ids, 'decisione', q, todayIso());
-        const aiReply = await callSealedAi('tarocchi_balistici', promptBal);
+        const expectedChatCards = cards.map((c, idx) => ({ pos: idx + 1, card: c, reversed: false }));
+        let aiReply = await callSealedAi('tarocchi_balistici', promptBal);
+        aiReply = await verifyAndRepairAiCards(aiReply, expectedChatCards, (repairNote) =>
+          callSealedAi('tarocchi_balistici', `${promptBal}${repairNote}`)
+        );
         const cleanReply = aiReply.replace(/^#{1,6}\s*/gm, '');
         setActiveCase('Taglio Chat AI', q, cleanReply);
         appendChatMessage('nesc', `🃏 3 Lame estratte: ${cards.map((c) => c.displayName).join(' • ')}\n\n${cleanReply}`);
@@ -5957,13 +6129,16 @@
       }
       const q = $('inputQuickCutQuestion')?.value.trim() || 'Taglio secco di emergenza';
       const ids = filled.map((x) => x.card.id);
+      const revFlags = filled.map((x) => Boolean(x.reversed));
+      const expectedQuick = filled.map((x, idx) => ({ pos: idx + 1, card: x.card, reversed: Boolean(x.reversed) }));
       $('quickCutOutputPanel')?.classList.remove('hidden');
       triggerAiPanel(
         e.currentTarget,
         $('quickCutNarrative'),
         'tarocchi_balistici',
-        () => formatBallisticAiUserPrompt(ids, 'decisione', q, todayIso()),
-        (reply) => setActiveCase('Taglio Secco AI', q, reply)
+        () => formatBallisticAiUserPrompt(ids, 'decisione', q, todayIso(), revFlags),
+        (reply) => setActiveCase('Taglio Secco AI', q, reply),
+        { expectedCards: expectedQuick }
       );
     });
 
@@ -5975,6 +6150,7 @@
         renderHistoryList();
       },
       renderCardsHud: renderLiveCardsHud,
+      renderLockedCardsBanner,
       toast: showToast,
       getProfile: () => currentProfile,
       isAiActive: () => isAiModeActive(),
@@ -6007,7 +6183,7 @@
           mountContextualTarot(targetMenu, majors[h % majors.length], reason || 'Arcano calibrato sull’interazione', false);
         }
       },
-      runCustomAi: async (btnEl, targetEl, customSysPrompt, userPrompt, temp = 0.72, rawCode = false, onComplete = null) => {
+      runCustomAi: async (btnEl, targetEl, customSysPrompt, userPrompt, temp = 0.72, rawCode = false, onComplete = null, expectedCards = null) => {
         if (aiSettings.mode === 'offline') {
           switchMainMenu('aikeys');
           showAiTestFeedback('Inserisci la tua chiave AI personale per attivare Nesc AI.', false);
@@ -6017,8 +6193,7 @@
         btnEl.disabled = true;
         btnEl.textContent = 'Nesc AI...';
         if (targetEl && !rawCode) renderAiLoadingState(targetEl);
-        try {
-          let reply = '';
+        const execCall = async (promptStr) => {
           if (aiSettings.mode === 'cloud') {
             const res = await fetch(aiSettings.cloudUrl || '/api/nesc', {
               method: 'POST',
@@ -6026,27 +6201,39 @@
                 'Content-Type': 'application/json',
                 ...(aiSettings.cloudToken ? { 'x-nesc-token': aiSettings.cloudToken.trim() } : {})
               },
-              body: JSON.stringify({ kind: 'custom_module', customSystemPrompt: customSysPrompt, userPrompt, temperature: temp })
+              body: JSON.stringify({ kind: 'custom_module', customSystemPrompt: customSysPrompt, userPrompt: promptStr, temperature: temp })
             });
             if (!res.ok) throw new Error(`Server Cloud (${res.status})`);
             const data = await res.json();
-            reply = sanitizeAiOutput(data.reply);
-          } else {
-            reply = sanitizeAiOutput(
-              await executeDirectProviderCall(
-                aiSettings.provider,
-                aiSettings.apiKey,
-                aiSettings.customModel || DEFAULT_MODELS[aiSettings.provider],
-                customSysPrompt,
-                userPrompt,
-                4096,
-                temp
-              )
+            return sanitizeAiOutput(data.reply);
+          }
+          return sanitizeAiOutput(
+            await executeDirectProviderCall(
+              aiSettings.provider,
+              aiSettings.apiKey,
+              aiSettings.customModel || DEFAULT_MODELS[aiSettings.provider],
+              customSysPrompt,
+              promptStr,
+              4096,
+              temp
+            )
+          );
+        };
+        try {
+          let reply = await execCall(userPrompt);
+          if (!rawCode && Array.isArray(expectedCards) && expectedCards.length) {
+            reply = await verifyAndRepairAiCards(reply, expectedCards, (repairNote) =>
+              execCall(`${userPrompt}${repairNote}`)
             );
           }
           if (targetEl) {
             if (rawCode) targetEl.textContent = reply.replace(/^```xml\s*|```$/gim, '').trim();
-            else renderPlainAiText(targetEl, reply);
+            else {
+              renderPlainAiText(targetEl, reply);
+              if (Array.isArray(expectedCards) && expectedCards.length) {
+                renderLockedCardsBanner(targetEl, expectedCards);
+              }
+            }
           }
           if (typeof onComplete === 'function') onComplete(reply);
         } catch (err) {

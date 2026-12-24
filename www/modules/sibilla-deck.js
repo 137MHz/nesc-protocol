@@ -7,64 +7,64 @@
 
   const SIBILLA_CARDS = [
     // CUORI (Acqua — Relazioni, sentimenti, casa, notizie intime)
-    { id: 'SC01', suit: 'Cuori', element: 'Acqua', rank: 'Asso', name: 'La Conversazione', open: 'dialogo aperto, chiarimento faccia a faccia, intesa che si costruisce parlando', shadow: 'pettegolezzi, chiacchiere a vuoto, parole fraintese', speed: 62, tone: 'good' },
-    { id: 'SC02', suit: 'Cuori', element: 'Acqua', rank: '2', name: 'La Casa', open: 'stabilità domestica, base sicura, radici solide e protezione', shadow: 'chiusura soffocante, attriti in famiglia, mura che pesano', speed: 35, tone: 'good' },
-    { id: 'SC03', suit: 'Cuori', element: 'Acqua', rank: '3', name: 'Il Belvedere', open: 'attesa di novità in arrivo, orizzonte che si apre, segnali da lontano', shadow: 'attesa snervante, guardare fuori senza agire dentro', speed: 48, tone: 'open' },
-    { id: 'SC04', suit: 'Cuori', element: 'Acqua', rank: '4', name: "L'Amore", open: 'forte coinvolgimento, dedizione reale, legame che scalda', shadow: 'dipendenza affettiva, gelosia cieca, illusione sentimentale', speed: 55, tone: 'good' },
-    { id: 'SC05', suit: 'Cuori', element: 'Acqua', rank: '5', name: "L'Allegrezza al Cuore", open: 'sblocco improvviso, soddisfazione piena, notizia che solleva', shadow: 'euforia passeggera, superficialità, festa prematura', speed: 74, tone: 'good' },
-    { id: 'SC06', suit: 'Cuori', element: 'Acqua', rank: '6', name: 'Il Denaro (Cuori)', open: 'risorse che arrivano tramite relazioni, regali o accordi fidati', shadow: 'spese emotive, conti mescolati agli affetti', speed: 52, tone: 'good' },
-    { id: 'SC07', suit: 'Cuori', element: 'Acqua', rank: '7', name: 'Il Artista / Letterato', open: 'creatività, progetto personale, studio o talento messo a frutto', shadow: 'idealismo astratto, dispersione in sogni poco pratici', speed: 50, tone: 'neutral' },
-    { id: 'SC08', suit: 'Cuori', element: 'Acqua', rank: '8', name: 'La Speranza', open: 'fiducia fondata, uscita lenta da una fase buia, respiro lungo', shadow: 'illusione passiva, aspettare miracoli senza muovere un dito', speed: 38, tone: 'open' },
-    { id: 'SC09', suit: 'Cuori', element: 'Acqua', rank: '9', name: 'La Fedeltà', open: 'lealtà provata nei fatti, alleato affidabile, patto che regge', shadow: 'ostinazione cieca verso chi non merita più credito', speed: 40, tone: 'good' },
-    { id: 'SC10', suit: 'Cuori', element: 'Acqua', rank: '10', name: 'La Costanza', open: 'tenuta nel tempo, perseveranza che porta a risultato certo', shadow: 'testardaggine immobile, rifiuto di cambiare rotta', speed: 32, tone: 'good' },
-    { id: 'SC11', suit: 'Cuori', element: 'Acqua', rank: 'Fante', name: "L'Amante (Uomo)", open: 'figura maschile coinvolta, slancio diretto, proposta sentita', shadow: 'impulsività affettiva, promesse calde poco strutturate', speed: 68, tone: 'open' },
-    { id: 'SC12', suit: 'Cuori', element: 'Acqua', rank: 'Donna', name: "L'Amante (Donna)", open: 'figura femminile centrale, intuizione, sensibilità attiva', shadow: 'suscettibilità, chiusura emotiva, non detti', speed: 64, tone: 'open' },
-    { id: 'SC13', suit: 'Cuori', element: 'Acqua', rank: 'Re', name: 'Il Gran Signore', open: 'protezione autorevole, uomo maturo o decisore benevolo', shadow: 'paternalismo, controllo mascherato da generosità', speed: 46, tone: 'good' },
-
-    // QUADRI (Terra — Denaro, comunicazioni scritte, viaggi, affari)
-    { id: 'SQ01', suit: 'Quadri', element: 'Terra', rank: 'Asso', name: 'La Stanza', open: 'intimità, spazio privato, incontro riservato o riflessione protetta', shadow: 'isolamento forzato, segreti chiusi a chiave, claustrofobia', speed: 42, tone: 'neutral' },
-    { id: 'SQ02', suit: 'Quadri', element: 'Terra', rank: '2', name: 'La Lettera', open: 'messaggio scritto, email, documento ufficiale o risposta in arrivo', shadow: 'notizia ritardata, scritto ambiguo, comunicazione fredda', speed: 84, tone: 'open' },
-    { id: 'SQ03', suit: 'Quadri', element: 'Terra', rank: '3', name: 'Il Viaggio', open: 'spostamento fisico, cambio di scenario, avanzamento rapido', shadow: 'fuga, ritardi logistici, movimento a vuoto', speed: 82, tone: 'open' },
-    { id: 'SQ04', suit: 'Quadri', element: 'Terra', rank: '4', name: 'La Falsità', open: 'maschera che cade: vedi finalmente chi sta bluffando al tavolo', shadow: 'inganno attivo, doppia faccia, trappola ben confezionata', speed: 70, tone: 'hard' },
-    { id: 'SQ05', suit: 'Quadri', element: 'Terra', rank: '5', name: 'La Malinconia', open: 'rallentamento necessario per digerire una perdita o uno stress', shadow: 'rimuginio sterile, calo energetico, pesantezza mentale', speed: 28, tone: 'wait' },
-    { id: 'SQ06', suit: 'Quadri', element: 'Terra', rank: '6', name: 'Il Pensiero', open: 'calcolo lucido, strategia pianificata, messa a fuoco', shadow: 'ossessione mentale, dubbi che paralizzano l’azione', speed: 45, tone: 'neutral' },
-    { id: 'SQ07', suit: 'Quadri', element: 'Terra', rank: '7', name: 'Il Bambino', open: 'nuovo inizio fresco, progetto appena nato, apertura sincera', shadow: 'ingenuità, immaturità operativa, mancanza di esperienza', speed: 76, tone: 'open' },
-    { id: 'SQ08', suit: 'Quadri', element: 'Terra', rank: '8', name: 'La Donna di Servizio', open: 'lavoro quotidiano, aiuto pratico, dettagli tecnici da curare', shadow: 'subalternità, fatica poco riconosciuta, servilismo', speed: 54, tone: 'neutral' },
-    { id: 'SQ09', suit: 'Quadri', element: 'Terra', rank: '9', name: 'I Deliranti / Eccessi', open: 'rottura degli schemi rigidi, scarica improvvisa di tensione', shadow: 'confusione, scelte impulsive, perdita di lucidità', speed: 78, tone: 'hard' },
-    { id: 'SQ10', suit: 'Quadri', element: 'Terra', rank: '10', name: 'Il Ladro', open: 'recupero di ciò che ti era stato sottratto, occhi aperti sui conti', shadow: 'perdita materiale, sottrazione di tempo, energia o denaro', speed: 80, tone: 'hard' },
-    { id: 'SQ11', suit: 'Quadri', element: 'Terra', rank: 'Fante', name: 'Il Messaggero', open: 'notizia veloce, contatto improvviso, segnale operativo', shadow: 'informazione incompleta, fretta che distorce i fatti', speed: 88, tone: 'open' },
-    { id: 'SQ12', suit: 'Quadri', element: 'Terra', rank: 'Donna', name: 'La Donna Maritata', open: 'donna concreta, strutturata, con ruolo definito o vincoli', shadow: 'rigidità, gelosia, interferenza esterna', speed: 44, tone: 'neutral' },
-    { id: 'SQ13', suit: 'Quadri', element: 'Terra', rank: 'Re', name: 'Il Mercante', open: 'affari, trattativa economica, guadagno e fiuto commerciale', shadow: 'avidità, calcolo cinico, accordo squilibrato', speed: 62, tone: 'good' },
+    { id: 'SC01', suit: 'Cuori', element: 'Acqua', rank: 'Asso', name: 'Conversazione', open: 'dialogo aperto, chiarimento faccia a faccia, intesa che si costruisce parlando', shadow: 'pettegolezzi, chiacchiere a vuoto, parole fraintese', speed: 62, tone: 'good' },
+    { id: 'SC02', suit: 'Cuori', element: 'Acqua', rank: '2', name: 'Casa', open: 'stabilità domestica, base sicura, radici solide e protezione', shadow: 'chiusura soffocante, attriti in famiglia, mura che pesano', speed: 35, tone: 'good' },
+    { id: 'SC03', suit: 'Cuori', element: 'Acqua', rank: '3', name: 'Belvedere', open: 'attesa di novità in arrivo, orizzonte che si apre, segnali da lontano', shadow: 'attesa snervante, guardare fuori senza agire dentro', speed: 48, tone: 'open' },
+    { id: 'SC04', suit: 'Cuori', element: 'Acqua', rank: '4', name: 'Amore', open: 'forte coinvolgimento, dedizione reale, legame che scalda', shadow: 'dipendenza affettiva, gelosia cieca, illusione sentimentale', speed: 55, tone: 'good' },
+    { id: 'SC05', suit: 'Cuori', element: 'Acqua', rank: '5', name: 'Allegrezza al Cuore', open: 'sblocco improvviso, soddisfazione piena, notizia che solleva', shadow: 'euforia passeggera, superficialità, festa prematura', speed: 74, tone: 'good' },
+    { id: 'SC06', suit: 'Cuori', element: 'Acqua', rank: '6', name: 'Denaro', open: 'risorse che arrivano tramite relazioni, regali o accordi fidati', shadow: 'spese emotive, conti mescolati agli affetti', speed: 52, tone: 'good' },
+    { id: 'SC07', suit: 'Cuori', element: 'Acqua', rank: '7', name: 'Artista', alt: 'Letterato', open: 'creatività, progetto personale, studio o talento messo a frutto', shadow: 'idealismo astratto, dispersione in sogni poco pratici', speed: 50, tone: 'neutral' },
+    { id: 'SC08', suit: 'Cuori', element: 'Acqua', rank: '8', name: 'Speranza', open: 'fiducia fondata, uscita lenta da una fase buia, respiro lungo', shadow: 'illusione passiva, aspettare miracoli senza muovere un dito', speed: 38, tone: 'open' },
+    { id: 'SC09', suit: 'Cuori', element: 'Acqua', rank: '9', name: 'Fedeltà', open: 'lealtà provata nei fatti, alleato affidabile, patto che regge', shadow: 'ostinazione cieca verso chi non merita più credito', speed: 40, tone: 'good' },
+    { id: 'SC10', suit: 'Cuori', element: 'Acqua', rank: '10', name: 'Costanza', open: 'tenuta nel tempo, perseveranza che porta a risultato certo', shadow: 'testardaggine immobile, rifiuto di cambiare rotta', speed: 32, tone: 'good' },
+    { id: 'SC11', suit: 'Cuori', element: 'Acqua', rank: 'Fante', name: 'Amante', open: 'figura maschile coinvolta, slancio diretto, proposta sentita', shadow: 'impulsività affettiva, promesse calde poco strutturate', speed: 68, tone: 'open' },
+    { id: 'SC12', suit: 'Cuori', element: 'Acqua', rank: 'Regina', name: 'Amatrice', open: 'figura femminile centrale, intuizione, sensibilità attiva', shadow: 'suscettibilità, chiusura emotiva, non detti', speed: 64, tone: 'open' },
+    { id: 'SC13', suit: 'Cuori', element: 'Acqua', rank: 'Re', name: 'Gran Signore', open: 'protezione autorevole, uomo maturo o decisore benevolo', shadow: 'paternalismo, controllo mascherato da generosità', speed: 46, tone: 'good' },
 
     // FIORI (Fuoco — Lavoro, azioni, riuscita pratica, impegni)
-    { id: 'SF01', suit: 'Fiori', element: 'Fuoco', rank: 'Asso', name: 'Imeneo (Il Matrimonio)', open: 'alleanza solida, contratto firmato, unione d’intenti duratura', shadow: 'vincolo pesante, patto che toglie libertà di manovra', speed: 48, tone: 'good' },
-    { id: 'SF02', suit: 'Fiori', element: 'Fuoco', rank: '2', name: 'La Superbia', open: 'ambizione alta, fierezza della propria posizione, leadership', shadow: 'arroganza, irrigidimento d’ego che porta allo scontro', speed: 66, tone: 'hard' },
-    { id: 'SF03', suit: 'Fiori', element: 'Fuoco', rank: '3', name: 'Il Viaggio (Fiori)', open: 'trasferimento lavorativo, espansione rapida, nuova piazza', shadow: 'instabilità, spostamenti faticosi senza meta chiara', speed: 80, tone: 'open' },
-    { id: 'SF04', suit: 'Fiori', element: 'Fuoco', rank: '4', name: "L'Amicizia", open: 'sostegno leale, rete di alleati, collaborazione pulita', shadow: 'falsi amici, favori interessati, leggerezza', speed: 58, tone: 'good' },
-    { id: 'SF05', suit: 'Fiori', element: 'Fuoco', rank: '5', name: 'La Fortuna', open: 'colpo di vento favorevole, occasione rara da afferrare al volo', shadow: 'azzardo non calcolato, affidarsi solo al caso', speed: 86, tone: 'good' },
-    { id: 'SF06', suit: 'Fiori', element: 'Fuoco', rank: '6', name: 'La Consolazione', open: 'risarcimento morale o pratico, tregua dopo una tempesta', shadow: 'accontentarsi delle briciole pur di evitare lo scontro', speed: 50, tone: 'good' },
-    { id: 'SF07', suit: 'Fiori', element: 'Fuoco', rank: '7', name: 'Il Gran Denaro', open: 'incasso importante, chiusura economica di peso, abbondanza', shadow: 'blocco finanziario, ossessione per il guadagno', speed: 56, tone: 'good' },
-    { id: 'SF08', suit: 'Fiori', element: 'Fuoco', rank: '8', name: 'La Riunione', open: 'incontro decisivo, tavolo di lavoro, accordo collettivo', shadow: 'inconcludenza, troppe voci senza chi decide', speed: 70, tone: 'open' },
-    { id: 'SF09', suit: 'Fiori', element: 'Fuoco', rank: '9', name: "L'Allegria", open: 'successo condiviso, clima disteso, vittoria meritata', shadow: 'distrazione, abbassare la guardia troppo presto', speed: 75, tone: 'good' },
-    { id: 'SF10', suit: 'Fiori', element: 'Fuoco', rank: '10', name: 'La Leggerezza', open: 'soluzione agile, sblocco senza drammi, adattabilità', shadow: 'superficialità, promesse non mantenute, incostanza', speed: 82, tone: 'neutral' },
-    { id: 'SF11', suit: 'Fiori', element: 'Fuoco', rank: 'Fante', name: 'Il Domestico / Collaboratore', open: 'braccio operativo, supporto pratico, esecutore fedele', shadow: 'ritardi nelle consegne, dipendenza dall’esterno', speed: 60, tone: 'neutral' },
-    { id: 'SF12', suit: 'Fiori', element: 'Fuoco', rank: 'Donna', name: 'La Giovane Fanciulla', open: 'energia fresca, apertura genuina, nuova opportunità', shadow: 'inesperienza, ingenuità davanti a chi calcola', speed: 68, tone: 'open' },
-    { id: 'SF13', suit: 'Fiori', element: 'Fuoco', rank: 'Re', name: 'Il Dottore / Esperto', open: 'consulenza tecnica decisiva, competenza che risolve il nodo', shadow: 'cavilli burocratici, freddezza clinica, parcella salata', speed: 54, tone: 'good' },
+    { id: 'SF01', suit: 'Fiori', element: 'Fuoco', rank: 'Asso', name: 'Imeneo', open: 'alleanza solida, contratto firmato, unione d’intenti duratura', shadow: 'vincolo pesante, patto che toglie libertà di manovra', speed: 48, tone: 'good' },
+    { id: 'SF02', suit: 'Fiori', element: 'Fuoco', rank: '2', name: 'Superbia', open: 'ambizione alta, fierezza della propria posizione, leadership', shadow: 'arroganza, irrigidimento d’ego che porta allo scontro', speed: 66, tone: 'hard' },
+    { id: 'SF03', suit: 'Fiori', element: 'Fuoco', rank: '3', name: 'Viaggio', open: 'spostamento fisico, trasferimento lavorativo, espansione rapida', shadow: 'instabilità, spostamenti faticosi senza meta chiara', speed: 80, tone: 'open' },
+    { id: 'SF04', suit: 'Fiori', element: 'Fuoco', rank: '4', name: 'Amica', open: 'sostegno leale, rete di alleati, collaborazione pulita', shadow: 'falsi amici, favori interessati, leggerezza', speed: 58, tone: 'good' },
+    { id: 'SF05', suit: 'Fiori', element: 'Fuoco', rank: '5', name: 'Fortuna', open: 'colpo di vento favorevole, occasione rara da afferrare al volo', shadow: 'azzardo non calcolato, affidarsi solo al caso', speed: 86, tone: 'good' },
+    { id: 'SF06', suit: 'Fiori', element: 'Fuoco', rank: '6', name: 'Consolante Sorpresa', open: 'risarcimento morale o pratico, novità inattesa che sblocca la giornata', shadow: 'accontentarsi delle briciole pur di evitare lo scontro', speed: 62, tone: 'good' },
+    { id: 'SF07', suit: 'Fiori', element: 'Fuoco', rank: '7', name: 'Gran Consolazione', open: 'risultato pieno, chiusura positiva di peso, sollievo concreto', shadow: 'rilassamento eccessivo prima del traguardo', speed: 56, tone: 'good' },
+    { id: 'SF08', suit: 'Fiori', element: 'Fuoco', rank: '8', name: 'Riunione', open: 'incontro decisivo, tavolo di lavoro, accordo collettivo', shadow: 'inconcludenza, troppe voci senza chi decide', speed: 70, tone: 'open' },
+    { id: 'SF09', suit: 'Fiori', element: 'Fuoco', rank: '9', name: 'Allegria', open: 'successo condiviso, clima disteso, vittoria meritata', shadow: 'distrazione, abbassare la guardia troppo presto', speed: 75, tone: 'good' },
+    { id: 'SF10', suit: 'Fiori', element: 'Fuoco', rank: '10', name: 'Leggerezza', open: 'soluzione agile, sblocco senza drammi, adattabilità', shadow: 'superficialità, promesse non mantenute, incostanza', speed: 82, tone: 'neutral' },
+    { id: 'SF11', suit: 'Fiori', element: 'Fuoco', rank: 'Fante', name: 'Domestico', open: 'braccio operativo, supporto pratico, esecutore fedele', shadow: 'ritardi nelle consegne, dipendenza dall’esterno', speed: 60, tone: 'neutral' },
+    { id: 'SF12', suit: 'Fiori', element: 'Fuoco', rank: 'Regina', name: 'Giovine Fanciulla', alt: 'Giovane Fanciulla', open: 'energia fresca, apertura genuina, nuova opportunità', shadow: 'inesperienza, ingenuità davanti a chi calcola', speed: 68, tone: 'open' },
+    { id: 'SF13', suit: 'Fiori', element: 'Fuoco', rank: 'Re', name: 'Dottore', open: 'consulenza tecnica decisiva, competenza che risolve il nodo', shadow: 'cavilli burocratici, freddezza clinica, parcella salata', speed: 54, tone: 'good' },
+
+    // QUADRI (Terra — Denaro, comunicazioni scritte, affari, dettagli)
+    { id: 'SQ01', suit: 'Quadri', element: 'Terra', rank: 'Asso', name: 'Stanza', open: 'intimità, spazio privato, incontro riservato o riflessione protetta', shadow: 'isolamento forzato, segreti chiusi a chiave, claustrofobia', speed: 42, tone: 'neutral' },
+    { id: 'SQ02', suit: 'Quadri', element: 'Terra', rank: '2', name: 'Lettera', open: 'messaggio scritto, email, documento ufficiale o risposta in arrivo', shadow: 'notizia ritardata, scritto ambiguo, comunicazione fredda', speed: 84, tone: 'open' },
+    { id: 'SQ03', suit: 'Quadri', element: 'Terra', rank: '3', name: 'Donna di Servizio', open: 'lavoro quotidiano, aiuto pratico, dettagli tecnici da curare', shadow: 'subalternità, fatica poco riconosciuta, servilismo', speed: 54, tone: 'neutral' },
+    { id: 'SQ04', suit: 'Quadri', element: 'Terra', rank: '4', name: 'Falsità', open: 'maschera che cade: vedi finalmente chi sta bluffando al tavolo', shadow: 'inganno attivo, doppia faccia, trappola ben confezionata', speed: 70, tone: 'hard' },
+    { id: 'SQ05', suit: 'Quadri', element: 'Terra', rank: '5', name: 'Malinconia', open: 'rallentamento necessario per digerire una perdita o uno stress', shadow: 'rimuginio sterile, calo energetico, pesantezza mentale', speed: 28, tone: 'wait' },
+    { id: 'SQ06', suit: 'Quadri', element: 'Terra', rank: '6', name: 'Il Pensiero', alt: 'Pensiero', open: 'calcolo lucido, strategia pianificata, messa a fuoco', shadow: 'ossessione mentale, dubbi che paralizzano l’azione', speed: 45, tone: 'neutral' },
+    { id: 'SQ07', suit: 'Quadri', element: 'Terra', rank: '7', name: 'Bambino', open: 'nuovo inizio fresco, progetto appena nato, apertura sincera', shadow: 'ingenuità, immaturità operativa, mancanza di esperienza', speed: 76, tone: 'open' },
+    { id: 'SQ08', suit: 'Quadri', element: 'Terra', rank: '8', name: 'Omaggio di Preziosi', open: 'riconoscimento tangibile, offerta di valore, regalo o bonus concreto', shadow: 'lusinga interessata, tentativo di comprare consenso', speed: 62, tone: 'good' },
+    { id: 'SQ09', suit: 'Quadri', element: 'Terra', rank: '9', name: 'Deliranti', open: 'rottura degli schemi rigidi, scarica improvvisa di tensione', shadow: 'confusione, scelte impulsive, perdita di lucidità', speed: 78, tone: 'hard' },
+    { id: 'SQ10', suit: 'Quadri', element: 'Terra', rank: '10', name: 'Ladro', open: 'recupero di ciò che ti era stato sottratto, occhi aperti sui conti', shadow: 'perdita materiale, sottrazione di tempo, energia o denaro', speed: 80, tone: 'hard' },
+    { id: 'SQ11', suit: 'Quadri', element: 'Terra', rank: 'Fante', name: 'Messaggero', open: 'notizia veloce, contatto improvviso, segnale operativo', shadow: 'informazione incompleta, fretta che distorce i fatti', speed: 88, tone: 'open' },
+    { id: 'SQ12', suit: 'Quadri', element: 'Terra', rank: 'Regina', name: 'Donna Maritata', open: 'donna concreta, strutturata, con ruolo definito o vincoli', shadow: 'rigidità, gelosia, interferenza esterna', speed: 44, tone: 'neutral' },
+    { id: 'SQ13', suit: 'Quadri', element: 'Terra', rank: 'Re', name: 'Mercante', open: 'affari, trattativa economica, guadagno e fiuto commerciale', shadow: 'avidità, calcolo cinico, accordo squilibrato', speed: 62, tone: 'good' },
 
     // PICCHE (Aria — Tagli, ostacoli, verità crude, nemici, chiusura)
-    { id: 'SP01', suit: 'Picche', element: 'Aria', rank: 'Asso', name: 'Il Dispiacere', open: 'verità amara ma necessaria che pulisce il campo dalle illusioni', shadow: 'amarezza, delusione secca, attrito emotivo', speed: 74, tone: 'hard' },
-    { id: 'SP02', suit: 'Picche', element: 'Aria', rank: '2', name: 'La Vecchia Signora', open: 'esperienza accumulata, prudenza, radici profonde del passato', shadow: 'rancore antico, rigidità, ostacolo legato al passato', speed: 24, tone: 'wait' },
-    { id: 'SP03', suit: 'Picche', element: 'Aria', rank: '3', name: 'Il Vedovo / Solitudine', open: 'autonomia fredda, lucidità in solitudine, distacco strategico', shadow: 'isolamento pesante, senso di vuoto, chiusura difensiva', speed: 30, tone: 'wait' },
-    { id: 'SP04', suit: 'Picche', element: 'Aria', rank: '4', name: "L'Ammalato / Fermo", open: 'pausa forzata per recuperare energie, stop ai carichi inutili', shadow: 'esaurimento fisico o nervoso, blocco operativo', speed: 22, tone: 'wait' },
-    { id: 'SP05', suit: 'Picche', element: 'Aria', rank: '5', name: 'La Morte (Sibilla)', open: 'taglio definitivo di un ciclo esaurito, trasformazione netta', shadow: 'stagnazione, paura di chiudere ciò che è già morto', speed: 78, tone: 'cut' },
-    { id: 'SP06', suit: 'Picche', element: 'Aria', rank: '6', name: 'I Sospiri', open: 'tensione che sta per sciogliersi dopo un periodo di attesa', shadow: 'ansia trattenuta, preoccupazioni che tolgono sonno', speed: 36, tone: 'wait' },
-    { id: 'SP07', suit: 'Picche', element: 'Aria', rank: '7', name: 'La Disgrazia', open: 'scossa improvvisa che rompe un equilibrio falso', shadow: 'imprevisto brusco, incidente di percorso, crollo', speed: 90, tone: 'cut' },
-    { id: 'SP08', suit: 'Picche', element: 'Aria', rank: '8', name: 'La Gelosia', open: 'vigilanza alta sul proprio territorio, fiuto per le insidie', shadow: 'paranoia, sospetto tossico, controllo ossessivo', speed: 68, tone: 'hard' },
-    { id: 'SP09', suit: 'Picche', element: 'Aria', rank: '9', name: 'La Prigione', open: 'perimetro delimitato, disciplina rigida per chiudere un lavoro', shadow: 'senso di gabbia, vincolo legale o burocratico stretto', speed: 20, tone: 'wait' },
-    { id: 'SP10', suit: 'Picche', element: 'Aria', rank: '10', name: 'Il Militare', open: 'disciplina ferrea, strategia d’attacco, difesa attiva', shadow: 'scontro frontale, durezza eccessiva, rigidità', speed: 84, tone: 'neutral' },
-    { id: 'SP11', suit: 'Picche', element: 'Aria', rank: 'Fante', name: 'Il Nemico', open: 'avversario finalmente allo scoperto: sai contro chi combatti', shadow: 'ostilità dichiarata, sabotaggio, trappola attiva', speed: 82, tone: 'hard' },
-    { id: 'SP12', suit: 'Picche', element: 'Aria', rank: 'Donna', name: 'La Nemica', open: 'rivalità femminile o sottotesto competitivo smascherato', shadow: 'invidia, manipolazione sottile, ostacolo nascosto', speed: 76, tone: 'hard' },
-    { id: 'SP13', suit: 'Picche', element: 'Aria', rank: 'Re', name: 'Il Sacerdote / Giudice', open: 'verdetto imparziale, legge, decisione severa ma giusta', shadow: 'sentenza dura, burocrazia inflessibile, condanna', speed: 52, tone: 'neutral' }
+    { id: 'SP01', suit: 'Picche', element: 'Aria', rank: 'Asso', name: 'Dispiacere', open: 'verità amara ma necessaria che pulisce il campo dalle illusioni', shadow: 'amarezza, delusione secca, attrito emotivo', speed: 74, tone: 'hard' },
+    { id: 'SP02', suit: 'Picche', element: 'Aria', rank: '2', name: 'Vecchia Signora', open: 'esperienza accumulata, prudenza, radici profonde del passato', shadow: 'rancore antico, rigidità, ostacolo legato al passato', speed: 24, tone: 'wait' },
+    { id: 'SP03', suit: 'Picche', element: 'Aria', rank: '3', name: 'Vedovo', open: 'autonomia fredda, lucidità in solitudine, distacco strategico', shadow: 'isolamento pesante, senso di vuoto, chiusura difensiva', speed: 30, tone: 'wait' },
+    { id: 'SP04', suit: 'Picche', element: 'Aria', rank: '4', name: 'Ammalato', open: 'pausa forzata per recuperare energie, stop ai carichi inutili', shadow: 'esaurimento fisico o nervoso, blocco operativo', speed: 22, tone: 'wait' },
+    { id: 'SP05', suit: 'Picche', element: 'Aria', rank: '5', name: 'Morte', open: 'taglio definitivo di un ciclo esaurito, trasformazione netta', shadow: 'stagnazione, paura di chiudere ciò che è già morto', speed: 78, tone: 'cut' },
+    { id: 'SP06', suit: 'Picche', element: 'Aria', rank: '6', name: 'Sospiri', open: 'tensione che sta per sciogliersi dopo un periodo di attesa', shadow: 'ansia trattenuta, preoccupazioni che tolgono sonno', speed: 36, tone: 'wait' },
+    { id: 'SP07', suit: 'Picche', element: 'Aria', rank: '7', name: 'Disgrazia', open: 'scossa improvvisa che rompe un equilibrio falso', shadow: 'imprevisto brusco, incidente di percorso, crollo', speed: 90, tone: 'cut' },
+    { id: 'SP08', suit: 'Picche', element: 'Aria', rank: '8', name: 'Gelosia', open: 'vigilanza alta sul proprio territorio, fiuto per le insidie', shadow: 'paranoia, sospetto tossico, controllo ossessivo', speed: 68, tone: 'hard' },
+    { id: 'SP09', suit: 'Picche', element: 'Aria', rank: '9', name: 'Prigione', open: 'perimetro delimitato, disciplina rigida per chiudere un lavoro', shadow: 'senso di gabbia, vincolo legale o burocratico stretto', speed: 20, tone: 'wait' },
+    { id: 'SP10', suit: 'Picche', element: 'Aria', rank: '10', name: 'Militare', open: 'disciplina ferrea, strategia d’attacco, difesa attiva', shadow: 'scontro frontale, durezza eccessiva, rigidità', speed: 84, tone: 'neutral' },
+    { id: 'SP11', suit: 'Picche', element: 'Aria', rank: 'Fante', name: 'Nemico', open: 'avversario finalmente allo scoperto: sai contro chi combatti', shadow: 'ostilità dichiarata, sabotaggio, trappola attiva', speed: 82, tone: 'hard' },
+    { id: 'SP12', suit: 'Picche', element: 'Aria', rank: 'Regina', name: 'Nemica', open: 'rivalità femminile o sottotesto competitivo smascherato', shadow: 'invidia, manipolazione sottile, ostacolo nascosto', speed: 76, tone: 'hard' },
+    { id: 'SP13', suit: 'Picche', element: 'Aria', rank: 'Re', name: 'Sacerdote', open: 'verdetto imparziale, legge, decisione severa ma giusta', shadow: 'sentenza dura, burocrazia inflessibile, condanna', speed: 52, tone: 'neutral' }
   ];
 
   const SIBILLA_SPREADS = {
@@ -620,7 +620,10 @@
     const outBox = document.getElementById('sibillaOutputPanel');
     const outBody = document.getElementById('sibillaNarrative');
     if (outBox) outBox.classList.remove('hidden');
-    if (outBody) global.NescBridge?.renderText(outBody, report);
+    if (outBody) {
+      global.NescBridge?.renderText(outBody, report);
+      global.NescBridge?.renderLockedCardsBanner?.(outBody, active, 'Lame Vera Sibilla');
+    }
     global.NescBridge?.setActiveCase?.(`Vera Sibilla (${cfg.label})`, q, report);
     global.NescBridge?.saveDossier?.({
       type: 'sibilla',
@@ -729,6 +732,7 @@ ${proto.protocol}`;
 
   function activateSibillaSpreadPane(modeKey) {
     currentSibillaMode = SIBILLA_SPREADS[modeKey] ? modeKey : currentSibillaMode || 'piramide10';
+    sibillaSlots = Array.from({ length: 15 }, () => ({ id: '', reversed: false }));
     global.NescBridge?.setLameDeckMode?.('sibilla');
     const menuTarocchi = document.getElementById('menu-tarocchi');
     if (menuTarocchi) {
@@ -853,7 +857,8 @@ Conteggio esatto lame: ${cfg.count} (usa SOLO queste, in questo ordine esatto):
 ${cardsList}`,
         0.72,
         false,
-        (reply) => global.NescBridge?.setActiveCase?.(`Vera Sibilla (${cfg.label})`, q, reply)
+        (reply) => global.NescBridge?.setActiveCase?.(`Vera Sibilla (${cfg.label})`, q, reply),
+        active
       );
     });
 
