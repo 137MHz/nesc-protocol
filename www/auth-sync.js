@@ -118,6 +118,7 @@
       fullName: String(profData.fullName).trim(),
       birthDateStr: String(profData.birthDateStr).trim(),
       callName: String(profData.callName || profData.fullName.trim().split(/\s+/)[0]).trim(),
+      gender: profData.gender === 'f' ? 'f' : 'm',
       updatedAt: Date.now()
     };
     persistSet(STORAGE_ACTIVE_PROFILE, JSON.stringify(clean));
@@ -143,6 +144,7 @@
       fullName: String(profData.fullName).trim(),
       birthDateStr: String(profData.birthDateStr).trim(),
       callName: String(profData.callName || String(profData.fullName).trim().split(/\s+/)[0]).trim(),
+      gender: profData.gender === 'f' ? 'f' : 'm',
       updatedAt: Date.now()
     };
     const filtered = list.filter((p) => p && p.id !== id);

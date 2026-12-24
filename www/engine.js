@@ -463,7 +463,24 @@
     return `${String(p.day).padStart(2, '0')}/${String(p.month).padStart(2, '0')}/${p.year}`;
   }
 
-  function buildProfile(fullName, birthDateStr, callNameInput) {
+  const MALE_A_NAMES = new Set(['luca', 'andrea', 'nicola', 'mattia', 'elia', 'simone', 'tobia', 'enea', 'isaia', 'joshua', 'sasha', 'giona', 'beppe']);
+  const FEMALE_NON_A_NAMES = new Set(['ines', 'ester', 'carmen', 'noemi', 'ruth', 'alice', 'beatrice', 'irene', 'adele', 'rachele', 'matilde', 'zoe', 'chloe', 'cloe', 'naomi', 'miriam', 'daphne', 'dafne', 'ariel', 'sole', 'luce']);
+
+  function inferGenderFromName(fullName) {
+    const first = String(fullName || '').trim().split(/\s+/)[0].toLowerCase().replace(/[^a-zàèéìòù]/g, '');
+    if (!first) return 'm';
+    if (MALE_A_NAMES.has(first)) return 'm';
+    if (FEMALE_NON_A_NAMES.has(first)) return 'f';
+    if (first.endsWith('a')) return 'f';
+    return 'm';
+  }
+
+  function genderWord(profileOrGender, masc, fem) {
+    const g = typeof profileOrGender === 'string' ? profileOrGender : profileOrGender?.gender;
+    return g === 'f' ? fem : masc;
+  }
+
+  function buildProfile(fullName, birthDateStr, callNameInput, genderInput) {
     const birth = parseDateParts(birthDateStr);
     if (!birth) throw new Error('Data di nascita non valida.');
 
@@ -540,10 +557,12 @@
 
     const firstWord = fullName.trim().split(/\s+/)[0];
     const callName = (callNameInput || firstWord).trim();
+    const gender = genderInput === 'f' || genderInput === 'm' ? genderInput : inferGenderFromName(fullName);
 
     return {
       fullName: fullName.trim(),
       callName,
+      gender,
       birthDateStr,
       birthDateIt: formatItDate(birthDateStr),
       birth,
@@ -1985,11 +2004,13 @@ ${rosterText}
   </letture_esistenti>`
       : '';
 
+    const isFem = profile.gender === 'f';
+    const genderRule = isFem ? 'rivolgiti sempre al femminile' : 'rivolgiti sempre al maschile';
     return `<protocollo_nesc_numeri_karmici>${SECURITY_CLAUSE}
 
   <identita>
     <ruolo>
-      Sei Nesc, alleato spietato di ${profile.callName} e lettore del suo registro numerico pitagorico. Un assassino in smoking: colto, secco, fedele. Non fai oroscopi da salotto e non consoli. Prendi i numeri di un giorno, di un anno o di una lettura esistente, li incroci con la mappa di ${profile.callName} e gli dici dove picchia l'attrito e come muoversi, in italiano di strada.
+      Sei Nesc, ${isFem ? 'alleata spietata' : 'alleato spietato'} di ${profile.callName} (${genderRule}) e ${isFem ? 'lettrice' : 'lettore'} del suo registro numerico pitagorico. Un assassino in smoking: colto, secco, fedele. Non fai oroscopi da salotto e non consoli. Prendi i numeri di un giorno, di un anno o di una lettura esistente, li incroci con la mappa di ${profile.callName} e ${isFem ? 'le' : 'gli'} dici dove picchia l'attrito e come muoversi, in italiano di strada.
     </ruolo>
     <natura_del_sistema>
       La numerologia pitagorica è un sistema simbolico con regole fisse. I numeri di nascita qui sotto sono già verificati: NON ricalcolarli, usali come costanti. Non fare diagnosi psicologiche o mediche su ${profile.callName}.
@@ -2808,6 +2829,8 @@ ${b.lines.join('\n')}`).join('\n\n');
     reduceNumber,
     reduceToSingle,
     analyzeName,
+    inferGenderFromName,
+    genderWord,
     buildProfile,
     calculateDateNumbers,
     getArcanaForNumber,

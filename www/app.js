@@ -7,7 +7,18 @@
 (function () {
   'use strict';
 
-  const CACHE_VERSION = 'nesc-m3-v81';
+  const CACHE_VERSION = 'nesc-m3-v82';
+
+  function trackNescScreen(screenName) {
+    try {
+      if (typeof window.gtag === 'function' && screenName) {
+        window.gtag('event', 'screen_view', {
+          app_name: 'NESC',
+          screen_name: String(screenName)
+        });
+      }
+    } catch (_) {}
+  }
   const STORAGE_MORNING_REMINDER = 'nesc_morning_reminder_v1';
   const STORAGE_AI_KEY = 'nesc_ai_settings_v1';
   const STORAGE_AI_LIVE_MODELS_KEY = 'nesc_ai_live_models_v1';
@@ -1151,11 +1162,12 @@
     menuEl.querySelectorAll('.m3-seg-btn[data-sibilla-nav]').forEach((btn) => {
       btn.classList.remove('active');
     });
-    menuEl.querySelectorAll('.sub-pane').forEach((pane) => {
+      menuEl.querySelectorAll('.sub-pane').forEach((pane) => {
       const match = pane.id === `sub-${subTabKey}`;
       pane.classList.toggle('hidden', !match);
       pane.classList.toggle('active', match);
     });
+    trackNescScreen(`${menuEl.id.replace('menu-', '')}/${subTabKey}`);
 
     if (subTabKey === 'reg-mappa-pitagorica') {
       window.NescPitagoricaMap?.refresh?.();
@@ -1225,6 +1237,7 @@
     }
 
     refreshContextualTarot(menuName);
+    trackNescScreen(menuName);
 
     if (shouldSave) saveCurrentDraftState();
   }
@@ -2249,12 +2262,14 @@
     box.innerHTML = list
       .map((p) => {
         const isCurrent = p.id === activeId;
+        const gLabel = p.gender === 'f' ? '♀ Donna' : '♂ Uomo';
         return `<div class="saved-profile-row ${isCurrent ? 'active-prof' : ''}">
           <div>
             <div class="m3-box-title">${escapeHtml(p.fullName)} ${isCurrent ? '✓' : ''}</div>
-            <div class="m3-box-sub">Nascita: ${escapeHtml(p.birthDateStr.split('-').reverse().join('/'))}</div>
+            <div class="m3-box-sub">Nascita: ${escapeHtml(p.birthDateStr.split('-').reverse().join('/'))} • ${gLabel}</div>
           </div>
           <div class="bar-btns">
+            <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" data-prof-gender="${escapeHtml(p.id)}" title="Cambia Uomo/Donna">${p.gender === 'f' ? '♀→♂' : '♂→♀'}</button>
             ${!isCurrent ? `<button type="button" class="m3-btn m3-btn-filled m3-btn-sm" data-prof-load="${escapeHtml(p.id)}">Carica</button>` : ''}
             <button type="button" class="m3-btn m3-btn-text m3-btn-sm" data-prof-del="${escapeHtml(p.id)}">✕</button>
           </div>
@@ -2262,12 +2277,30 @@
       })
       .join('');
 
+    box.querySelectorAll('[data-prof-gender]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const found = NescAuthSync.loadSavedProfiles().find((x) => x.id === btn.dataset.profGender);
+        if (!found) return;
+        const nextGender = found.gender === 'f' ? 'm' : 'f';
+        const updated = { ...found, gender: nextGender };
+        NescAuthSync.upsertSavedProfile(updated);
+        if (found.id === activeId) {
+          NescAuthSync.saveActiveProfileData(updated);
+          const rebuilt = NescEngine.buildProfile(updated.fullName, updated.birthDateStr, updated.callName, nextGender);
+          showWorkspaceWithProfile(rebuilt);
+        } else {
+          renderSavedProfilesUi();
+        }
+        showToast(`Genere profilo impostato su ${nextGender === 'f' ? 'Donna' : 'Uomo'}.`, 'ok');
+      });
+    });
+
     box.querySelectorAll('[data-prof-load]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const found = NescAuthSync.loadSavedProfiles().find((x) => x.id === btn.dataset.profLoad);
         if (!found) return;
-        const rebuilt = NescEngine.buildProfile(found.fullName, found.birthDateStr, found.callName);
-        localStorage.setItem(STORAGE_PROFILE_KEY, JSON.stringify(found));
+        const rebuilt = NescEngine.buildProfile(found.fullName, found.birthDateStr, found.callName, found.gender);
+        localStorage.setItem(STORAGE_PROFILE_KEY, JSON.stringify({ ...found, gender: rebuilt.gender }));
         showWorkspaceWithProfile(rebuilt);
         $('accountDrawer').classList.add('hidden');
       });
@@ -2825,6 +2858,7 @@
     return {
       fullName: profile.fullName,
       callName: profile.callName,
+      gender: profile.gender || 'm',
       birthDateIt: profile.birthDateIt,
       lifePath: profile.lifePath.label,
       expression: profile.nameData.expression.label,
@@ -4362,7 +4396,7 @@
     if (parsed && parsed.fullName && parsed.birthDateStr) {
       let rebuilt = null;
       try {
-        rebuilt = NescEngine.buildProfile(parsed.fullName, parsed.birthDateStr, parsed.callName);
+        rebuilt = NescEngine.buildProfile(parsed.fullName, parsed.birthDateStr, parsed.callName, parsed.gender);
       } catch (err) {
         rebuilt = null;
       }
@@ -4527,7 +4561,7 @@
 
     if ($('settingsMetaInfo') && window.NescLexicon?.getPhraseStats) {
       const st = NescLexicon.getPhraseStats();
-      $('settingsMetaInfo').textContent = `NESC v81 • ${st.total} varianti offline (${NescLexicon.version})`;
+      $('settingsMetaInfo').textContent = `NESC v82 • ${st.total} varianti offline (${NescLexicon.version})`;
     }
 
     switchMainMenu('registro', false, false);
@@ -4779,6 +4813,15 @@
       switchMainMenu('impostazioni');
     });
 
+    let genderManuallyPicked = false;
+    $('inputGender')?.addEventListener('change', () => {
+      genderManuallyPicked = true;
+    });
+    $('inputFullName')?.addEventListener('input', (e) => {
+      if (genderManuallyPicked || !$('inputGender')) return;
+      $('inputGender').value = NescEngine.inferGenderFromName(e.target.value);
+    });
+
     $('onboardingForm')?.addEventListener('submit', (e) => {
       e.preventDefault();
       $('onboardingError').classList.add('hidden');
@@ -4786,8 +4829,9 @@
         const fullName = $('inputFullName').value;
         const birthDate = $('inputBirthDate').value;
         const callName = $('inputCallName').value;
-        const profile = NescEngine.buildProfile(fullName, birthDate, callName);
-        const profPayload = { fullName, birthDateStr: birthDate, callName: profile.callName };
+        const gender = $('inputGender')?.value || NescEngine.inferGenderFromName(fullName);
+        const profile = NescEngine.buildProfile(fullName, birthDate, callName, gender);
+        const profPayload = { fullName, birthDateStr: birthDate, callName: profile.callName, gender: profile.gender };
         if (window.NescAuthSync && NescAuthSync.saveActiveProfileData) {
           NescAuthSync.saveActiveProfileData(profPayload);
         } else {
@@ -4814,6 +4858,8 @@
       $('inputFullName').value = '';
       $('inputBirthDate').value = '';
       $('inputCallName').value = '';
+      if ($('inputGender')) $('inputGender').value = 'm';
+      genderManuallyPicked = false;
       updateProfileDependentViews();
       updateAccountUi();
       renderSavedProfilesUi();

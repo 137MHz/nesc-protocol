@@ -826,8 +826,10 @@ ${proto.protocol}`;
         .join('\n');
 
       document.getElementById('sibillaOutputPanel')?.classList.remove('hidden');
-      const userName = global.NescSessionPrompts?.getUserCallName?.(global.NescBridge?.getProfile?.()) || "l'utente";
-      const sysPrompt = `Sei Nesc, analista implacabile della Vera Sibilla Italiana (mazzo da 52 carte), e ti rivolgi direttamente a ${userName}.
+      const prof = global.NescBridge?.getProfile?.();
+      const userName = global.NescSessionPrompts?.getUserCallName?.(prof) || "l'utente";
+      const genderRule = prof?.gender === 'f' ? 'rivolgiti sempre al femminile' : 'rivolgiti sempre al maschile';
+      const sysPrompt = `Sei Nesc, analista implacabile della Vera Sibilla Italiana (mazzo da 52 carte), e ti rivolgi direttamente a ${userName} (${genderRule}).
 VINCOLO FERREO DI FEDELTÀ ALLE LAME ESTRATTE:
 - Usa ESCLUSIVAMENTE le ${cfg.count} carte della Vera Sibilla ELENCATE QUI SOTTO, rispettando posizione esatta, nome esatto e verso (Dritta / Rovesciata).
 - È SEVERAMENTE VIETATO nominare, sostituire, aggiungere o inventare qualsiasi altra carta non presente nell'elenco sottostante.
@@ -883,8 +885,10 @@ ${cardsList}`,
       const proto = OLISTICA_PROTOCOLS[stateKey] || OLISTICA_PROTOCOLS.cortisolo;
       document.getElementById('olisticaOutputPanel')?.classList.remove('hidden');
 
-      const userName = global.NescSessionPrompts?.getUserCallName?.(global.NescBridge?.getProfile?.()) || "l'utente";
-      const sysPrompt = `Sei Nesc in assetto Olistica: analista biologico d'assalto, stratega mente-corpo e sradicatore di fuffa per ${userName}.
+      const prof = global.NescBridge?.getProfile?.();
+      const userName = global.NescSessionPrompts?.getUserCallName?.(prof) || "l'utente";
+      const genderRule = prof?.gender === 'f' ? 'rivolgiti sempre al femminile' : 'rivolgiti sempre al maschile';
+      const sysPrompt = `Sei Nesc in assetto Olistica: analista biologico d'assalto, stratega mente-corpo e sradicatore di fuffa per ${userName} (${genderRule}).
 Parli in italiano vivo, diretto, chirurgico, zero paternalismo e zero frasi consolatorie.
 Niente cancelletti (#): usa esattamente questi 3 blocchi:
 🧬 Diagnosi biologica nuda (cosa sta succedendo davvero al sistema nervoso, ormonale o energetico)

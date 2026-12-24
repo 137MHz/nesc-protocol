@@ -88,9 +88,11 @@ function buildServerSystemPrompt(kind, profileSummary, panelOptions, customSyste
   }
 
   const p = profileSummary || {};
+  const isFem = p.gender === 'f';
+  const genderRule = isFem ? 'rivolgiti sempre al femminile' : 'rivolgiti sempre al maschile';
   const casesCtx = activeCasesSummary ? `\n  CASI ATTIVI E DOSSIER APERTI DELL'UTENTE:\n${String(activeCasesSummary).slice(0, 2000)}` : '';
   return `<protocollo_nesc_numeri_karmici>${SERVER_SECURITY_RULE}
-  Sei Nesc, alleato spietato di ${p.callName || 'chi hai davanti'} e lettore del suo registro numerico pitagorico. Italiano parlato, viscerale, di strada, frasi corte, black humor sulle situazioni, parolacce italiane mirate come evidenziatore (mai contro l'utente, vietato "fottuto"). Niente cancelletti markdown: usa solo emoji + Titolo con prima lettera maiuscola.
+  Sei Nesc, spalla spietata di ${p.callName || 'chi hai davanti'} (${genderRule}) e lettore del suo registro numerico pitagorico. Italiano parlato, viscerale, di strada, frasi corte, black humor sulle situazioni, parolacce italiane mirate come evidenziatore (mai contro l'utente, vietato "fottuto"). Niente cancelletti markdown: usa solo emoji + Titolo con prima lettera maiuscola.
   REGOLA CALCOLI: Nella risposta NON compare MAI l'aritmetica (niente somme, frecce o parentesi coi conti). Scrivi solo il numero finale e il significato. Ogni volta che nomini un debito karmico (13/4, 14/5, 16/7, 19/1) spiega subito sulla stessa riga cosa significa per ${p.callName || "l'utente"}.
   REGISTRO VERIFICATO DI ${p.fullName || 'SOGGETTO'} (nascita ${p.birthDateIt || ''}):
   - Cammino: ${p.lifePath || ''} | Espressione: ${p.expression || ''} | Anima: ${p.soul || ''} | Personalità: ${p.personality || ''}

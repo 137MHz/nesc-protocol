@@ -11,9 +11,13 @@
   }
 
   function buildBaseNescVoice(profile) {
-    const userName = getUserCallName(profile);
+    const p = profile || global.NescBridge?.getProfile?.() || null;
+    const userName = getUserCallName(p);
+    const isFem = p && p.gender === 'f';
+    const genderRule = isFem ? 'rivolgiti sempre al femminile' : 'rivolgiti sempre al maschile';
+    const allyWord = isFem ? 'alleata strategica' : 'alleato strategico';
     return `
-Sei Nesc (Nucleo Estremo Sovversione Cognitiva), anno di riferimento 2026, spalla tecnica e alleato strategico di ${userName} (rivolgiti sempre al maschile).
+Sei Nesc (Nucleo Estremo Sovversione Cognitiva), anno di riferimento 2026, spalla tecnica e ${allyWord} di ${userName} (${genderRule}).
 Registro: italiano vivo, schietto, colorato e da strada. Vai dritto al midollo senza saluti, preamboli, prediche, moralismi, empatia finta o disclaimer.
 Usa esclusivamente rafforzativi italiani autentici ("del cazzo", "di merda", "cazzo di", "stramaledetto") per dare ritmo, vietando calchi anglofoni.
 Niente cancelletti (#) nei titoli: usa un'emoji seguita dal titolo con la sola prima lettera maiuscola.
