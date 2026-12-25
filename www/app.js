@@ -7,7 +7,7 @@
 (function () {
   'use strict';
 
-  const CACHE_VERSION = 'nesc-m3-v82';
+  const CACHE_VERSION = 'nesc-m3-v89';
 
   function trackNescScreen(screenName) {
     try {
@@ -39,13 +39,10 @@
     'btnAiRunOracle',
     'btnAiRunPanel',
     'btnAiRunTree',
-    'btnAiRunElements',
-    'btnAiRunGate',
     'btnAiRunKarmicRadar',
     'btnAiRunDream',
     'btnAiRunMsgTriage',
     'btnAiRunDominio',
-    'btnAiRunEnergy',
     'btnAiRunPipeline', 'btnAiRunSynastry', 'btnAiRunQuickCut', 'btnAiRunSibilla', 'btnAiRunOlistica'
   ];
 
@@ -82,31 +79,38 @@
     { id: 'light-amber', group: 'light', tag: 'LIGHT', name: 'Miele & Carta', short: 'Carta', sub: 'Pergamena & Ambra Scura', swatches: ['#fcf8ec', '#a16207', '#0e7490'], meta: '#fcf8ec' },
     { id: 'light-sage', group: 'light', tag: 'LIGHT', name: 'Salvia Mattutina', short: 'Salvia', sub: 'Grigio-Verde & Pino', swatches: ['#f3f7f4', '#15803d', '#0f766e'], meta: '#f3f7f4' },
     { id: 'light-slate', group: 'light', tag: 'LIGHT', name: 'Ardesia Chiara', short: 'Ardesia', sub: 'Grigio Perla & Grafite', swatches: ['#f3f5f8', '#334155', '#0284c7'], meta: '#f3f5f8' },
-    { id: 'light-ivory', group: 'light', tag: 'LIGHT', name: 'Avorio Solare', short: 'Avorio', sub: 'Crema Luminosa & Oro Brunito', swatches: ['#fdfaf3', '#92400e', '#0369a1'], meta: '#fdfaf3' }
+    { id: 'light-ivory', group: 'light', tag: 'LIGHT', name: 'Avorio Solare', short: 'Avorio', sub: 'Crema Luminosa & Oro Brunito', swatches: ['#fdfaf3', '#92400e', '#0369a1'], meta: '#fdfaf3' },
+    // 5 TEMI PSYCHEDELIC (COLORI ACCESI + ONDE CROMATICHE)
+    { id: 'psy-acid', group: 'psy', tag: 'ACID', name: 'Acid Neon Trip', short: 'Acid', sub: 'Psychedelic: Magenta & Lime Fluorescente', swatches: ['#12031f', '#ff00e5', '#aaff00'], meta: '#12031f' },
+    { id: 'psy-lsd', group: 'psy', tag: 'PRISM', name: 'Prism Rainbow', short: 'Prism', sub: 'Psychedelic: Prisma Arcobaleno Vivo', swatches: ['#0b071e', '#00ffea', '#ff4d00'], meta: '#0b071e' },
+    { id: 'psy-cosmic', group: 'psy', tag: 'COSMIC', name: 'Cosmic UV Mandala', short: 'Cosmic', sub: 'Psychedelic: Viola UV & Ciano Elettrico', swatches: ['#0e0226', '#c84bff', '#00f5ff'], meta: '#0e0226' },
+    { id: 'psy-tropical', group: 'psy', tag: 'SOLAR', name: 'Tropical Fever', short: 'Tropical', sub: 'Psychedelic: Corallo Acceso & Turchese', swatches: ['#1a0612', '#ff2e63', '#08f7fe'], meta: '#1a0612' },
+    { id: 'psy-hyper', group: 'psy', tag: 'HYPER', name: 'Hyper Kaleido', short: 'Kaleido', sub: 'Psychedelic: Giallo Fluoro & Indaco', swatches: ['#070b1a', '#ffe600', '#ff00aa'], meta: '#070b1a' }
   ];
 
   const MENU_SUBTITLES = {
-    registro: 'Identità • Registro & Telemetria',
-    calendario: 'Tempo • Finestre & Energia',
-    tarocchi: 'Lame • Croce Celtica & Albero',
-    tavolo: 'Tavolo Tattico • Oracolo & Consiglio',
-    impostazioni: 'Sistema • Temi Pixel & Chiavi AI'
+    registro: 'Identità • Registro & Oracolo',
+    calendario: 'Tempo • Finestre & Karma',
+    tarocchi: 'Lame • Tarocchi & Sibilla',
+    tavolo: 'Tavolo Tattico • Strategia & Olistica',
+    impostazioni: 'Sistema • Temi & Chiavi AI'
   };
 
   const MENU_ALIASES = {
     registro: ['registro', null],
     identita: ['registro', null],
     grafici: ['registro', 'reg-grafici'],
+    oracolo: ['registro', 'ora-incrocio'],
     calendario: ['calendario', null],
     tempo: ['calendario', null],
     radar: ['calendario', 'rad-karmic'],
     tarocchi: ['tarocchi', null],
     lame: ['tarocchi', null],
     tavolo: ['tavolo', null],
-    oracolo: ['tavolo', 'ora-incrocio'],
     consiglio: ['tavolo', 'pan-review'],
     guerra: ['tavolo', 'war-dominio'],
     'sala-guerra': ['tavolo', 'war-dominio'],
+    olistica: ['tavolo', 'oli-reset'],
     impostazioni: ['impostazioni', null],
     sistema: ['impostazioni', null],
     aikeys: ['impostazioni', 'sys-ai'],
@@ -925,7 +929,8 @@
     const pixelHost = $('pixelThemesGridPixel');
     const cyberHost = $('pixelThemesGridCyber');
     const lightHost = $('pixelThemesGridLight');
-    if (!pixelHost && !cyberHost && !lightHost) return;
+    const psyHost = $('pixelThemesGridPsy');
+    if (!pixelHost && !cyberHost && !lightHost && !psyHost) return;
     const cur = document.documentElement.getAttribute('data-theme') || 'dark';
 
     const buildCardHtml = (t) => `
@@ -936,7 +941,7 @@
           </div>
           <span class="theme-glitch-tag" style="color:${t.swatches[1]};border-color:${t.swatches[1]}55;">${escapeHtml(t.tag)}</span>
         </div>
-        ${t.group === 'cyber' ? `<div class="theme-glitch-preview demo-${t.id}" style="color:${t.swatches[1]};" data-text="NESC // ${escapeHtml(t.tag)}">NESC // ${escapeHtml(t.tag)}</div>` : ''}
+        ${t.group === 'cyber' || t.group === 'psy' ? `<div class="theme-glitch-preview demo-${t.id}" style="color:${t.swatches[1]};" data-text="NESC // ${escapeHtml(t.tag)}">NESC // ${escapeHtml(t.tag)}</div>` : ''}
         <div class="pixel-theme-name">${escapeHtml(t.name)}</div>
         <div class="pixel-theme-sub">${escapeHtml(t.sub)}</div>
       </button>`;
@@ -950,6 +955,22 @@
     if (lightHost) {
       lightHost.innerHTML = PIXEL_THEMES.filter((t) => t.group === 'light').map(buildCardHtml).join('');
     }
+    if (psyHost) {
+      psyHost.innerHTML = PIXEL_THEMES.filter((t) => t.group === 'psy').map(buildCardHtml).join('');
+    }
+
+    const themeCats = { pixel: 'themeCatPixel', cyber: 'themeCatCyber', light: 'themeCatLight', psy: 'themeCatPsy' };
+    document.querySelectorAll('#themesCategoryTabs [data-theme-cat]').forEach((tabBtn) => {
+      if (tabBtn.dataset.boundCat) return;
+      tabBtn.dataset.boundCat = '1';
+      tabBtn.addEventListener('click', () => {
+        const cat = tabBtn.dataset.themeCat;
+        document.querySelectorAll('#themesCategoryTabs [data-theme-cat]').forEach((b) => b.classList.toggle('active', b === tabBtn));
+        Object.entries(themeCats).forEach(([k, paneId]) => {
+          $(paneId)?.classList.toggle('hidden', k !== cat);
+        });
+      });
+    });
 
     document.querySelectorAll('[data-theme-pick]').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -2352,7 +2373,7 @@
       activeMenu: activeMainMenu,
       celticQuestion: $('inputCelticQuestion')?.value || '',
       celticSlots: celticSlotsState,
-      allowReversed: $('chkAllowReversed')?.checked ?? true,
+      allowReversed: $('chkAllowReversed')?.checked ?? false,
       lastCelticPlain: lastCelticResult?.plainText || '',
       oracleText: $('inputOracleReadingText')?.value || '',
       oracleDate: $('inputOracleDate')?.value || todayIso(),
@@ -2594,8 +2615,8 @@
           lastOraclePlainText = found.outputText || '';
           renderPlainAiText($('oracleNarrative'), found.outputText || '');
           $('oracleOutputPanel').classList.remove('hidden');
-          switchMainMenu('tavolo');
-          switchSubTab($('menu-tavolo'), 'ora-incrocio');
+          switchMainMenu('registro');
+          switchSubTab($('menu-registro'), 'ora-incrocio');
         }
       });
     });
@@ -3101,7 +3122,7 @@
   }
 
 
-  let isCelticRealView = false;
+  let isCelticRealView = true;
 
   function renderLiveCardsHud(containerId, cardsWithRev) {
     const el = $(containerId);
@@ -3316,7 +3337,7 @@
       $('oracleError').textContent =
         "Compila prima Nome e Data in 'Identità' per incrociare il testo coi tuoi numeri karmici.";
       $('oracleError').classList.remove('hidden');
-      refreshContextualTarot('tavolo');
+      refreshContextualTarot('registro');
       saveCurrentDraftState();
       return;
     }
@@ -3338,7 +3359,7 @@
       lastOraclePlainText = outStr;
       const cleanTitle = txt.split('\n')[0].replace(/^Domanda\s*\/\s*Contesto:\s*/i, '').slice(0, 80);
       setActiveCase('Oracolo', cleanTitle, outStr);
-      refreshContextualTarot('tavolo');
+      refreshContextualTarot('registro');
 
       NescAuthSync.addHistoryEntry({
         type: 'oracolo',
@@ -3761,8 +3782,52 @@
     renderVisualCardSlotRow(['dayCard1Select', 'dayCard2Select', 'dayCard3Select'], 'dayTriadVisualRow');
   }
 
+  let isTacticRealView = true;
+
+  function renderTacticRealTable() {
+    const board = $('tacticRealTableView');
+    if (!board) return;
+    if (!isTacticRealView) {
+      board.classList.add('hidden');
+      return;
+    }
+    board.classList.remove('hidden');
+    const roles = ['Causa / Apertura', 'Movimento / Attrito', 'Esito / Caduta'];
+    const ids = ['card1Select', 'card2Select', 'card3Select'];
+    const cellsHtml = ids
+      .map((selId, idx) => {
+        const cid = $(selId)?.value || '';
+        const card = cid ? findCardById(cid) : null;
+        const art = card && window.NescTarotArt
+          ? NescTarotArt.renderTarotCardSvg(card, false)
+          : `<span>${idx + 1}</span>`;
+        const cap = card ? `${idx + 1}. ${card.name}` : `${idx + 1}. ${roles[idx]}`;
+        return `<div class="sib-table-cell" data-tactic-board-id="${escapeHtml(cid)}">
+          <div class="cc-slot-art">${art}</div>
+          <div class="cc-slot-caption">${escapeHtml(cap)}</div>
+        </div>`;
+      })
+      .join('');
+    board.innerHTML = `<div class="sib-table-caption">Stesa Finestra Tattica • Causa — Movimento — Esito</div><div class="sib-table-canvas sib-layout-sibilla369"><div class="sib-table-row" style="--cols:3;">${cellsHtml}</div></div>`;
+    if (!board.dataset.delegated) {
+      board.dataset.delegated = '1';
+      board.addEventListener('click', (e) => {
+        const el = e.target.closest('[data-tactic-board-id]');
+        const cid = el?.dataset?.tacticBoardId;
+        if (!cid) return;
+        const c = findCardById(cid);
+        if (c) openArcanaDetailModal(c, false, NescEngine.FULL_TAROT_DECK);
+      });
+    }
+  }
+
   function renderTriadVisualCards() {
-    renderVisualCardSlotRow(['card1Select', 'card2Select', 'card3Select'], 'triadVisualRow');
+    if (isTacticRealView) {
+      $('triadVisualRow')?.classList.add('hidden');
+    } else {
+      renderVisualCardSlotRow(['card1Select', 'card2Select', 'card3Select'], 'triadVisualRow');
+    }
+    renderTacticRealTable();
   }
 
   function drawOneCardIntoSlotGroup(selectIds) {
@@ -4561,7 +4626,7 @@
 
     if ($('settingsMetaInfo') && window.NescLexicon?.getPhraseStats) {
       const st = NescLexicon.getPhraseStats();
-      $('settingsMetaInfo').textContent = `NESC v82 • ${st.total} varianti offline (${NescLexicon.version})`;
+      $('settingsMetaInfo').textContent = `NESC v89 • ${st.total} varianti offline (${NescLexicon.version})`;
     }
 
     switchMainMenu('registro', false, false);
@@ -4977,7 +5042,8 @@
         saveCurrentDraftState();
         if (id === 'inputCelticQuestion') refreshContextualTarot('tarocchi');
         if (id === 'dayCardsQuestion' || id === 'inputTacticGoal') refreshContextualTarot('calendario');
-        if (id === 'inputOracleReadingText' || id === 'inputPanelDecision' || id === 'inputPipelineQuestion') refreshContextualTarot('tavolo');
+        if (id === 'inputOracleReadingText') refreshContextualTarot('registro');
+        if (id === 'inputPanelDecision' || id === 'inputPipelineQuestion') refreshContextualTarot('tavolo');
       });
       $(id)?.addEventListener('change', () => {
         saveCurrentDraftState();
@@ -5135,6 +5201,13 @@
       drawThreeCardsIntoSlotGroup(tacticSlotSelects);
       triggerTacticCardsAfterPick();
     });
+    $('btnToggleTacticView')?.addEventListener('click', (e) => {
+      isTacticRealView = !isTacticRealView;
+      e.currentTarget.textContent = isTacticRealView ? '☰ Vista Lista Slot' : '⟁ Vista Tavolo Reale';
+      $('tacticSlotSelectRow')?.classList.toggle('hidden', isTacticRealView);
+      renderTriadVisualCards();
+    });
+
     $('btnClearTacticCards')?.addEventListener('click', () => {
       clearSlotGroup(tacticSlotSelects);
       renderTriadVisualCards();
@@ -5172,16 +5245,20 @@
     $('btnPullLastCeltic')?.addEventListener('click', () => {
       if (lastCelticResult?.plainText) {
         $('inputOracleReadingText').value = lastCelticResult.plainText;
-        refreshContextualTarot('tavolo');
+        refreshContextualTarot('registro');
+        saveCurrentDraftState();
+      } else if (activeSessionCase?.text) {
+        $('inputOracleReadingText').value = activeSessionCase.text;
+        refreshContextualTarot('registro');
         saveCurrentDraftState();
       } else {
-        const latestTarot = NescAuthSync.loadLocalHistory().find((x) => x.type === 'tarocchi');
-        if (latestTarot) {
-          $('inputOracleReadingText').value = latestTarot.plainText || latestTarot.outputText || '';
-          refreshContextualTarot('tavolo');
+        const latestSpread = NescAuthSync.loadLocalHistory().find((x) => ['tarocchi', 'sibilla', 'albero'].includes(x.type));
+        if (latestSpread) {
+          $('inputOracleReadingText').value = latestSpread.plainText || latestSpread.outputText || '';
+          refreshContextualTarot('registro');
           saveCurrentDraftState();
         } else {
-          showToast('Nessuna Croce Celtica recente trovata.', 'err');
+          showToast('Nessuna stesa Tarocchi/Sibilla o dossier attivo trovato.', 'err');
         }
       }
     });
@@ -5555,7 +5632,7 @@
           `MODALITÀ GIORNO DELL'ORACOLO per oggi ${c.dateIt} (età ${c.age}). Numeri finali già verificati (NON esporre aritmetica): Giorno universale=${c.universalDay.value}${c.universalDay.karmicDebt ? ' debito ' + c.universalDay.karmicDebt : ''}, Anno personale=${c.personalYear.value}, Mese personale=${c.personalMonth.value}${c.personalMonth.karmicDebt ? ' debito ' + c.personalMonth.karmicDebt : ''}, Giorno personale=${c.personalDay.value}${c.personalDay.karmicDebt ? ' debito ' + c.personalDay.karmicDebt : ''}. Arcano Guardiano: ${lastTodayOracleForecast.guardianCard?.name || ''}. Dammi la previsione netta dell'Oracolo per oggi.`,
         (reply) => {
           if (lastTodayOracleForecast) lastTodayOracleForecast.plainText = reply;
-          refreshContextualTarot('tavolo');
+          refreshContextualTarot('registro');
         }
       );
     });
@@ -5646,7 +5723,7 @@
           lastOraclePlainText = reply;
           const cleanTitle = txt.split('\n')[0].slice(0, 75);
           setActiveCase('Oracolo AI', cleanTitle, reply);
-          refreshContextualTarot('tavolo');
+          refreshContextualTarot('registro');
           NescAuthSync.addHistoryEntry({
             type: 'oracolo',
             title: cleanTitle,
@@ -5878,7 +5955,7 @@
       const j = Math.floor(Math.random() * (i + 1));
       [deck[i], deck[j]] = [deck[j], deck[i]];
     }
-    const allowRev = $('chkQuickCutReversed')?.checked ?? true;
+    const allowRev = $('chkQuickCutReversed')?.checked ?? false;
     quickCutSlots = [
       { id: deck[0].id, reversed: allowRev ? Math.random() < 0.3 : false },
       count >= 2 ? { id: deck[1].id, reversed: allowRev ? Math.random() < 0.3 : false } : { id: '', reversed: false }

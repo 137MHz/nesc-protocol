@@ -131,7 +131,7 @@
   };
 
   let currentSibillaMode = 'piramide10';
-  let isSibillaRealView = false;
+  let isSibillaRealView = true;
   let sibillaSlots = Array.from({ length: 15 }, () => ({ id: '', reversed: false }));
   let currentDailySibillaCard = SIBILLA_CARDS[0];
 
@@ -572,7 +572,7 @@
       const j = Math.floor(Math.random() * (i + 1));
       [deck[i], deck[j]] = [deck[j], deck[i]];
     }
-    const allowRev = document.getElementById('chkSibillaReversed')?.checked ?? true;
+    const allowRev = document.getElementById('chkSibillaReversed')?.checked ?? false;
     for (let i = 0; i < 15; i++) {
       if (i < cfg.count) {
         sibillaSlots[i] = {

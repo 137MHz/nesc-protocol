@@ -99,10 +99,11 @@
         }
       });
     }
+    renderTreeRealTableAndHud();
   }
 
 
-  let isTreeRealView = false;
+  let isTreeRealView = true;
 
   function renderTreeRealTableAndHud() {
     const activeCards = getActiveTreeCards();
@@ -201,7 +202,7 @@
 
   function drawTreeOfLife10() {
     const deck = [...(global.NescEngine?.FULL_TAROT_DECK || [])];
-    const allowRev = document.getElementById('chkTreeReversed')?.checked ?? true;
+    const allowRev = document.getElementById('chkTreeReversed')?.checked ?? false;
     for (let i = deck.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
       [deck[i], deck[j]] = [deck[j], deck[i]];

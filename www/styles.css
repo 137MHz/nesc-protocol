@@ -4620,3 +4620,49 @@ input[type="time"].m3-input::-webkit-calendar-picker-indicator {
   padding: 0 0.5rem !important;
   font-size: 0.68rem !important;
 }
+
+/* 5 Temi Psychedelic (colori accesi + onde cromatiche) */
+[data-theme="psy-acid"] {
+  --md-surface: #12031f; --md-surface-low: #1b062e; --md-surface-container: #260a40; --md-surface-high: #341056;
+  --md-on-surface: #f8ffea; --md-on-surface-variant: #e5b8ff;
+  --md-primary: #ff00e5; --md-on-primary: #1a0018; --md-primary-container: rgba(255, 0, 229, 0.22); --md-on-primary-container: #ff9ef5;
+  --md-secondary: #aaff00; --md-tertiary: #00f5ff; --md-outline: rgba(170, 255, 0, 0.45); --md-outline-variant: rgba(255, 0, 229, 0.26);
+  --glitch-cyan: #aaff00; --glitch-magenta: #ff00e5;
+}
+[data-theme="psy-lsd"] {
+  --md-surface: #0b071e; --md-surface-low: #130d32; --md-surface-container: #1b1446; --md-surface-high: #261d5f;
+  --md-on-surface: #f5f9ff; --md-on-surface-variant: #c4d7ff;
+  --md-primary: #00ffea; --md-on-primary: #002220; --md-primary-container: rgba(0, 255, 234, 0.2); --md-on-primary-container: #a8fff7;
+  --md-secondary: #ff4d00; --md-tertiary: #ffe600; --md-outline: rgba(0, 255, 234, 0.45); --md-outline-variant: rgba(255, 77, 0, 0.28);
+  --glitch-cyan: #00ffea; --glitch-magenta: #ff4d00;
+}
+[data-theme="psy-cosmic"] {
+  --md-surface: #0e0226; --md-surface-low: #17053b; --md-surface-container: #220854; --md-surface-high: #300d73;
+  --md-on-surface: #f4efff; --md-on-surface-variant: #d2baff;
+  --md-primary: #c84bff; --md-on-primary: #1c002e; --md-primary-container: rgba(200, 75, 255, 0.22); --md-on-primary-container: #ecc2ff;
+  --md-secondary: #00f5ff; --md-tertiary: #ff2ebd; --md-outline: rgba(200, 75, 255, 0.45); --md-outline-variant: rgba(0, 245, 255, 0.26);
+  --glitch-cyan: #00f5ff; --glitch-magenta: #ff2ebd;
+}
+[data-theme="psy-tropical"] {
+  --md-surface: #1a0612; --md-surface-low: #270a1c; --md-surface-container: #360f28; --md-surface-high: #471536;
+  --md-on-surface: #fff4f8; --md-on-surface-variant: #ffc2d4;
+  --md-primary: #ff2e63; --md-on-primary: #26000c; --md-primary-container: rgba(255, 46, 99, 0.22); --md-on-primary-container: #ffb3c6;
+  --md-secondary: #08f7fe; --md-tertiary: #f5d300; --md-outline: rgba(8, 247, 254, 0.42); --md-outline-variant: rgba(255, 46, 99, 0.28);
+  --glitch-cyan: #08f7fe; --glitch-magenta: #ff2e63;
+}
+[data-theme="psy-hyper"] {
+  --md-surface: #070b1a; --md-surface-low: #0e142e; --md-surface-container: #151e45; --md-surface-high: #1f2b5e;
+  --md-on-surface: #fffef0; --md-on-surface-variant: #e0e8ff;
+  --md-primary: #ffe600; --md-on-primary: #1a1700; --md-primary-container: rgba(255, 230, 0, 0.2); --md-on-primary-container: #fff799;
+  --md-secondary: #ff00aa; --md-tertiary: #00ff9d; --md-outline: rgba(255, 230, 0, 0.45); --md-outline-variant: rgba(255, 0, 170, 0.28);
+  --glitch-cyan: #00ff9d; --glitch-magenta: #ff00aa;
+}
+@keyframes psyHuePulse {
+  0%, 100% { filter: saturate(1.18) hue-rotate(0deg); }
+  50% { filter: saturate(1.38) hue-rotate(14deg); }
+}
+[data-theme^="psy-"] .nesc-nav-tile.active,
+[data-theme^="psy-"] .section-esoteric-header,
+[data-theme^="psy-"] .m3-btn-filled {
+  animation: psyHuePulse 5s ease-in-out infinite;
+}

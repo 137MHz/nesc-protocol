@@ -29,6 +29,43 @@
       .replace(/"/g, '&quot;');
   }
 
+  let isKarmicRealView = true;
+
+  function renderKarmicRealTable() {
+    const board = document.getElementById('karmicRealTableView');
+    if (!board) return;
+    if (!isKarmicRealView) {
+      board.classList.add('hidden');
+      return;
+    }
+    board.classList.remove('hidden');
+    const cardsHtml = KARMIC_POSITIONS.map((p, idx) => {
+      const st = karmicSlots[idx] || { id: '', reversed: false };
+      const cardObj = st.id ? getDeckCard(st.id) : null;
+      const artHtml = cardObj && global.NescTarotArt
+        ? (global.NescTarotArt.renderTarotSlotImg ? global.NescTarotArt.renderTarotSlotImg(cardObj, Boolean(st.reversed)) : global.NescTarotArt.renderTarotCardSvg(cardObj, Boolean(st.reversed)))
+        : `<span>${p.pos}</span>`;
+      const cap = cardObj ? `${p.pos}. ${cardObj.name}${st.reversed ? ' (R)' : ''}` : `${p.pos}. ${p.name}`;
+      return `<div class="sib-table-cell" data-karmic-board-idx="${idx}">
+        <div class="cc-slot-art">${artHtml}</div>
+        <div class="cc-slot-caption">${escapeHtml(cap)}</div>
+      </div>`;
+    }).join('');
+    board.innerHTML = `<div class="sib-table-caption">Stesa Tattica 3 Lame • Azione — Ostacolo — Esito</div><div class="sib-table-canvas sib-layout-sibilla369"><div class="sib-table-row" style="--cols:3;">${cardsHtml}</div></div>`;
+    if (!board.dataset.delegated) {
+      board.dataset.delegated = '1';
+      board.addEventListener('click', (e) => {
+        const el = e.target.closest('[data-karmic-board-idx]');
+        if (!el) return;
+        const idx = Number(el.dataset.karmicBoardIdx);
+        const st = karmicSlots[idx];
+        if (!st?.id) return;
+        const card = getDeckCard(st.id);
+        if (card) global.NescBridge?.openCardModal?.(card, Boolean(st.reversed), global.NescEngine.FULL_TAROT_DECK);
+      });
+    }
+  }
+
   function buildKarmicSlotsUi() {
     const host = document.getElementById('karmicTriadCardsHost');
     if (!host || !global.NescEngine) return;
@@ -80,6 +117,7 @@
         if (card) global.NescBridge?.openCardModal?.(card, st.reversed, global.NescEngine.FULL_TAROT_DECK);
       });
     }
+    renderKarmicRealTable();
   }
 
   function syncKarmicSlotVisual(idx) {
@@ -108,6 +146,7 @@
       requestAnimationFrame(() => thumb.classList.add('nesc-card-flip'));
     }
     global.NescBridge?.renderCardsHud?.('karmicLiveHud', getResolvedTriadItems());
+    renderKarmicRealTable();
   }
 
   function syncAllKarmicSlots() {
@@ -120,7 +159,7 @@
       const j = Math.floor(Math.random() * (i + 1));
       [deck[i], deck[j]] = [deck[j], deck[i]];
     }
-    const allowRev = document.getElementById('chkKarmicReversed')?.checked ?? true;
+    const allowRev = document.getElementById('chkKarmicReversed')?.checked ?? false;
     karmicSlots = deck.slice(0, 3).map((card) => ({
       id: card.id,
       reversed: allowRev ? Math.random() < 0.3 : false
@@ -134,7 +173,7 @@
     const available = (global.NescEngine?.FULL_TAROT_DECK || []).filter((c) => !used.has(c.id));
     if (!available.length) return;
     const pick = available[Math.floor(Math.random() * available.length)];
-    const allowRev = document.getElementById('chkKarmicReversed')?.checked ?? true;
+    const allowRev = document.getElementById('chkKarmicReversed')?.checked ?? false;
     const emptyIdx = karmicSlots.findIndex((s) => !s.id);
     const targetIdx = emptyIdx !== -1 ? emptyIdx : 2;
     karmicSlots[targetIdx] = {
@@ -321,6 +360,13 @@ Non giustificarti e non scrivere muri di testo. Usa una di queste due risposte s
     document.getElementById('btnDrawKarmic1')?.addEventListener('click', () => {
       drawOneKarmicCard();
       document.getElementById('karmicRadarOutputPanel')?.classList.add('hidden');
+    });
+
+    document.getElementById('btnToggleKarmicView')?.addEventListener('click', (e) => {
+      isKarmicRealView = !isKarmicRealView;
+      e.currentTarget.textContent = isKarmicRealView ? '☰ Vista Lista Slot' : '⟁ Vista Tavolo Reale';
+      document.getElementById('karmicTriadCardsHost')?.classList.toggle('hidden', isKarmicRealView);
+      renderKarmicRealTable();
     });
 
     document.getElementById('btnClearKarmic3')?.addEventListener('click', () => {
