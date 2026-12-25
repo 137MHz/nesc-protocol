@@ -1781,14 +1781,20 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  min-height: 112px;
+  min-height: 148px;
+}
+
+.cc-center-stack [data-cc-board-idx="0"] {
+  position: relative;
+  z-index: 1;
 }
 
 .cc-center-stack .cc-card-crossing {
   position: absolute;
-  width: 78%;
+  width: 74%;
   transform: rotate(90deg);
-  opacity: 0.92;
+  z-index: 2;
+  opacity: 0.94;
   filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.55));
 }
 
@@ -2538,8 +2544,7 @@ h3, .nesc-section-title {
 .sub-pane.active,
 .war-inner-pane.active,
 .arc-inner-pane.active {
-  animation: nescScreenEnter 0.22s cubic-bezier(0.22, 1, 0.36, 1) both !important;
-  will-change: transform, opacity;
+  animation: nescScreenEnter 0.16s cubic-bezier(0.22, 1, 0.36, 1) both !important;
 }
 
 .menu-screen.active .m3-card,
@@ -4539,7 +4544,7 @@ input[type="time"].m3-input::-webkit-calendar-picker-indicator {
 .cc-slot-cell,
 .sib-table-cell,
 .tree-node-cell {
-  contain: layout paint style;
+  contain: style;
 }
 
 /* 4. Sospende animazioni ambient infinite a schermo fermo nella sezione Lame
@@ -4951,7 +4956,12 @@ body.nesc-no-glitch .m3-glitch::after {
    MATERIAL 3 EXPRESSIVE + EFFETTI CYBER-ESOTERICI (v98)
    ========================================================================== */
 
-/* 1. Floating Dock a pillola in vetro */
+/* 1. Floating Dock a pillola (fluida senza blur pesante su WebView) */
+.m3-top-app-bar {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  background: color-mix(in srgb, var(--topbar-bg, var(--md-surface)) 96%, transparent) !important;
+}
 .pixel-bottom-dock {
   left: 10px !important;
   right: 10px !important;
@@ -4959,32 +4969,33 @@ body.nesc-no-glitch .m3-glitch::after {
   width: auto !important;
   border-radius: 26px !important;
   border: 1px solid color-mix(in srgb, var(--md-outline-variant) 85%, transparent) !important;
-  background: color-mix(in srgb, var(--topbar-bg, var(--md-surface-container)) 82%, transparent) !important;
-  backdrop-filter: blur(18px) saturate(1.35) !important;
-  -webkit-backdrop-filter: blur(18px) saturate(1.35) !important;
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.06) !important;
+  background: color-mix(in srgb, var(--topbar-bg, var(--md-surface-container)) 96%, transparent) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.06) !important;
 }
 .pixel-dock-item .pixel-dock-pill {
-  transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.2s ease, box-shadow 0.2s ease !important;
+  transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.16s ease !important;
 }
 .pixel-dock-item.active .pixel-dock-pill {
   transform: translateY(-2px) scale(1.06);
-  box-shadow: 0 0 14px color-mix(in srgb, var(--glitch-cyan) 28%, transparent);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--glitch-cyan) 26%, transparent);
 }
 
 /* 2. Superfici tonali M3 Expressive */
 .m3-card {
   border-radius: 24px !important;
-  transition: border-color 0.22s ease, box-shadow 0.22s ease, transform 0.2s ease;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
 }
 .sub-pane.active > .m3-card:last-child:not(:first-child) {
-  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.22);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
 }
 
-/* 3. Bottom Sheet & Modali con Blur + Drag Handle */
+/* 3. Bottom Sheet & Modali (veloci senza blur pesante) */
 .m3-modal-backdrop {
-  backdrop-filter: blur(10px) saturate(1.2);
-  -webkit-backdrop-filter: blur(10px) saturate(1.2);
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  background: rgba(5, 6, 14, 0.82) !important;
 }
 .m3-dialog {
   border-radius: 28px !important;
@@ -5000,41 +5011,33 @@ body.nesc-no-glitch .m3-glitch::after {
   margin: -0.2rem auto 0.65rem;
 }
 
-/* 4. Staggered Reveal + Riflesso Olografico + Flip 3D sulle Carte */
-@keyframes nescCardReveal {
-  0% { opacity: 0; transform: translateY(10px) scale(0.94); }
-  100% { opacity: 1; transform: translateY(0) scale(1); }
+/* 4. Fade fluido + Riflesso Olografico solo su .cc-slot-art + Flip 3D */
+@keyframes nescCardFade {
+  0% { opacity: 0; }
+  100% { opacity: 1; }
 }
 .cc-slot-cell,
 .sib-table-cell {
   position: relative;
-  overflow: hidden;
-  animation: nescCardReveal 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: nescCardFade 0.22s ease both;
 }
-.cc-slot-cell:nth-child(2), .sib-table-cell:nth-child(2) { animation-delay: 40ms; }
-.cc-slot-cell:nth-child(3), .sib-table-cell:nth-child(3) { animation-delay: 80ms; }
-.cc-slot-cell:nth-child(4), .sib-table-cell:nth-child(4) { animation-delay: 120ms; }
-.cc-slot-cell:nth-child(5), .sib-table-cell:nth-child(5) { animation-delay: 160ms; }
-.cc-slot-cell:nth-child(6), .sib-table-cell:nth-child(6) { animation-delay: 200ms; }
-.cc-slot-cell:nth-child(7), .sib-table-cell:nth-child(7) { animation-delay: 240ms; }
-.cc-slot-cell:nth-child(8), .sib-table-cell:nth-child(8) { animation-delay: 280ms; }
-.cc-slot-cell:nth-child(9), .sib-table-cell:nth-child(9) { animation-delay: 320ms; }
-.cc-slot-cell:nth-child(n+10), .sib-table-cell:nth-child(n+10) { animation-delay: 360ms; }
-
-.cc-slot-cell::after,
-.sib-table-cell::after {
+.cc-slot-art {
+  position: relative;
+  overflow: hidden;
+}
+.cc-slot-art::after {
   content: '';
   position: absolute;
   inset: -40%;
   background: linear-gradient(115deg, transparent 38%, rgba(255, 255, 255, 0.14) 50%, transparent 62%);
   transform: translateX(-100%) rotate(12deg);
-  transition: transform 0.55s ease;
+  transition: transform 0.5s ease;
   pointer-events: none;
 }
-.cc-slot-cell:hover::after,
-.cc-slot-cell:active::after,
-.sib-table-cell:hover::after,
-.sib-table-cell:active::after {
+.cc-slot-cell:hover .cc-slot-art::after,
+.cc-slot-cell:active .cc-slot-art::after,
+.sib-table-cell:hover .cc-slot-art::after,
+.sib-table-cell:active .cc-slot-art::after {
   transform: translateX(100%) rotate(12deg);
 }
 

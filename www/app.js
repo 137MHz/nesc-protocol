@@ -7,7 +7,7 @@
 (function () {
   'use strict';
 
-  const CACHE_VERSION = 'nesc-m3-v98';
+  const CACHE_VERSION = 'nesc-m3-v100';
 
   function trackNescScreen(screenName) {
     try {
@@ -213,6 +213,56 @@
     defaultTacticDays: 21,
     readingTone: 'balanced'
   };
+
+  function triggerHapticTap() {
+    if (appPrefs && appPrefs.hapticEnabled === false) return;
+    const haptics = window.Capacitor?.Plugins?.Haptics;
+    if (haptics && typeof haptics.impact === 'function') {
+      haptics.impact({ style: 'LIGHT' }).catch(() => {});
+      return;
+    }
+    if (navigator.vibrate) {
+      try { navigator.vibrate(12); } catch (_) {}
+    }
+  }
+
+  async function syncMorningNotificationSchedule(enabled, timeStr) {
+    const ln = window.Capacitor?.Plugins?.LocalNotifications;
+    if (ln && typeof ln.schedule === 'function') {
+      try {
+        if (!enabled) {
+          await ln.cancel({ notifications: [{ id: 137 }] });
+          return true;
+        }
+        if (typeof ln.requestPermissions === 'function') {
+          const perm = await ln.requestPermissions();
+          if (perm && perm.display && perm.display !== 'granted') return false;
+        }
+        const [hhRaw, mmRaw] = String(timeStr || '08:30').split(':');
+        const hour = Math.min(23, Math.max(0, parseInt(hhRaw, 10) || 8));
+        const minute = Math.min(59, Math.max(0, parseInt(mmRaw, 10) || 30));
+        await ln.cancel({ notifications: [{ id: 137 }] }).catch(() => {});
+        await ln.schedule({
+          notifications: [
+            {
+              id: 137,
+              title: 'NESC • Oracolo del Giorno',
+              body: 'Il tuo transito e l\'Arcano di oggi sono pronti.',
+              schedule: { on: { hour, minute }, repeats: true, allowWhileIdle: true }
+            }
+          ]
+        });
+        return true;
+      } catch (e) {
+        console.error('LocalNotifications warning:', e);
+        return false;
+      }
+    }
+    if (enabled && typeof Notification !== 'undefined' && Notification.permission === 'default') {
+      try { await Notification.requestPermission(); } catch (_) {}
+    }
+    return true;
+  }
 
   function loadAppPrefs() {
     try {
@@ -1328,8 +1378,6 @@
 
     const header = document.querySelector(`#menu-${menuName} .section-esoteric-header`);
     if (header) triggerGlitchBurst(header);
-    const activePaneCard = document.querySelector(`#menu-${menuName} .sub-pane.active .m3-card`);
-    if (activePaneCard) triggerGlitchBurst(activePaneCard);
 
     document.querySelectorAll('.pixel-dock-item[data-menu]').forEach((btn) => {
       const isActive = btn.dataset.menu === menuName;
@@ -1339,9 +1387,7 @@
     if ($('topbarSectionSubtitle')) $('topbarSectionSubtitle').textContent = MENU_SUBTITLES[menuName] || 'NESC';
     window.scrollTo({ top: 0, behavior: 'auto' });
 
-    if (navigator.vibrate && (!appPrefs || appPrefs.hapticEnabled !== false)) {
-      try { navigator.vibrate(10); } catch (_) {}
-    }
+    triggerHapticTap();
 
     if (targetSubTab) {
       switchSubTab($(`menu-${menuName}`), targetSubTab);
@@ -3311,14 +3357,17 @@
       </div>
     `;
 
-    board.querySelectorAll('[data-cc-board-idx]').forEach((el) => {
-      el.addEventListener('click', () => {
+    if (!board.dataset.delegated) {
+      board.dataset.delegated = '1';
+      board.addEventListener('click', (e) => {
+        const el = e.target.closest('[data-cc-board-idx]');
+        if (!el) return;
         const idx = Number(el.dataset.ccBoardIdx);
         const st = celticSlotsState[idx];
         if (!st?.id) return;
         openArcanaDetailModal(findCardById(st.id), st.reversed, NescEngine.FULL_TAROT_DECK);
       });
-    });
+    }
   }
 
   function syncSingleCelticSlot(idx, skipHud = false) {
@@ -4846,7 +4895,7 @@
 
     if ($('settingsMetaInfo') && window.NescLexicon?.getPhraseStats) {
       const st = NescLexicon.getPhraseStats();
-      $('settingsMetaInfo').textContent = `NESC v98 • ${st.total} varianti offline (${NescLexicon.version})`;
+      $('settingsMetaInfo').textContent = `NESC v100 • ${st.total} varianti offline (${NescLexicon.version})`;
     }
 
     try { switchMainMenu('registro', false, false); } catch (e) { console.error('Initial menu warning:', e); }
@@ -4866,6 +4915,7 @@
     });
     $('prefHapticEnabled')?.addEventListener('change', (e) => {
       saveAppPrefs({ hapticEnabled: Boolean(e.target.checked) });
+      if (e.target.checked) triggerHapticTap();
     });
     $('prefDefaultSpreadView')?.addEventListener('change', (e) => {
       const val = e.target.value === 'list' ? 'list' : 'table';
@@ -4898,14 +4948,24 @@
     $('chkMorningReminder')?.addEventListener('change', async (e) => {
       const enabled = Boolean(e.target.checked);
       const time = $('inputMorningTime')?.value || '08:30';
-      if (enabled && typeof Notification !== 'undefined' && Notification.permission === 'default') {
-        try { await Notification.requestPermission(); } catch (_) {}
+      const ok = await syncMorningNotificationSchedule(enabled, time);
+      if (enabled && !ok) {
+        e.target.checked = false;
+        saveMorningReminderPrefs({ ...loadMorningReminderPrefs(), enabled: false, time });
+        showToast('Permesso notifiche negato su Android.', 'err');
+        return;
       }
       saveMorningReminderPrefs({ ...loadMorningReminderPrefs(), enabled, time });
       showToast(enabled ? `Promemoria attivato (${time}).` : 'Promemoria disattivato.', 'ok');
     });
-    $('inputMorningTime')?.addEventListener('change', (e) => {
-      saveMorningReminderPrefs({ ...loadMorningReminderPrefs(), time: e.target.value || '08:30' });
+    $('inputMorningTime')?.addEventListener('change', async (e) => {
+      const time = e.target.value || '08:30';
+      const cur = loadMorningReminderPrefs();
+      saveMorningReminderPrefs({ ...cur, time });
+      if (cur.enabled) {
+        await syncMorningNotificationSchedule(true, time);
+        showToast(`Orario promemoria aggiornato (${time}).`, 'ok');
+      }
     });
 
     $('btnTtsRegistro')?.addEventListener('click', (e) => speakItalianText($('registroNarrative')?.innerText || '', e.currentTarget));

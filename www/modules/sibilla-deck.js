@@ -389,11 +389,9 @@
             const st = sibillaSlots[idx];
             const card = st?.id ? getSibillaCard(st.id) : null;
             const artHtml =
-              card && global.NescTarotArt?.renderSibillaSlotImg
-                ? global.NescTarotArt.renderSibillaSlotImg(card, Boolean(st.reversed))
-                : card && global.NescTarotArt?.renderSibillaCardSvg
-                  ? global.NescTarotArt.renderSibillaCardSvg(card, Boolean(st.reversed))
-                  : `<span>${idx + 1}</span>`;
+              card && global.NescTarotArt?.renderSibillaCardSvg
+                ? global.NescTarotArt.renderSibillaCardSvg(card, Boolean(st.reversed))
+                : `<span>${idx + 1}</span>`;
             const cap = card
               ? `${idx + 1}. ${card.name}${st.reversed ? ' (R)' : ''}`
               : `${cfg.roles[idx] || `Pos. ${idx + 1}`}`;

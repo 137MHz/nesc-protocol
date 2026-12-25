@@ -151,7 +151,64 @@
       return;
     }
 
-    const fileName = `nesc-scheda-${new Date().toISOString().slice(0, 10)}.png`;
+    const fileName = `nesc-scheda-${new Date().toISOString().slice(0, 10)}-${Date.now().toString().slice(-4)}.png`;
+
+    const isNative = Boolean(global.Capacitor && typeof global.Capacitor.isNativePlatform === 'function' && global.Capacitor.isNativePlatform());
+    if (isNative) {
+      const fs = global.Capacitor?.Plugins?.Filesystem;
+      const sharePlugin = global.Capacitor?.Plugins?.Share;
+      if (fs && typeof fs.writeFile === 'function') {
+        const base64Data = await new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onloadend = () => {
+            const res = String(reader.result || '');
+            resolve(res.includes(',') ? res.split(',')[1] : res);
+          };
+          reader.onerror = () => reject(new Error('FileReader error'));
+          reader.readAsDataURL(blob);
+        });
+
+        try {
+          await fs.writeFile({
+            path: `Download/${fileName}`,
+            data: base64Data,
+            directory: 'EXTERNAL_STORAGE',
+            recursive: true
+          });
+          global.NescBridge?.toast?.(`Scheda salvata in Download (${fileName}).`, 'ok');
+          return;
+        } catch (_) {}
+
+        try {
+          const docRes = await fs.writeFile({
+            path: `NESC/${fileName}`,
+            data: base64Data,
+            directory: 'DOCUMENTS',
+            recursive: true
+          });
+          global.NescBridge?.toast?.(`Scheda salvata in Documenti/NESC (${fileName}).`, 'ok');
+          if (sharePlugin && typeof sharePlugin.share === 'function' && docRes?.uri) {
+            try { await sharePlugin.share({ title, url: docRes.uri, dialogTitle: 'Salva o condividi scheda NESC' }); } catch (_) {}
+          }
+          return;
+        } catch (_) {}
+
+        try {
+          const cacheRes = await fs.writeFile({
+            path: fileName,
+            data: base64Data,
+            directory: 'CACHE',
+            recursive: true
+          });
+          if (sharePlugin && typeof sharePlugin.share === 'function' && cacheRes?.uri) {
+            await sharePlugin.share({ title, url: cacheRes.uri, dialogTitle: 'Salva o condividi scheda NESC' });
+            global.NescBridge?.toast?.('Scheda pronta per il salvataggio o condivisione.', 'ok');
+            return;
+          }
+        } catch (_) {}
+      }
+    }
+
     try {
       if (navigator.share && typeof File === 'function') {
         const file = new File([blob], fileName, { type: 'image/png' });

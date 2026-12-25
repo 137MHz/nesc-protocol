@@ -556,7 +556,7 @@
     const titleSize = title.length > 20 ? 8.4 : title.length > 15 ? 9.4 : 10.5;
 
     return `
-      <svg viewBox="0 0 200 300" class="tarot-svg-card cyber-card ${isReversed ? 'svg-reversed' : ''} ${isFool ? 'svg-fool-special' : ''}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${cardObj.name}${isReversed ? ' rovesciata' : ''}">
+      <svg viewBox="0 0 200 300" width="200" height="300" class="tarot-svg-card cyber-card ${isReversed ? 'svg-reversed' : ''} ${isFool ? 'svg-fool-special' : ''}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${cardObj.name}${isReversed ? ' rovesciata' : ''}">
         <defs>
           <linearGradient id="cg_${uid}" x1="0" y1="0" x2="0.4" y2="1">
             <stop offset="0%" stop-color="#120a26"/>
@@ -844,7 +844,7 @@
       : `<circle cx="100" cy="142" r="46" fill="none" stroke="${accent}" stroke-width="1.3"/><text x="100" y="156" text-anchor="middle" fill="${accent}" font-size="40">${sym}</text>`;
 
     return `
-      <svg viewBox="0 0 200 300" class="tarot-svg-card cyber-card ${isReversed ? 'svg-reversed' : ''}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${cardObj.name}${isReversed ? ' rovesciata' : ''}">
+      <svg viewBox="0 0 200 300" width="200" height="300" class="tarot-svg-card cyber-card ${isReversed ? 'svg-reversed' : ''}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${cardObj.name}${isReversed ? ' rovesciata' : ''}">
         <defs>
           <linearGradient id="sg_${uid}" x1="0" y1="0" x2="0.4" y2="1">
             <stop offset="0%" stop-color="#170d2c"/>
