@@ -7,7 +7,7 @@
 (function () {
   'use strict';
 
-  const CACHE_VERSION = 'nesc-m3-v104';
+  const CACHE_VERSION = 'nesc-m3-v105';
 
   function trackNescScreen(screenName) {
     try {
@@ -4907,7 +4907,7 @@
 
     if ($('settingsMetaInfo') && window.NescLexicon?.getPhraseStats) {
       const st = NescLexicon.getPhraseStats();
-      $('settingsMetaInfo').textContent = `NESC v104 • ${st.total} varianti offline (${NescLexicon.version})`;
+      $('settingsMetaInfo').textContent = `NESC v105 • ${st.total} varianti offline (${NescLexicon.version})`;
     }
 
     try { switchMainMenu('registro', false, false); } catch (e) { console.error('Initial menu warning:', e); }

@@ -41,8 +41,7 @@ async function run() {
       renameGlobals: false,
       selfDefending: false,
       simplify: true,
-      splitStrings: true,
-      splitStringsChunkLength: 12,
+      splitStrings: false,
       stringArray: true,
       stringArrayCallsTransform: true,
       stringArrayEncoding: ['rc4'],
@@ -75,7 +74,7 @@ async function run() {
       collapseWhitespace: true,
       removeComments: true,
       minifyCSS: true,
-      minifyJS: true
+      minifyJS: false
     });
     fs.writeFileSync(htmlPath, htmlMin, 'utf8');
     console.log(`[MINIFIED HTML] ${htmlName}`);

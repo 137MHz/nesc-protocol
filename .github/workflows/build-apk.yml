@@ -67,11 +67,9 @@ jobs:
           if [ ! -d "android" ]; then
             npx cap add android
           fi
-          npm install --no-save javascript-obfuscator clean-css-cli html-minifier-terser
-          node scripts/obfuscate-build.cjs
           npx cap sync android
 
-      - name: Sincronizza versione Android e icone Adaptive
+      - name: Sincronizza versione Android, icone, permessi e offuscamento
         run: |
           if [ -f "nesc-protocol/package.json" ] && [ ! -f "package.json" ]; then
             cd nesc-protocol
@@ -81,26 +79,9 @@ jobs:
           python3 scripts/sync-android-version.py
           python3 -m pip install --quiet pillow
           python3 scripts/generate-android-icons.py
-          python3 -c "
-import pathlib, re
-vg = pathlib.Path('android/variables.gradle')
-if vg.exists():
-    vtxt = vg.read_text(encoding='utf-8')
-    vtxt = re.sub(r'compileSdkVersion\s*=\s*\d+', 'compileSdkVersion = 35', vtxt)
-    vtxt = re.sub(r'targetSdkVersion\s*=\s*\d+', 'targetSdkVersion = 35', vtxt)
-    vg.write_text(vtxt, encoding='utf-8')
-mf = pathlib.Path('android/app/src/main/AndroidManifest.xml')
-if mf.exists():
-    txt = mf.read_text(encoding='utf-8')
-    perms = [
-        '<uses-permission android:name=\"android.permission.VIBRATE\" />',
-        '<uses-permission android:name=\"android.permission.POST_NOTIFICATIONS\" />'
-    ]
-    add = '\n    '.join(p for p in perms if p.split('\"')[1] not in txt)
-    if add:
-        txt = txt.replace('<application', '    ' + add + '\n    <application', 1)
-        mf.write_text(txt, encoding='utf-8')
-"
+          python3 scripts/patch-android-manifest.py
+          npm install --no-save javascript-obfuscator clean-css-cli html-minifier-terser
+          node scripts/obfuscate-build.cjs
           npx cap sync android
 
       - name: Configura firma release fissa (se GitHub Secrets presenti)
