@@ -7,14 +7,16 @@
 (function () {
   'use strict';
 
-  const CACHE_VERSION = 'nesc-m3-v89';
+  const CACHE_VERSION = 'nesc-m3-v90';
 
   function trackNescScreen(screenName) {
     try {
       if (typeof window.gtag === 'function' && screenName) {
-        window.gtag('event', 'screen_view', {
-          app_name: 'NESC',
-          screen_name: String(screenName)
+        const cleanPath = String(screenName).replace(/[^a-z0-9/_-]/gi, '');
+        window.gtag('event', 'page_view', {
+          page_title: `NESC • ${cleanPath}`,
+          page_location: `https://nesc-protocol.vercel.app/${cleanPath}`,
+          page_path: `/${cleanPath}`
         });
       }
     } catch (_) {}
@@ -3778,8 +3780,52 @@
     });
   }
 
+  let isDayRealView = true;
+
+  function renderDayRealTable() {
+    const board = $('dayRealTableView');
+    if (!board) return;
+    if (!isDayRealView) {
+      board.classList.add('hidden');
+      return;
+    }
+    board.classList.remove('hidden');
+    const roles = ['Causa / Radice', 'Movimento / Leva', 'Esito / Caduta'];
+    const ids = ['dayCard1Select', 'dayCard2Select', 'dayCard3Select'];
+    const cellsHtml = ids
+      .map((selId, idx) => {
+        const cid = $(selId)?.value || '';
+        const card = cid ? findCardById(cid) : null;
+        const art = card && window.NescTarotArt
+          ? NescTarotArt.renderTarotCardSvg(card, false)
+          : `<span>${idx + 1}</span>`;
+        const cap = card ? `${idx + 1}. ${card.name}` : `${idx + 1}. ${roles[idx]}`;
+        return `<div class="sib-table-cell" data-day-board-id="${escapeHtml(cid)}">
+          <div class="cc-slot-art">${art}</div>
+          <div class="cc-slot-caption">${escapeHtml(cap)}</div>
+        </div>`;
+      })
+      .join('');
+    board.innerHTML = `<div class="sib-table-caption">Stesa Oggi / Data • Causa — Movimento — Esito</div><div class="sib-table-canvas sib-layout-sibilla369"><div class="sib-table-row" style="--cols:3;">${cellsHtml}</div></div>`;
+    if (!board.dataset.delegated) {
+      board.dataset.delegated = '1';
+      board.addEventListener('click', (e) => {
+        const el = e.target.closest('[data-day-board-id]');
+        const cid = el?.dataset?.dayBoardId;
+        if (!cid) return;
+        const c = findCardById(cid);
+        if (c) openArcanaDetailModal(c, false, NescEngine.FULL_TAROT_DECK);
+      });
+    }
+  }
+
   function renderDayTriadVisualCards() {
-    renderVisualCardSlotRow(['dayCard1Select', 'dayCard2Select', 'dayCard3Select'], 'dayTriadVisualRow');
+    if (isDayRealView) {
+      $('dayTriadVisualRow')?.classList.add('hidden');
+    } else {
+      renderVisualCardSlotRow(['dayCard1Select', 'dayCard2Select', 'dayCard3Select'], 'dayTriadVisualRow');
+    }
+    renderDayRealTable();
   }
 
   let isTacticRealView = true;
@@ -4626,7 +4672,7 @@
 
     if ($('settingsMetaInfo') && window.NescLexicon?.getPhraseStats) {
       const st = NescLexicon.getPhraseStats();
-      $('settingsMetaInfo').textContent = `NESC v89 • ${st.total} varianti offline (${NescLexicon.version})`;
+      $('settingsMetaInfo').textContent = `NESC v90 • ${st.total} varianti offline (${NescLexicon.version})`;
     }
 
     switchMainMenu('registro', false, false);
@@ -5138,6 +5184,13 @@
       drawThreeCardsIntoSlotGroup(daySlotSelects);
       triggerDayCardsAfterPick();
     });
+    $('btnToggleDayView')?.addEventListener('click', (e) => {
+      isDayRealView = !isDayRealView;
+      e.currentTarget.textContent = isDayRealView ? '☰ Vista Lista Slot' : '⟁ Vista Tavolo Reale';
+      $('daySlotSelectRow')?.classList.toggle('hidden', isDayRealView);
+      renderDayTriadVisualCards();
+    });
+
     $('btnClearDayCards')?.addEventListener('click', () => {
       clearSlotGroup(daySlotSelects);
       renderDayTriadVisualCards();

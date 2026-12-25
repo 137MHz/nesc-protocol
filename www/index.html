@@ -15,19 +15,33 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Roboto+Mono:wght@400;500;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=89" />
-  <!-- Google Analytics (GA4) attivo di default su tutte le sezioni -->
+  <link rel="stylesheet" href="styles.css?v=90" />
+  <!-- Google Analytics (GA4) attivo di default su Web & Capacitor Android -->
   <script async src="https://www.googletagmanager.com/gtag/js?id=G-2JW6BSFXQT"></script>
   <script>
-    window.dataLayer = window.dataLayer || [];
-    function gtag(){dataLayer.push(arguments);}
-    gtag('js', new Date());
-    gtag('config', 'G-2JW6BSFXQT', {
-      anonymize_ip: true,
-      send_page_view: true,
-      cookie_domain: 'none',
-      cookie_flags: 'SameSite=None;Secure'
-    });
+    (function () {
+      var cid = '';
+      try {
+        cid = localStorage.getItem('nesc_ga_cid_v1');
+        if (!cid) {
+          cid = Date.now() + '.' + Math.floor(Math.random() * 1e9);
+          localStorage.setItem('nesc_ga_cid_v1', cid);
+        }
+      } catch (_) {
+        cid = Date.now() + '.' + Math.floor(Math.random() * 1e9);
+      }
+      window.dataLayer = window.dataLayer || [];
+      window.gtag = function () { dataLayer.push(arguments); };
+      gtag('js', new Date());
+      gtag('config', 'G-2JW6BSFXQT', {
+        anonymize_ip: true,
+        storage: 'none',
+        client_id: cid,
+        page_location: 'https://nesc-protocol.vercel.app/',
+        page_title: 'NESC — Identità',
+        send_page_view: true
+      });
+    })();
   </script>
 </head>
 <body>
@@ -800,9 +814,11 @@
                     <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm" id="btnDrawOneDayCard">+ Pesca 1 carta</button>
                     <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm" id="btnDrawThreeDayCards">Mischia 3 carte</button>
                     <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnClearDayCards">Svuota</button>
+                    <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnToggleDayView">☰ Vista Lista Slot</button>
                   </div>
                 </div>
-                <div class="field-row">
+                <div class="sibilla-real-board" id="dayRealTableView"></div>
+                <div class="field-row hidden" id="daySlotSelectRow">
                   <div class="field-group field-grow">
                     <label for="dayCard1Select">1ª Carta (Causa / Radice)</label>
                     <select id="dayCard1Select" class="m3-input"></select>
@@ -2505,17 +2521,17 @@
       }
     })();
   </script>
-  <script src="auth-sync.js?v=89"></script>
-  <script src="lexicon.js?v=89"></script>
-  <script src="engine.js?v=89"></script>
-  <script src="tarot-art.js?v=89"></script>
-  <script src="charts.js?v=89"></script>
-  <script src="modules/session-prompts.js?v=89"></script>
-  <script src="modules/arcana-pro.js?v=89"></script>
-  <script src="modules/radar-triage.js?v=89"></script>
-  <script src="modules/war-room.js?v=89"></script>
-  <script src="modules/sibilla-deck.js?v=89"></script>
-  <script src="modules/pitagorica-map.js?v=89"></script>
-  <script src="app.js?v=89"></script>
+  <script src="auth-sync.js?v=90"></script>
+  <script src="lexicon.js?v=90"></script>
+  <script src="engine.js?v=90"></script>
+  <script src="tarot-art.js?v=90"></script>
+  <script src="charts.js?v=90"></script>
+  <script src="modules/session-prompts.js?v=90"></script>
+  <script src="modules/arcana-pro.js?v=90"></script>
+  <script src="modules/radar-triage.js?v=90"></script>
+  <script src="modules/war-room.js?v=90"></script>
+  <script src="modules/sibilla-deck.js?v=90"></script>
+  <script src="modules/pitagorica-map.js?v=90"></script>
+  <script src="app.js?v=90"></script>
 </body>
 </html>
