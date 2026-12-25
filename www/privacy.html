@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Privacy Policy — NESC Protocollo Karmico</title>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; background: #0c0c18; color: #eef2ff; margin: 0; padding: 24px 16px; line-height: 1.6; }
+    main { max-width: 760px; margin: 0 auto; background: #141628; border: 1px solid rgba(0,240,255,0.22); border-radius: 20px; padding: 24px; }
+    h1, h2 { color: #00f0ff; margin-top: 1.4rem; }
+    h1 { margin-top: 0; font-size: 1.5rem; }
+    h2 { font-size: 1.1rem; }
+    p, li { color: #cbd5e1; font-size: 0.95rem; }
+    a { color: #7dd3fc; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Informativa sulla Privacy — NESC Protocollo Karmico</h1>
+    <p><strong>Ultimo aggiornamento:</strong> 25 Dicembre 2026</p>
+    <p>NESC — Protocollo Karmico rispetta la privacy dell'utente e adotta un'architettura <strong>local-first</strong>.</p>
+
+    <h2>1. Dati salvati sul dispositivo</h2>
+    <p>I profili inseriti (nome, data di nascita, genere per l'adattamento grammaticale), i dossier, le note, i sogni, le stese e le preferenze grafiche vengono salvati esclusivamente nella memoria locale del dispositivo (<code>localStorage</code> / <code>Capacitor Preferences</code>). Nessun profilo personale viene inviato a server proprietari di NESC.</p>
+
+    <h2>2. Chiavi AI personali (BYOK)</h2>
+    <p>L'app funziona interamente offline. Se l'utente sceglie facoltativamente di inserire una propria chiave API (Google Gemini, OpenAI, Anthropic, Groq, OpenRouter o un proprio server cloud), la chiave resta salvata solo sul dispositivo, è esclusa dai file di backup <code>.json</code> e le richieste vengono inviate direttamente al provider scelto dall'utente secondo le rispettive informative sulla privacy.</p>
+
+    <h2>3. Telemetria anonima</h2>
+    <p>L'applicazione utilizza Google Analytics 4 (Measurement Protocol) senza cookie di profilazione pubblicitaria, esclusivamente per misurare l'utilizzo aggregato delle schermate e migliorare la stabilità dell'app. Non vengono mai inviati nomi, date di nascita, testi personali o chiavi API.</p>
+
+    <h2>4. Permessi Android</h2>
+    <ul>
+      <li><strong>Vibrazione (VIBRATE):</strong> per il feedback tattile alla navigazione (disattivabile nelle Impostazioni).</li>
+      <li><strong>Notifiche (POST_NOTIFICATIONS):</strong> solo se l'utente attiva il promemoria giornaliero opzionale.</li>
+      <li><strong>Archiviazione / Condivisione file:</strong> solo quando l'utente esporta volontariamente una scheda PNG o un backup <code>.json</code>.</li>
+    </ul>
+
+    <h2>5. Disclaimer</h2>
+    <p>NESC è uno strumento di organizzazione personale, riflessione simbolica e intrattenimento. Non fornisce consulenze mediche, psicologiche, legali o finanziarie.</p>
+
+    <h2>6. Contatti</h2>
+    <p>Per richieste sulla privacy è possibile aprire una segnalazione sul repository ufficiale: <a href="https://github.com/137MHz/nesc-protocol" target="_blank" rel="noopener">github.com/137MHz/nesc-protocol</a>.</p>
+  </main>
+</body>
+</html>

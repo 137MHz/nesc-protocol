@@ -32,10 +32,11 @@ if "signingConfigs {" not in text:
 if "signingConfig signingConfigs.release" not in text:
     text = re.sub(
         r"(\brelease\s*\{)",
-        r"\1\n            signingConfig signingConfigs.release",
+        r"\1\n            signingConfig signingConfigs.release\n            shrinkResources true",
         text,
         count=1,
     )
+text = re.sub(r"minifyEnabled\s+false", "minifyEnabled true", text)
 
 gradle_path.write_text(text, encoding="utf-8")
 print("Firma release configurata correttamente in android/app/build.gradle")

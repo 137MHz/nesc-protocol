@@ -7,7 +7,7 @@
 (function () {
   'use strict';
 
-  const CACHE_VERSION = 'nesc-m3-v100';
+  const CACHE_VERSION = 'nesc-m3-v104';
 
   function trackNescScreen(screenName) {
     try {
@@ -214,15 +214,26 @@
     readingTone: 'balanced'
   };
 
-  function triggerHapticTap() {
+  function triggerHapticTap(durationMs = 28) {
     if (appPrefs && appPrefs.hapticEnabled === false) return;
     const haptics = window.Capacitor?.Plugins?.Haptics;
-    if (haptics && typeof haptics.impact === 'function') {
-      haptics.impact({ style: 'LIGHT' }).catch(() => {});
-      return;
+    if (haptics) {
+      if (typeof haptics.vibrate === 'function') {
+        haptics.vibrate({ duration: durationMs }).catch(() => {
+          if (typeof haptics.impact === 'function') haptics.impact({ style: 'MEDIUM' }).catch(() => {});
+          if (navigator.vibrate) { try { navigator.vibrate(durationMs); } catch (_) {} }
+        });
+        return;
+      }
+      if (typeof haptics.impact === 'function') {
+        haptics.impact({ style: 'MEDIUM' }).catch(() => {
+          if (navigator.vibrate) { try { navigator.vibrate(durationMs); } catch (_) {} }
+        });
+        return;
+      }
     }
     if (navigator.vibrate) {
-      try { navigator.vibrate(12); } catch (_) {}
+      try { navigator.vibrate(durationMs); } catch (_) {}
     }
   }
 
@@ -1347,6 +1358,7 @@
     }
 
     if (scrollToPane) {
+      triggerHapticTap(22);
       const activePane = menuEl.querySelector(`.sub-pane#sub-${subTabKey}`) || menuEl.querySelector('.sub-pane.active');
       if (activePane) scrollToOpenedPane(activePane);
     }
@@ -4895,7 +4907,7 @@
 
     if ($('settingsMetaInfo') && window.NescLexicon?.getPhraseStats) {
       const st = NescLexicon.getPhraseStats();
-      $('settingsMetaInfo').textContent = `NESC v100 • ${st.total} varianti offline (${NescLexicon.version})`;
+      $('settingsMetaInfo').textContent = `NESC v104 • ${st.total} varianti offline (${NescLexicon.version})`;
     }
 
     try { switchMainMenu('registro', false, false); } catch (e) { console.error('Initial menu warning:', e); }

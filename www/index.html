@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Roboto+Mono:wght@400;500;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=100" />
+  <link rel="stylesheet" href="styles.css?v=104" />
   <!-- Google Analytics 4 via Measurement Protocol (sendBeacon + fetch, zero cookie) -->
   <script>
     (function () {
@@ -429,6 +429,7 @@
           </div>
 
           <div class="sub-pane hidden" id="sub-reg-grafici">
+            <div class="m3-card" id="nescPrecisionStatsBox" style="margin-bottom:0.9rem;"></div>
             <div class="m3-card m3-form" style="margin-bottom:0.9rem;">
               <div class="card-header-row">
                 <div>
@@ -1921,6 +1922,37 @@
         </div>
 
         <div class="sub-pane hidden" id="sub-oli-reset">
+          <div class="m3-card" id="olisticaFocusAudioCard" style="margin-bottom:0.85rem;">
+            <div class="card-header-row" style="margin-bottom:0.55rem;">
+              <div>
+                <span class="m3-overline">Audio Generativo 100% Offline</span>
+                <h3>Frequenze Focus &amp; Reset</h3>
+              </div>
+              <span class="m3-badge-tonal" id="focusAudioStatus">Pronto (100% offline)</span>
+            </div>
+            <div class="field-row align-end">
+              <div class="field-group field-grow">
+                <label for="selectFocusFreqMode">Frequenza / Suono</label>
+                <select id="selectFocusFreqMode" class="m3-input">
+                  <option value="432">432 Hz • Calma &amp; Radicamento</option>
+                  <option value="528">528 Hz • Centratura Mentale</option>
+                  <option value="pink">Rumore Rosa • Respiro Profondo</option>
+                </select>
+              </div>
+              <div class="field-group">
+                <label for="selectFocusMinutes">Durata</label>
+                <select id="selectFocusMinutes" class="m3-input">
+                  <option value="3" selected>3 min</option>
+                  <option value="5">5 min</option>
+                  <option value="10">10 min</option>
+                </select>
+              </div>
+              <div class="field-group">
+                <button type="button" class="m3-btn m3-btn-tonal" id="btnToggleFocusAudio">▶ Avvia Frequenza</button>
+              </div>
+            </div>
+          </div>
+
           <div class="m3-card m3-form" style="margin-bottom:0.85rem;">
             <div class="card-header-row">
               <div>
@@ -2252,6 +2284,46 @@
                 </div>
               </div>
             </section>
+
+            <section class="m3-card nesc-settings-group">
+              <div class="nesc-settings-group-head">
+                <div>
+                  <span class="m3-overline">Sicurezza &amp; Play Store</span>
+                  <h3>Blocco PIN &amp; Privacy</h3>
+                </div>
+              </div>
+              <div class="nesc-setting-row">
+                <div class="nesc-setting-info">
+                  <div class="nesc-setting-title">Blocco Privacy a PIN (4 cifre)</div>
+                  <div class="nesc-setting-sub">Richiede il PIN all'apertura dell'app per proteggere dossier, chat e sogni.</div>
+                </div>
+                <div class="nesc-setting-ctrl">
+                  <label class="nesc-switch" aria-label="Blocco PIN">
+                    <input type="checkbox" id="prefPinLockEnabled" />
+                    <span class="nesc-switch-track"></span>
+                  </label>
+                </div>
+              </div>
+              <div class="nesc-setting-row">
+                <div class="nesc-setting-info">
+                  <div class="nesc-setting-title">Imposta codice PIN</div>
+                  <div class="nesc-setting-sub">Inserisci 4 cifre numeriche e premi Salva PIN.</div>
+                </div>
+                <div class="nesc-setting-ctrl">
+                  <input type="password" inputmode="numeric" maxlength="4" id="inputPrefPinCode" class="m3-input" placeholder="••••" style="min-width:86px;width:86px;text-align:center;" />
+                  <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm" id="btnSavePrefPin">Salva PIN</button>
+                </div>
+              </div>
+              <div class="nesc-setting-row">
+                <div class="nesc-setting-info">
+                  <div class="nesc-setting-title">Informativa sulla Privacy</div>
+                  <div class="nesc-setting-sub">Documento trasparente per utenti e Google Play Console.</div>
+                </div>
+                <div class="nesc-setting-ctrl">
+                  <a href="privacy.html" target="_blank" rel="noopener" class="m3-btn m3-btn-outlined m3-btn-sm">Apri Privacy</a>
+                </div>
+              </div>
+            </section>
           </div>
         </div>
 
@@ -2532,7 +2604,7 @@
                   <span class="m3-overline">Manutenzione &amp; Dizionario</span>
                   <h3>Sistema &amp; Reset</h3>
                 </div>
-                <span class="m3-helper-text" id="settingsMetaInfo">NESC v100 • Dizionario combinatorio pronto</span>
+                <span class="m3-helper-text" id="settingsMetaInfo">NESC v104 • Dizionario combinatorio pronto</span>
               </div>
               <div class="nesc-setting-row">
                 <div class="nesc-setting-info">
@@ -2675,6 +2747,17 @@
       </div>    </section>
   </main>
 
+  <div id="nescPinLockOverlay" class="m3-modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Sblocco PIN NESC" style="z-index:9999;">
+    <div class="m3-dialog" style="max-width:360px;text-align:center;">
+      <span class="m3-overline">Accesso Protetto</span>
+      <h3 style="margin:0.25rem 0 0.5rem;">Inserisci PIN NESC</h3>
+      <p class="m3-helper-text" style="margin-bottom:0.85rem;">Inserisci il tuo codice a 4 cifre per sbloccare l'app.</p>
+      <input type="password" inputmode="numeric" maxlength="4" id="inputUnlockPin" class="m3-input" placeholder="••••" style="text-align:center;font-size:1.35rem;letter-spacing:0.35rem;margin-bottom:0.65rem;" />
+      <div id="pinUnlockError" class="m3-helper-text hidden" style="color:#ff5c7c;margin-bottom:0.55rem;">PIN non valido.</div>
+      <button type="button" class="m3-btn m3-btn-filled" id="btnUnlockPin" style="width:100%;">Sblocca</button>
+    </div>
+  </div>
+
   <div id="nescToastContainer" class="nesc-toast-container" aria-live="polite"></div>
 
   <div id="nescAudioPlayer" class="nesc-audio-player hidden" role="region" aria-label="Lettore vocale Nesc">
@@ -2765,18 +2848,19 @@
       }
     })();
   </script>
-  <script src="auth-sync.js?v=100"></script>
-  <script src="lexicon.js?v=100"></script>
-  <script src="engine.js?v=100"></script>
-  <script src="tarot-art.js?v=100"></script>
-  <script src="charts.js?v=100"></script>
-  <script src="modules/session-prompts.js?v=100"></script>
-  <script src="modules/arcana-pro.js?v=100"></script>
-  <script src="modules/radar-triage.js?v=100"></script>
-  <script src="modules/war-room.js?v=100"></script>
-  <script src="modules/sibilla-deck.js?v=100"></script>
-  <script src="modules/pitagorica-map.js?v=100"></script>
-  <script src="modules/card-export.js?v=100"></script>
-  <script src="app.js?v=100"></script>
+  <script src="auth-sync.js?v=104"></script>
+  <script src="lexicon.js?v=104"></script>
+  <script src="engine.js?v=104"></script>
+  <script src="tarot-art.js?v=104"></script>
+  <script src="charts.js?v=104"></script>
+  <script src="modules/session-prompts.js?v=104"></script>
+  <script src="modules/arcana-pro.js?v=104"></script>
+  <script src="modules/radar-triage.js?v=104"></script>
+  <script src="modules/war-room.js?v=104"></script>
+  <script src="modules/sibilla-deck.js?v=104"></script>
+  <script src="modules/pitagorica-map.js?v=104"></script>
+  <script src="modules/card-export.js?v=104"></script>
+  <script src="modules/nesc-plus.js?v=104"></script>
+  <script src="app.js?v=104"></script>
 </body>
 </html>
