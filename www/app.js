@@ -7,17 +7,12 @@
 (function () {
   'use strict';
 
-  const CACHE_VERSION = 'nesc-m3-v90';
+  const CACHE_VERSION = 'nesc-m3-v91';
 
   function trackNescScreen(screenName) {
     try {
-      if (typeof window.gtag === 'function' && screenName) {
-        const cleanPath = String(screenName).replace(/[^a-z0-9/_-]/gi, '');
-        window.gtag('event', 'page_view', {
-          page_title: `NESC • ${cleanPath}`,
-          page_location: `https://nesc-protocol.vercel.app/${cleanPath}`,
-          page_path: `/${cleanPath}`
-        });
+      if (typeof window.nescGaTrack === 'function' && screenName) {
+        window.nescGaTrack(screenName);
       }
     } catch (_) {}
   }
@@ -4672,7 +4667,7 @@
 
     if ($('settingsMetaInfo') && window.NescLexicon?.getPhraseStats) {
       const st = NescLexicon.getPhraseStats();
-      $('settingsMetaInfo').textContent = `NESC v90 • ${st.total} varianti offline (${NescLexicon.version})`;
+      $('settingsMetaInfo').textContent = `NESC v91 • ${st.total} varianti offline (${NescLexicon.version})`;
     }
 
     switchMainMenu('registro', false, false);

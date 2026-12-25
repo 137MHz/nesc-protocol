@@ -874,7 +874,7 @@
   loadCachedRemoteLexicon();
 
   global.NescLexicon = {
-    version: 'v90',
+    version: 'v91',
     pick,
     composeTriad,
     applyVars,
