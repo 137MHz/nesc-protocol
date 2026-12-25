@@ -4666,3 +4666,417 @@ input[type="time"].m3-input::-webkit-calendar-picker-indicator {
 [data-theme^="psy-"] .m3-btn-filled {
   animation: psyHuePulse 5s ease-in-out infinite;
 }
+
+/* Glitch stile titolo su tile selezionate e riquadri attivi */
+.nesc-nav-tile.active {
+  box-shadow: 0 0 14px color-mix(in srgb, var(--glitch-cyan) 28%, transparent), inset 0 0 0 1px color-mix(in srgb, var(--glitch-cyan) 55%, transparent);
+}
+.nesc-nav-tile.active .nesc-tile-title {
+  text-shadow: -1px 0 var(--glitch-cyan), 1px 0 var(--glitch-magenta);
+  animation: nescTileGlitchPulse 3.6s steps(2, end) infinite;
+}
+.sub-pane.active > .m3-card:first-child {
+  border-color: color-mix(in srgb, var(--glitch-cyan) 36%, var(--md-outline-variant));
+  box-shadow: 0 0 18px color-mix(in srgb, var(--glitch-cyan) 10%, transparent);
+}
+.sub-pane.active > .m3-card:first-child h2,
+.sub-pane.active > .m3-card:first-child h3 {
+  text-shadow: -1px 0 color-mix(in srgb, var(--glitch-cyan) 65%, transparent), 1px 0 color-mix(in srgb, var(--glitch-magenta) 55%, transparent);
+}
+@keyframes nescTileGlitchPulse {
+  0%, 92%, 100% { transform: none; text-shadow: -1px 0 var(--glitch-cyan), 1px 0 var(--glitch-magenta); }
+  94% { transform: translateX(1px); text-shadow: -2px 0 var(--glitch-magenta), 2px 0 var(--glitch-cyan); }
+  96% { transform: translateX(-1px); text-shadow: 2px 0 var(--glitch-cyan), -1px 0 var(--glitch-magenta); }
+}
+
+/* Memoria Dossier & Check-in Oracolo di Oggi */
+.nesc-recall-chip {
+  margin-top: 0.75rem;
+  padding: 0.55rem 0.75rem;
+  border-radius: 10px;
+  font-size: 0.76rem;
+  line-height: 1.4;
+  background: color-mix(in srgb, var(--md-secondary-container) 55%, transparent);
+  border: 1px dashed color-mix(in srgb, var(--md-secondary) 45%, transparent);
+  color: var(--md-on-surface);
+}
+.oracle-checkin-row {
+  margin-top: 0.75rem;
+  padding-top: 0.65rem;
+  border-top: 1px solid var(--md-outline-variant);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+/* =========================================================
+   SISTEMA & IMPOSTAZIONI (Stile Pixel Settings Pulito)
+   ========================================================= */
+.nesc-settings-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+.nesc-settings-group {
+  padding: 0 !important;
+  overflow: hidden;
+}
+.nesc-settings-group-head {
+  padding: 0.85rem 1rem 0.55rem;
+  border-bottom: 1px solid var(--md-outline-variant);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.nesc-settings-group-head h3 {
+  margin: 0.1rem 0 0;
+  font-size: 0.98rem;
+}
+.nesc-setting-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.85rem;
+  padding: 0.78rem 1rem;
+  border-bottom: 1px solid color-mix(in srgb, var(--md-outline-variant) 55%, transparent);
+}
+.nesc-setting-row:last-child {
+  border-bottom: none;
+}
+.nesc-setting-row.is-column {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.55rem;
+}
+.nesc-setting-info {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.nesc-setting-title {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--md-on-surface);
+  line-height: 1.25;
+}
+.nesc-setting-sub {
+  font-size: 0.74rem;
+  color: var(--md-on-surface-variant);
+  margin-top: 0.16rem;
+  line-height: 1.35;
+}
+.nesc-setting-ctrl {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+.nesc-setting-ctrl .m3-input {
+  width: auto;
+  min-width: 132px;
+  max-width: 175px;
+  padding: 0.36rem 0.6rem;
+  font-size: 0.78rem;
+}
+.nesc-switch {
+  position: relative;
+  display: inline-block;
+  width: 46px;
+  height: 26px;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+.nesc-switch input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+  position: absolute;
+}
+.nesc-switch-track {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background: var(--md-surface-highest);
+  border: 1px solid var(--md-outline);
+  transition: background 0.18s ease, border-color 0.18s ease;
+}
+.nesc-switch-track::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--md-on-surface-variant);
+  transition: transform 0.18s ease, background 0.18s ease;
+}
+.nesc-switch input:checked + .nesc-switch-track {
+  background: var(--md-primary);
+  border-color: var(--md-primary);
+}
+.nesc-switch input:checked + .nesc-switch-track::after {
+  transform: translateX(20px);
+  background: var(--md-on-primary);
+}
+
+/* Barra pillole compatta per categorie Temi */
+.nesc-filter-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin-bottom: 0.85rem;
+}
+.nesc-filter-pill {
+  appearance: none;
+  border: 1px solid var(--md-outline-variant);
+  background: var(--md-surface-container);
+  color: var(--md-on-surface-variant);
+  border-radius: 999px;
+  padding: 0.44rem 0.85rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.nesc-filter-pill.active {
+  background: var(--md-primary-container);
+  color: var(--md-on-primary-container);
+  border-color: var(--md-primary);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--glitch-cyan) 22%, transparent);
+}
+
+/* Accordion Guide Provider AI */
+.nesc-guides-accordion {
+  border-radius: 16px;
+}
+.nesc-guides-summary {
+  list-style: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  font-weight: 700;
+  font-size: 0.92rem;
+  color: var(--md-on-surface);
+}
+.nesc-guides-summary::-webkit-details-marker {
+  display: none;
+}
+
+/* Disattivazione effetti glitch se l'utente li spegne in Preferenze */
+body.nesc-no-glitch .m3-glitch::before,
+body.nesc-no-glitch .m3-glitch::after,
+body.nesc-no-glitch .nesc-nav-tile.active .nesc-tile-title,
+body.nesc-no-glitch .glitch-burst {
+  animation: none !important;
+  text-shadow: none !important;
+}
+body.nesc-no-glitch .m3-glitch::before,
+body.nesc-no-glitch .m3-glitch::after {
+  display: none !important;
+}
+
+/* Banner Tiles stile Screenshot B (Tavolo Tattico) */
+.nesc-tile-grid.nesc-banner-grid {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 0.62rem !important;
+}
+.nesc-nav-tile.nesc-banner-tile {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 0.75rem !important;
+  padding: 0.68rem 0.85rem !important;
+  border-radius: 20px !important;
+  min-height: 74px !important;
+  width: 100% !important;
+  text-align: left !important;
+}
+.nesc-banner-left {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.nesc-banner-tile .nesc-tile-badge {
+  width: 44px;
+  height: 44px;
+  border-radius: 13px;
+  flex-shrink: 0;
+}
+.nesc-banner-tile .nesc-tile-title {
+  font-size: 0.96rem;
+  font-weight: 700;
+}
+.nesc-banner-sub {
+  display: block;
+  font-size: 0.73rem;
+  color: var(--md-on-surface-variant);
+  margin-top: 0.14rem;
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.nesc-banner-tarot {
+  display: flex;
+  align-items: center;
+  gap: 0.52rem;
+  padding: 0.34rem 0.48rem;
+  border-radius: 14px;
+  border: 1px solid var(--md-outline-variant);
+  background: color-mix(in srgb, var(--md-surface-low) 88%, transparent);
+  flex-shrink: 0;
+}
+.nesc-banner-tarot .ctx-tarot-info {
+  text-align: right;
+}
+.nesc-banner-tarot .ctx-tarot-frame {
+  width: 34px;
+  height: 50px;
+}
+@media (max-width: 460px) {
+  .nesc-banner-tarot .ctx-tarot-info {
+    display: none;
+  }
+}
+
+/* ==========================================================================
+   MATERIAL 3 EXPRESSIVE + EFFETTI CYBER-ESOTERICI (v98)
+   ========================================================================== */
+
+/* 1. Floating Dock a pillola in vetro */
+.pixel-bottom-dock {
+  left: 10px !important;
+  right: 10px !important;
+  bottom: calc(8px + env(safe-area-inset-bottom, 0px)) !important;
+  width: auto !important;
+  border-radius: 26px !important;
+  border: 1px solid color-mix(in srgb, var(--md-outline-variant) 85%, transparent) !important;
+  background: color-mix(in srgb, var(--topbar-bg, var(--md-surface-container)) 82%, transparent) !important;
+  backdrop-filter: blur(18px) saturate(1.35) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(1.35) !important;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.06) !important;
+}
+.pixel-dock-item .pixel-dock-pill {
+  transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.2s ease, box-shadow 0.2s ease !important;
+}
+.pixel-dock-item.active .pixel-dock-pill {
+  transform: translateY(-2px) scale(1.06);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--glitch-cyan) 28%, transparent);
+}
+
+/* 2. Superfici tonali M3 Expressive */
+.m3-card {
+  border-radius: 24px !important;
+  transition: border-color 0.22s ease, box-shadow 0.22s ease, transform 0.2s ease;
+}
+.sub-pane.active > .m3-card:last-child:not(:first-child) {
+  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.22);
+}
+
+/* 3. Bottom Sheet & Modali con Blur + Drag Handle */
+.m3-modal-backdrop {
+  backdrop-filter: blur(10px) saturate(1.2);
+  -webkit-backdrop-filter: blur(10px) saturate(1.2);
+}
+.m3-dialog {
+  border-radius: 28px !important;
+  box-shadow: 0 20px 54px rgba(0, 0, 0, 0.52) !important;
+}
+.m3-dialog::before {
+  content: '';
+  display: block;
+  width: 38px;
+  height: 4px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--md-on-surface-variant) 42%, transparent);
+  margin: -0.2rem auto 0.65rem;
+}
+
+/* 4. Staggered Reveal + Riflesso Olografico + Flip 3D sulle Carte */
+@keyframes nescCardReveal {
+  0% { opacity: 0; transform: translateY(10px) scale(0.94); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+.cc-slot-cell,
+.sib-table-cell {
+  position: relative;
+  overflow: hidden;
+  animation: nescCardReveal 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.cc-slot-cell:nth-child(2), .sib-table-cell:nth-child(2) { animation-delay: 40ms; }
+.cc-slot-cell:nth-child(3), .sib-table-cell:nth-child(3) { animation-delay: 80ms; }
+.cc-slot-cell:nth-child(4), .sib-table-cell:nth-child(4) { animation-delay: 120ms; }
+.cc-slot-cell:nth-child(5), .sib-table-cell:nth-child(5) { animation-delay: 160ms; }
+.cc-slot-cell:nth-child(6), .sib-table-cell:nth-child(6) { animation-delay: 200ms; }
+.cc-slot-cell:nth-child(7), .sib-table-cell:nth-child(7) { animation-delay: 240ms; }
+.cc-slot-cell:nth-child(8), .sib-table-cell:nth-child(8) { animation-delay: 280ms; }
+.cc-slot-cell:nth-child(9), .sib-table-cell:nth-child(9) { animation-delay: 320ms; }
+.cc-slot-cell:nth-child(n+10), .sib-table-cell:nth-child(n+10) { animation-delay: 360ms; }
+
+.cc-slot-cell::after,
+.sib-table-cell::after {
+  content: '';
+  position: absolute;
+  inset: -40%;
+  background: linear-gradient(115deg, transparent 38%, rgba(255, 255, 255, 0.14) 50%, transparent 62%);
+  transform: translateX(-100%) rotate(12deg);
+  transition: transform 0.55s ease;
+  pointer-events: none;
+}
+.cc-slot-cell:hover::after,
+.cc-slot-cell:active::after,
+.sib-table-cell:hover::after,
+.sib-table-cell:active::after {
+  transform: translateX(100%) rotate(12deg);
+}
+
+.cc-slot-art:empty,
+.cc-slot-art span {
+  opacity: 0.72;
+}
+
+@keyframes nescFlip3d {
+  0% { transform: perspective(900px) rotateY(0deg) scale(1); }
+  50% { transform: perspective(900px) rotateY(90deg) scale(1.04); }
+  100% { transform: perspective(900px) rotateY(0deg) scale(1); }
+}
+.nesc-card-flip {
+  animation: nescFlip3d 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* 5. Material Ripple Wave su Tile, Pulsanti & Dock */
+.nesc-nav-tile,
+.m3-btn,
+.pixel-dock-item {
+  position: relative;
+  overflow: hidden;
+}
+.nesc-ripple-wave {
+  position: absolute;
+  border-radius: 50%;
+  transform: scale(0);
+  background: color-mix(in srgb, var(--glitch-cyan, var(--md-primary)) 32%, transparent);
+  animation: nescRippleAnim 0.48s cubic-bezier(0.2, 0.6, 0.3, 1) forwards;
+  pointer-events: none;
+  z-index: 1;
+}
+@keyframes nescRippleAnim {
+  to {
+    transform: scale(2.6);
+    opacity: 0;
+  }
+}
+
+body.nesc-no-glitch .cc-slot-cell,
+body.nesc-no-glitch .sib-table-cell,
+body.nesc-no-glitch .nesc-ripple-wave {
+  animation: none !important;
+}

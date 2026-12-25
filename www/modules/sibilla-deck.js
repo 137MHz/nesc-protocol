@@ -774,6 +774,7 @@ ${proto.protocol}`;
         e.stopPropagation();
         const mode = btn.getAttribute('data-sibilla-nav') || 'piramide10';
         activateSibillaSpreadPane(mode);
+        global.NescBridge?.scrollToPane?.(document.getElementById('sub-tar-sibilla'));
       });
     });
 
@@ -804,6 +805,17 @@ ${proto.protocol}`;
 
     document.getElementById('btnTtsSibilla')?.addEventListener('click', (e) => {
       global.NescBridge?.speak(document.getElementById('sibillaNarrative')?.innerText || '', e.currentTarget);
+    });
+    document.getElementById('btnExportSibillaPng')?.addEventListener('click', () => {
+      const active = getActiveSibillaItems(true);
+      const cfg = SIBILLA_SPREADS[currentSibillaMode] || SIBILLA_SPREADS.piramide10;
+      const q = document.getElementById('inputSibillaQuestion')?.value.trim() || cfg.label;
+      global.NescCardExport?.exportReadingCard({
+        title: q,
+        subtitle: `Vera Sibilla (${cfg.label}) • ${new Date().toLocaleDateString('it-IT')}`,
+        cards: active,
+        text: document.getElementById('sibillaNarrative')?.innerText || ''
+      });
     });
     document.getElementById('btnSendSibillaToPanel')?.addEventListener('click', () => {
       global.NescBridge?.sendToPanel(document.getElementById('sibillaNarrative')?.innerText || '');

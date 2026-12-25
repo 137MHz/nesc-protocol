@@ -871,10 +871,44 @@
     };
   }
 
+  /* Espansione varianti v92: arricchisce i bucket principali per ridurre le ripetizioni offline */
+  const EXTRA_OPENERS_WORK = [
+    'Guardando ai fatti nudi di lavoro, consegne e responsabilità sul tavolo',
+    'Senza girarci intorno: qui si misura chi produce risultati e chi fa solo rumore',
+    'Nel punto in cui la teoria finisce e restano solo tempi, costi e qualità del lavoro',
+    'Mettendo sul tavolo scadenze, priorità e margini di manovra reali'
+  ];
+  const EXTRA_OPENERS_MONEY = [
+    'Conti alla mano, guardando solo ciò che porta margine netto e ciò che drena cassa',
+    'Sul piano freddo dei soldi, degli incassi sicuri e delle spese da tagliare',
+    'Dove ogni promessa si pesa in euro reali, tempi di pagamento e rischio',
+    'Senza illusioni sui numeri: conta solo quello che entra davvero sul conto'
+  ];
+  const EXTRA_OPENERS_DECISION = [
+    'Davanti al bivio attuale, togliendo di mezzo alibi e mezze misure',
+    'Con lucidità chirurgica: una scelta netta vale più di dieci compromessi zoppi',
+    'Sul tavolo della decisione, dove ogni rinvio ha già un costo nascosto',
+    'Guardando le conseguenze concrete di ogni mossa prima di muovere un dito'
+  ];
+  if (BALLISTIC?.domainOpeners) {
+    BALLISTIC.domainOpeners.lavoro.push(...EXTRA_OPENERS_WORK);
+    BALLISTIC.domainOpeners.soldi.push(...EXTRA_OPENERS_MONEY);
+    if (Array.isArray(BALLISTIC.domainOpeners.decisione)) {
+      BALLISTIC.domainOpeners.decisione.push(...EXTRA_OPENERS_DECISION);
+    }
+  }
+  if (Array.isArray(CELTIC?.verdicts)) {
+    CELTIC.verdicts.push(
+      'Il tavolo è chiaro: meno parole, più taglio netto sul nodo che frena.',
+      'La direzione regge, ma devi proteggere i confini prima di accelerare.',
+      'Non cercare conferme fuori: la leva decisiva è già nelle tue mani.'
+    );
+  }
+
   loadCachedRemoteLexicon();
 
   global.NescLexicon = {
-    version: 'v91',
+    version: 'v98',
     pick,
     composeTriad,
     applyVars,
