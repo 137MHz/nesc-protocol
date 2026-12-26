@@ -3861,6 +3861,7 @@ select.m3-input:focus {
     scroll-snap-type: x mandatory !important;
     scroll-behavior: smooth;
     -webkit-overflow-scrolling: touch;
+    touch-action: pan-x pan-y;
     gap: 0.72rem !important;
     padding: 0.15rem 0.1rem 0.45rem !important;
     scrollbar-width: none;
@@ -3879,57 +3880,12 @@ select.m3-input:focus {
   }
 }
 
-/* 4. Header di Sezione "Collapsible" (Compattazione automatica allo scroll) */
+/* 4. Header di Sezione stabile (nessun resize/sticky allo scroll per evitare salti su mobile) */
 .section-esoteric-header {
-  position: sticky;
-  top: calc(60px + env(safe-area-inset-top, 0px));
-  z-index: 850;
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  background: color-mix(in srgb, var(--md-surface-container) 92%, transparent);
-  transition: padding 0.2s cubic-bezier(0.22, 1, 0.36, 1), border-radius 0.2s ease, box-shadow 0.2s ease;
-}
-.sec-sigil-badge,
-.sec-sigil-svg,
-.ctx-tarot-frame,
-.ctx-tarot-btn {
-  transition: width 0.2s cubic-bezier(0.22, 1, 0.36, 1), height 0.2s cubic-bezier(0.22, 1, 0.36, 1), padding 0.2s ease;
-}
-
-body.is-scrolled .section-esoteric-header {
-  padding: 0.38rem 0.72rem !important;
-  border-radius: 15px !important;
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.34);
-  border-color: rgba(0, 240, 255, 0.26);
-}
-body.is-scrolled .sec-sigil-badge {
-  width: 32px !important;
-  height: 32px !important;
-  border-radius: 9px !important;
-}
-body.is-scrolled .sec-sigil-svg {
-  width: 22px !important;
-  height: 22px !important;
-}
-body.is-scrolled .sec-sigil-code,
-body.is-scrolled .sec-tarot-reason,
-body.is-scrolled .ctx-tarot-kicker {
-  display: none !important;
-}
-body.is-scrolled .sec-sigil-title {
-  font-size: 0.86rem !important;
-}
-body.is-scrolled .ctx-tarot-btn {
-  padding: 0.2rem 0.34rem 0.2rem 0.55rem !important;
-  border-radius: 11px !important;
-}
-body.is-scrolled .ctx-tarot-frame {
-  width: 28px !important;
-  height: 42px !important;
-  border-radius: 5px !important;
-}
-body.is-scrolled .ctx-tarot-name {
-  font-size: 0.68rem !important;
+  position: relative;
+  top: auto;
+  z-index: 1;
+  background: color-mix(in srgb, var(--md-surface-container) 96%, var(--md-bg));
 }
 
 
@@ -3999,20 +3955,11 @@ body.app-paused *::after,
   will-change: auto !important;
 }
 
-/* 7. Isolamento layout e contenimento rendering per liste lunghe e pannelli secondari */
+/* 7. Isolamento layout per liste lunghe senza content-visibility (evita salti di scroll) */
 .life-map-list,
 .history-list,
 .arcana-gallery-grid {
-  contain: content;
-}
-.map-row,
-.history-item,
-.arcana-gallery-item {
-  content-visibility: auto;
-  contain-intrinsic-size: auto 48px;
-}
-.arcana-gallery-item {
-  contain-intrinsic-size: 130px 215px;
+  contain: layout style;
 }
 
 

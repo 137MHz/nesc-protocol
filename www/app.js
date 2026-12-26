@@ -214,20 +214,20 @@
     readingTone: 'balanced'
   };
 
-  function triggerHapticTap(durationMs = 35) {
+  function triggerHapticTap(durationMs = 50) {
     if (appPrefs && appPrefs.hapticEnabled === false) return;
-    const ms = Math.max(35, Number(durationMs) || 35);
+    const ms = Math.max(45, Number(durationMs) || 50);
     const haptics = window.Capacitor?.Plugins?.Haptics;
     if (haptics) {
-      if (typeof haptics.impact === 'function') {
-        haptics.impact({ style: 'MEDIUM' }).catch(() => {
-          if (typeof haptics.vibrate === 'function') haptics.vibrate({ duration: ms }).catch(() => {});
+      if (typeof haptics.vibrate === 'function') {
+        haptics.vibrate({ duration: ms }).catch(() => {
+          if (typeof haptics.impact === 'function') haptics.impact({ style: 'HEAVY' }).catch(() => {});
           if (navigator.vibrate) { try { navigator.vibrate(ms); } catch (_) {} }
         });
         return;
       }
-      if (typeof haptics.vibrate === 'function') {
-        haptics.vibrate({ duration: ms }).catch(() => {
+      if (typeof haptics.impact === 'function') {
+        haptics.impact({ style: 'HEAVY' }).catch(() => {
           if (navigator.vibrate) { try { navigator.vibrate(ms); } catch (_) {} }
         });
         return;
@@ -1373,6 +1373,9 @@
     trackNescScreen(`${menuEl.id.replace('menu-', '')}/${subTabKey}`);
 
     try {
+      if (subTabKey === 'reg-sinastria') {
+        populateSynastryProfilesSelect();
+      }
       if (subTabKey === 'reg-mappa-pitagorica') {
         window.NescPitagoricaMap?.refresh?.();
       }
@@ -5200,7 +5203,7 @@
     bindBottomSheetSwipeDismiss('arcanaModal', 'arcanaModalDialog', true);
     bindBottomSheetSwipeDismiss('accountDrawer', 'accountDrawerDialog', false);
 
-    // Collapsible Section Headers on scroll (with hysteresis to avoid jitter)
+    // Scroll progress bar (GPU scaleX, senza compattazione header per zero rimbalzi)
     let scrollHeaderTicking = false;
     window.addEventListener(
       'scroll',
@@ -5211,15 +5214,6 @@
           scrollHeaderTicking = false;
           const y = window.scrollY || window.pageYOffset || 0;
           const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
-          if (maxScroll <= 160) {
-            if (document.body.classList.contains('is-scrolled')) {
-              document.body.classList.remove('is-scrolled');
-            }
-          } else if (y > 120 && !document.body.classList.contains('is-scrolled')) {
-            document.body.classList.add('is-scrolled');
-          } else if (y < 20 && document.body.classList.contains('is-scrolled')) {
-            document.body.classList.remove('is-scrolled');
-          }
           const progEl = $('topbarScrollProgress');
           if (progEl) {
             const ratio = maxScroll > 0 ? Math.min(1, Math.max(0, y / maxScroll)) : 0;
@@ -6794,6 +6788,7 @@
       renderCardsHud: renderLiveCardsHud,
       renderLockedCardsBanner,
       toast: showToast,
+      haptic: (ms) => triggerHapticTap(ms),
       getProfile: () => currentProfile,
       getAppPrefs: () => ({ ...appPrefs }),
       scrollToPane: (el) => scrollToOpenedPane(el),

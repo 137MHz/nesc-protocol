@@ -810,9 +810,11 @@ ${proto.protocol}`;
           sibPane.classList.remove('active');
           btn.classList.remove('active');
           clearAllCardBoards();
+          global.NescBridge?.haptic?.(45);
           return;
         }
         activateSibillaSpreadPane(mode);
+        global.NescBridge?.haptic?.(45);
         global.NescBridge?.scrollToPane?.(sibPane);
       });
     });
