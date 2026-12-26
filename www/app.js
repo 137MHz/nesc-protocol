@@ -5210,15 +5210,19 @@
         requestAnimationFrame(() => {
           scrollHeaderTicking = false;
           const y = window.scrollY || window.pageYOffset || 0;
-          if (y > 64 && !document.body.classList.contains('is-scrolled')) {
+          const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+          if (maxScroll <= 160) {
+            if (document.body.classList.contains('is-scrolled')) {
+              document.body.classList.remove('is-scrolled');
+            }
+          } else if (y > 120 && !document.body.classList.contains('is-scrolled')) {
             document.body.classList.add('is-scrolled');
-          } else if (y < 22 && document.body.classList.contains('is-scrolled')) {
+          } else if (y < 20 && document.body.classList.contains('is-scrolled')) {
             document.body.classList.remove('is-scrolled');
           }
           const progEl = $('topbarScrollProgress');
           if (progEl) {
-            const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
-            const ratio = Math.min(1, Math.max(0, y / maxScroll));
+            const ratio = maxScroll > 0 ? Math.min(1, Math.max(0, y / maxScroll)) : 0;
             progEl.style.transform = `scaleX(${ratio.toFixed(3)})`;
           }
         });
