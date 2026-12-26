@@ -213,6 +213,8 @@
     }));
     for (let i = 0; i < 10; i++) syncTreeSlotVisual(i, true);
     renderTreeRealTableAndHud();
+    global.NescBridge?.triggerBoardEffects?.(document.getElementById('treeRealTableView'), '.tree-node-cell .cc-slot-art');
+    global.NescBridge?.triggerBoardEffects?.(document.getElementById('treeOfLifeGrid'), '.celtic-slot-thumb');
     syncContextualCardFromTree();
   }
 
@@ -480,16 +482,6 @@ ${gateObj.price} Se resti fermo a metà del guado, paghi il logorio del blocco s
     });
     document.getElementById('btnTtsTree')?.addEventListener('click', (e) => {
       global.NescBridge?.speak(document.getElementById('treeNarrative')?.innerText || '', e.currentTarget);
-    });
-    document.getElementById('btnExportTreePng')?.addEventListener('click', () => {
-      const active = getActiveTreeCards(true);
-      const q = document.getElementById('inputTreeQuestion')?.value.trim() || 'Albero della Vita';
-      global.NescCardExport?.exportReadingCard({
-        title: q,
-        subtitle: `Albero della Vita • ${new Date().toLocaleDateString('it-IT')}`,
-        cards: active,
-        text: document.getElementById('treeNarrative')?.innerText || ''
-      });
     });
     document.getElementById('btnSendTreeToPanel')?.addEventListener('click', () => {
       global.NescBridge?.sendToPanel(document.getElementById('treeNarrative')?.innerText || '');

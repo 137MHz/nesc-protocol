@@ -543,10 +543,10 @@
       .map(
         (r) => `
         <tr data-pita-code="${esc(r.id)}" data-pita-digit="${r.digit}" style="cursor:pointer;">
-          <td><strong>${esc(r.id)}</strong></td>
-          <td>${esc(r.role)}</td>
-          <td><code>${esc(r.origin)}</code></td>
-          <td>${esc(r.friction)}</td>
+          <td class="pita-cell-num"><strong>${esc(r.id)}</strong></td>
+          <td class="pita-cell-role">${esc(r.role)}</td>
+          <td class="pita-cell-origin"><code>${esc(r.origin)}</code></td>
+          <td class="pita-cell-friction">${esc(r.friction)}</td>
         </tr>`
       )
       .join('');

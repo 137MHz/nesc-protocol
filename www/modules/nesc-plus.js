@@ -200,21 +200,54 @@
     if (chk) chk.checked = Boolean(prefs.enabled && prefs.pin);
     if (inp && prefs.pin) inp.value = prefs.pin;
 
-    if (prefs.enabled && /^\d{4}$/.test(prefs.pin) && overlay) {
-      overlay.classList.remove('hidden');
-      const tryUnlock = () => {
-        if ((unlockInp?.value || '').trim() === prefs.pin) {
-          overlay.classList.add('hidden');
-          if (unlockErr) unlockErr.classList.add('hidden');
-        } else if (unlockErr) {
-          unlockErr.classList.remove('hidden');
+    const showLockIfEnabled = () => {
+      const cur = loadPinPrefs();
+      if (cur.enabled && /^\d{4}$/.test(cur.pin) && overlay) {
+        if (unlockInp) unlockInp.value = '';
+        if (unlockErr) unlockErr.classList.add('hidden');
+        overlay.classList.remove('hidden');
+        setTimeout(() => unlockInp?.focus?.(), 60);
+      }
+    };
+
+    const tryUnlock = () => {
+      const cur = loadPinPrefs();
+      if ((unlockInp?.value || '').trim() === cur.pin) {
+        overlay?.classList.add('hidden');
+        if (unlockErr) unlockErr.classList.add('hidden');
+        if (unlockInp) unlockInp.value = '';
+      } else if (unlockErr) {
+        unlockErr.classList.remove('hidden');
+      }
+    };
+
+    unlockBtn?.addEventListener('click', tryUnlock);
+    unlockInp?.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') tryUnlock();
+    });
+
+    showLockIfEnabled();
+
+    let wasHidden = false;
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') {
+        wasHidden = true;
+      } else if (document.visibilityState === 'visible' && wasHidden) {
+        wasHidden = false;
+        showLockIfEnabled();
+      }
+    });
+
+    try {
+      global.Capacitor?.Plugins?.App?.addListener?.('appStateChange', (state) => {
+        if (state && state.isActive === false) {
+          wasHidden = true;
+        } else if (state && state.isActive === true && wasHidden) {
+          wasHidden = false;
+          showLockIfEnabled();
         }
-      };
-      unlockBtn?.addEventListener('click', tryUnlock);
-      unlockInp?.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') tryUnlock();
       });
-    }
+    } catch (_) {}
 
     chk?.addEventListener('change', () => {
       const cur = loadPinPrefs();

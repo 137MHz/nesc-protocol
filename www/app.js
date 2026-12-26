@@ -7,7 +7,7 @@
 (function () {
   'use strict';
 
-  const CACHE_VERSION = 'nesc-m3-v105';
+  const CACHE_VERSION = 'nesc-m3-v104';
 
   function trackNescScreen(screenName) {
     try {
@@ -214,26 +214,27 @@
     readingTone: 'balanced'
   };
 
-  function triggerHapticTap(durationMs = 28) {
+  function triggerHapticTap(durationMs = 35) {
     if (appPrefs && appPrefs.hapticEnabled === false) return;
+    const ms = Math.max(35, Number(durationMs) || 35);
     const haptics = window.Capacitor?.Plugins?.Haptics;
     if (haptics) {
-      if (typeof haptics.vibrate === 'function') {
-        haptics.vibrate({ duration: durationMs }).catch(() => {
-          if (typeof haptics.impact === 'function') haptics.impact({ style: 'MEDIUM' }).catch(() => {});
-          if (navigator.vibrate) { try { navigator.vibrate(durationMs); } catch (_) {} }
+      if (typeof haptics.impact === 'function') {
+        haptics.impact({ style: 'MEDIUM' }).catch(() => {
+          if (typeof haptics.vibrate === 'function') haptics.vibrate({ duration: ms }).catch(() => {});
+          if (navigator.vibrate) { try { navigator.vibrate(ms); } catch (_) {} }
         });
         return;
       }
-      if (typeof haptics.impact === 'function') {
-        haptics.impact({ style: 'MEDIUM' }).catch(() => {
-          if (navigator.vibrate) { try { navigator.vibrate(durationMs); } catch (_) {} }
+      if (typeof haptics.vibrate === 'function') {
+        haptics.vibrate({ duration: ms }).catch(() => {
+          if (navigator.vibrate) { try { navigator.vibrate(ms); } catch (_) {} }
         });
         return;
       }
     }
     if (navigator.vibrate) {
-      try { navigator.vibrate(durationMs); } catch (_) {}
+      try { navigator.vibrate(ms); } catch (_) {}
     }
   }
 
@@ -434,6 +435,12 @@
   function triggerGlitchBurst(el) {
     if (appPrefs && appPrefs.glitchEnabled === false) return;
     replayAnimClass(el, 'glitch-burst');
+  }
+
+  function triggerBoardVisualEffects(boardEl, cardSelector = '.cc-slot-art, .celtic-slot-thumb') {
+    if (!boardEl) return;
+    triggerGlitchBurst(boardEl);
+    boardEl.querySelectorAll(cardSelector).forEach((el) => replayAnimClass(el, 'nesc-card-flip'));
   }
 
   function loadActiveCase() {
@@ -1145,6 +1152,9 @@
     $('sibillaSectionHeader')?.classList.toggle('hidden', mode !== 'sibilla');
     $('sibillaMainTabs')?.classList.toggle('hidden', mode !== 'sibilla');
 
+    const activeHeader = mode === 'sibilla' ? $('sibillaSectionHeader') : $('tarocchiSectionHeader');
+    if (activeHeader) triggerGlitchBurst(activeHeader);
+
     if (activeMainMenu === 'tarocchi' && $('topbarSectionSubtitle')) {
       $('topbarSectionSubtitle').textContent =
         mode === 'sibilla' ? 'Lame • Vera Sibilla (52)' : 'Lame • Tarocchi RWS (78)';
@@ -1231,6 +1241,25 @@
   }
 
   function resetCardBoardsOnNavigation(keepSubTabId = '') {
+    if (keepSubTabId !== 'cal-giorno') {
+      ['dayCard1Select', 'dayCard2Select', 'dayCard3Select'].forEach((id) => {
+        if ($(id)) $(id).value = '';
+      });
+      renderDayTriadVisualCards();
+      $('dayBallisticCardPanel')?.classList.add('hidden');
+      if ($('dayBallisticOutput')) $('dayBallisticOutput').innerHTML = '';
+      lastDayBallisticReading = null;
+    }
+    if (keepSubTabId !== 'cal-tattica') {
+      ['card1Select', 'card2Select', 'card3Select'].forEach((id) => {
+        if ($(id)) $(id).value = '';
+      });
+      renderTriadVisualCards();
+      lastTacticReading = null;
+    }
+    if (keepSubTabId !== 'rad-karmic') {
+      window.NescRadarTriage?.clearAllCardBoards?.();
+    }
     if (appPrefs && appPrefs.autoResetBoards === false) return;
     if (keepSubTabId !== 'tar-celtica') {
       celticSlotsState = Array.from({ length: 10 }, () => ({ id: '', reversed: false }));
@@ -1268,36 +1297,45 @@
     if (keepSubTabId !== 'tar-sibilla') {
       window.NescSibillaAndOlistica?.clearAllCardBoards?.();
     }
-    if (keepSubTabId !== 'cal-giorno') {
-      ['dayCard1Select', 'dayCard2Select', 'dayCard3Select'].forEach((id) => {
-        if ($(id)) $(id).value = '';
-      });
-      renderDayTriadVisualCards();
-      $('dayBallisticCardPanel')?.classList.add('hidden');
-    }
-    if (keepSubTabId !== 'cal-tattica') {
-      ['card1Select', 'card2Select', 'card3Select'].forEach((id) => {
-        if ($(id)) $(id).value = '';
-      });
-      renderTriadVisualCards();
-    }
-    if (keepSubTabId !== 'rad-karmic') {
-      window.NescRadarTriage?.clearAllCardBoards?.();
-    }
   }
 
   function scrollToOpenedPane(paneEl) {
     if (!paneEl) return;
-    requestAnimationFrame(() => {
-      const topbarH = ($('pixelTopBar')?.offsetHeight || 64) + 10;
-      const rect = paneEl.getBoundingClientRect();
-      const targetY = Math.max(0, (window.scrollY || window.pageYOffset || 0) + rect.top - topbarH);
-      window.scrollTo({ top: targetY, behavior: 'smooth' });
-    });
+    setTimeout(() => {
+      requestAnimationFrame(() => {
+        const topbarH = (document.querySelector('.m3-top-app-bar')?.offsetHeight || 64) + 10;
+        const rect = paneEl.getBoundingClientRect();
+        const targetY = Math.max(0, (window.scrollY || window.pageYOffset || 0) + rect.top - topbarH);
+        window.scrollTo({ top: targetY, behavior: 'smooth' });
+      });
+    }, 35);
   }
 
   function switchSubTab(menuEl, subTabKey, scrollToPane = false) {
     if (!menuEl || !subTabKey) return;
+    const currentPane = menuEl.querySelector(`.sub-pane#sub-${subTabKey}`);
+    const isAlreadyActive =
+      scrollToPane &&
+      subTabKey !== 'reg-pilastri' &&
+      currentPane &&
+      currentPane.classList.contains('active') &&
+      !currentPane.classList.contains('hidden');
+
+    if (isAlreadyActive) {
+      try { resetCardBoardsOnNavigation(''); } catch (e) { console.error('resetCardBoards warning:', e); }
+      menuEl.querySelectorAll('.m3-seg-btn[data-subtab], .m3-seg-btn[data-sibilla-nav]').forEach((btn) => {
+        btn.classList.remove('active');
+      });
+      menuEl.querySelectorAll('.sub-pane').forEach((pane) => {
+        pane.classList.add('hidden');
+        pane.classList.remove('active');
+      });
+      const clickedTile = menuEl.querySelector(`.m3-seg-btn[data-subtab="${subTabKey}"]`);
+      if (clickedTile) triggerGlitchBurst(clickedTile);
+      triggerHapticTap(24);
+      return;
+    }
+
     try { resetCardBoardsOnNavigation(subTabKey); } catch (e) { console.error('resetCardBoards warning:', e); }
     if (menuEl.id === 'menu-registro' && !currentProfile && subTabKey !== 'reg-mappa-pitagorica') {
       $('registroLoadedContent')?.classList.add('hidden');
@@ -1388,7 +1426,9 @@
       sc.classList.toggle('active', isTarget);
     });
 
-    const header = document.querySelector(`#menu-${menuName} .section-esoteric-header`);
+    const header =
+      document.querySelector(`#menu-${menuName} .section-esoteric-header:not(.hidden)`) ||
+      document.querySelector(`#menu-${menuName} .section-esoteric-header`);
     if (header) triggerGlitchBurst(header);
 
     document.querySelectorAll('.pixel-dock-item[data-menu]').forEach((btn) => {
@@ -1403,10 +1443,25 @@
 
     if (targetSubTab) {
       switchSubTab($(`menu-${menuName}`), targetSubTab);
-    } else if (menuName === 'tavolo') {
-      renderTodayOraclePanel();
-      autoFillOracleFromActiveCase();
-      autoFillPanelFromActiveCase();
+    } else if (menuName === 'registro') {
+      switchSubTab($('menu-registro'), 'reg-pilastri');
+    } else {
+      try { resetCardBoardsOnNavigation(''); } catch (e) { console.error('resetCardBoards warning:', e); }
+      const activeScreen = $(`menu-${menuName}`);
+      if (activeScreen) {
+        activeScreen.querySelectorAll('.sub-pane').forEach((pane) => {
+          pane.classList.add('hidden');
+          pane.classList.remove('active');
+        });
+        activeScreen.querySelectorAll('.m3-seg-btn[data-subtab], .m3-seg-btn[data-sibilla-nav]').forEach((btn) => {
+          btn.classList.remove('active');
+        });
+      }
+      if (menuName === 'tavolo') {
+        renderTodayOraclePanel();
+        autoFillOracleFromActiveCase();
+        autoFillPanelFromActiveCase();
+      }
     }
 
     refreshContextualTarot(menuName);
@@ -1416,6 +1471,10 @@
   }
 
   function handleAndroidBackNavigation() {
+    if ($('nescPinLockOverlay') && !$('nescPinLockOverlay').classList.contains('hidden')) {
+      pushAndroidHistoryGuard('pin-locked');
+      return;
+    }
     if ($('arcanaModal') && !$('arcanaModal').classList.contains('hidden')) {
       $('arcanaModal').classList.add('hidden');
       pushAndroidHistoryGuard('modal-closed');
@@ -3423,7 +3482,8 @@
       reversed: allowRev ? Math.random() < 0.3 : false
     }));
     syncCelticSlotsToDom();
-    triggerGlitchBurst($('celticCrossGridA'));
+    triggerBoardVisualEffects($('celticRealTableView'), '.cc-slot-cell .cc-slot-art');
+    triggerBoardVisualEffects($('celticCrossGridA'), '.celtic-slot-thumb');
     refreshContextualTarot('tarocchi');
     saveCurrentDraftState();
   }
@@ -4107,6 +4167,17 @@
       renderLockedCardsBanner(out, expectedDay, 'Lame del Giorno');
       refreshContextualTarot('calendario');
       setActiveCase('Carte del Giorno', rawQuestion || domain, res.plainText);
+      if (window.NescAuthSync?.addHistoryEntry) {
+        NescAuthSync.addHistoryEntry({
+          type: 'tarocchi',
+          title: `[Oggi/Data] ${rawQuestion || domain}`,
+          question: rawQuestion || domain,
+          slots: ids.map((id) => ({ id, reversed: false })),
+          plainText: res.plainText,
+          outputText: res.plainText
+        });
+        renderHistoryList();
+      }
     } catch (err) {
       panel.classList.remove('hidden');
       out.innerHTML = `<div class="m3-error-box">${escapeHtml(err.message)}</div>`;
@@ -4513,8 +4584,24 @@
       const res = NescEngine.scanTacticalWindow(currentProfile, cat, goal, start, end, triad);
       lastTacticReading = { cat, goal: rawGoal, start, end, triad, ...res };
       renderNescBlocks($('tacticNarrative'), res.blocks);
+      const activeTriad = triad.filter(Boolean);
+      if (activeTriad.length) {
+        const expectedTactic = activeTriad.map((id, idx) => ({ pos: idx + 1, card: findCardById(id), reversed: false })).filter((x) => x.card);
+        renderLockedCardsBanner($('tacticNarrative'), expectedTactic, 'Lame Finestra Tattica');
+      }
       const plain = res.blocks.map((b) => `${b.title}\n${b.lines.join('\n')}`).join('\n\n');
       setActiveCase('Finestra Tattica', rawGoal || cat, plain);
+      if (activeTriad.length && window.NescAuthSync?.addHistoryEntry) {
+        NescAuthSync.addHistoryEntry({
+          type: 'tarocchi',
+          title: `[Finestra Tattica] ${rawGoal || cat}`,
+          question: rawGoal || cat,
+          slots: activeTriad.map((id) => ({ id, reversed: false })),
+          plainText: plain,
+          outputText: plain
+        });
+        renderHistoryList();
+      }
     } catch (err) {
       $('tacticNarrative').innerHTML = `<div class="m3-error-box">${escapeHtml(err.message)}</div>`;
     }
@@ -4817,15 +4904,19 @@
         if (deckBtn) {
           const mode = deckBtn.dataset.lameDeck === 'sibilla' ? 'sibilla' : 'tarocchi';
           setLameDeckMode(mode);
-          if (mode === 'sibilla') {
-            if (lastSibillaSubTab === 'tar-sibilla-galleria') {
-              switchSubTab($('menu-tarocchi'), 'tar-sibilla-galleria');
-            } else {
-              window.NescSibillaAndOlistica?.activateSpread?.();
-            }
-          } else {
-            switchSubTab($('menu-tarocchi'), lastTarocchiSubTab || 'tar-celtica');
+          const menuTar = $('menu-tarocchi');
+          if (menuTar) {
+            menuTar.querySelectorAll('.sub-pane').forEach((pane) => {
+              pane.classList.add('hidden');
+              pane.classList.remove('active');
+            });
+            menuTar.querySelectorAll('.m3-seg-btn[data-subtab], .m3-seg-btn[data-sibilla-nav]').forEach((btn) => {
+              btn.classList.remove('active');
+            });
           }
+          try { resetCardBoardsOnNavigation(''); } catch (_) {}
+          triggerGlitchBurst(deckBtn);
+          triggerHapticTap(24);
           pushAndroidHistoryGuard(`deck-${mode}`);
           return;
         }
@@ -4907,7 +4998,9 @@
 
     if ($('settingsMetaInfo') && window.NescLexicon?.getPhraseStats) {
       const st = NescLexicon.getPhraseStats();
-      $('settingsMetaInfo').textContent = `NESC v105 • ${st.total} varianti offline (${NescLexicon.version})`;
+      const bNum = CACHE_VERSION.match(/v(\d+)/)?.[1] || '104';
+      $('settingsMetaInfo').textContent = `NESC v1.${bNum}.0 (Build ${bNum}) • ${st.total} varianti offline (${NescLexicon.version})`;
+      if ($('settingsBuildBadge')) $('settingsBuildBadge').textContent = `V 1.${bNum}.0 • Build ${bNum}`;
     }
 
     try { switchMainMenu('registro', false, false); } catch (e) { console.error('Initial menu warning:', e); }
@@ -5264,11 +5357,11 @@
         const res = await NescLexicon.syncRemoteLexicon();
         const st = NescLexicon.getPhraseStats();
         if (res.updated) {
-          const msg = `NESC v79 • ${st.total} varianti (${res.source || 'Sync'}: ${res.version})`;
+          const msg = `NESC v1.104.0 • ${st.total} varianti (${res.source || 'Sync'}: ${res.version})`;
           if ($('settingsMetaInfo')) $('settingsMetaInfo').textContent = msg;
           showToast(`Dizionario sincronizzato (${st.total} varianti attive).`, 'ok');
         } else {
-          const msg = `NESC v79 • ${st.total} varianti locali (${res.reason || 'offline'})`;
+          const msg = `NESC v1.104.0 • ${st.total} varianti locali (${res.reason || 'offline'})`;
           if ($('settingsMetaInfo')) $('settingsMetaInfo').textContent = msg;
           showToast(`Dizionario locale attivo (${st.total} varianti). ${res.reason || ''}`, 'info');
         }
@@ -5419,10 +5512,14 @@
     $('btnDrawOneDayCard')?.addEventListener('click', () => {
       drawOneCardIntoSlotGroup(daySlotSelects);
       triggerDayCardsAfterPick();
+      triggerBoardVisualEffects($('dayRealTableView'), '.sib-table-cell .cc-slot-art');
+      triggerBoardVisualEffects($('dayTriadVisualRow'), '.glitch-card-hover');
     });
     $('btnDrawThreeDayCards')?.addEventListener('click', () => {
       drawThreeCardsIntoSlotGroup(daySlotSelects);
       triggerDayCardsAfterPick();
+      triggerBoardVisualEffects($('dayRealTableView'), '.sib-table-cell .cc-slot-art');
+      triggerBoardVisualEffects($('dayTriadVisualRow'), '.glitch-card-hover');
     });
     $('btnToggleDayView')?.addEventListener('click', (e) => {
       isDayRealView = !isDayRealView;
@@ -5489,10 +5586,14 @@
     $('btnDrawOneTacticCard')?.addEventListener('click', () => {
       drawOneCardIntoSlotGroup(tacticSlotSelects);
       triggerTacticCardsAfterPick();
+      triggerBoardVisualEffects($('tacticRealTableView'), '.sib-table-cell .cc-slot-art');
+      triggerBoardVisualEffects($('triadVisualRow'), '.glitch-card-hover');
     });
     $('btnDrawTriad')?.addEventListener('click', () => {
       drawThreeCardsIntoSlotGroup(tacticSlotSelects);
       triggerTacticCardsAfterPick();
+      triggerBoardVisualEffects($('tacticRealTableView'), '.sib-table-cell .cc-slot-art');
+      triggerBoardVisualEffects($('triadVisualRow'), '.glitch-card-hover');
     });
     $('btnToggleTacticView')?.addEventListener('click', (e) => {
       isTacticRealView = !isTacticRealView;
@@ -5534,28 +5635,6 @@
     $('btnSendTodayOracleToPanel')?.addEventListener('click', () => {
       if (!lastTodayOracleForecast) renderTodayOraclePanel();
       sendOracleTextToPanel(lastTodayOracleForecast?.plainText || '');
-    });
-    $('btnExportCelticPng')?.addEventListener('click', () => {
-      const q = $('inputCelticQuestion')?.value.trim() || 'Croce Celtica (10 Lame)';
-      const cards = celticSlotsState
-        .filter((s) => s.id)
-        .map((s) => ({ card: findCardById(s.id), reversed: Boolean(s.reversed) }))
-        .filter((x) => x.card);
-      window.NescCardExport?.exportReadingCard({
-        title: q,
-        subtitle: `Croce Celtica • ${new Date().toLocaleDateString('it-IT')}`,
-        cards,
-        text: $('celticNarrative')?.innerText || ''
-      });
-    });
-
-    $('btnExportOraclePng')?.addEventListener('click', () => {
-      window.NescCardExport?.exportReadingCard({
-        title: 'Verdetto Oracolo',
-        subtitle: `${currentProfile?.callName || 'NESC'} • ${$('inputOracleDate')?.value || todayIso()}`,
-        cards: [],
-        text: $('oracleNarrative')?.innerText || ''
-      });
     });
 
     document.querySelectorAll('[data-today-checkin]').forEach((btn) => {
@@ -5934,6 +6013,17 @@
         (reply) => {
           refreshContextualTarot('calendario');
           setActiveCase('Carte del Giorno AI', rawQ || domain, reply);
+          if (window.NescAuthSync?.addHistoryEntry) {
+            NescAuthSync.addHistoryEntry({
+              type: 'tarocchi',
+              title: `[Oggi/Data AI] ${rawQ || domain}`,
+              question: rawQ || domain,
+              slots: ids.map((id) => ({ id, reversed: false })),
+              plainText: reply,
+              outputText: reply
+            });
+            renderHistoryList();
+          }
         },
         { expectedCards: expectedDayAi }
       );
@@ -5957,6 +6047,17 @@
         (reply) => {
           refreshContextualTarot('calendario');
           setActiveCase('Finestra Tattica AI', rawGoal || cat, reply);
+          if (window.NescAuthSync?.addHistoryEntry) {
+            NescAuthSync.addHistoryEntry({
+              type: 'tarocchi',
+              title: `[Finestra Tattica AI] ${rawGoal || cat}`,
+              question: rawGoal || cat,
+              slots: ids.map((id) => ({ id, reversed: false })),
+              plainText: reply,
+              outputText: reply
+            });
+            renderHistoryList();
+          }
         },
         { expectedCards: expectedTacticAi }
       );
@@ -6157,11 +6258,28 @@
       const topInfo = r.topDates
         .map((d, i) => `Scelta ${i + 1}: ${d.dateIt} (Giorno personale ${d.calc.personalDay.value}, Universale ${d.calc.universalDay.value}, Arcano Guida ${d.arcana})`)
         .join('; ');
+      const activeIds = triad.filter(Boolean);
+      const expectedTactic = activeIds.map((id, idx) => ({ pos: idx + 1, card: findCardById(id), reversed: false })).filter((x) => x.card);
+      const cardsPromptPart = activeIds.length ? `\n${formatBallisticAiUserPrompt(activeIds, cat, goal, start)}` : '';
       triggerAiPanel(
         e.currentTarget,
         $('tacticNarrative'),
         'nesc',
-        () => `MODALITÀ FINESTRA TATTICA. Obiettivo: "${goal || cat}". Date migliori: ${topInfo}. Niente conti.`
+        () => `MODALITÀ FINESTRA TATTICA. Obiettivo: "${goal || cat}". Date migliori: ${topInfo}.${cardsPromptPart} Niente conti.`,
+        (reply) => {
+          if (activeIds.length && window.NescAuthSync?.addHistoryEntry) {
+            NescAuthSync.addHistoryEntry({
+              type: 'tarocchi',
+              title: `[Finestra Tattica AI] ${goal || cat}`,
+              question: goal || cat,
+              slots: activeIds.map((id) => ({ id, reversed: false })),
+              plainText: reply,
+              outputText: reply
+            });
+            renderHistoryList();
+          }
+        },
+        expectedTactic.length ? { expectedCards: expectedTactic } : {}
       );
     });
 
@@ -6347,6 +6465,8 @@
     ];
     syncQuickCutSlotVisual(0);
     syncQuickCutSlotVisual(1);
+    triggerBoardVisualEffects($('quickCutRealTableView'), '.sib-table-cell .cc-slot-art');
+    triggerBoardVisualEffects($('quickCutSlotsHost'), '.celtic-slot-thumb');
     $('quickCutOutputPanel')?.classList.add('hidden');
   }
 
@@ -6607,20 +6727,6 @@
       $('quickCutSlotsHost')?.classList.toggle('hidden', isQuickCutRealView);
       renderQuickCutRealTable();
     });
-    $('btnExportQuickCutPng')?.addEventListener('click', () => {
-      const q = $('inputQuickCutQuestion')?.value.trim() || 'Taglio Secco';
-      const cards = quickCutSlots
-        .filter((s) => s.id)
-        .map((s) => ({ card: findCardById(s.id), reversed: Boolean(s.reversed) }))
-        .filter((x) => x.card);
-      window.NescCardExport?.exportReadingCard({
-        title: q,
-        subtitle: `Taglio Secco • ${new Date().toLocaleDateString('it-IT')}`,
-        cards,
-        text: $('quickCutNarrative')?.innerText || ''
-      });
-    });
-
     $('btnClearQuickCut')?.addEventListener('click', () => {
       quickCutSlots = [{ id: '', reversed: false }, { id: '', reversed: false }];
       syncQuickCutSlotVisual(0);
@@ -6672,7 +6778,10 @@
     });
 
     window.NescBridge = {
-    setLameDeckMode,
+      setLameDeckMode,
+      triggerGlitch: (el) => triggerGlitchBurst(el),
+      replayAnim: (el, cls) => replayAnimClass(el, cls),
+      triggerBoardEffects: (boardEl, sel) => triggerBoardVisualEffects(boardEl, sel),
       saveDossier: (entry) => {
         if (!window.NescAuthSync?.addHistoryEntry || !entry) return;
         NescAuthSync.addHistoryEntry(entry);

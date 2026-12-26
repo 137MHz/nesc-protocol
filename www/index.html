@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Roboto+Mono:wght@400;500;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=105" />
+  <link rel="stylesheet" href="styles.css?v=104" />
   <!-- Google Analytics 4 via Measurement Protocol (sendBeacon + fetch, zero cookie) -->
   <script>
     (function () {
@@ -659,7 +659,7 @@
                 </div>
               </div>
               <div class="glitch-table-wrap">
-                <table class="glitch-table">
+                <table class="glitch-table pita-synoptic-table">
                   <thead>
                     <tr>
                       <th>Numero</th>
@@ -767,7 +767,6 @@
                 <span class="m3-overline">Verdetto dell'Oracolo</span>
                 <div class="bar-btns">
                   <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnTtsOracle" title="Ascolta il verdetto dell'Oracolo">🔊 Ascolta</button>
-                  <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnExportOraclePng" title="Salva scheda PNG">🖼 Salva Scheda</button>
                   <button type="button" class="m3-btn m3-btn-filled m3-btn-sm" id="btnSendOracleToPanel">Passa a Prospettive →</button>
                 </div>
               </div>
@@ -815,14 +814,14 @@
         </div>
 
         <div class="m3-segmented-bar nesc-tile-grid" id="calendarioMainTabs" role="tablist">
-          <button type="button" class="m3-seg-btn nesc-nav-tile active" data-subtab="cal-giorno"><span class="nesc-tile-badge" aria-hidden="true"><svg class="nesc-tile-svg" viewBox="0 0 48 48"><circle cx="24" cy="24" r="17" fill="none" stroke="var(--md-secondary)" stroke-width="1.5" stroke-dasharray="5 3" class="anim-spin-cw"/><circle cx="24" cy="24" r="10" fill="none" stroke="var(--md-primary)" stroke-width="1.4"/><path d="M24 16v8l5 3" fill="none" stroke="var(--glitch-cyan)" stroke-width="1.8" stroke-linecap="round"/></svg></span><span class="nesc-tile-meta"><span class="nesc-tile-kicker">QUADRANTE</span><span class="nesc-tile-title">Oggi / Data</span></span><span class="nesc-tile-dot" aria-hidden="true"></span></button>
+          <button type="button" class="m3-seg-btn nesc-nav-tile" data-subtab="cal-giorno"><span class="nesc-tile-badge" aria-hidden="true"><svg class="nesc-tile-svg" viewBox="0 0 48 48"><circle cx="24" cy="24" r="17" fill="none" stroke="var(--md-secondary)" stroke-width="1.5" stroke-dasharray="5 3" class="anim-spin-cw"/><circle cx="24" cy="24" r="10" fill="none" stroke="var(--md-primary)" stroke-width="1.4"/><path d="M24 16v8l5 3" fill="none" stroke="var(--glitch-cyan)" stroke-width="1.8" stroke-linecap="round"/></svg></span><span class="nesc-tile-meta"><span class="nesc-tile-kicker">QUADRANTE</span><span class="nesc-tile-title">Oggi / Data</span></span><span class="nesc-tile-dot" aria-hidden="true"></span></button>
           <button type="button" class="m3-seg-btn nesc-nav-tile" data-subtab="cal-tattica"><span class="nesc-tile-badge" aria-hidden="true"><svg class="nesc-tile-svg" viewBox="0 0 48 48"><circle cx="24" cy="24" r="16" fill="none" stroke="var(--md-primary)" stroke-width="1.5" stroke-dasharray="6 4" class="anim-spin-ccw"/><line x1="24" y1="5" x2="24" y2="13" stroke="var(--glitch-cyan)" stroke-width="1.6"/><line x1="24" y1="35" x2="24" y2="43" stroke="var(--glitch-cyan)" stroke-width="1.6"/><line x1="5" y1="24" x2="13" y2="24" stroke="var(--glitch-cyan)" stroke-width="1.6"/><line x1="35" y1="24" x2="43" y2="24" stroke="var(--glitch-cyan)" stroke-width="1.6"/><circle cx="24" cy="24" r="3.8" fill="var(--md-tertiary)" class="anim-pulse-core"/></svg></span><span class="nesc-tile-meta"><span class="nesc-tile-kicker">SCANSIONE</span><span class="nesc-tile-title">Finestra Tattica</span></span><span class="nesc-tile-dot" aria-hidden="true"></span></button>
           <button type="button" class="m3-seg-btn nesc-nav-tile" data-subtab="cal-anno"><span class="nesc-tile-badge" aria-hidden="true"><svg class="nesc-tile-svg" viewBox="0 0 48 48"><g class="anim-spin-cw"><circle cx="24" cy="24" r="14" fill="none" stroke="var(--md-primary)" stroke-width="1.5"/><circle cx="24" cy="7" r="2.6" fill="var(--glitch-cyan)"/><circle cx="24" cy="41" r="2.6" fill="var(--md-secondary)"/></g><circle cx="24" cy="24" r="5" fill="none" stroke="var(--md-tertiary)" stroke-width="1.6" class="anim-pulse-core"/></svg></span><span class="nesc-tile-meta"><span class="nesc-tile-kicker">CICLO SOLARE</span><span class="nesc-tile-title">Anno Personale</span></span><span class="nesc-tile-dot" aria-hidden="true"></span></button>
           <button type="button" class="m3-seg-btn nesc-nav-tile" data-subtab="rad-karmic"><span class="nesc-tile-badge" aria-hidden="true"><svg class="nesc-tile-svg" viewBox="0 0 48 48"><g class="anim-spin-cw"><polygon points="24,6 40,34 8,34" fill="none" stroke="var(--md-primary)" stroke-width="1.5"/></g><circle cx="24" cy="25" r="4.5" fill="var(--glitch-cyan)" class="anim-pulse-core"/></svg></span><span class="nesc-tile-meta"><span class="nesc-tile-kicker">STESA 3 LAME</span><span class="nesc-tile-title">Numeri Karmici &amp; 3 Lame</span></span><span class="nesc-tile-dot" aria-hidden="true"></span></button>
         </div>
 
         <div id="calendarioLoadedBody">
-          <div class="sub-pane active" id="sub-cal-giorno">
+          <div class="sub-pane hidden" id="sub-cal-giorno">
             <div class="m3-card m3-form" style="margin-bottom:0.85rem;">
               <div class="field-row align-end">
                 <div class="field-group field-grow">
@@ -833,8 +832,35 @@
                   <button type="button" class="m3-btn m3-btn-filled" id="btnRunDay">Leggi giorno</button>
                 </div>
               </div>
+            </div>
 
-              <div class="tarot-triad-box">
+            <div class="day-numbers-strip" id="dayNumbersStrip" style="margin-bottom:0.85rem;"></div>
+            <div class="m3-card" id="monthSemaphoreCard" style="margin-bottom:0.85rem;">
+              <div class="card-header-row" style="margin-bottom:0.55rem;">
+                <div>
+                  <span class="m3-overline">Mappa Tattica 30 Giorni</span>
+                  <h3>Calendario Semaforico Personale</h3>
+                </div>
+                <span class="m3-badge-tonal" id="semaphoreSelectedBadge">Tocca un giorno per leggerlo</span>
+              </div>
+              <div class="nesc-month-grid" id="monthSemaphoreGrid"></div>
+            </div>
+
+            <div class="m3-card">
+              <div class="card-header-row">
+                <span class="m3-overline">Dove picchia la giornata</span>
+                <div class="bar-btns">
+                  <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnTtsDay" title="Ascolta la lettura in italiano">🔊 Ascolta</button>
+                  <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnToggleDayMath">Mostra i conti</button>
+                  <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm nesc-ai-badge" id="btnAiRunDay">Nesc AI</button>
+                </div>
+              </div>
+              <div id="dayMathBox" class="inline-math-box hidden"></div>
+              <div id="dayNarrative" class="nesc-prose"></div>
+            </div>
+
+            <div class="m3-card" style="margin-top:0.85rem;">
+              <div class="tarot-triad-box" style="border-top:none;padding-top:0;margin-top:0;">
                 <div class="triad-head">
                   <span class="m3-overline">Stesa rapida Tarocchi RWS (1-3 carte • motore balistico)</span>
                   <div class="bar-btns">
@@ -890,34 +916,20 @@
                 </div>
               </div>
             </div>
-
-            <div class="day-numbers-strip" id="dayNumbersStrip" style="margin-bottom:0.85rem;"></div>
-            <div class="m3-card" id="monthSemaphoreCard" style="margin-bottom:0.85rem;">
-              <div class="card-header-row" style="margin-bottom:0.55rem;">
-                <div>
-                  <span class="m3-overline">Mappa Tattica 30 Giorni</span>
-                  <h3>Calendario Semaforico Personale</h3>
-                </div>
-                <span class="m3-badge-tonal" id="semaphoreSelectedBadge">Tocca un giorno per leggerlo</span>
-              </div>
-              <div class="nesc-month-grid" id="monthSemaphoreGrid"></div>
-            </div>
-
-            <div class="m3-card">
-              <div class="card-header-row">
-                <span class="m3-overline">Dove picchia la giornata</span>
-                <div class="bar-btns">
-                  <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnTtsDay" title="Ascolta la lettura in italiano">🔊 Ascolta</button>
-                  <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnToggleDayMath">Mostra i conti</button>
-                  <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm nesc-ai-badge" id="btnAiRunDay">Nesc AI</button>
-                </div>
-              </div>
-              <div id="dayMathBox" class="inline-math-box hidden"></div>
-              <div id="dayNarrative" class="nesc-prose"></div>
-            </div>
           </div>
 
           <div class="sub-pane hidden" id="sub-cal-tattica">
+            <div class="m3-card" style="margin-bottom:0.85rem;">
+              <div class="card-header-row">
+                <span class="m3-overline">Piano d'ingaggio</span>
+                <div class="bar-btns">
+                  <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnTtsTactic" title="Ascolta il piano tattico">🔊 Ascolta</button>
+                  <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm nesc-ai-badge" id="btnAiRunTactic">Nesc AI</button>
+                </div>
+              </div>
+              <div id="tacticNarrative" class="nesc-prose"></div>
+            </div>
+
             <div class="m3-card m3-form" style="margin-bottom:0.85rem;">
               <div class="field-row">
                 <div class="field-group field-grow">
@@ -951,8 +963,10 @@
                   <button type="button" class="m3-btn m3-btn-filled" id="btnScanTactic">Trova giorni migliori</button>
                 </div>
               </div>
+            </div>
 
-              <div class="tarot-triad-box">
+            <div class="m3-card">
+              <div class="tarot-triad-box" style="border-top:none;padding-top:0;margin-top:0;">
                 <div class="triad-head">
                   <span class="m3-overline">Stesa balistica Tarocchi RWS (1-3 carte • solo dritte)</span>
                   <div class="bar-btns">
@@ -983,17 +997,6 @@
                 </div>
                 <div class="triad-visual-row hidden" id="triadVisualRow"></div>
               </div>
-            </div>
-
-            <div class="m3-card">
-              <div class="card-header-row">
-                <span class="m3-overline">Piano d'ingaggio</span>
-                <div class="bar-btns">
-                  <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnTtsTactic" title="Ascolta il piano tattico">🔊 Ascolta</button>
-                  <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm nesc-ai-badge" id="btnAiRunTactic">Nesc AI</button>
-                </div>
-              </div>
-              <div id="tacticNarrative" class="nesc-prose"></div>
             </div>
           </div>
 
@@ -1081,6 +1084,56 @@
 
       <!-- PILASTRO 3: LAME -->
       <div class="menu-screen hidden" id="menu-tarocchi">
+        <div class="section-esoteric-header" id="tarocchiSectionHeader">
+          <div class="sec-sigil-left">
+            <div class="sec-sigil-badge">
+              <svg class="sec-sigil-svg" viewBox="0 0 48 48">
+                <g class="anim-spin-cw">
+                  <rect x="11" y="11" width="26" height="26" fill="none" stroke="var(--md-primary)" stroke-width="1.3" />
+                  <rect x="11" y="11" width="26" height="26" fill="none" stroke="var(--md-secondary)" stroke-width="1.3" transform="rotate(45 24 24)" />
+                </g>
+                <path d="M24 14l2.2 7.8L34 24l-7.8 2.2L24 34l-2.2-7.8L14 24l7.8-2.2z" fill="var(--md-primary)" class="anim-pulse-core" />
+              </svg>
+            </div>
+            <div class="sec-sigil-meta">
+              <span class="sec-sigil-code">PILASTRO 03 • 78 SENTIERI RWS</span>
+              <div class="sec-sigil-title m3-glitch" data-text="Tarocchi">Tarocchi</div>
+              <div class="sec-tarot-reason" data-tarot-reason="tarocchi">Croce Celtica • Albero della Vita • Taglio Secco • Mazzo 78 Carte</div>
+            </div>
+          </div>
+          <button type="button" class="ctx-tarot-btn" data-ctx-tarot="tarocchi" title="Tocca per ispezionare l'Arcano dominante">
+            <div class="ctx-tarot-info">
+              <span class="ctx-tarot-kicker">LAMA GUIDA</span>
+              <span class="ctx-tarot-name" data-tarot-label="tarocchi">I • Il Mago</span>
+            </div>
+            <div class="ctx-tarot-frame" data-tarot-frame="tarocchi"></div>
+          </button>
+        </div>
+
+        <div class="section-esoteric-header hidden" id="sibillaSectionHeader">
+          <div class="sec-sigil-left">
+            <div class="sec-sigil-badge">
+              <svg class="sec-sigil-svg" viewBox="0 0 48 48">
+                <polygon points="8,11 40,11 24,39" fill="none" stroke="var(--glitch-cyan)" stroke-width="1.5" stroke-linejoin="round" />
+                <polygon points="15,17 33,17 24,33" fill="none" stroke="var(--md-primary)" stroke-width="1.2" stroke-linejoin="round" />
+                <circle cx="24" cy="22" r="3.5" fill="var(--md-tertiary)" class="anim-pulse-core" />
+              </svg>
+            </div>
+            <div class="sec-sigil-meta">
+              <span class="sec-sigil-code">PILASTRO 03B • 52 LAME VERA SIBILLA</span>
+              <div class="sec-sigil-title m3-glitch" data-text="Sibilla">Sibilla</div>
+              <div class="sec-tarot-reason" id="sibillaDailyReason">Carta del Giorno calibrata sui numeri karmici</div>
+            </div>
+          </div>
+          <button type="button" class="ctx-tarot-btn" id="btnSibillaDailyCard" title="Tocca per ispezionare la Sibilla del Giorno">
+            <div class="ctx-tarot-info">
+              <span class="ctx-tarot-kicker">CARTA DEL GIORNO</span>
+              <span class="ctx-tarot-name" id="sibillaDailyName">La Fortuna</span>
+            </div>
+            <div class="ctx-tarot-frame" id="sibillaDailyFrame"></div>
+          </button>
+        </div>
+
         <div class="m3-segmented-bar nesc-tile-grid" id="lameDeckSwitcher" role="tablist" style="margin-bottom:0.85rem;">
           <button type="button" class="m3-seg-btn nesc-nav-tile active" data-lame-deck="tarocchi">
             <span class="nesc-tile-badge" aria-hidden="true">
@@ -1111,61 +1164,11 @@
           </button>
         </div>
 
-        <div class="section-esoteric-header" id="tarocchiSectionHeader">
-          <div class="sec-sigil-left">
-            <div class="sec-sigil-badge">
-              <svg class="sec-sigil-svg" viewBox="0 0 48 48">
-                <g class="anim-spin-cw">
-                  <rect x="11" y="11" width="26" height="26" fill="none" stroke="var(--md-primary)" stroke-width="1.3" />
-                  <rect x="11" y="11" width="26" height="26" fill="none" stroke="var(--md-secondary)" stroke-width="1.3" transform="rotate(45 24 24)" />
-                </g>
-                <path d="M24 14l2.2 7.8L34 24l-7.8 2.2L24 34l-2.2-7.8L14 24l7.8-2.2z" fill="var(--md-primary)" class="anim-pulse-core" />
-              </svg>
-            </div>
-            <div class="sec-sigil-meta">
-              <span class="sec-sigil-code">PILASTRO 03 • 78 SENTIERI RWS</span>
-              <div class="sec-sigil-title m3-glitch" data-text="Tarocchi">Tarocchi</div>
-              <div class="sec-tarot-reason" data-tarot-reason="tarocchi">Croce Celtica • Albero della Vita • Taglio Secco • Mazzo 78 Carte</div>
-            </div>
-          </div>
-          <button type="button" class="ctx-tarot-btn" data-ctx-tarot="tarocchi" title="Tocca per ispezionare l'Arcano dominante">
-            <div class="ctx-tarot-info">
-              <span class="ctx-tarot-kicker">LAMA GUIDA</span>
-              <span class="ctx-tarot-name" data-tarot-label="tarocchi">I • Il Mago</span>
-            </div>
-            <div class="ctx-tarot-frame" data-tarot-frame="tarocchi"></div>
-          </button>
-        </div>
-
         <div class="m3-segmented-bar nesc-tile-grid" id="tarocchiMainTabs" role="tablist">
-          <button type="button" class="m3-seg-btn nesc-nav-tile active" data-subtab="tar-celtica"><span class="nesc-tile-badge" aria-hidden="true"><svg class="nesc-tile-svg" viewBox="0 0 48 48"><g class="anim-spin-cw"><circle cx="24" cy="24" r="15" fill="none" stroke="var(--md-primary)" stroke-width="1.4"/><line x1="24" y1="6" x2="24" y2="42" stroke="var(--glitch-cyan)" stroke-width="1.7"/><line x1="6" y1="24" x2="42" y2="24" stroke="var(--glitch-cyan)" stroke-width="1.7"/></g><circle cx="24" cy="24" r="4" fill="var(--md-tertiary)" class="anim-pulse-core"/></svg></span><span class="nesc-tile-meta"><span class="nesc-tile-kicker">10 LAME RWS</span><span class="nesc-tile-title">Croce Celtica</span></span><span class="nesc-tile-dot" aria-hidden="true"></span></button>
+          <button type="button" class="m3-seg-btn nesc-nav-tile" data-subtab="tar-celtica"><span class="nesc-tile-badge" aria-hidden="true"><svg class="nesc-tile-svg" viewBox="0 0 48 48"><g class="anim-spin-cw"><circle cx="24" cy="24" r="15" fill="none" stroke="var(--md-primary)" stroke-width="1.4"/><line x1="24" y1="6" x2="24" y2="42" stroke="var(--glitch-cyan)" stroke-width="1.7"/><line x1="6" y1="24" x2="42" y2="24" stroke="var(--glitch-cyan)" stroke-width="1.7"/></g><circle cx="24" cy="24" r="4" fill="var(--md-tertiary)" class="anim-pulse-core"/></svg></span><span class="nesc-tile-meta"><span class="nesc-tile-kicker">10 LAME RWS</span><span class="nesc-tile-title">Croce Celtica</span></span><span class="nesc-tile-dot" aria-hidden="true"></span></button>
           <button type="button" class="m3-seg-btn nesc-nav-tile" data-subtab="tar-albero"><span class="nesc-tile-badge" aria-hidden="true"><svg class="nesc-tile-svg" viewBox="0 0 48 48"><polygon points="24,6 38,16 38,32 24,42 10,32 10,16" fill="none" stroke="var(--md-primary)" stroke-width="1.4"/><line x1="24" y1="6" x2="24" y2="42" stroke="var(--md-secondary)" stroke-width="1.3"/><line x1="10" y1="16" x2="38" y2="32" stroke="var(--md-secondary)" stroke-width="1.1"/><line x1="38" y1="16" x2="10" y2="32" stroke="var(--md-secondary)" stroke-width="1.1"/><circle cx="24" cy="24" r="4.2" fill="var(--glitch-cyan)" class="anim-pulse-core"/></svg></span><span class="nesc-tile-meta"><span class="nesc-tile-kicker">10 SEPHIROTH</span><span class="nesc-tile-title">Albero della Vita</span></span><span class="nesc-tile-dot" aria-hidden="true"></span></button>
           <button type="button" class="m3-seg-btn nesc-nav-tile" data-subtab="tar-taglio"><span class="nesc-tile-badge" aria-hidden="true"><svg class="nesc-tile-svg" viewBox="0 0 48 48"><line x1="12" y1="36" x2="36" y2="12" stroke="var(--glitch-cyan)" stroke-width="2.2" stroke-linecap="round"/><circle cx="24" cy="24" r="13" fill="none" stroke="var(--md-primary)" stroke-width="1.4" stroke-dasharray="5 3" class="anim-spin-cw"/></svg></span><span class="nesc-tile-meta"><span class="nesc-tile-kicker">EMERGENZA • 60S</span><span class="nesc-tile-title">Taglio Secco</span></span><span class="nesc-tile-dot" aria-hidden="true"></span></button>
           <button type="button" class="m3-seg-btn nesc-nav-tile" data-subtab="tar-galleria"><span class="nesc-tile-badge" aria-hidden="true"><svg class="nesc-tile-svg" viewBox="0 0 48 48"><rect x="13" y="6" width="22" height="36" rx="4" fill="none" stroke="var(--md-primary)" stroke-width="1.6"/><path d="M24 15l2.2 6.8L33 24l-6.8 2.2L24 33l-2.2-6.8L15 24l6.8-2.2z" fill="var(--glitch-cyan)" class="anim-pulse-core"/></svg></span><span class="nesc-tile-meta"><span class="nesc-tile-kicker">MAZZO 78 LAME</span><span class="nesc-tile-title">Carte</span></span><span class="nesc-tile-dot" aria-hidden="true"></span></button>
-        </div>
-
-        <div class="section-esoteric-header hidden" id="sibillaSectionHeader">
-          <div class="sec-sigil-left">
-            <div class="sec-sigil-badge">
-              <svg class="sec-sigil-svg" viewBox="0 0 48 48">
-                <polygon points="8,11 40,11 24,39" fill="none" stroke="var(--glitch-cyan)" stroke-width="1.5" stroke-linejoin="round" />
-                <polygon points="15,17 33,17 24,33" fill="none" stroke="var(--md-primary)" stroke-width="1.2" stroke-linejoin="round" />
-                <circle cx="24" cy="22" r="3.5" fill="var(--md-tertiary)" class="anim-pulse-core" />
-              </svg>
-            </div>
-            <div class="sec-sigil-meta">
-              <span class="sec-sigil-code">PILASTRO 03B • 52 LAME VERA SIBILLA</span>
-              <div class="sec-sigil-title m3-glitch" data-text="Sibilla">Sibilla</div>
-              <div class="sec-tarot-reason" id="sibillaDailyReason">Carta del Giorno calibrata sui numeri karmici</div>
-            </div>
-          </div>
-          <button type="button" class="ctx-tarot-btn" id="btnSibillaDailyCard" title="Tocca per ispezionare la Sibilla del Giorno">
-            <div class="ctx-tarot-info">
-              <span class="ctx-tarot-kicker">CARTA DEL GIORNO</span>
-              <span class="ctx-tarot-name" id="sibillaDailyName">La Fortuna</span>
-            </div>
-            <div class="ctx-tarot-frame" id="sibillaDailyFrame"></div>
-          </button>
         </div>
 
         <div class="m3-segmented-bar nesc-tile-grid hidden" id="sibillaMainTabs" role="tablist">
@@ -1209,7 +1212,7 @@
           </button>
         </div>
 
-        <div class="sub-pane active" id="sub-tar-celtica">
+        <div class="sub-pane hidden" id="sub-tar-celtica">
           <div class="m3-card m3-form" style="margin-bottom:0.85rem;">
             <div class="card-header-row">
               <div>
@@ -1264,7 +1267,6 @@
               <span class="m3-overline">Analisi della stesa</span>
               <div class="bar-btns">
                 <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnTtsCeltic" title="Ascolta il verdetto">🔊 Ascolta</button>
-                <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnExportCelticPng" title="Salva scheda PNG">🖼 Salva Scheda</button>
                 <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm" id="btnSendCelticToPanel">Prospettive →</button>
                 <button type="button" class="m3-btn m3-btn-filled m3-btn-sm" id="btnSendToOracle">Passa all'Oracolo →</button>
               </div>
@@ -1311,7 +1313,6 @@
               <span class="m3-overline">Analisi Albero della Vita</span>
               <div class="bar-btns">
                 <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnTtsTree" title="Ascolta il responso">🔊 Ascolta</button>
-                <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnExportTreePng" title="Salva scheda PNG">🖼 Salva Scheda</button>
                 <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm" id="btnSendTreeToPanel">Prospettive →</button>
                 <button type="button" class="m3-btn m3-btn-filled m3-btn-sm" id="btnSendTreeToOracle">Passa all'Oracolo →</button>
               </div>
@@ -1422,7 +1423,6 @@
               <span class="m3-overline">Responso Immediato</span>
               <div class="bar-btns">
                 <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnTtsQuickCut" title="Ascolta il responso">🔊 Ascolta</button>
-                <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnExportQuickCutPng" title="Salva scheda PNG">🖼 Salva Scheda</button>
                 <button type="button" class="m3-btn m3-btn-filled m3-btn-sm" id="btnSendQuickCutToOracle">Passa all'Oracolo →</button>
               </div>
             </div>
@@ -1473,7 +1473,6 @@
               <span class="m3-overline">Responso della Vera Sibilla</span>
               <div class="bar-btns">
                 <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnTtsSibilla" title="Ascolta il responso">🔊 Ascolta</button>
-                <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnExportSibillaPng" title="Salva scheda PNG">🖼 Salva Scheda</button>
                 <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm" id="btnSendSibillaToPanel">Prospettive →</button>
                 <button type="button" class="m3-btn m3-btn-filled m3-btn-sm" id="btnSendSibillaToOracle">Passa all'Oracolo →</button>
               </div>
@@ -1654,7 +1653,7 @@
           </button>
         </div>
 
-        <div class="sub-pane active" id="sub-tav-pipeline">
+        <div class="sub-pane hidden" id="sub-tav-pipeline">
           <div class="m3-card m3-form" style="margin-bottom:0.85rem;">
             <div class="card-header-row">
               <div>
@@ -2070,7 +2069,7 @@
               </svg>
             </div>
             <div class="sec-sigil-meta">
-              <span class="sec-sigil-code">PILASTRO 05 • IMPOSTAZIONI DI SISTEMA</span>
+              <span class="sec-sigil-code">PILASTRO 05 • IMPOSTAZIONI • V 1.104.0</span>
               <div class="sec-sigil-title m3-glitch" data-text="Impostazioni">Impostazioni</div>
               <div class="sec-tarot-reason">Preferenze • Temi • Motore AI • Dati &amp; Backup • Manuale</div>
             </div>
@@ -2085,7 +2084,7 @@
         </div>
 
         <div class="m3-segmented-bar nesc-tile-grid" role="tablist">
-          <button type="button" class="m3-seg-btn nesc-nav-tile active" data-subtab="sys-pref">
+          <button type="button" class="m3-seg-btn nesc-nav-tile" data-subtab="sys-pref">
             <span class="nesc-tile-badge" aria-hidden="true"><svg class="nesc-tile-svg" viewBox="0 0 48 48"><line x1="12" y1="16" x2="36" y2="16" stroke="var(--md-primary)" stroke-width="1.8" stroke-linecap="round"/><circle cx="20" cy="16" r="3" fill="var(--glitch-cyan)"/><line x1="12" y1="32" x2="36" y2="32" stroke="var(--md-secondary)" stroke-width="1.8" stroke-linecap="round"/><circle cx="28" cy="32" r="3" fill="var(--md-primary)"/></svg></span>
             <span class="nesc-tile-meta"><span class="nesc-tile-kicker">SEZIONE 01</span><span class="nesc-tile-title">Preferenze</span></span>
             <span class="nesc-tile-dot" aria-hidden="true"></span>
@@ -2113,7 +2112,7 @@
         </div>
 
         <!-- SEZIONE 01: PREFERENZE PER SEZIONE (PIXEL SETTINGS STYLE) -->
-        <div class="sub-pane active" id="sub-sys-pref">
+        <div class="sub-pane hidden" id="sub-sys-pref">
           <div class="nesc-settings-stack">
             <section class="m3-card nesc-settings-group">
               <div class="nesc-settings-group-head">
@@ -2604,7 +2603,16 @@
                   <span class="m3-overline">Manutenzione &amp; Dizionario</span>
                   <h3>Sistema &amp; Reset</h3>
                 </div>
-                <span class="m3-helper-text" id="settingsMetaInfo">NESC v105 • Dizionario combinatorio pronto</span>
+                <span class="m3-helper-text" id="settingsMetaInfo">NESC v1.104.0 (Build 104) • Dizionario combinatorio pronto</span>
+              </div>
+              <div class="nesc-setting-row">
+                <div class="nesc-setting-info">
+                  <div class="nesc-setting-title">Versione &amp; Build</div>
+                  <div class="nesc-setting-sub">Versione app e codice build Android sincronizzato.</div>
+                </div>
+                <div class="nesc-setting-ctrl">
+                  <span class="m3-badge-tonal" id="settingsBuildBadge">V 1.104.0 • Build 104</span>
+                </div>
               </div>
               <div class="nesc-setting-row">
                 <div class="nesc-setting-info">
@@ -2747,7 +2755,7 @@
       </div>    </section>
   </main>
 
-  <div id="nescPinLockOverlay" class="m3-modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Sblocco PIN NESC" style="z-index:9999;">
+  <div id="nescPinLockOverlay" class="m3-sheet-backdrop hidden" role="dialog" aria-modal="true" aria-label="Sblocco PIN NESC" style="z-index:9999;background:rgba(5,6,14,0.96);">
     <div class="m3-dialog" style="max-width:360px;text-align:center;">
       <span class="m3-overline">Accesso Protetto</span>
       <h3 style="margin:0.25rem 0 0.5rem;">Inserisci PIN NESC</h3>
@@ -2848,19 +2856,19 @@
       }
     })();
   </script>
-  <script src="auth-sync.js?v=105"></script>
-  <script src="lexicon.js?v=105"></script>
-  <script src="engine.js?v=105"></script>
-  <script src="tarot-art.js?v=105"></script>
-  <script src="charts.js?v=105"></script>
-  <script src="modules/session-prompts.js?v=105"></script>
-  <script src="modules/arcana-pro.js?v=105"></script>
-  <script src="modules/radar-triage.js?v=105"></script>
-  <script src="modules/war-room.js?v=105"></script>
-  <script src="modules/sibilla-deck.js?v=105"></script>
-  <script src="modules/pitagorica-map.js?v=105"></script>
-  <script src="modules/card-export.js?v=105"></script>
-  <script src="modules/nesc-plus.js?v=105"></script>
-  <script src="app.js?v=105"></script>
+  <script src="auth-sync.js?v=104"></script>
+  <script src="lexicon.js?v=104"></script>
+  <script src="engine.js?v=104"></script>
+  <script src="tarot-art.js?v=104"></script>
+  <script src="charts.js?v=104"></script>
+  <script src="modules/session-prompts.js?v=104"></script>
+  <script src="modules/arcana-pro.js?v=104"></script>
+  <script src="modules/radar-triage.js?v=104"></script>
+  <script src="modules/war-room.js?v=104"></script>
+  <script src="modules/sibilla-deck.js?v=104"></script>
+  <script src="modules/pitagorica-map.js?v=104"></script>
+  <script src="modules/card-export.js?v=104"></script>
+  <script src="modules/nesc-plus.js?v=104"></script>
+  <script src="app.js?v=104"></script>
 </body>
 </html>

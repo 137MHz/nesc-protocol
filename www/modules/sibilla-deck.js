@@ -199,6 +199,8 @@
     } else {
       frame.innerHTML = `<span>${escapeHtml(currentDailySibillaCard.rank || '❖')}</span>`;
     }
+    frame.classList.remove('tarot-glitch-pulse');
+    requestAnimationFrame(() => frame.classList.add('tarot-glitch-pulse'));
   }
 
   /* ==========================================================================
@@ -582,6 +584,21 @@
       }
     }
     buildSibillaBoardUi();
+    global.NescBridge?.triggerGlitch?.(document.getElementById('sibillaRealTableView'));
+    global.NescBridge?.triggerGlitch?.(document.getElementById('sibillaBoardHost'));
+    document.querySelectorAll('#sibillaRealTableView .sib-table-cell .cc-slot-art, #sibillaBoardHost .celtic-slot-thumb').forEach((el) => {
+      if (global.NescBridge?.replayAnim) {
+        global.NescBridge.replayAnim(el, 'nesc-card-flip');
+      } else {
+        el.classList.remove('nesc-card-flip');
+        requestAnimationFrame(() => el.classList.add('nesc-card-flip'));
+      }
+    });
+    const dailyFrame = document.getElementById('sibillaDailyFrame');
+    if (dailyFrame) {
+      dailyFrame.classList.remove('tarot-glitch-pulse');
+      requestAnimationFrame(() => dailyFrame.classList.add('tarot-glitch-pulse'));
+    }
   }
 
   function runSibillaOffline() {
@@ -741,7 +758,18 @@ ${proto.protocol}`;
         const match = pane.id === 'sub-tar-sibilla';
         pane.classList.toggle('hidden', !match);
         pane.classList.toggle('active', match);
+        if (match) {
+          const firstCard = pane.querySelector('.m3-card');
+          if (firstCard) global.NescBridge?.triggerGlitch?.(firstCard);
+        }
       });
+      const activeTile = menuTarocchi.querySelector(`.m3-seg-btn[data-sibilla-nav="${currentSibillaMode}"]`);
+      if (activeTile) global.NescBridge?.triggerGlitch?.(activeTile);
+    }
+    const dailyFrame = document.getElementById('sibillaDailyFrame');
+    if (dailyFrame) {
+      dailyFrame.classList.remove('tarot-glitch-pulse');
+      requestAnimationFrame(() => dailyFrame.classList.add('tarot-glitch-pulse'));
     }
     buildSibillaBoardUi();
     document.getElementById('sibillaOutputPanel')?.classList.add('hidden');
@@ -771,8 +799,21 @@ ${proto.protocol}`;
       btn.addEventListener('click', (e) => {
         e.stopPropagation();
         const mode = btn.getAttribute('data-sibilla-nav') || 'piramide10';
+        const sibPane = document.getElementById('sub-tar-sibilla');
+        const isAlreadyOpen =
+          btn.classList.contains('active') &&
+          sibPane &&
+          sibPane.classList.contains('active') &&
+          !sibPane.classList.contains('hidden');
+        if (isAlreadyOpen) {
+          sibPane.classList.add('hidden');
+          sibPane.classList.remove('active');
+          btn.classList.remove('active');
+          clearAllCardBoards();
+          return;
+        }
         activateSibillaSpreadPane(mode);
-        global.NescBridge?.scrollToPane?.(document.getElementById('sub-tar-sibilla'));
+        global.NescBridge?.scrollToPane?.(sibPane);
       });
     });
 
@@ -803,17 +844,6 @@ ${proto.protocol}`;
 
     document.getElementById('btnTtsSibilla')?.addEventListener('click', (e) => {
       global.NescBridge?.speak(document.getElementById('sibillaNarrative')?.innerText || '', e.currentTarget);
-    });
-    document.getElementById('btnExportSibillaPng')?.addEventListener('click', () => {
-      const active = getActiveSibillaItems(true);
-      const cfg = SIBILLA_SPREADS[currentSibillaMode] || SIBILLA_SPREADS.piramide10;
-      const q = document.getElementById('inputSibillaQuestion')?.value.trim() || cfg.label;
-      global.NescCardExport?.exportReadingCard({
-        title: q,
-        subtitle: `Vera Sibilla (${cfg.label}) • ${new Date().toLocaleDateString('it-IT')}`,
-        cards: active,
-        text: document.getElementById('sibillaNarrative')?.innerText || ''
-      });
     });
     document.getElementById('btnSendSibillaToPanel')?.addEventListener('click', () => {
       global.NescBridge?.sendToPanel(document.getElementById('sibillaNarrative')?.innerText || '');

@@ -132,6 +132,8 @@ h1, h2, h3, .brand-title, .drawer-subject-name, .subject-name {
 .m3-glitch {
   position: relative;
   display: inline-block;
+  isolation: isolate;
+  z-index: 1;
 }
 .m3-glitch::before,
 .m3-glitch::after {
@@ -178,10 +180,10 @@ h1, h2, h3, .brand-title, .drawer-subject-name, .subject-name {
   animation: burstGlitch 0.3s cubic-bezier(0.2, 0, 0, 1);
 }
 @keyframes burstGlitch {
-  0% { transform: translate(0); }
-  30% { transform: translate(-2px, 1px); filter: drop-shadow(-2px 0 var(--glitch-cyan)) drop-shadow(2px 0 var(--glitch-pink)); }
-  65% { transform: translate(2px, -1px); filter: drop-shadow(2px 0 var(--glitch-cyan)) drop-shadow(-2px 0 var(--glitch-pink)); }
-  100% { transform: translate(0); filter: none; }
+  0% { transform: translate3d(0, 0, 0); }
+  30% { transform: translate3d(-2px, 1px, 0); box-shadow: -2px 0 0 var(--glitch-cyan), 2px 0 0 var(--glitch-pink); }
+  65% { transform: translate3d(2px, -1px, 0); box-shadow: 2px 0 0 var(--glitch-cyan), -2px 0 0 var(--glitch-pink); }
+  100% { transform: translate3d(0, 0, 0); box-shadow: none; }
 }
 
 .glitch-card-hover {
@@ -1012,6 +1014,64 @@ h1, h2, h3, .brand-title, .drawer-subject-name, .subject-name {
   0% { transform: translate(0, 0); box-shadow: -2px 0 0 var(--glitch-cyan), 2px 0 0 var(--glitch-pink); }
   50% { transform: translate(2px, -1px); box-shadow: 2px 0 0 var(--glitch-cyan), -2px 0 0 var(--glitch-pink); }
   100% { transform: translate(0, 0); box-shadow: none; }
+}
+
+@media (max-width: 680px) {
+  .pita-synoptic-table thead {
+    display: none;
+  }
+  .pita-synoptic-table,
+  .pita-synoptic-table tbody {
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+    width: 100%;
+  }
+  .pita-synoptic-table tbody tr {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    gap: 0.35rem 0.65rem;
+    padding: 0.78rem 0.85rem;
+    border-radius: 14px;
+    background: var(--md-surface-low);
+    border: 1px solid var(--md-outline-variant);
+    transition: border-color 0.16s ease, transform 0.14s ease;
+  }
+  .pita-synoptic-table tbody tr:active {
+    transform: scale(0.985);
+    border-color: var(--glitch-cyan);
+  }
+  .pita-synoptic-table td {
+    padding: 0;
+    border-bottom: none;
+  }
+  .pita-synoptic-table .pita-cell-num {
+    grid-column: 1;
+    grid-row: 1;
+    font-size: 0.95rem;
+    color: var(--glitch-cyan);
+  }
+  .pita-synoptic-table .pita-cell-origin {
+    grid-column: 2;
+    grid-row: 1;
+    justify-self: end;
+    text-align: right;
+  }
+  .pita-synoptic-table .pita-cell-role {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    font-weight: 700;
+    font-size: 0.86rem;
+    color: var(--md-on-surface);
+  }
+  .pita-synoptic-table .pita-cell-friction {
+    grid-column: 1 / -1;
+    grid-row: 3;
+    font-size: 0.79rem;
+    line-height: 1.42;
+    color: var(--md-on-surface-variant);
+  }
 }
 
 /* ==========================================================================
@@ -3890,12 +3950,12 @@ body.app-paused *::after,
   animation-play-state: paused !important;
 }
 
-/* 2. Anima i tracciati vettoriali interni solo sulla tile attiva e nell'header visibile */
-.nesc-nav-tile:not(.active) .anim-spin-cw,
-.nesc-nav-tile:not(.active) .anim-spin-ccw,
-.nesc-nav-tile:not(.active) .anim-pulse-core,
-.nesc-nav-tile:not(.active) .anim-eye-scan,
-.nesc-nav-tile:not(.active) .anim-wave-flow {
+/* 2. Anima i tracciati vettoriali interni in modo coerente su tutte le tile visibili e negli header */
+.menu-screen:not(.active) .anim-spin-cw,
+.menu-screen:not(.active) .anim-spin-ccw,
+.menu-screen:not(.active) .anim-pulse-core,
+.menu-screen:not(.active) .anim-eye-scan,
+.menu-screen:not(.active) .anim-wave-flow {
   animation-play-state: paused !important;
 }
 
@@ -4547,18 +4607,10 @@ input[type="time"].m3-input::-webkit-calendar-picker-indicator {
   contain: style;
 }
 
-/* 4. Sospende animazioni ambient infinite a schermo fermo nella sezione Lame
-      per abbattere il consumo GPU e il riscaldamento su smartphone */
-#menu-tarocchi.active .m3-glitch::before,
-#menu-tarocchi.active .m3-glitch::after,
-#menu-tarocchi.active .anim-spin-cw,
-#menu-tarocchi.active .anim-spin-ccw,
-#menu-tarocchi.active .anim-pulse-core,
-#menu-tarocchi.active .anim-eye-scan,
-#menu-tarocchi.active .anim-wave-flow,
+/* 4. Coerenza animazioni glitch/vector in tutta l'app (inclusa sezione Lame) */
 #menu-tarocchi.active .card-title-ghost-c,
 #menu-tarocchi.active .card-title-ghost-p {
-  animation: none !important;
+  animation: none;
 }
 
 /* Forza .hidden anche su .nesc-tile-grid e .section-esoteric-header */
@@ -4672,13 +4724,15 @@ input[type="time"].m3-input::-webkit-calendar-picker-indicator {
   animation: psyHuePulse 5s ease-in-out infinite;
 }
 
-/* Glitch stile titolo su tile selezionate e riquadri attivi */
+/* Effetto neon/glitch solo su bordi e contenitore delle tile (testo sempre nitido e leggibile) */
+.nesc-nav-tile .nesc-tile-title,
+.nesc-nav-tile.active .nesc-tile-title,
+.nesc-nav-tile.glitch-burst .nesc-tile-title {
+  text-shadow: none !important;
+  animation: none !important;
+}
 .nesc-nav-tile.active {
   box-shadow: 0 0 14px color-mix(in srgb, var(--glitch-cyan) 28%, transparent), inset 0 0 0 1px color-mix(in srgb, var(--glitch-cyan) 55%, transparent);
-}
-.nesc-nav-tile.active .nesc-tile-title {
-  text-shadow: -1px 0 var(--glitch-cyan), 1px 0 var(--glitch-magenta);
-  animation: nescTileGlitchPulse 3.6s steps(2, end) infinite;
 }
 .sub-pane.active > .m3-card:first-child {
   border-color: color-mix(in srgb, var(--glitch-cyan) 36%, var(--md-outline-variant));
@@ -4686,12 +4740,7 @@ input[type="time"].m3-input::-webkit-calendar-picker-indicator {
 }
 .sub-pane.active > .m3-card:first-child h2,
 .sub-pane.active > .m3-card:first-child h3 {
-  text-shadow: -1px 0 color-mix(in srgb, var(--glitch-cyan) 65%, transparent), 1px 0 color-mix(in srgb, var(--glitch-magenta) 55%, transparent);
-}
-@keyframes nescTileGlitchPulse {
-  0%, 92%, 100% { transform: none; text-shadow: -1px 0 var(--glitch-cyan), 1px 0 var(--glitch-magenta); }
-  94% { transform: translateX(1px); text-shadow: -2px 0 var(--glitch-magenta), 2px 0 var(--glitch-cyan); }
-  96% { transform: translateX(-1px); text-shadow: 2px 0 var(--glitch-cyan), -1px 0 var(--glitch-magenta); }
+  text-shadow: none;
 }
 
 /* Memoria Dossier & Check-in Oracolo di Oggi */
@@ -4875,7 +4924,7 @@ input[type="time"].m3-input::-webkit-calendar-picker-indicator {
 /* Disattivazione effetti glitch se l'utente li spegne in Preferenze */
 body.nesc-no-glitch .m3-glitch::before,
 body.nesc-no-glitch .m3-glitch::after,
-body.nesc-no-glitch .nesc-nav-tile.active .nesc-tile-title,
+body.nesc-no-glitch .nesc-nav-tile .nesc-tile-title,
 body.nesc-no-glitch .glitch-burst {
   animation: none !important;
   text-shadow: none !important;

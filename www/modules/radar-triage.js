@@ -165,6 +165,8 @@
       reversed: allowRev ? Math.random() < 0.3 : false
     }));
     syncAllKarmicSlots();
+    global.NescBridge?.triggerBoardEffects?.(document.getElementById('karmicRealTableView'), '.sib-table-cell .cc-slot-art');
+    global.NescBridge?.triggerBoardEffects?.(document.getElementById('karmicTriadCardsHost'), '.celtic-slot-thumb');
     refreshKarmicCardContext();
   }
 
@@ -181,6 +183,8 @@
       reversed: allowRev ? Math.random() < 0.3 : false
     };
     syncAllKarmicSlots();
+    global.NescBridge?.triggerBoardEffects?.(document.getElementById('karmicRealTableView'), '.sib-table-cell .cc-slot-art');
+    global.NescBridge?.triggerBoardEffects?.(document.getElementById('karmicTriadCardsHost'), '.celtic-slot-thumb');
     refreshKarmicCardContext();
   }
 
@@ -217,6 +221,8 @@
       return null;
     }
     syncAllKarmicSlots();
+    global.NescBridge?.triggerBoardEffects?.(document.getElementById('karmicRealTableView'), '.sib-table-cell .cc-slot-art');
+    global.NescBridge?.triggerBoardEffects?.(document.getElementById('karmicTriadCardsHost'), '.celtic-slot-thumb');
     refreshKarmicCardContext();
 
     const outPanel = document.getElementById('karmicRadarOutputPanel');
