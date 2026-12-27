@@ -377,6 +377,13 @@
     const outBody = document.getElementById('elementsNarrative');
     if (outBody) global.NescBridge?.renderText(outBody, summary);
     global.NescBridge?.setActiveCase?.('Elementi & Semi', `Dominanza ${stats.dominantElement}`, summary);
+    global.NescBridge?.saveDossier?.({
+      type: 'tarocchi',
+      title: `[Elementi & Semi] Dominanza ${stats.dominantElement}`,
+      question: rawBlock || 'Stesa attiva',
+      plainText: summary,
+      outputText: summary
+    });
     return stats;
   }
 
@@ -404,6 +411,13 @@ ${gateObj.banishment} Applica il taglio direttamente su: ${att}.
 ${gateObj.price} Se resti fermo a metà del guado, paghi il logorio del blocco senza incassare la liberazione.`;
     if (outBody) global.NescBridge?.renderText(outBody, report);
     global.NescBridge?.setActiveCase?.('Discesa 7 Portali', gateObj.title, report);
+    global.NescBridge?.saveDossier?.({
+      type: 'oracolo',
+      title: `[7 Portali] ${gateObj.title}`,
+      question: att,
+      plainText: report,
+      outputText: report
+    });
     return report;
   }
 
@@ -508,7 +522,17 @@ ${gateObj.price} Se resti fermo a metà del guado, paghi il logorio del blocco s
         `Domanda: ${q}\nConteggio esatto lame sul tavolo: ${active.length}\n\nSTESA ESATTA SULL'ALBERO DELLA VITA (USA SOLO QUESTE CARTE, VIETATO CITARNE O SOSTITUIRNE ALTRE):\n${list}`,
         0.72,
         false,
-        (reply) => global.NescBridge?.setActiveCase?.('Albero della Vita', q, reply),
+        (reply) => {
+          global.NescBridge?.setActiveCase?.('Albero della Vita', q, reply);
+          global.NescBridge?.saveDossier?.({
+            type: 'tarocchi',
+            title: `[Albero della Vita AI] ${q || 'Stesa 10 Sephiroth'}`,
+            question: q || 'Stesa 10 Sephiroth',
+            slots: active.map((a) => ({ id: a.card.id, reversed: a.reversed })),
+            plainText: reply,
+            outputText: reply
+          });
+        },
         active
       );
     });
@@ -543,7 +567,16 @@ ${gateObj.price} Se resti fermo a metà del guado, paghi il logorio del blocco s
         `Dati calcolati: Fuoco=${stats.counts.Fuoco}, Aria=${stats.counts.Aria}, Acqua=${stats.counts.Acqua}, Terra=${stats.counts.Terra}. Eccesso=${stats.dominantElement}, Carenza=${stats.deficientElement}. Velocità=${stats.speedScore}/100, Finestra=${stats.timeframe}, Fattibilità=${stats.feasibility}%.\nContesto: ${rawBlock || 'Stesa attiva'}`,
         0.65,
         false,
-        (reply) => global.NescBridge?.setActiveCase?.('Elementi & Semi', `Dominanza ${stats.dominantElement}`, reply)
+        (reply) => {
+          global.NescBridge?.setActiveCase?.('Elementi & Semi', `Dominanza ${stats.dominantElement}`, reply);
+          global.NescBridge?.saveDossier?.({
+            type: 'tarocchi',
+            title: `[Elementi & Semi AI] Dominanza ${stats.dominantElement}`,
+            question: rawBlock || 'Stesa attiva',
+            plainText: reply,
+            outputText: reply
+          });
+        }
       );
     });
 
@@ -604,7 +637,16 @@ ${gateObj.price} Se resti fermo a metà del guado, paghi il logorio del blocco s
         `Blocco dichiarato: ${att}\nPortale attivo: ${gateObj.title}\nSpoliazione prevista: ${gateObj.stripped}`,
         0.75,
         false,
-        (reply) => global.NescBridge?.setActiveCase?.('Discesa 7 Portali', gateObj.title, reply)
+        (reply) => {
+          global.NescBridge?.setActiveCase?.('Discesa 7 Portali', gateObj.title, reply);
+          global.NescBridge?.saveDossier?.({
+            type: 'oracolo',
+            title: `[7 Portali AI] ${gateObj.title}`,
+            question: att,
+            plainText: reply,
+            outputText: reply
+          });
+        }
       );
     });
   }

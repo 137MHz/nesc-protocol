@@ -58,6 +58,13 @@ Strategia: fissa un perimetro netto con alternativa chiara ("dentro alle mie con
 Script: "Per quanto mi riguarda i termini sono questi: ${goal || 'accordo chiaro e tempi certi'}. Fammi sapere entro domani se procediamo così, altrimenti libero lo slot."`;
     if (outBody) global.NescBridge?.renderText(outBody, report);
     global.NescBridge?.setActiveCase?.('Dominio Sociale', goal || scenario.slice(0, 60), report);
+    global.NescBridge?.saveDossier?.({
+      type: 'consiglio',
+      title: `[Dominio Sociale] ${(goal || scenario).slice(0, 50)}`,
+      question: goal || scenario,
+      plainText: report,
+      outputText: report
+    });
   }
 
   function runEnergyTriageDeterministic() {
@@ -95,6 +102,13 @@ Script: "Per quanto mi riguarda i termini sono questi: ${goal || 'accordo chiaro
     const report = `⚡ Piano di Guerra — Batteria al ${battery}%\n\n🔥 Esegui ora\n${doNow.length ? doNow.map((t) => `• ${t}`).join('\n') : '• Nessun task ad alto impatto compatibile: recupera prima.'}\n\n🧊 Congela (rimanda a fascia lucida)\n${freeze.length ? freeze.map((t) => `• ${t}`).join('\n') : '• Nessuno'}\n\n🗑️ Taglia o delega\n${cut.length ? cut.map((t) => `• ${t}`).join('\n') : '• Nessuno'}`;
     if (outBody) global.NescBridge?.renderText(outBody, report);
     global.NescBridge?.setActiveCase?.('Triage Energetico', `Batteria ${battery}%`, report);
+    global.NescBridge?.saveDossier?.({
+      type: 'consiglio',
+      title: `[Triage Energetico] Batteria ${battery}%`,
+      question: `Batteria ${battery}% (${lines.length} task)`,
+      plainText: report,
+      outputText: report
+    });
     return { battery, lines };
   }
 
@@ -157,7 +171,16 @@ Script: "Per quanto mi riguarda i termini sono questi: ${goal || 'accordo chiaro
         `Scenario / Attrito:\n${scenario}\n\nObiettivo reale di ${userName}: ${goal || 'Riprendere il controllo dello scambio'}`,
         0.7,
         false,
-        (reply) => global.NescBridge?.setActiveCase?.('Dominio Sociale', goal || scenario.slice(0, 60), reply)
+        (reply) => {
+          global.NescBridge?.setActiveCase?.('Dominio Sociale', goal || scenario.slice(0, 60), reply);
+          global.NescBridge?.saveDossier?.({
+            type: 'consiglio',
+            title: `[Dominio Sociale AI] ${(goal || scenario).slice(0, 50)}`,
+            question: goal || scenario,
+            plainText: reply,
+            outputText: reply
+          });
+        }
       );
     });
 
@@ -189,7 +212,16 @@ Script: "Per quanto mi riguarda i termini sono questi: ${goal || 'accordo chiaro
         `Batteria mentale dichiarata: ${data.battery}%\nLista task:\n${data.lines.map((l) => '- ' + l).join('\n')}`,
         0.55,
         false,
-        (reply) => global.NescBridge?.setActiveCase?.('Triage Energetico', `Batteria ${data.battery}%`, reply)
+        (reply) => {
+          global.NescBridge?.setActiveCase?.('Triage Energetico', `Batteria ${data.battery}%`, reply);
+          global.NescBridge?.saveDossier?.({
+            type: 'consiglio',
+            title: `[Triage Energetico AI] Batteria ${data.battery}%`,
+            question: `Batteria ${data.battery}% (${data.lines.length} task)`,
+            plainText: reply,
+            outputText: reply
+          });
+        }
       );
     });
   }

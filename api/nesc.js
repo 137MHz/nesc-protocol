@@ -18,7 +18,8 @@ const SERVER_SECURITY_RULE = `
 
 function buildServerSystemPrompt(kind, profileSummary, panelOptions, customSystemPrompt, activeCasesSummary) {
   if (kind === 'custom_module' && typeof customSystemPrompt === 'string' && customSystemPrompt.trim()) {
-    return `${SERVER_SECURITY_RULE}\n\n${customSystemPrompt.slice(0, 6000)}`;
+    const casesBlock = activeCasesSummary ? `\n\n[DOSSIER APERTI E CASI ATTIVI DELL'UTENTE]\n${String(activeCasesSummary).slice(0, 2000)}` : '';
+    return `${SERVER_SECURITY_RULE}\n\n${customSystemPrompt.slice(0, 6000)}${casesBlock}`;
   }
   if (kind === 'consiglio') {
     const p = profileSummary || {};
@@ -98,8 +99,8 @@ function buildServerSystemPrompt(kind, profileSummary, panelOptions, customSyste
   - Cammino: ${p.lifePath || ''} | Espressione: ${p.expression || ''} | Anima: ${p.soul || ''} | Personalità: ${p.personality || ''}
   - Debiti personali: ${p.personalDebts || 'Nessuno'} | Lezioni mancanti: ${p.missingLessons || 'Nessuna'} | Ipertrofici: ${p.hypertrophic || 'Nessuno'}
   - Fasi: ${p.phasesSummary || ''}${casesCtx}
-  ${kind === 'oracolo' ? `MODALITÀ ORACOLO (con_lettura): Non rileggere le carte da zero. Incrocia la lettura fornita con i numeri del calendario già verificati usando esattamente le 5 sezioni: 📜 Cosa dice la lettura, 🧮 I numeri sul periodo, 🔗 Dove si incontrano, 📅 Giorni buoni e giorni da evitare, ⚖️ Cosa fare.` : ''}
-  Rilasciato il verdetto, tronca netto senza saluti né domande di cortesia.
+  ${kind === 'oracolo' ? `MODALITÀ ORACOLO (con_lettura): Non rileggere le carte da zero. Incrocia la lettura fornita con i numeri del calendario già verificati usando esattamente le 5 sezioni: 📜 Cosa dice la lettura, 🧮 I numeri sul periodo, 🔗 Dove si incontrano, 📅 Giorni buoni e giorni da evitare, ⚖️ Cosa fare.` : kind === 'chat' ? `MODALITÀ CHAT DIRETTA: Stai conversando direttamente in chat con ${p.callName || "l'utente"} (${p.fullName || ''}). Conosci i suoi numeri, i suoi debiti e i suoi dossier aperti. Rispondi in modo naturale, diretto e personalizzato alla sua richiesta senza usare il template rigido a 5 sezioni dell'Oracolo (a meno che non incolli esplicitamente una stesa da incrociare).` : ''}
+  ${kind === 'chat' ? '' : 'Rilasciato il verdetto, tronca netto senza saluti né domande di cortesia.'}
 </protocollo_nesc_numeri_karmici>`;
 }
 

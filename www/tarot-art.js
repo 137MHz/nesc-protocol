@@ -915,8 +915,186 @@
     return `<img class="${cls}" src="${uri}" alt="${String(cardObj.name || '').replace(/"/g, '&quot;')}" decoding="async" draggable="false" />`;
   }
 
+  function renderMoonCardSvg(moonInfo) {
+    const m = moonInfo || {};
+    const pos = typeof m.cyclePos === 'number' ? m.cyclePos : 0.5;
+    const illum = typeof m.illumination === 'number' ? m.illumination : 50;
+    const uid = `moon_${++svgUidCounter}`;
+    const cx = 100;
+    const cy = 148;
+    const r = 46;
+    const accent = N.c;
+    const border = N.c;
+
+    let moonArt = '';
+    if (pos < 0.03 || pos >= 0.97) {
+      moonArt = `${ci(cx, cy, r, N.v, 1.4, N.d)}${ci(cx, cy, r - 6, N.c, 0.7, 'none', 'stroke-dasharray="3 3" opacity="0.45"')}`;
+    } else if (pos >= 0.47 && pos < 0.53) {
+      moonArt = `${ci(cx, cy, r + 6, N.g, 0.8, 'none', 'opacity="0.35"')}${ci(cx, cy, r, N.g, 1.8, fillA(N.g, 0.28))}${ci(cx - 12, cy - 10, 7, N.g, 0.8, fillA(N.g, 0.14))}${ci(cx + 14, cy + 12, 9, N.g, 0.8, fillA(N.g, 0.14))}`;
+    } else {
+      const waxing = pos < 0.5;
+      const k = Math.cos(pos * 2 * Math.PI);
+      const rx = Math.max(0.5, Math.abs(k) * r);
+      const sweepOuter = waxing ? 1 : 0;
+      const sweepInner = k > 0 ? (waxing ? 0 : 1) : (waxing ? 1 : 0);
+      const d = `M ${cx} ${cy - r} A ${r} ${r} 0 0 ${sweepOuter} ${cx} ${cy + r} A ${rx.toFixed(2)} ${r} 0 0 ${sweepInner} ${cx} ${cy - r} Z`;
+      moonArt = `${ci(cx, cy, r, N.v, 1.2, N.d)}${pa(d, N.c, 1.8, fillA(N.c, 0.3))}`;
+    }
+
+    const artwork =
+      `${ci(cx, cy, 62, N.p, 0.8, 'none', 'stroke-dasharray="4 4" opacity="0.45"')}` +
+      `${ci(cx, cy, 74, N.c, 0.6, 'none', 'stroke-dasharray="2 6" opacity="0.35"')}` +
+      `${star(38, 86, 5, 2.2, 4, N.g, 1.1, fillA(N.g, 0.35))}` +
+      `${star(162, 86, 5, 2.2, 4, N.g, 1.1, fillA(N.g, 0.35))}` +
+      `${star(44, 212, 4, 1.8, 4, N.c, 1, fillA(N.c, 0.3))}` +
+      `${star(156, 212, 4, 1.8, 4, N.p, 1, fillA(N.p, 0.3))}` +
+      `${moonArt}`;
+
+    const title = (m.phaseName || 'FASE LUNARE').toUpperCase();
+    const titleSize = title.length > 20 ? 8.0 : title.length > 15 ? 9.0 : 10.2;
+
+    return `
+      <svg viewBox="0 0 200 300" width="200" height="300" class="tarot-svg-card cyber-card" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${m.phaseName || 'Fase Lunare'}">
+        <defs>
+          <linearGradient id="cg_${uid}" x1="0" y1="0" x2="0.4" y2="1">
+            <stop offset="0%" stop-color="#120a26"/>
+            <stop offset="55%" stop-color="#090a16"/>
+            <stop offset="100%" stop-color="#05060c"/>
+          </linearGradient>
+          <radialGradient id="rg_${uid}" cx="50%" cy="46%" r="55%">
+            <stop offset="0%" stop-color="${accent}" stop-opacity="0.16"/>
+            <stop offset="100%" stop-color="${accent}" stop-opacity="0"/>
+          </radialGradient>
+        </defs>
+        <polygon points="16,3 184,3 197,16 197,284 184,297 16,297 3,284 3,16" fill="url(#cg_${uid})" stroke="${border}" stroke-width="2"/>
+        <rect x="10" y="44" width="180" height="204" fill="url(#rg_${uid})"/>
+        <path d="${SCANLINES}" stroke="#ffffff" stroke-width="0.5" opacity="0.035"/>
+        <polygon points="18,10 182,10 190,18 190,282 182,290 18,290 10,282 10,18" fill="none" stroke="${border}" stroke-width="0.7" opacity="0.4"/>
+        <path d="M10 34 H40 L46 40 M190 34 H160 L154 40 M10 258 H34 M190 258 H166" stroke="${border}" stroke-width="1" fill="none" opacity="0.7"/>
+        <polygon points="78,14 122,14 128,22 122,30 78,30 72,22" fill="${fillA(border, 0.12)}" stroke="${border}" stroke-width="1"/>
+        <text x="100" y="26" text-anchor="middle" fill="${N.g}" font-size="10.5" font-weight="700" letter-spacing="1.6" font-family="Roboto Mono, monospace">${illum}%</text>
+        <text x="18" y="25" fill="${border}" font-size="6.5" font-family="Roboto Mono, monospace" opacity="0.85">LUNA</text>
+        <text x="182" y="25" text-anchor="end" fill="${border}" font-size="6.5" font-family="Roboto Mono, monospace" opacity="0.85">CICLO ${m.ageDays || 0}G</text>
+        <g class="card-art">${artwork}</g>
+        <polygon points="22,256 178,256 186,264 186,276 178,284 22,284 14,276 14,264" fill="rgba(0,0,0,0.6)" stroke="${border}" stroke-width="1" opacity="0.95"/>
+        <text x="99" y="274" text-anchor="middle" fill="${N.c}" font-size="${titleSize}" font-weight="700" letter-spacing="1" font-family="Roboto Mono, monospace" opacity="0.55" class="card-title-ghost-c">${title}</text>
+        <text x="101" y="274" text-anchor="middle" fill="${N.p}" font-size="${titleSize}" font-weight="700" letter-spacing="1" font-family="Roboto Mono, monospace" opacity="0.55" class="card-title-ghost-p">${title}</text>
+        <text x="100" y="274" text-anchor="middle" fill="${N.w}" font-size="${titleSize}" font-weight="700" letter-spacing="1" font-family="Roboto Mono, monospace">${title}</text>
+      </svg>
+    `;
+  }
+
+  function renderTempoFeatureCardSvg(kind, subtitle = '') {
+    const uid = `tf_${kind}_${++svgUidCounter}`;
+    let accent = N.c;
+    let badge = 'TEMPO';
+    let title = 'SEMAFORO';
+    let artwork = '';
+
+    if (kind === 'semaforo') {
+      accent = N.gr;
+      badge = '30 GIORNI';
+      title = 'MAPPA SEMAFORO';
+      artwork =
+        `${rc(48, 72, 104, 144, N.c, 1.3, fillA(N.c, 0.06), 'rx="10"')}` +
+        `${ci(100, 104, 16, N.r, 1.8, fillA(N.r, 0.28))}` +
+        `${ci(100, 144, 16, N.g, 1.8, fillA(N.g, 0.28))}` +
+        `${ci(100, 184, 16, N.gr, 1.8, fillA(N.gr, 0.3))}` +
+        `${star(34, 80, 5, 2.2, 4, N.g, 1.1, fillA(N.g, 0.35))}` +
+        `${star(166, 206, 5, 2.2, 4, N.c, 1.1, fillA(N.c, 0.35))}`;
+    } else if (kind === 'ore') {
+      accent = N.g;
+      badge = '24 ORE';
+      title = 'ORE PLANETARIE';
+      artwork =
+        `${ci(100, 146, 56, N.g, 1.6, fillA(N.g, 0.08))}` +
+        `${ci(100, 146, 40, N.c, 1.0, 'none', 'stroke-dasharray="4 4"')}` +
+        `${ln(100, 146, 100, 106, N.w, 2.0)}` +
+        `${ln(100, 146, 128, 162, N.p, 1.8)}` +
+        `${ci(100, 146, 4, N.g, 1.5, N.g)}` +
+        `${star(100, 74, 6, 2.5, 4, N.g, 1.2, fillA(N.g, 0.45))}` +
+        `${star(44, 204, 4.5, 2, 4, N.c, 1.1, fillA(N.c, 0.35))}` +
+        `${star(156, 204, 4.5, 2, 4, N.p, 1.1, fillA(N.p, 0.35))}`;
+    } else if (kind === 'anno12') {
+      accent = N.g;
+      badge = '12 MESI';
+      title = 'PANORAMA ANNO';
+      artwork =
+        `${ci(100, 146, 54, N.g, 1.5, fillA(N.g, 0.08))}` +
+        `${Array.from({ length: 12 }, (_, i) => {
+          const a = (i * 30 - 90) * Math.PI / 180;
+          const x1 = (100 + Math.cos(a) * 38).toFixed(1);
+          const y1 = (146 + Math.sin(a) * 38).toFixed(1);
+          const x2 = (100 + Math.cos(a) * 52).toFixed(1);
+          const y2 = (146 + Math.sin(a) * 52).toFixed(1);
+          return ln(x1, y1, x2, y2, i % 3 === 0 ? N.c : N.g, 1.6);
+        }).join('')}` +
+        `${ci(100, 146, 18, N.c, 1.4, fillA(N.c, 0.16))}` +
+        `${star(100, 146, 9, 4, 4, N.g, 1.2, fillA(N.g, 0.5))}`;
+    } else if (kind === 'radar5') {
+      accent = N.c;
+      badge = '5 ASSI';
+      title = 'RADAR DATE';
+      artwork =
+        `${po('100,90 153,128 133,191 67,191 47,128', N.c, 1.5, fillA(N.c, 0.08))}` +
+        `${po('100,108 136,134 122,176 78,176 64,134', N.p, 1.4, fillA(N.p, 0.14))}` +
+        `${ci(100, 146, 4, N.g, 1.4, N.g)}` +
+        `${star(40, 86, 4.5, 2, 4, N.g, 1, fillA(N.g, 0.35))}` +
+        `${star(160, 86, 4.5, 2, 4, N.p, 1, fillA(N.p, 0.35))}`;
+    } else if (kind === 'picchi') {
+      accent = N.v;
+      badge = '4 PICCHI';
+      title = 'LINEA VITA';
+      artwork =
+        `${ln(26, 188, 174, 188, N.v, 1.2, 'opacity="0.6"')}` +
+        `${pa('M 28 188 L 62 132 L 96 164 L 132 104 L 172 188', N.c, 2.0, fillA(N.c, 0.12))}` +
+        `${ci(132, 104, 5, N.g, 1.5, N.g)}` +
+        `${star(132, 82, 5, 2.2, 4, N.g, 1.1, fillA(N.g, 0.45))}`;
+    } else {
+      accent = N.p;
+      badge = '23•28•33G';
+      title = 'BIORITMI';
+      artwork =
+        `${ln(26, 146, 174, 146, N.v, 1.0, 'stroke-dasharray="3 3" opacity="0.6"')}` +
+        `${pa('M 26 146 Q 60 88 100 146 T 174 146', N.c, 2.0)}` +
+        `${pa('M 26 126 Q 66 196 108 146 T 174 116', N.p, 1.8)}` +
+        `${pa('M 26 168 Q 74 102 122 146 T 174 176', N.g, 1.6)}` +
+        `${star(100, 82, 5, 2.2, 4, N.g, 1.1, fillA(N.g, 0.4))}`;
+    }
+
+    const topSub = (subtitle || badge).toUpperCase().slice(0, 12);
+    return `
+      <svg viewBox="0 0 200 300" width="200" height="300" class="tarot-svg-card cyber-card" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${title}">
+        <defs>
+          <linearGradient id="cg_${uid}" x1="0" y1="0" x2="0.4" y2="1">
+            <stop offset="0%" stop-color="#120a26"/>
+            <stop offset="55%" stop-color="#090a16"/>
+            <stop offset="100%" stop-color="#05060c"/>
+          </linearGradient>
+          <radialGradient id="rg_${uid}" cx="50%" cy="46%" r="55%">
+            <stop offset="0%" stop-color="${accent}" stop-opacity="0.18"/>
+            <stop offset="100%" stop-color="${accent}" stop-opacity="0"/>
+          </radialGradient>
+        </defs>
+        <polygon points="16,3 184,3 197,16 197,284 184,297 16,297 3,284 3,16" fill="url(#cg_${uid})" stroke="${accent}" stroke-width="2"/>
+        <rect x="10" y="44" width="180" height="204" fill="url(#rg_${uid})"/>
+        <path d="${SCANLINES}" stroke="#ffffff" stroke-width="0.5" opacity="0.035"/>
+        <polygon points="18,10 182,10 190,18 190,282 182,290 18,290 10,282 10,18" fill="none" stroke="${accent}" stroke-width="0.7" opacity="0.4"/>
+        <polygon points="70,14 130,14 136,22 130,30 70,30 64,22" fill="${fillA(accent, 0.14)}" stroke="${accent}" stroke-width="1"/>
+        <text x="100" y="25" text-anchor="middle" fill="${N.g}" font-size="8.5" font-weight="700" letter-spacing="1.2" font-family="Roboto Mono, monospace">${topSub}</text>
+        <g class="card-art">${artwork}</g>
+        <polygon points="22,256 178,256 186,264 186,276 178,284 22,284 14,276 14,264" fill="rgba(0,0,0,0.6)" stroke="${accent}" stroke-width="1" opacity="0.95"/>
+        <text x="99" y="274" text-anchor="middle" fill="${N.c}" font-size="10" font-weight="700" letter-spacing="1" font-family="Roboto Mono, monospace" opacity="0.55" class="card-title-ghost-c">${title}</text>
+        <text x="101" y="274" text-anchor="middle" fill="${N.p}" font-size="10" font-weight="700" letter-spacing="1" font-family="Roboto Mono, monospace" opacity="0.55" class="card-title-ghost-p">${title}</text>
+        <text x="100" y="274" text-anchor="middle" fill="${N.w}" font-size="10" font-weight="700" letter-spacing="1" font-family="Roboto Mono, monospace">${title}</text>
+      </svg>
+    `;
+  }
+
   global.NescTarotArt = {
     ROMAN,
+    renderMoonCardSvg,
+    renderTempoFeatureCardSvg,
     renderTarotCardSvg,
     renderSibillaCardSvg,
     renderTarotCardGalleryImg,

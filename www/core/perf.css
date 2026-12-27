@@ -1,0 +1,30 @@
+/* Performance optimizations for WebView & Browser */
+.menu-screen {
+  contain: layout style;
+}
+
+.menu-screen.hidden *,
+.sub-pane.hidden *,
+.hidden * {
+  animation-play-state: paused !important;
+}
+
+.m3-card {
+  contain: layout style;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 260px;
+}
+
+.history-item {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 120px;
+}
+
+@media (max-width: 768px) {
+  .m3-card,
+  .pixel-bottom-dock,
+  .m3-sheet-backdrop {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+}

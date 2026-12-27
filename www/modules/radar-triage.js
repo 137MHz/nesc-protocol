@@ -277,6 +277,14 @@
       global.NescBridge?.renderLockedCardsBanner?.(textHost, resolvedTriad, 'Lame Numeri Karmici');
     }
     global.NescBridge?.setActiveCase?.('Numeri Karmici & 3 Lame', `Scansione ${scan.dateIt}`, report);
+    global.NescBridge?.saveDossier?.({
+      type: 'tarocchi',
+      title: `[Radar Karmico] Scansione ${scan.dateIt}`,
+      question: `Scansione ${scan.dateIt}`,
+      slots: resolvedTriad.map((t) => ({ id: t.card.id, reversed: t.reversed })),
+      plainText: report,
+      outputText: report
+    });
     return scan;
   }
 
@@ -311,6 +319,13 @@ ${patterns.join(' ')}
 Traccia entro 24 ore un confine pratico verificabile sulla questione che hai rimandato negli ultimi giorni.`;
     if (outBody) global.NescBridge?.renderText(outBody, report);
     global.NescBridge?.setActiveCase?.('Radiografia Onirica', dream.slice(0, 60), report);
+    global.NescBridge?.saveDossier?.({
+      type: 'oracolo',
+      title: `[Radiografia Onirica] ${dream.slice(0, 50)}`,
+      question: dream,
+      plainText: report,
+      outputText: report
+    });
   }
 
   function runMsgTriageOffline() {
@@ -345,6 +360,13 @@ Non giustificarti e non scrivere muri di testo. Usa una di queste due risposte s
 • Ribaltamento tattico: "Per procedere mi servono punti fermi scritti su tempi e condizioni. Fammi sapere quando li hai."`;
     if (outBody) global.NescBridge?.renderText(outBody, report);
     global.NescBridge?.setActiveCase?.('Specchio Messaggi', ctx || msg.slice(0, 60), report);
+    global.NescBridge?.saveDossier?.({
+      type: 'consiglio',
+      title: `[Specchio Messaggi] ${(ctx || msg).slice(0, 50)}`,
+      question: ctx || msg,
+      plainText: report,
+      outputText: report
+    });
   }
 
   function init() {
@@ -426,7 +448,17 @@ Non giustificarti e non scrivere muri di testo. Usa una di queste due risposte s
         `Data: ${scan.dateIt}. Numero Universale: ${scan.universalScan.final}. Numeri Karmici/Maestri rilevati: ${scan.allKarmic.join(', ') || 'Nessuno'}. Finestre: ${scan.tacticalWindows}.\n\nSTESA ESATTA SUL TAVOLO (USA SOLO QUESTE 3 CARTE, VIETATO CITARNE ALTRE):\n${cardsTxt}`,
         0.72,
         false,
-        (reply) => global.NescBridge?.setActiveCase?.('Numeri Karmici & 3 Lame', `Scansione ${scan.dateIt}`, reply),
+        (reply) => {
+          global.NescBridge?.setActiveCase?.('Numeri Karmici & 3 Lame', `Scansione ${scan.dateIt}`, reply);
+          global.NescBridge?.saveDossier?.({
+            type: 'tarocchi',
+            title: `[Radar Karmico AI] Scansione ${scan.dateIt}`,
+            question: `Scansione ${scan.dateIt}`,
+            slots: resolvedTriad.map((t) => ({ id: t.card.id, reversed: t.reversed })),
+            plainText: reply,
+            outputText: reply
+          });
+        },
         resolvedTriad
       );
     });
@@ -465,7 +497,16 @@ Non giustificarti e non scrivere muri di testo. Usa una di queste due risposte s
         `Emozione/tono dominante: ${tag}\nRacconto del sogno:\n${dream}`,
         0.75,
         false,
-        (reply) => global.NescBridge?.setActiveCase?.('Radiografia Onirica', dream.slice(0, 60), reply)
+        (reply) => {
+          global.NescBridge?.setActiveCase?.('Radiografia Onirica', dream.slice(0, 60), reply);
+          global.NescBridge?.saveDossier?.({
+            type: 'oracolo',
+            title: `[Radiografia Onirica AI] ${dream.slice(0, 50)}`,
+            question: dream,
+            plainText: reply,
+            outputText: reply
+          });
+        }
       );
     });
 
@@ -503,7 +544,16 @@ Non giustificarti e non scrivere muri di testo. Usa una di queste due risposte s
         `Contesto rapido: ${ctx || 'Non specificato'}\nTesto/Chat da sezionare:\n${msg}`,
         0.65,
         false,
-        (reply) => global.NescBridge?.setActiveCase?.('Specchio Messaggi', ctx || msg.slice(0, 60), reply)
+        (reply) => {
+          global.NescBridge?.setActiveCase?.('Specchio Messaggi', ctx || msg.slice(0, 60), reply);
+          global.NescBridge?.saveDossier?.({
+            type: 'consiglio',
+            title: `[Specchio Messaggi AI] ${(ctx || msg).slice(0, 50)}`,
+            question: ctx || msg,
+            plainText: reply,
+            outputText: reply
+          });
+        }
       );
     });
   }

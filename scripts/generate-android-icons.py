@@ -138,7 +138,56 @@ def main():
     )
     (anydpi_dir / "ic_launcher.xml").write_text(adaptive_xml, encoding="utf-8")
     (anydpi_dir / "ic_launcher_round.xml").write_text(adaptive_xml, encoding="utf-8")
-    print("Android Adaptive Icons (Google Pixel + Material You Monochrome) installate!")
+
+    # Genera le 9 varianti aggiuntive compatibili Google Pixel (Adaptive + Monochrome)
+    variants = [
+        ("gold", "#0b0905", (255, 209, 102), (255, 159, 28)),
+        ("crimson", "#120509", (255, 42, 85), (255, 117, 143)),
+        ("matrix", "#030d06", (0, 255, 102), (57, 255, 136)),
+        ("void", "#090514", (168, 85, 247), (232, 121, 249)),
+        ("solar", "#140a04", (255, 138, 61), (250, 204, 21)),
+        ("ice", "#040d14", (125, 211, 252), (0, 240, 255)),
+        ("noir", "#09090b", (248, 250, 252), (148, 163, 184)),
+        ("moon", "#070918", (253, 224, 71), (125, 211, 252)),
+        ("eye", "#080614", (0, 240, 255), (255, 43, 214)),
+    ]
+    bg_colors_xml = ['<?xml version="1.0" encoding="utf-8"?>', '<resources>']
+    fg_dir = RES / "mipmap-xxxhdpi"
+    fg_dir.mkdir(parents=True, exist_ok=True)
+    for vid, bg_hex, c1, c2 in variants:
+        bg_colors_xml.append(f'    <color name="ic_launcher_bg_{vid}">{bg_hex}</color>')
+        sz = 432
+        # Cornice ottagonale stile Carte Tarocchi NESC nella safe-zone 66% Google Pixel
+        oct_pts = [(134, 98), (298, 98), (334, 134), (334, 298), (298, 334), (134, 334), (98, 298), (98, 134)]
+        fg = Image.new("RGBA", (sz, sz), (0, 0, 0, 0))
+        dr = ImageDraw.Draw(fg)
+        dr.polygon(oct_pts, outline=(*c1, 230), width=10)
+        dr.ellipse((136, 136, 296, 296), outline=(*c2, 240), width=10)
+        dr.polygon([(216, 138), (290, 272), (142, 272)], outline=(*c1, 255), width=10)
+        dr.ellipse((196, 212, 236, 252), fill=(*c2, 255))
+        fg.save(fg_dir / f"ic_launcher_{vid}_fg.png", "PNG")
+
+        mono = Image.new("RGBA", (sz, sz), (0, 0, 0, 0))
+        dm = ImageDraw.Draw(mono)
+        dm.polygon(oct_pts, outline=(255, 255, 255, 255), width=10)
+        dm.ellipse((136, 136, 296, 296), outline=(255, 255, 255, 255), width=10)
+        dm.polygon([(216, 138), (290, 272), (142, 272)], outline=(255, 255, 255, 255), width=10)
+        dm.ellipse((196, 212, 236, 252), fill=(255, 255, 255, 255))
+        mono.save(fg_dir / f"ic_launcher_{vid}_mono.png", "PNG")
+
+        v_xml = (
+            '<?xml version="1.0" encoding="utf-8"?>\n'
+            '<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\n'
+            f'    <background android:drawable="@color/ic_launcher_bg_{vid}" />\n'
+            f'    <foreground android:drawable="@mipmap/ic_launcher_{vid}_fg" />\n'
+            f'    <monochrome android:drawable="@mipmap/ic_launcher_{vid}_mono" />\n'
+            '</adaptive-icon>\n'
+        )
+        (anydpi_dir / f"ic_launcher_{vid}.xml").write_text(v_xml, encoding="utf-8")
+
+    bg_colors_xml.append('</resources>')
+    (values_dir / "ic_launcher_variants_bg.xml").write_text("\n".join(bg_colors_xml) + "\n", encoding="utf-8")
+    print("Android Adaptive Icons (Google Pixel + 10 varianti) installate!")
 
 
 if __name__ == "__main__":

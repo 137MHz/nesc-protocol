@@ -707,6 +707,13 @@ ${proto.protocol}`;
     if (outBody) global.NescBridge?.renderText(outBody, report);
     global.NescBridge?.refreshCard('calendario', notes || proto.label, 'M14', false, 'Assetto biologico Olistica');
     global.NescBridge?.setActiveCase?.('Olistica • Mente-Corpo', proto.label, report);
+    global.NescBridge?.saveDossier?.({
+      type: 'consiglio',
+      title: `[Olistica] ${proto.label}`,
+      question: notes || proto.label,
+      plainText: report,
+      outputText: report
+    });
     return { proto, notes, report };
   }
 
@@ -901,7 +908,17 @@ Conteggio esatto lame: ${cfg.count} (usa SOLO queste, in questo ordine esatto):
 ${cardsList}`,
         0.72,
         false,
-        (reply) => global.NescBridge?.setActiveCase?.(`Vera Sibilla (${cfg.label})`, q, reply),
+        (reply) => {
+          global.NescBridge?.setActiveCase?.(`Vera Sibilla (${cfg.label})`, q, reply);
+          global.NescBridge?.saveDossier?.({
+            type: 'sibilla',
+            title: `[Vera Sibilla AI • ${cfg.label}] ${q}`,
+            question: q,
+            slots: active.map((a) => ({ id: a.card.id, reversed: Boolean(a.reversed) })),
+            plainText: reply,
+            outputText: reply
+          });
+        },
         active
       );
     });
@@ -945,7 +962,16 @@ Niente cancelletti (#): usa esattamente questi 3 blocchi:
 Dettagli / Sintomi concreti: ${notes || 'Nessuna nota aggiuntiva'}`,
         0.65,
         false,
-        (reply) => global.NescBridge?.setActiveCase?.('Olistica • Mente-Corpo', proto.label, reply)
+        (reply) => {
+          global.NescBridge?.setActiveCase?.('Olistica • Mente-Corpo', proto.label, reply);
+          global.NescBridge?.saveDossier?.({
+            type: 'consiglio',
+            title: `[Olistica AI] ${proto.label}`,
+            question: notes || proto.label,
+            plainText: reply,
+            outputText: reply
+          });
+        }
       );
     });
   }

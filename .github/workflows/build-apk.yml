@@ -25,7 +25,7 @@ jobs:
           if [ -f "nesc-protocol/package.json" ] && [ ! -f "package.json" ]; then
             cd nesc-protocol
           fi
-          for f in www/*.js www/modules/*.js; do
+          for f in www/*.js www/core/*.js www/views/*.js www/modules/*.js; do
             echo "Check sintassi: $f"
             node --check "$f"
           done

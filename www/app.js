@@ -7,7 +7,8 @@
 (function () {
   'use strict';
 
-  const CACHE_VERSION = 'nesc-m3-v104';
+  const APP_DISPLAY_VERSION = '1.104.04';
+  const CACHE_VERSION = 'nesc-m3-v118';
 
   function trackNescScreen(screenName) {
     try {
@@ -206,6 +207,8 @@
   let isQuickCutRealView = true;
   let appPrefs = {
     glitchEnabled: true,
+    glitchStyle: 'default',
+    launcherIcon: 'default',
     hapticEnabled: true,
     defaultSpreadView: 'table',
     defaultReversed: false,
@@ -213,6 +216,7 @@
     defaultTacticDays: 21,
     readingTone: 'balanced'
   };
+  const chatConversationHistory = [];
 
   function triggerHapticTap(durationMs = 50) {
     if (appPrefs && appPrefs.hapticEnabled === false) return;
@@ -300,8 +304,35 @@
     applyAppPrefs();
   }
 
+  const GLITCH_STYLES = [
+    { id: 'default', label: 'Predefinito (Coerente col Tema)' },
+    { id: 'rgb-split', label: '01 • RGB Chromatic Split (Ciano/Magenta)' },
+    { id: 'crt-scan', label: '02 • CRT Scanline Roll (Tubo Catodico)' },
+    { id: 'slice-cut', label: '03 • Razor Slice Cut (Taglio a Fette)' },
+    { id: 'matrix-phosphor', label: '04 • Matrix Phosphor Pulse (Verde Fosforo)' },
+    { id: 'emp-flash', label: '05 • EMP Overcharge (Lampo Elettromagnetico)' },
+    { id: 'vhs-tracking', label: '06 • VHS Tracking Tear (Nastro Magnetico)' },
+    { id: 'subzero-freeze', label: '07 • Subzero Ice Shatter (Ghiaccio Ciano)' },
+    { id: 'vapor-skew', label: '08 • Synthwave Skew (Inclinazione Viola/Rosa)' },
+    { id: 'ghost-echo', label: '09 • Ghost Double Echo (Eco Fantasma)' },
+    { id: 'neon-strobe', label: '10 • Cyberpunk Strobe (Scatti Rapidi)' },
+    { id: 'quantum-jitter', label: '11 • Quantum Micro-Jitter (Vibrazione X/Y)' },
+    { id: 'plasma-morph', label: '12 • Plasma Hue Shift (Rotazione Cromatica)' },
+    { id: 'arcade-pixel', label: '13 • 8-Bit Arcade Snap (Griglia Pixel)' },
+    { id: 'crimson-alert', label: '14 • Red Alert Breach (Allarme Scarlatto)' },
+    { id: 'gold-oracle', label: '15 • Oro Alchemico (Bagliore Sacro)' },
+    { id: 'noir-flicker', label: '16 • Noir Cinema Flicker (Monocromo)' },
+    { id: 'hologram-fade', label: '17 • Hologram Interference (Onda Olografica)' },
+    { id: 'seismic-drop', label: '18 • Seismic Impact (Impatto Elastico)' },
+    { id: 'void-implode', label: '19 • Void Implosion (Implosione Viola)' },
+    { id: 'aurora-wave', label: '20 • Aurora Spectrum (Spettro Iridescente)' }
+  ];
+
   function applyAppPrefs() {
     document.body.classList.toggle('nesc-no-glitch', appPrefs.glitchEnabled === false);
+    const gStyle = appPrefs.glitchStyle || 'default';
+    if (gStyle === 'default') delete document.body.dataset.glitchStyle;
+    else document.body.dataset.glitchStyle = gStyle;
     const useTable = appPrefs.defaultSpreadView !== 'list';
     isCelticRealView = useTable;
     isDayRealView = useTable;
@@ -309,6 +340,24 @@
     isQuickCutRealView = useTable;
 
     if ($('prefGlitchEnabled')) $('prefGlitchEnabled').checked = appPrefs.glitchEnabled !== false;
+    if ($('prefGlitchStyle')) $('prefGlitchStyle').value = gStyle;
+    const gMeta = GLITCH_STYLES.find((x) => x.id === gStyle) || GLITCH_STYLES[0];
+    if ($('settingsGlitchBadge')) $('settingsGlitchBadge').textContent = gMeta.label.replace(/^\d+\s*•\s*/, '');
+    if ($('glitchPreviewArt') && window.NescTarotArt?.renderTarotCardSvg) {
+      $('glitchPreviewArt').innerHTML = NescTarotArt.renderTarotCardSvg(findMajorByNum(16), false);
+    }
+    if (window.NescLauncherIcons && $('launcherIconsGrid')) {
+      window.NescLauncherIcons.renderSettingsGrid($('launcherIconsGrid'), appPrefs.launcherIcon || 'default', async (iconId) => {
+        saveAppPrefs({ launcherIcon: iconId });
+        const res = await window.NescLauncherIcons.applyLauncherIcon(iconId);
+        showToast(
+          res.native
+            ? `Icona Launcher "${res.icon.name}" applicata (Pixel Launcher si aggiornerà a breve).`
+            : `Icona "${res.icon.name}" impostata (anteprima + favicon aggiornata; cambio launcher attivo su APK Android).`,
+          'ok'
+        );
+      });
+    }
     if ($('prefHapticEnabled')) $('prefHapticEnabled').checked = appPrefs.hapticEnabled !== false;
     if ($('prefDefaultSpreadView')) $('prefDefaultSpreadView').value = useTable ? 'table' : 'list';
     if ($('prefDefaultReversed')) $('prefDefaultReversed').checked = Boolean(appPrefs.defaultReversed);
@@ -485,7 +534,7 @@
     if (window.NescAuthSync && typeof NescAuthSync.loadLocalHistory === 'function') {
       const openDossiers = NescAuthSync.loadLocalHistory()
         .filter((d) => !d.outcome)
-        .slice(0, 5);
+        .slice(0, 8);
       openDossiers.forEach((d) => {
         const snippet = String(d.outputText || d.plainText || '').slice(0, 320).replace(/\s+/g, ' ');
         items.push(`• [DOSSIER APERTO - ${(d.type || 'lettura').toUpperCase()}] ${d.title || 'Senza titolo'}: ${snippet}`);
@@ -1117,6 +1166,345 @@
     renderPixelThemesGrid();
   }
 
+  let semaforoState = { year: new Date().getFullYear(), month: new Date().getMonth() + 1 };
+  let bioDaysCount = 14;
+
+  function renderAnno12View(explicitYear) {
+    if (!NescEngine?.buildAnnual12Months) return;
+    const inp = $('inputAnno12Year');
+    const y = Number(explicitYear || inp?.value) || new Date().getFullYear();
+    if (inp) inp.value = y;
+    const res = NescEngine.buildAnnual12Months(currentProfile, y);
+    if ($('anno12YearBadge')) $('anno12YearBadge').textContent = `${res.year} • AP ${res.personalYear}`;
+    if ($('anno12FeatureCard') && window.NescTarotArt?.renderTempoFeatureCardSvg) {
+      $('anno12FeatureCard').innerHTML = NescTarotArt.renderTempoFeatureCardSvg('anno12', `ANNO ${res.year}`);
+    }
+    if ($('anno12ChartHost')) {
+      const w = 520, h = 190, barW = 28, gap = 12, startX = 24, baseY = 152;
+      const bars = res.months.map((m, i) => {
+        const x = startX + i * (barW + gap);
+        const bh = Math.round((m.score / 100) * 116);
+        const yPos = baseY - bh;
+        const col = m.score >= 68 ? '#39ff88' : m.score < 45 ? '#ff3b5c' : '#ffc857';
+        return `<rect x="${x}" y="${yPos}" width="${barW}" height="${bh}" rx="4" fill="${col}" fill-opacity="0.78" stroke="${col}" stroke-width="1"/>
+          <text x="${x + barW / 2}" y="${yPos - 5}" text-anchor="middle" fill="#eaf6ff" font-size="9" font-family="Roboto Mono, monospace">${m.score}</text>
+          <text x="${x + barW / 2}" y="${baseY + 14}" text-anchor="middle" fill="#94a3b8" font-size="9" font-family="Roboto Mono, monospace">${m.name}</text>`;
+      }).join('');
+      $('anno12ChartHost').innerHTML = `<svg viewBox="0 0 ${w} ${h}" style="width:100%;min-width:340px;height:auto;background:rgba(6,8,16,0.65);border-radius:10px;border:1px solid var(--md-outline-variant);">${bars}</svg>`;
+    }
+    if ($('anno12SummaryBox')) {
+      const bestTxt = res.best.map((m) => `🟢 <strong>${m.name}</strong> (${m.score}% • ${escapeHtml(m.label)})`).join(' • ');
+      const worstTxt = res.worst.map((m) => `🔴 <strong>${m.name}</strong> (${m.score}% • ${escapeHtml(m.label)})`).join(' • ');
+      $('anno12SummaryBox').innerHTML = `<div class="m3-helper-text"><strong>Mesi migliori per spingere:</strong> ${bestTxt}<br/><strong>Mesi di difesa/cautela:</strong> ${worstTxt}</div>`;
+    }
+  }
+
+  function renderRadar5View() {
+    if (!NescEngine?.scoreDateAxes) return;
+    const inpA = $('inputRadarDateA');
+    const inpB = $('inputRadarDateB');
+    const isoA = inpA?.value || todayIso();
+    const isoB = inpB?.value || addDaysIso(todayIso(), 7);
+    if (inpA && !inpA.value) inpA.value = isoA;
+    if (inpB && !inpB.value) inpB.value = isoB;
+
+    const a = NescEngine.scoreDateAxes(currentProfile, isoA);
+    const b = NescEngine.scoreDateAxes(currentProfile, isoB);
+    const sumA = a.axes.reduce((x, y) => x + y, 0);
+    const sumB = b.axes.reduce((x, y) => x + y, 0);
+    if ($('radar5WinnerBadge')) {
+      $('radar5WinnerBadge').textContent = sumA >= sumB ? `Vince Data A (${Math.round(sumA / 5)}%)` : `Vince Data B (${Math.round(sumB / 5)}%)`;
+    }
+    if ($('radar5FeatureCard') && window.NescTarotArt?.renderTempoFeatureCardSvg) {
+      $('radar5FeatureCard').innerHTML = NescTarotArt.renderTempoFeatureCardSvg('radar5', 'DATA A vs B');
+    }
+
+    const labels = ['Azione', 'Lucidità', 'Relazioni', 'Materia', 'Tenuta'];
+    const cx = 150, cy = 140, R = 92;
+    const pt = (idx, pct) => {
+      const ang = (idx * 72 - 90) * Math.PI / 180;
+      const rad = (pct / 100) * R;
+      return `${(cx + Math.cos(ang) * rad).toFixed(1)},${(cy + Math.sin(ang) * rad).toFixed(1)}`;
+    };
+    const gridPolys = [25, 50, 75, 100].map((lv) => `<polygon points="${[0,1,2,3,4].map((i) => pt(i, lv)).join(' ')}" fill="none" stroke="rgba(255,255,255,0.14)" stroke-width="1"/>`).join('');
+    const axisLines = [0,1,2,3,4].map((i) => {
+      const [x, y] = pt(i, 100).split(',');
+      const [lx, ly] = pt(i, 118).split(',');
+      return `<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="rgba(255,255,255,0.15)" stroke-width="1"/>
+        <text x="${lx}" y="${ly}" text-anchor="middle" fill="#eaf6ff" font-size="10" font-family="Roboto Mono, monospace">${labels[i]}</text>`;
+    }).join('');
+    const polyA = `<polygon points="${a.axes.map((v, i) => pt(i, v)).join(' ')}" fill="rgba(0,240,255,0.22)" stroke="#00f0ff" stroke-width="2.2"/>`;
+    const polyB = `<polygon points="${b.axes.map((v, i) => pt(i, v)).join(' ')}" fill="rgba(255,43,214,0.18)" stroke="#ff2bd6" stroke-width="2.2"/>`;
+
+    if ($('radar5ChartHost')) {
+      $('radar5ChartHost').innerHTML = `<svg viewBox="0 0 300 280" style="width:100%;max-width:300px;height:auto;background:rgba(6,8,16,0.65);border-radius:12px;border:1px solid var(--md-outline-variant);">${gridPolys}${axisLines}${polyB}${polyA}</svg>`;
+    }
+    if ($('radar5SummaryBox')) {
+      const rows = labels.map((lb, i) => `• <strong>${lb}</strong>: <span style="color:#00f0ff;">${a.axes[i]}%</span> vs <span style="color:#ff2bd6;">${b.axes[i]}%</span>`).join('<br/>');
+      $('radar5SummaryBox').innerHTML = `<div class="m3-helper-text"><strong>Confronto ${escapeHtml(a.dateIt)} (A) vs ${escapeHtml(b.dateIt)} (B):</strong><br/>${rows}</div>`;
+    }
+  }
+
+  function renderPicchiView(explicitIso) {
+    if (!NescEngine?.buildLifeTimeline) return;
+    const inp = $('inputPicchiDate');
+    const targetIso = explicitIso || (inp?.value ? inp.value : todayIso());
+    if (inp && !inp.value) inp.value = targetIso;
+
+    if ($('picchiFeatureCard') && window.NescTarotArt?.renderTempoFeatureCardSvg) {
+      $('picchiFeatureCard').innerHTML = NescTarotArt.renderTempoFeatureCardSvg('picchi', '4 PICCHI');
+    }
+    if (!currentProfile) {
+      if ($('picchiAgeBadge')) $('picchiAgeBadge').textContent = 'PROFILO RICHIESTO';
+      if ($('picchiChartHost')) $('picchiChartHost').innerHTML = '';
+      if ($('picchiSummaryBox')) $('picchiSummaryBox').innerHTML = '<div class="m3-helper-text">Inserisci nome e data di nascita in Identità per generare la timeline dei Picchi.</div>';
+      return;
+    }
+
+    const res = NescEngine.buildLifeTimeline(currentProfile, targetIso);
+    if (!res) return;
+    if ($('picchiAgeBadge')) $('picchiAgeBadge').textContent = `Età ${res.age} • Picco ${res.activePinnacle?.num?.value || ''}`;
+
+    const w = 520, h = 175, padX = 24, maxAge = 80;
+    const toX = (age) => padX + (Math.min(maxAge, Math.max(0, age)) / maxAge) * (w - padX * 2);
+    const colors = ['#00f0ff', '#ffc857', '#39ff88', '#ff2bd6'];
+    const pBlocks = res.pinnacles.map((p, i) => {
+      const x1 = toX(p.from);
+      const x2 = toX(Math.min(maxAge, p.to));
+      const bw = Math.max(12, x2 - x1);
+      const y = 110 - (p.num.single * 7);
+      const col = colors[i % colors.length];
+      return `<rect x="${x1.toFixed(1)}" y="${y}" width="${bw.toFixed(1)}" height="${138 - y}" fill="${col}" fill-opacity="0.22" stroke="${col}" stroke-width="1.5"/>
+        <text x="${(x1 + bw / 2).toFixed(1)}" y="${y - 5}" text-anchor="middle" fill="${col}" font-size="10" font-family="Roboto Mono, monospace">P${i + 1}:${p.num.value}</text>
+        <text x="${x1.toFixed(1)}" y="155" fill="#94a3b8" font-size="8.5" font-family="Roboto Mono, monospace">${p.from}a</text>`;
+    }).join('');
+    const cx = toX(res.age);
+    const cursor = `<line x1="${cx.toFixed(1)}" y1="16" x2="${cx.toFixed(1)}" y2="145" stroke="#ffffff" stroke-width="2" stroke-dasharray="4 3"/>
+      <circle cx="${cx.toFixed(1)}" cy="20" r="4" fill="#ff2bd6"/>`;
+
+    if ($('picchiChartHost')) {
+      $('picchiChartHost').innerHTML = `<svg viewBox="0 0 ${w} ${h}" style="width:100%;min-width:340px;height:auto;background:rgba(6,8,16,0.65);border-radius:10px;border:1px solid var(--md-outline-variant);">${pBlocks}${cursor}</svg>`;
+    }
+    if ($('picchiSummaryBox')) {
+      const p = res.activePinnacle;
+      const ch = res.activeChallenge;
+      const nextTxt = res.nextSwitchAge ? `Prossima svolta di Picco a <strong>${res.nextSwitchAge} anni</strong>.` : 'Sei nell’ultimo grande Picco evolutivo.';
+      $('picchiSummaryBox').innerHTML = `<div class="m3-helper-text">📅 <strong>${escapeHtml(res.dateIt)}</strong> (Età ${res.age} anni)<br/>🏔️ <strong>Picco attivo:</strong> ${p?.num?.value || '-'} (${p?.from}–${p?.to} anni) • ⚡ <strong>Sfida attiva:</strong> ${ch?.value ?? '-'}<br/>${nextTxt}</div>`;
+    }
+  }
+
+  function renderSemaforoView() {
+    if (!NescEngine?.buildMonthlyTrafficLight) return;
+    const res = NescEngine.buildMonthlyTrafficLight(currentProfile, semaforoState.year, semaforoState.month);
+    const months = ['Gennaio','Febbraio','Marzo','Aprile','Maggio','Giugno','Luglio','Agosto','Settembre','Ottobre','Novembre','Dicembre'];
+    if ($('semaforoMonthLabel')) $('semaforoMonthLabel').textContent = `${months[res.month - 1]} ${res.year}`;
+    if ($('semaforoSummaryBadge')) $('semaforoSummaryBadge').textContent = `🟢 ${res.greenCount} • 🔴 ${res.redCount}`;
+    if ($('semaforoFeatureCard') && window.NescTarotArt?.renderTempoFeatureCardSvg) {
+      $('semaforoFeatureCard').innerHTML = NescTarotArt.renderTempoFeatureCardSvg('semaforo', `${months[res.month - 1].slice(0,3)} ${res.year}`);
+    }
+
+    const host = $('semaforoGridHost');
+    if (!host) return;
+    const headers = ['Lun','Mar','Mer','Gio','Ven','Sab','Dom']
+      .map((h) => `<div style="text-align:center;font-size:0.72rem;opacity:0.7;padding:0.2rem 0;">${h}</div>`).join('');
+    const blanks = Array.from({ length: res.firstWeekday }, () => '<div></div>').join('');
+    const todayStr = todayIso();
+    const cells = res.days.map((d) => {
+      const bg = d.level === 'green'
+        ? 'rgba(57,255,136,0.16);border:1px solid rgba(57,255,136,0.55);color:#39ff88'
+        : d.level === 'red'
+          ? 'rgba(255,59,92,0.16);border:1px solid rgba(255,59,92,0.55);color:#ff5c7c'
+          : 'rgba(255,200,87,0.10);border:1px solid rgba(255,200,87,0.32);color:var(--md-on-surface)';
+      const ring = d.iso === todayStr ? 'box-shadow:0 0 0 2px var(--glitch-cyan);font-weight:800;' : '';
+      return `<button type="button" class="sem-day-cell" data-sem-iso="${d.iso}" style="padding:0.42rem 0.15rem;border-radius:8px;cursor:pointer;text-align:center;font-size:0.82rem;${bg};${ring}">
+        <div>${d.day}</div>
+        <div style="font-size:0.62rem;opacity:0.82;">${currentProfile ? `GP ${d.pdLabel}` : `U ${d.guLabel}`}</div>
+      </button>`;
+    }).join('');
+    host.innerHTML = headers + blanks + cells;
+
+    if (!host.dataset.delegated) {
+      host.dataset.delegated = '1';
+      host.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-sem-iso]');
+        if (!btn) return;
+        const r = NescEngine.buildMonthlyTrafficLight(currentProfile, semaforoState.year, semaforoState.month);
+        const found = r.days.find((x) => x.iso === btn.dataset.semIso);
+        if (found && $('semaforoDayDetail')) {
+          const icon = found.level === 'green' ? '🟢' : found.level === 'red' ? '🔴' : '🟡';
+          $('semaforoDayDetail').innerHTML = `<div class="m3-helper-text"><strong>${icon} ${escapeHtml(found.dateIt)}</strong> • ${currentProfile ? `Giorno Personale <strong>${escapeHtml(found.pdLabel)}</strong>` : `Giorno Universale <strong>${escapeHtml(found.guLabel)}</strong>`}<br/>${escapeHtml(found.reason)}</div>`;
+        }
+      });
+    }
+    const todayItem = res.days.find((x) => x.iso === todayStr) || res.days[0];
+    if (todayItem && $('semaforoDayDetail')) {
+      const icon = todayItem.level === 'green' ? '🟢' : todayItem.level === 'red' ? '🔴' : '🟡';
+      $('semaforoDayDetail').innerHTML = `<div class="m3-helper-text"><strong>${icon} ${escapeHtml(todayItem.dateIt)}</strong> • ${currentProfile ? `Giorno Personale <strong>${escapeHtml(todayItem.pdLabel)}</strong>` : `Giorno Universale <strong>${escapeHtml(todayItem.guLabel)}</strong>`}<br/>${escapeHtml(todayItem.reason)}</div>`;
+    }
+  }
+
+  function renderPlanetaryHoursView(explicitIso) {
+    if (!NescEngine?.buildPlanetaryHours) return;
+    const inp = $('inputOreDate');
+    const targetIso = explicitIso || (inp?.value ? inp.value : todayIso());
+    if (inp && !inp.value) inp.value = targetIso;
+
+    const res = NescEngine.buildPlanetaryHours(currentProfile, targetIso);
+    if ($('oreDayRulerBadge')) $('oreDayRulerBadge').textContent = `${res.dayRuler.icon} Giorno di ${res.dayRuler.name}`;
+    if ($('oreFeatureCard') && window.NescTarotArt?.renderTempoFeatureCardSvg) {
+      $('oreFeatureCard').innerHTML = NescTarotArt.renderTempoFeatureCardSvg('ore', res.dayRuler.name);
+    }
+    if ($('oreCurrentSlotBox')) {
+      const c = res.currentSlot;
+      const gpTxt = res.calc ? ` • Giorno Pers. <strong>${escapeHtml(res.calc.personalDay.value)}</strong>` : '';
+      $('oreCurrentSlotBox').innerHTML = `<div class="m3-helper-text">⏱️ <strong>Fascia attuale (${escapeHtml(c.label)}): ${c.planet.icon} ${escapeHtml(c.planet.name)}</strong>${gpTxt}<br/>✅ ${escapeHtml(c.planet.role)}<br/>⛔ ${escapeHtml(c.planet.avoid)}</div>`;
+    }
+    if ($('oreHoursList')) {
+      $('oreHoursList').innerHTML = res.hours.map((h) => `
+        <div class="history-item" style="padding:0.5rem 0.65rem;${h.isCurrent ? 'border-color:var(--glitch-cyan);box-shadow:0 0 10px rgba(0,240,255,0.2);' : ''}">
+          <div class="history-meta">
+            <span class="history-title">${h.planet.icon} ${escapeHtml(h.label)} — ${escapeHtml(h.planet.name)} ${h.isCurrent ? '• ORA' : ''}</span>
+            <span class="history-date">${h.isDay ? '☀️ Diurna' : '🌙 Notturna'}</span>
+          </div>
+          <div class="m3-helper-text" style="margin-top:0.2rem;">${escapeHtml(h.planet.role)}</div>
+        </div>
+      `).join('');
+    }
+  }
+
+  function renderBiorhythmsView() {
+    if (!NescEngine?.buildBiorhythms) return;
+    if ($('bioFeatureCard') && window.NescTarotArt?.renderTempoFeatureCardSvg) {
+      $('bioFeatureCard').innerHTML = NescTarotArt.renderTempoFeatureCardSvg('bioritmi', `${bioDaysCount} GIORNI`);
+    }
+    if (!currentProfile) {
+      if ($('bioTodayBadge')) $('bioTodayBadge').textContent = 'PROFILO RICHIESTO';
+      if ($('bioChartHost')) $('bioChartHost').innerHTML = '';
+      if ($('bioSummaryBox')) $('bioSummaryBox').innerHTML = '<div class="m3-helper-text">Inserisci nome e data di nascita in Identità per calcolare i tuoi bioritmi.</div>';
+      return;
+    }
+
+    const res = NescEngine.buildBiorhythms(currentProfile, todayIso(), bioDaysCount);
+    if (!res) return;
+    if ($('bioTodayBadge')) $('bioTodayBadge').textContent = `F:${res.today.phys}% E:${res.today.emot}% M:${res.today.ment}%`;
+
+    // Grafico SVG a 3 curve
+    const w = 520;
+    const h = 180;
+    const padX = 24;
+    const padY = 18;
+    const innerW = w - padX * 2;
+    const innerH = h - padY * 2;
+    const midY = padY + innerH / 2;
+    const toPath = (key) => res.series.map((pt, i) => {
+      const x = padX + (i / Math.max(1, res.series.length - 1)) * innerW;
+      const y = midY - (pt[key] / 100) * (innerH / 2);
+      return `${i === 0 ? 'M' : 'L'} ${x.toFixed(1)} ${y.toFixed(1)}`;
+    }).join(' ');
+
+    const critDots = res.series.map((pt, i) => {
+      if (!pt.isCritical) return '';
+      const x = padX + (i / Math.max(1, res.series.length - 1)) * innerW;
+      return `<line x1="${x.toFixed(1)}" y1="${padY}" x2="${x.toFixed(1)}" y2="${h - padY}" stroke="#ff3b5c" stroke-width="1" stroke-dasharray="3 3" opacity="0.65"/>`;
+    }).join('');
+
+    if ($('bioChartHost')) {
+      $('bioChartHost').innerHTML = `
+        <svg viewBox="0 0 ${w} ${h}" style="width:100%;min-width:320px;height:auto;background:rgba(6,8,16,0.65);border-radius:10px;border:1px solid var(--md-outline-variant);">
+          <line x1="${padX}" y1="${midY}" x2="${w - padX}" y2="${midY}" stroke="rgba(255,255,255,0.22)" stroke-width="1" stroke-dasharray="4 4"/>
+          ${critDots}
+          <path d="${toPath('phys')}" fill="none" stroke="#00f0ff" stroke-width="2.2"/>
+          <path d="${toPath('emot')}" fill="none" stroke="#ff2bd6" stroke-width="2.2"/>
+          <path d="${toPath('ment')}" fill="none" stroke="#ffc857" stroke-width="2.2"/>
+        </svg>
+        <div class="m3-helper-text" style="display:flex;gap:0.85rem;justify-content:center;margin-top:0.35rem;flex-wrap:wrap;">
+          <span style="color:#00f0ff;">● Fisico (${res.today.phys}%)</span>
+          <span style="color:#ff2bd6;">● Emotivo (${res.today.emot}%)</span>
+          <span style="color:#ffc857;">● Mentale (${res.today.ment}%)</span>
+          <span style="color:#ff3b5c;">┆ Giorni critici</span>
+        </div>
+      `;
+    }
+
+    if ($('bioSummaryBox')) {
+      const critTxt = res.criticalDays.length
+        ? res.criticalDays.slice(0, 5).map((c) => `• <strong>${escapeHtml(c.dateIt)}</strong> (GP ${escapeHtml(c.pd)}): incrocio zero su ${escapeHtml(c.critList.join(', '))}`).join('<br/>')
+        : 'Nessun giorno critico nell’intervallo selezionato.';
+      $('bioSummaryBox').innerHTML = `<div class="m3-helper-text"><strong>⚠️ Giorni Critici nei prossimi ${res.daysCount} giorni:</strong><br/>${critTxt}</div>`;
+    }
+  }
+
+  function renderMoonPhaseView(explicitIso) {
+    if (!NescEngine?.buildMoonReading) return;
+    const inp = $('inputMoonDate');
+    const targetIso = explicitIso || (inp?.value ? inp.value : todayIso());
+    if (inp && !inp.value) inp.value = targetIso;
+
+    const res = NescEngine.buildMoonReading(currentProfile, targetIso);
+    const { moon, calc, portals, alignment, doList, avoidList } = res;
+
+    const badge = $('moonAlignmentBadge');
+    if (badge) {
+      badge.textContent = alignment.label;
+      badge.style.borderColor = alignment.level === 'green' ? 'var(--md-tertiary)' : alignment.level === 'red' ? '#ff4d6d' : '';
+      badge.style.color = alignment.level === 'green' ? 'var(--md-tertiary)' : alignment.level === 'red' ? '#ff4d6d' : '';
+    }
+
+    if ($('moonCardArt') && window.NescTarotArt?.renderMoonCardSvg) {
+      $('moonCardArt').innerHTML = NescTarotArt.renderMoonCardSvg(moon);
+    }
+    if ($('moonModalArt') && window.NescTarotArt?.renderMoonCardSvg) {
+      $('moonModalArt').innerHTML = NescTarotArt.renderMoonCardSvg(moon);
+    }
+    if ($('moonModalTitle')) {
+      $('moonModalTitle').textContent = `${moon.phaseName} (${moon.illumination}%)`;
+    }
+    if ($('moonModalMeta')) {
+      $('moonModalMeta').textContent = `${moon.dateIt} • Giorno lunare ${moon.ageDays}/29.5${calc ? ` • Giorno Pers. ${calc.personalDay.value}` : ''}`;
+    }
+
+    if ($('moonReadingSummary')) {
+      const numLine = calc
+        ? `Giorno Personale: <strong>${calc.personalDay.value}</strong> • Mese Pers.: <strong>${calc.personalMonth.value}</strong> • Anno Pers.: <strong>${calc.personalYear.value}</strong>`
+        : 'Inserisci un profilo in Identità per incrociare i tuoi numeri karmici.';
+      $('moonReadingSummary').innerHTML = `
+        <h4 style="margin:0 0 0.25rem;">${escapeHtml(moon.phaseName)} (${moon.illumination}% • Giorno ${moon.ageDays}/29.5)</h4>
+        <p class="m3-helper-text" style="margin:0 0 0.45rem;">${escapeHtml(moon.dateIt)} • ${numLine}</p>
+        <p style="margin:0 0 0.4rem;">${escapeHtml(moon.energyDesc)}</p>
+        <p class="m3-helper-text" style="margin:0;"><strong>Allineamento:</strong> ${escapeHtml(alignment.reason)}</p>
+      `;
+    }
+
+    if ($('moonNextPortals')) {
+      const nw = portals.nextNew
+        ? `🌑 Prossima Luna Nuova: <strong>${escapeHtml(portals.nextNew.dateIt)}</strong>${portals.nextNew.personalDay ? ` (GP ${escapeHtml(portals.nextNew.personalDay)})` : ''}`
+        : '';
+      const fl = portals.nextFull
+        ? `🌕 Prossima Luna Piena: <strong>${escapeHtml(portals.nextFull.dateIt)}</strong>${portals.nextFull.personalDay ? ` (GP ${escapeHtml(portals.nextFull.personalDay)})` : ''}`
+        : '';
+      $('moonNextPortals').innerHTML = `<div class="m3-helper-text" style="line-height:1.55;">${nw}<br/>${fl}</div>`;
+    }
+
+    const mirrorCard = findCardById(moon.mirrorArcanaId || 'M18');
+    if ($('moonMirrorArcana') && mirrorCard) {
+      $('moonMirrorArcana').innerHTML = `<div class="m3-helper-text">🃏 <strong>Arcano Specchio della Fase:</strong> ${escapeHtml(mirrorCard.displayName)} <span style="opacity:0.75;">(tocca per aprire)</span></div>`;
+      $('moonMirrorArcana').onclick = () => openArcanaDetailModal(mirrorCard, false, NescEngine.FULL_TAROT_DECK);
+    }
+
+    if ($('moonAdviceOutput')) {
+      $('moonAdviceOutput').innerHTML = `
+        <div class="nesc-block">
+          <div class="nesc-section-title">✅ Cosa Fare</div>
+          ${doList.map((d) => `<p class="nesc-list-line">• ${escapeHtml(d)}</p>`).join('')}
+        </div>
+        <div class="nesc-block" style="margin-top:0.75rem;">
+          <div class="nesc-section-title">⛔ Cosa Evitare</div>
+          ${avoidList.map((a) => `<p class="nesc-list-line">• ${escapeHtml(a)}</p>`).join('')}
+        </div>
+      `;
+    }
+  }
+
   function updateProfileDependentViews() {
     const hasProf = Boolean(currentProfile);
     $('subjectCompactBar')?.classList.toggle('hidden', !hasProf);
@@ -1370,6 +1758,10 @@
     });
     const activeTile = menuEl.querySelector(`.m3-seg-btn[data-subtab="${subTabKey}"]`);
     if (activeTile) triggerGlitchBurst(activeTile);
+    const header = menuEl.querySelector('.section-esoteric-header');
+    if (header) triggerGlitchBurst(header);
+    const activePane = menuEl.querySelector('.sub-pane.active');
+    if (activePane) triggerGlitchBurst(activePane);
     trackNescScreen(`${menuEl.id.replace('menu-', '')}/${subTabKey}`);
 
     try {
@@ -1406,6 +1798,7 @@
   }
 
   function switchMainMenu(rawMenuName, shouldSave = true, pushStack = true) {
+    window.NescViewLoader?.mountAll?.();
     const resolved = MENU_ALIASES[rawMenuName] || ['registro', null];
     const menuName = resolved[0];
     const targetSubTab = resolved[1];
@@ -1836,7 +2229,7 @@
   function renderModalCardAtCurrentIndex() {
     if (!modalCardList.length) return;
     const cardObj = modalCardList[modalCardIndex] || NescEngine.FULL_TAROT_DECK[0];
-    const isSibilla = Boolean(cardObj.isSibilla || String(cardObj.id || '').startsWith('S'));
+    const isSibilla = Boolean(cardObj.isSibilla || /^S[CFQP]\d+/i.test(String(cardObj.id || '')));
     if (isSibilla) {
       $('arcanaModalOverline').textContent = `Vera Sibilla Italiana • Seme di ${cardObj.suit} (${cardObj.element})`;
       $('arcanaModalTitle').textContent = `${cardObj.name} (${cardObj.rank})${modalCardReversed ? ' (Rovesciata)' : ''}`;
@@ -4230,9 +4623,11 @@
     const badgeEl = $('subjectInitialBadge');
     if (badgeEl) {
       const dailyInfo = getDailyTarotCardInfo();
+      badgeEl.dataset.dailyDate = today;
       if (dailyInfo?.card && window.NescTarotArt) {
         badgeEl.innerHTML = NescTarotArt.renderTarotCardSvg(dailyInfo.card, false);
         badgeEl.title = `${dailyInfo.card.name} — ${dailyInfo.reason}`;
+        badgeEl.style.cursor = 'pointer';
         badgeEl.dataset.dailyCardId = dailyInfo.card.id;
         if (!badgeEl.dataset.boundModal) {
           badgeEl.dataset.boundModal = '1';
@@ -4423,6 +4818,13 @@
     renderTodayOraclePanel();
     refreshAllContextualTarots();
     window.NescPitagoricaMap?.refresh?.();
+    renderMoonPhaseView();
+    renderSemaforoView();
+    renderPlanetaryHoursView();
+    renderBiorhythmsView();
+    renderAnno12View();
+    renderRadar5View();
+    renderPicchiView();
   }
 
 
@@ -4648,27 +5050,70 @@
       const r = NescEngine.buildDayReading(currentProfile, addDaysIso(todayIso(), 1), '');
       return r.blocks.map((b) => `${b.title}\n${b.lines.join('\n')}`).join('\n\n');
     }
-    if (text.length > 120) {
+    if (text.length > 140) {
       const o = NescEngine.buildOracleReading(currentProfile, text, todayIso(), 14);
       return o.blocks.map((b) => `${b.title}\n${b.lines.join('\n')}`).join('\n\n');
     }
 
-    return `Scrivi una data ("oggi", "domani", "14/09/2027") per la lettura immediata, oppure usa il Protocollo 3 Livelli nel Tavolo Tattico.`;
+    // Risposta conversazionale offline basata sulla conoscenza profonda del profilo
+    const todayC = NescEngine.calculateDateNumbers(currentProfile, todayIso());
+    const lp = currentProfile.lifePath.label;
+    const ex = currentProfile.nameData.expression.label;
+    const so = currentProfile.nameData.soul.label;
+    const pe = currentProfile.nameData.personality.label;
+    const debts = currentProfile.personalDebts.length ? currentProfile.personalDebts.join(', ') : 'nessuno';
+    const missing = currentProfile.nameData.missingLessons.length ? currentProfile.nameData.missingLessons.join(', ') : 'nessuna';
+    const digest = buildActiveCasesContextDigest();
+
+    if (/\b(ciao|salve|buongiorno|buonasera|ehi|hey|hello|hi)\b/i.test(text)) {
+      return `${currentProfile.callName}, ti leggo forte e chiaro. Oggi sei in Giorno Personale ${todayC.personalDay.value} (Mese ${todayC.personalMonth.value}, Anno ${todayC.personalYear.value}) sul tuo Cammino ${lp}.\n${digest ? `Ho già sul tavolo i tuoi dossier aperti — dimmi se vuoi riprenderne uno o chiedimi di oggi.` : `Dimmi cosa hai per le mani oggi: una scelta, una data o una persona.`}`;
+    }
+
+    if (/\b(chi\s*sono|cosa\s*sai|miei\s*numeri|profilo|conosci|nome|cognome|debito|cammino|anima)\b/i.test(text)) {
+      return `Ti conosco dal registro di ${currentProfile.fullName} (${currentProfile.birthDateIt}):\n• Cammino di Vita: ${lp} | Espressione: ${ex}\n• Anima: ${so} | Personalità esterna: ${pe}\n• Debiti Karmici: ${debts} | Lezioni mancanti: ${missing}\n• Oggi (${todayC.dateIt}): Anno ${todayC.personalYear.value}, Mese ${todayC.personalMonth.value}, Giorno ${todayC.personalDay.value}.\n${digest ? `\nDossier aperti che sto tenendo d'occhio:\n${digest}` : ''}`;
+    }
+
+    return `${currentProfile.callName} (${currentProfile.fullName}), sul tuo Cammino ${lp} con Espressione ${ex} e Anima ${so}, oggi sei in Giorno Personale ${todayC.personalDay.value} (Mese ${todayC.personalMonth.value}).${debts !== 'nessuno' ? ` Occhio ai tuoi debiti (${debts}): non farti fregare dalla fretta.` : ''}\n${digest ? `Tengo presente anche i tuoi dossier aperti.\n` : ''}Per un'analisi libera ancora più profonda attiva una chiave AI in Sistema, oppure scrivimi una data ("oggi", "domani"), "/casi", "/taglio [domanda]" o "/rispondi [messaggio]".`;
   }
 
-  function appendChatMessage(role, text) {
+  function appendChatMessage(role, text, chatMeta = null) {
     const box = $('chatMessages');
     if (!box) return;
+    chatConversationHistory.push({ role, text: String(text || '').slice(0, 600) });
+    if (chatConversationHistory.length > 10) chatConversationHistory.shift();
+
     const div = document.createElement('div');
     div.className = `chat-msg ${role}`;
     const ttsHtml =
       role === 'nesc'
         ? `<button type="button" class="m3-btn m3-btn-outlined m3-btn-sm chat-tts-btn" title="Ascolta risposta">🔊 Ascolta</button>`
         : '';
-    div.innerHTML = `<div class="chat-msg-head"><span class="chat-sender">${role === 'user' ? escapeHtml(currentProfile?.callName || 'Tu') : 'Nesc'}</span>${ttsHtml}</div><div class="chat-body">${escapeHtml(text)}</div>`;
+    const saveBtnLabel = '💾 Salva in Dossier';
+    const saveHtml =
+      role === 'nesc' && window.NescAuthSync?.addHistoryEntry
+        ? `<button type="button" class="m3-btn m3-btn-tonal m3-btn-sm chat-save-dossier-btn" title="Salva risposta nei Dossier">${escapeHtml(saveBtnLabel)}</button>`
+        : '';
+    div.innerHTML = `<div class="chat-msg-head"><span class="chat-sender">${role === 'user' ? escapeHtml(currentProfile?.callName || 'Tu') : 'Nesc'}</span><div class="bar-btns" style="gap:0.35rem;">${saveHtml}${ttsHtml}</div></div><div class="chat-body">${escapeHtml(text)}</div>`;
     if (role === 'nesc') {
       div.querySelector('.chat-tts-btn')?.addEventListener('click', (e) => {
         speakItalianText(text, e.currentTarget);
+      });
+      div.querySelector('.chat-save-dossier-btn')?.addEventListener('click', (e) => {
+        const btn = e.currentTarget;
+        if (btn.dataset.saved === '1') return;
+        const q = chatMeta?.question || 'Conversazione Chat Nesc';
+        NescAuthSync.addHistoryEntry({
+          type: chatMeta?.type || 'oracolo',
+          title: `[Chat Nesc] ${String(q).slice(0, 56)}`,
+          question: q,
+          plainText: text,
+          outputText: text
+        });
+        renderHistoryList();
+        btn.dataset.saved = '1';
+        btn.textContent = '✓ Salvato in Dossier';
+        btn.disabled = true;
+        showToast('Risposta salvata nei Dossier.', 'ok');
       });
     }
     box.appendChild(div);
@@ -4887,6 +5332,21 @@
   }
 
   document.addEventListener('DOMContentLoaded', async () => {
+    window.NescViewLoader?.mountAll?.();
+    // Aggiorna automaticamente la Carta del Giorno se cambia la data mentre l'app resta aperta
+    const syncDailyCardIfDateChanged = () => {
+      if (!currentProfile) return;
+      const badgeEl = $('subjectInitialBadge');
+      if (badgeEl && badgeEl.dataset.dailyDate !== todayIso()) {
+        renderProfileWorkspace(currentProfile);
+        refreshAllContextualTarots();
+      }
+    };
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) syncDailyCardIfDateChanged();
+    });
+    window.addEventListener('focus', syncDailyCardIfDateChanged);
+
     // 1) Aggancia SUBITO tutta la navigazione principale e i sottomenu tramite event delegation su document
     if (!document.documentElement.dataset.nescNavDelegated) {
       document.documentElement.dataset.nescNavDelegated = '1';
@@ -4925,12 +5385,18 @@
         }
         const subBtn = e.target.closest('[data-subtab]');
         if (subBtn) {
+          triggerGlitchBurst(subBtn);
           const parentMenu = subBtn.closest('.menu-screen');
           if (parentMenu && subBtn.dataset.subtab) {
             switchSubTab(parentMenu, subBtn.dataset.subtab, true);
             pushAndroidHistoryGuard(subBtn.dataset.subtab);
           }
           return;
+        }
+        const modBtn = e.target.closest('.m3-btn');
+        if (modBtn) {
+          const card = modBtn.closest('.m3-card');
+          if (card) triggerGlitchBurst(card);
         }
         const menuBtn = e.target.closest('[data-menu]');
         if (menuBtn && menuBtn.dataset.menu) {
@@ -5001,9 +5467,9 @@
 
     if ($('settingsMetaInfo') && window.NescLexicon?.getPhraseStats) {
       const st = NescLexicon.getPhraseStats();
-      const bNum = CACHE_VERSION.match(/v(\d+)/)?.[1] || '104';
-      $('settingsMetaInfo').textContent = `NESC v1.${bNum}.0 (Build ${bNum}) • ${st.total} varianti offline (${NescLexicon.version})`;
-      if ($('settingsBuildBadge')) $('settingsBuildBadge').textContent = `V 1.${bNum}.0 • Build ${bNum}`;
+      const bNum = CACHE_VERSION.match(/v(\d+)/)?.[1] || '118';
+      $('settingsMetaInfo').textContent = `NESC v${APP_DISPLAY_VERSION} (Build ${bNum}) • ${st.total} varianti offline (${NescLexicon.version})`;
+      if ($('settingsBuildBadge')) $('settingsBuildBadge').textContent = `V ${APP_DISPLAY_VERSION} • Build ${bNum}`;
     }
 
     try { switchMainMenu('registro', false, false); } catch (e) { console.error('Initial menu warning:', e); }
@@ -5020,6 +5486,25 @@
     $('prefGlitchEnabled')?.addEventListener('change', (e) => {
       saveAppPrefs({ glitchEnabled: Boolean(e.target.checked) });
       showToast(e.target.checked ? 'Effetti Glitch attivati.' : 'Effetti Glitch disattivati.', 'ok');
+    });
+    if ($('prefGlitchStyle')) {
+      $('prefGlitchStyle').innerHTML = GLITCH_STYLES.map((g) => `<option value="${g.id}">${g.label}</option>`).join('');
+      $('prefGlitchStyle').value = appPrefs.glitchStyle || 'default';
+      $('prefGlitchStyle').addEventListener('change', (e) => {
+        const val = e.target.value || 'default';
+        saveAppPrefs({ glitchStyle: val });
+        const header = $('menu-impostazioni')?.querySelector('.section-esoteric-header');
+        if (header) triggerGlitchBurst(header);
+        if ($('glitchLivePreviewBox')) triggerGlitchBurst($('glitchLivePreviewBox'));
+        showToast('Stile Glitch aggiornato su tutte le sezioni.', 'ok');
+      });
+    }
+    $('btnTestGlitchStyle')?.addEventListener('click', (e) => {
+      const card = e.currentTarget.closest('.m3-card');
+      const header = $('menu-impostazioni')?.querySelector('.section-esoteric-header');
+      if ($('glitchLivePreviewBox')) triggerGlitchBurst($('glitchLivePreviewBox'));
+      if (card) triggerGlitchBurst(card);
+      if (header) triggerGlitchBurst(header);
     });
     $('prefHapticEnabled')?.addEventListener('change', (e) => {
       saveAppPrefs({ hapticEnabled: Boolean(e.target.checked) });
@@ -5355,11 +5840,11 @@
         const res = await NescLexicon.syncRemoteLexicon();
         const st = NescLexicon.getPhraseStats();
         if (res.updated) {
-          const msg = `NESC v1.104.0 • ${st.total} varianti (${res.source || 'Sync'}: ${res.version})`;
+          const msg = `NESC v${APP_DISPLAY_VERSION} • ${st.total} varianti (${res.source || 'Sync'}: ${res.version})`;
           if ($('settingsMetaInfo')) $('settingsMetaInfo').textContent = msg;
           showToast(`Dizionario sincronizzato (${st.total} varianti attive).`, 'ok');
         } else {
-          const msg = `NESC v1.104.0 • ${st.total} varianti locali (${res.reason || 'offline'})`;
+          const msg = `NESC v${APP_DISPLAY_VERSION} • ${st.total} varianti locali (${res.reason || 'offline'})`;
           if ($('settingsMetaInfo')) $('settingsMetaInfo').textContent = msg;
           showToast(`Dizionario locale attivo (${st.total} varianti). ${res.reason || ''}`, 'info');
         }
@@ -5488,6 +5973,106 @@
 
     $('btnToggleMath')?.addEventListener('click', () => $('mathBreakdownPanel').classList.toggle('hidden'));
     $('btnToggleDayMath')?.addEventListener('click', () => $('dayMathBox').classList.toggle('hidden'));
+
+    if ($('inputMoonDate') && !$('inputMoonDate').value) $('inputMoonDate').value = todayIso();
+    $('moonCardArt')?.addEventListener('click', () => {
+      $('moonDetailModal')?.classList.remove('hidden');
+    });
+    $('btnCloseMoonModal')?.addEventListener('click', () => {
+      $('moonDetailModal')?.classList.add('hidden');
+    });
+    $('moonDetailModal')?.addEventListener('click', (e) => {
+      if (e.target === $('moonDetailModal')) $('moonDetailModal').classList.add('hidden');
+    });
+    $('btnMoonPrevDay')?.addEventListener('click', () => {
+      const cur = $('inputMoonDate')?.value || todayIso();
+      const iso = addDaysIso(cur, -1);
+      if ($('inputMoonDate')) $('inputMoonDate').value = iso;
+      renderMoonPhaseView(iso);
+    });
+    $('btnMoonNextDay')?.addEventListener('click', () => {
+      const cur = $('inputMoonDate')?.value || todayIso();
+      const iso = addDaysIso(cur, 1);
+      if ($('inputMoonDate')) $('inputMoonDate').value = iso;
+      renderMoonPhaseView(iso);
+    });
+    $('btnMoonToday')?.addEventListener('click', () => {
+      const t = todayIso();
+      if ($('inputMoonDate')) $('inputMoonDate').value = t;
+      renderMoonPhaseView(t);
+    });
+    $('btnMoonRandom')?.addEventListener('click', () => {
+      const base = new Date();
+      const offset = Math.floor(Math.random() * 365) - 90;
+      base.setDate(base.getDate() + offset);
+      const iso = `${base.getFullYear()}-${String(base.getMonth() + 1).padStart(2, '0')}-${String(base.getDate()).padStart(2, '0')}`;
+      if ($('inputMoonDate')) $('inputMoonDate').value = iso;
+      renderMoonPhaseView(iso);
+    });
+    $('inputMoonDate')?.addEventListener('change', () => renderMoonPhaseView());
+    renderMoonPhaseView();
+
+    $('btnSemPrevMonth')?.addEventListener('click', () => {
+      semaforoState.month -= 1;
+      if (semaforoState.month < 1) { semaforoState.month = 12; semaforoState.year -= 1; }
+      renderSemaforoView();
+    });
+    $('btnSemNextMonth')?.addEventListener('click', () => {
+      semaforoState.month += 1;
+      if (semaforoState.month > 12) { semaforoState.month = 1; semaforoState.year += 1; }
+      renderSemaforoView();
+    });
+    renderSemaforoView();
+
+    if ($('inputOreDate') && !$('inputOreDate').value) $('inputOreDate').value = todayIso();
+    $('inputOreDate')?.addEventListener('change', () => renderPlanetaryHoursView());
+    $('btnOreToday')?.addEventListener('click', () => {
+      const t = todayIso();
+      if ($('inputOreDate')) $('inputOreDate').value = t;
+      renderPlanetaryHoursView(t);
+    });
+    renderPlanetaryHoursView();
+
+    document.querySelectorAll('[data-bio-days]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        bioDaysCount = Number(btn.dataset.bioDays) || 14;
+        document.querySelectorAll('[data-bio-days]').forEach((b) => {
+          const act = b === btn;
+          b.classList.toggle('active', act);
+          b.classList.toggle('m3-btn-tonal', act);
+          b.classList.toggle('m3-btn-outlined', !act);
+        });
+        renderBiorhythmsView();
+      });
+    });
+    renderBiorhythmsView();
+
+    if ($('inputAnno12Year') && !$('inputAnno12Year').value) $('inputAnno12Year').value = new Date().getFullYear();
+    $('btnAnno12Prev')?.addEventListener('click', () => {
+      const y = (Number($('inputAnno12Year')?.value) || new Date().getFullYear()) - 1;
+      renderAnno12View(y);
+    });
+    $('btnAnno12Next')?.addEventListener('click', () => {
+      const y = (Number($('inputAnno12Year')?.value) || new Date().getFullYear()) + 1;
+      renderAnno12View(y);
+    });
+    $('inputAnno12Year')?.addEventListener('change', () => renderAnno12View());
+    renderAnno12View();
+
+    if ($('inputRadarDateA') && !$('inputRadarDateA').value) $('inputRadarDateA').value = todayIso();
+    if ($('inputRadarDateB') && !$('inputRadarDateB').value) $('inputRadarDateB').value = addDaysIso(todayIso(), 7);
+    $('inputRadarDateA')?.addEventListener('change', () => renderRadar5View());
+    $('inputRadarDateB')?.addEventListener('change', () => renderRadar5View());
+    renderRadar5View();
+
+    if ($('inputPicchiDate') && !$('inputPicchiDate').value) $('inputPicchiDate').value = todayIso();
+    $('inputPicchiDate')?.addEventListener('change', () => renderPicchiView());
+    $('btnPicchiToday')?.addEventListener('click', () => {
+      const t = todayIso();
+      if ($('inputPicchiDate')) $('inputPicchiDate').value = t;
+      renderPicchiView(t);
+    });
+    renderPicchiView();
 
     $('btnRunDay')?.addEventListener('click', () => {
       if (isAiModeActive()) {
@@ -6313,6 +6898,16 @@
       renderNescBlocks($('synastryNarrative'), res.blocks);
       $('synastryOutputPanel')?.classList.remove('hidden');
       setActiveCase('Incrocio a Due', `${currentProfile.callName} vs ${profB.callName}`, res.plainText);
+      if (window.NescAuthSync?.addHistoryEntry) {
+        NescAuthSync.addHistoryEntry({
+          type: 'oracolo',
+          title: `[Incrocio a Due] ${currentProfile.callName} vs ${profB.callName}`,
+          question: `${currentProfile.callName} vs ${profB.callName}`,
+          plainText: res.plainText,
+          outputText: res.plainText
+        });
+        renderHistoryList();
+      }
     } catch (err) {
       if (errEl) {
         errEl.textContent = err.message;
@@ -6493,6 +7088,17 @@
       renderLockedCardsBanner($('quickCutNarrative'), expected, 'Lame Taglio Secco');
       $('quickCutOutputPanel')?.classList.remove('hidden');
       setActiveCase('Taglio Secco', q || 'Estrazione rapida', res.plainText);
+      if (window.NescAuthSync?.addHistoryEntry) {
+        NescAuthSync.addHistoryEntry({
+          type: 'tarocchi',
+          title: `[Taglio Secco] ${q || 'Estrazione rapida'}`,
+          question: q || 'Estrazione rapida',
+          slots: expected.map((x) => ({ id: x.card.id, reversed: x.reversed })),
+          plainText: res.plainText,
+          outputText: res.plainText
+        });
+        renderHistoryList();
+      }
     } catch (err) {
       showToast(err.message, 'err');
     }
@@ -6549,12 +7155,34 @@
         );
         const cleanReply = aiReply.replace(/^#{1,6}\s*/gm, '');
         setActiveCase('Taglio Chat AI', q, cleanReply);
-        appendChatMessage('nesc', `🃏 3 Lame estratte: ${cards.map((c) => c.displayName).join(' • ')}\n\n${cleanReply}`);
+        if (window.NescAuthSync?.addHistoryEntry) {
+          NescAuthSync.addHistoryEntry({
+            type: 'tarocchi',
+            title: `[Taglio Chat AI] ${q}`,
+            question: q,
+            slots: ids.map((id) => ({ id, reversed: false })),
+            plainText: cleanReply,
+            outputText: cleanReply
+          });
+          renderHistoryList();
+        }
+        appendChatMessage('nesc', `🃏 3 Lame estratte: ${cards.map((c) => c.displayName).join(' • ')}\n\n${cleanReply}`, { type: 'tarocchi', question: q });
         return true;
       }
       const res = NescEngine.buildBallisticTarotReading(ids, 'decisione', q, todayIso());
       setActiveCase('Taglio Chat', q, res.plainText);
-      appendChatMessage('nesc', `🃏 3 Lame estratte: ${cards.map((c) => c.displayName).join(' • ')}\n\n${res.plainText}`);
+      if (window.NescAuthSync?.addHistoryEntry) {
+        NescAuthSync.addHistoryEntry({
+          type: 'tarocchi',
+          title: `[Taglio Chat] ${q}`,
+          question: q,
+          slots: ids.map((id) => ({ id, reversed: false })),
+          plainText: res.plainText,
+          outputText: res.plainText
+        });
+        renderHistoryList();
+      }
+      appendChatMessage('nesc', `🃏 3 Lame estratte: ${cards.map((c) => c.displayName).join(' • ')}\n\n${res.plainText}`, { type: 'tarocchi', question: q });
       return true;
     }
 
@@ -6576,7 +7204,17 @@
         );
         const cleanReply = sanitizeAiOutput(aiReply).replace(/^#{1,6}\s*/gm, '');
         setActiveCase('Specchio Messaggi (Chat AI)', arg.slice(0, 60), cleanReply);
-        appendChatMessage('nesc', cleanReply);
+        if (window.NescAuthSync?.addHistoryEntry) {
+          NescAuthSync.addHistoryEntry({
+            type: 'consiglio',
+            title: `[Specchio Chat AI] ${arg.slice(0, 50)}`,
+            question: arg,
+            plainText: cleanReply,
+            outputText: cleanReply
+          });
+          renderHistoryList();
+        }
+        appendChatMessage('nesc', cleanReply, { type: 'consiglio', question: arg });
         return true;
       }
       const lower = arg.toLowerCase();
@@ -6590,7 +7228,17 @@
         `• Risposta glaciale: "Ricevuto. Verifico i dettagli e ti aggiorno io appena ho un quadro definitivo."\n` +
         `• Risposta strategica: "Per procedere mi servono punti fermi scritti su tempi e condizioni. Fammi sapere quando li hai."`;
       setActiveCase('Specchio Messaggi (Chat)', arg.slice(0, 60), reply);
-      appendChatMessage('nesc', reply);
+      if (window.NescAuthSync?.addHistoryEntry) {
+        NescAuthSync.addHistoryEntry({
+          type: 'consiglio',
+          title: `[Specchio Chat] ${arg.slice(0, 50)}`,
+          question: arg,
+          plainText: reply,
+          outputText: reply
+        });
+        renderHistoryList();
+      }
+      appendChatMessage('nesc', reply, { type: 'consiglio', question: arg });
       return true;
     }
 
@@ -6616,7 +7264,7 @@
       }
 
       if (aiSettings.mode === 'offline' || !currentProfile) {
-        appendChatMessage('nesc', localChatFallback(msg));
+        appendChatMessage('nesc', localChatFallback(msg), { type: 'oracolo', question: msg });
         return;
       }
 
@@ -6629,9 +7277,15 @@
         const casesBlock = casesDigest
           ? `\n\n[CASI ATTIVI E DOSSIER APERTI DELL'UTENTE — USA QUESTE INFORMAZIONI SE PERTINENTI]\n${casesDigest}\n[FINE CASI ATTIVI]`
           : '';
-        const enrichedMsg = `[Data odierna: ${todayC.dateIt}, Età ${todayC.age}, Anno personale ${todayC.personalYear.value}, Mese personale ${todayC.personalMonth.value}, Giorno personale ${todayC.personalDay.value}]${casesBlock}\nMessaggio di ${currentProfile.callName}: ${msg}`;
-        const reply = await callSealedAi('oracolo', enrichedMsg);
-        appendChatMessage('nesc', reply.replace(/^#{1,6}\s*/gm, ''));
+        const recentHistory = chatConversationHistory
+          .slice(-7, -1)
+          .map((m) => `${m.role === 'user' ? currentProfile.callName : 'Nesc'}: ${m.text}`)
+          .join('\n');
+        const historyBlock = recentHistory ? `\n\n[CRONOLOGIA RECENTE CHAT]\n${recentHistory}\n[FINE CRONOLOGIA]` : '';
+        const enrichedMsg = `[Data odierna: ${todayC.dateIt}, Età ${todayC.age}, Anno personale ${todayC.personalYear.value}, Mese personale ${todayC.personalMonth.value}, Giorno personale ${todayC.personalDay.value}]${casesBlock}${historyBlock}\nMessaggio di ${currentProfile.fullName} (${currentProfile.callName}): ${msg}`;
+        const reply = await callSealedAi('chat', enrichedMsg);
+        const cleanReply = reply.replace(/^#{1,6}\s*/gm, '');
+        appendChatMessage('nesc', cleanReply, { type: 'oracolo', question: msg });
       } catch (err) {
         appendChatMessage('nesc', `Errore connessione AI: ${err.message}`);
       } finally {
@@ -6711,7 +7365,19 @@
         'nesc',
         () =>
           `MODALITÀ SINASTRIA A DUE tra ${currentProfile.fullName} (Cammino ${currentProfile.lifePath.label}, Espressione ${currentProfile.nameData.expression.label}, Anima ${currentProfile.nameData.soul.label}) e ${profB.fullName} (nascita ${profB.birthDateIt}, Cammino ${profB.lifePath.label}, Espressione ${profB.nameData.expression.label}, Anima ${profB.nameData.soul.label}). Sintesi verificata: ${baseRes.plainText}. Dammi l'analisi chirurgica in 4 blocchi (🔗 Assi portanti & Leva di potere, ⚡ Compensazioni & Punti di attrito, 📅 Finestra congiunta 14 giorni, 🧭 Verdetto operativo a due) senza mai esporre i conti.`,
-        (reply) => setActiveCase('Incrocio a Due AI', `${currentProfile.callName} vs ${profB.callName}`, reply)
+        (reply) => {
+          setActiveCase('Incrocio a Due AI', `${currentProfile.callName} vs ${profB.callName}`, reply);
+          if (window.NescAuthSync?.addHistoryEntry) {
+            NescAuthSync.addHistoryEntry({
+              type: 'oracolo',
+              title: `[Incrocio a Due AI] ${currentProfile.callName} vs ${profB.callName}`,
+              question: `${currentProfile.callName} vs ${profB.callName}`,
+              plainText: reply,
+              outputText: reply
+            });
+            renderHistoryList();
+          }
+        }
       );
     });
 
@@ -6770,7 +7436,20 @@
         $('quickCutNarrative'),
         'tarocchi_balistici',
         () => formatBallisticAiUserPrompt(ids, 'decisione', q, todayIso(), revFlags),
-        (reply) => setActiveCase('Taglio Secco AI', q, reply),
+        (reply) => {
+          setActiveCase('Taglio Secco AI', q, reply);
+          if (window.NescAuthSync?.addHistoryEntry) {
+            NescAuthSync.addHistoryEntry({
+              type: 'tarocchi',
+              title: `[Taglio Secco AI] ${q || 'Estrazione rapida'}`,
+              question: q || 'Estrazione rapida',
+              slots: expectedQuick.map((x) => ({ id: x.card.id, reversed: x.reversed })),
+              plainText: reply,
+              outputText: reply
+            });
+            renderHistoryList();
+          }
+        },
         { expectedCards: expectedQuick }
       );
     });
@@ -6832,6 +7511,8 @@
         btnEl.disabled = true;
         btnEl.textContent = 'Nesc AI...';
         if (targetEl && !rawCode) renderAiLoadingState(targetEl);
+        const casesDigest = buildActiveCasesContextDigest();
+        const effSysPrompt = `${customSysPrompt}${casesDigest ? `\n\n[DOSSIER APERTI E CASI ATTIVI DELL'UTENTE — TIENINE CONTO SE PERTINENTE]\n${casesDigest}` : ''}`;
         const execCall = async (promptStr) => {
           if (aiSettings.mode === 'cloud') {
             const res = await fetch(aiSettings.cloudUrl || '/api/nesc', {
@@ -6840,7 +7521,13 @@
                 'Content-Type': 'application/json',
                 ...(aiSettings.cloudToken ? { 'x-nesc-token': aiSettings.cloudToken.trim() } : {})
               },
-              body: JSON.stringify({ kind: 'custom_module', customSystemPrompt: customSysPrompt, userPrompt: promptStr, temperature: temp })
+              body: JSON.stringify({
+                kind: 'custom_module',
+                customSystemPrompt: customSysPrompt,
+                activeCasesSummary: casesDigest || undefined,
+                userPrompt: promptStr,
+                temperature: temp
+              })
             });
             if (!res.ok) throw new Error(`Server Cloud (${res.status})`);
             const data = await res.json();
@@ -6851,7 +7538,7 @@
               aiSettings.provider,
               aiSettings.apiKey,
               aiSettings.customModel || DEFAULT_MODELS[aiSettings.provider],
-              customSysPrompt,
+              effSysPrompt,
               promptStr,
               4096,
               temp

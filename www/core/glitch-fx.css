@@ -1,0 +1,266 @@
+/* ==========================================================================
+   NESC // MOTORE GLITCH UNIFICATO (TILES + MODULI + TITOLI + 20 EFFETTI)
+   ========================================================================== */
+
+body[data-glitch-style]:not(.nesc-no-glitch) .nesc-nav-tile {
+  border-color: var(--gx-c1, var(--glitch-cyan)) !important;
+  box-shadow: var(--gx-tile-shadow, 0 0 10px color-mix(in srgb, var(--glitch-cyan) 20%, transparent));
+  transition: transform 0.16s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+body[data-glitch-style]:not(.nesc-no-glitch) .nesc-nav-tile.active,
+body[data-glitch-style]:not(.nesc-no-glitch) .nesc-nav-tile:hover {
+  box-shadow: var(--gx-tile-active-shadow, 0 0 16px color-mix(in srgb, var(--glitch-cyan) 42%, transparent));
+}
+
+body[data-glitch-style]:not(.nesc-no-glitch) .nesc-nav-tile .nesc-tile-title,
+body[data-glitch-style]:not(.nesc-no-glitch) .m3-card h3 {
+  text-shadow: var(--gx-text-shadow, none);
+}
+
+body[data-glitch-style]:not(.nesc-no-glitch) .m3-card,
+body[data-glitch-style]:not(.nesc-no-glitch) .ctx-tarot-btn {
+  border-color: color-mix(in srgb, var(--gx-c1, var(--glitch-cyan)) 42%, var(--md-outline-variant)) !important;
+  box-shadow: var(--gx-card-shadow, none);
+}
+
+body[data-glitch-style]:not(.nesc-no-glitch) .section-esoteric-header {
+  border-color: color-mix(in srgb, var(--gx-c1, var(--glitch-cyan)) 55%, var(--md-outline-variant)) !important;
+}
+
+body[data-glitch-style]:not(.nesc-no-glitch) .pixel-dock-item.active .pixel-dock-pill {
+  box-shadow: 0 0 12px color-mix(in srgb, var(--gx-c1, var(--glitch-cyan)) 45%, transparent);
+}
+
+body[data-glitch-style]:not(.nesc-no-glitch) .nesc-nav-tile.glitch-burst,
+body[data-glitch-style]:not(.nesc-no-glitch) .m3-card.glitch-burst,
+body[data-glitch-style]:not(.nesc-no-glitch) .section-esoteric-header.glitch-burst,
+body[data-glitch-style]:not(.nesc-no-glitch) .sub-pane.glitch-burst,
+body[data-glitch-style]:not(.nesc-no-glitch) .ctx-tarot-frame.tarot-glitch-pulse {
+  animation: var(--gx-burst, burstGlitch 0.34s steps(4, end)) !important;
+}
+
+body[data-glitch-style]:not(.nesc-no-glitch) .nesc-nav-tile:hover .nesc-tile-badge {
+  animation: var(--gx-burst, burstGlitch 0.32s steps(3, end));
+}
+
+/* 01. RGB Chromatic Split */
+body[data-glitch-style="rgb-split"]:not(.nesc-no-glitch) {
+  --gx-c1: #00f5ff; --gx-c2: #ff006e;
+  --gx-tile-shadow: -2px 0 0 rgba(0,245,255,0.45), 2px 0 0 rgba(255,0,110,0.45);
+  --gx-tile-active-shadow: -3px 0 12px rgba(0,245,255,0.6), 3px 0 12px rgba(255,0,110,0.6);
+  --gx-card-shadow: -2px 0 0 rgba(0,245,255,0.22), 2px 0 0 rgba(255,0,110,0.22);
+  --gx-text-shadow: -1px 0 rgba(0,245,255,0.75), 1px 0 rgba(255,0,110,0.75);
+  --gx-burst: gxRgbBurst 0.34s steps(4, end);
+}
+body[data-glitch-style="rgb-split"]:not(.nesc-no-glitch) .m3-glitch::before { color: #00f5ff; animation: gxRgbA 2.8s infinite steps(2, end); }
+body[data-glitch-style="rgb-split"]:not(.nesc-no-glitch) .m3-glitch::after { color: #ff006e; animation: gxRgbB 2.3s infinite steps(2, end); }
+@keyframes gxRgbA { 0%,88%,100%{transform:translate(0);opacity:0} 90%{transform:translate(-4px,-1px);opacity:.9} 94%{transform:translate(3px,1px);opacity:.75} }
+@keyframes gxRgbB { 0%,85%,100%{transform:translate(0);opacity:0} 87%{transform:translate(4px,1px);opacity:.9} 93%{transform:translate(-3px,-1px);opacity:.75} }
+@keyframes gxRgbBurst { 0%{transform:translate(-4px,0);box-shadow:-4px 0 0 #00f5ff,4px 0 0 #ff006e} 50%{transform:translate(4px,0);box-shadow:4px 0 0 #00f5ff,-4px 0 0 #ff006e} 100%{transform:translate(0);box-shadow:none} }
+
+/* 02. CRT Scanline Roll */
+body[data-glitch-style="crt-scan"]:not(.nesc-no-glitch) {
+  --gx-c1: #38bdf8;
+  --gx-tile-shadow: inset 0 0 12px rgba(56,189,248,0.22);
+  --gx-burst: gxCrtBurst 0.38s linear;
+}
+body[data-glitch-style="crt-scan"]:not(.nesc-no-glitch) .section-esoteric-header,
+body[data-glitch-style="crt-scan"]:not(.nesc-no-glitch) .nesc-nav-tile,
+body[data-glitch-style="crt-scan"]:not(.nesc-no-glitch) .m3-card {
+  background-image: repeating-linear-gradient(0deg, rgba(56,189,248,0.06) 0px, rgba(56,189,248,0.06) 1px, transparent 1px, transparent 3px);
+}
+body[data-glitch-style="crt-scan"]:not(.nesc-no-glitch) .m3-glitch { animation: gxCrtText 3.4s infinite linear; }
+@keyframes gxCrtText { 0%,92%,100%{filter:none;opacity:1} 94%{filter:brightness(1.35) contrast(1.25);opacity:.82} 97%{filter:brightness(.85);opacity:.95} }
+@keyframes gxCrtBurst { 0%{transform:scaleY(1.04);filter:brightness(1.4)} 50%{transform:scaleY(0.97);filter:contrast(1.35)} 100%{transform:scaleY(1);filter:none} }
+
+/* 03. Razor Slice Cut */
+body[data-glitch-style="slice-cut"]:not(.nesc-no-glitch) {
+  --gx-c1: #00f0ff;
+  --gx-tile-shadow: 0 0 0 1px rgba(0,240,255,0.4);
+  --gx-burst: gxSliceBurst 0.32s steps(3, end);
+}
+body[data-glitch-style="slice-cut"]:not(.nesc-no-glitch) .m3-glitch::before { color: #00f0ff; animation: gxSliceA 2.6s infinite steps(3, end); }
+body[data-glitch-style="slice-cut"]:not(.nesc-no-glitch) .m3-glitch::after { color: #ff2bd6; animation: gxSliceB 2.6s infinite steps(3, end); }
+@keyframes gxSliceA { 0%,84%,100%{clip-path:inset(0 0 100% 0);transform:translate(0)} 86%{clip-path:inset(15% 0 55% 0);transform:translate(-6px,0)} 92%{clip-path:inset(60% 0 15% 0);transform:translate(5px,0)} }
+@keyframes gxSliceB { 0%,84%,100%{clip-path:inset(100% 0 0 0);transform:translate(0)} 88%{clip-path:inset(40% 0 30% 0);transform:translate(6px,0)} 94%{clip-path:inset(10% 0 70% 0);transform:translate(-4px,0)} }
+@keyframes gxSliceBurst { 0%{clip-path:inset(12% 0 0 0);transform:translateX(-5px)} 50%{clip-path:inset(0 0 14% 0);transform:translateX(5px)} 100%{clip-path:inset(0);transform:translateX(0)} }
+
+/* 04. Matrix Phosphor Pulse */
+body[data-glitch-style="matrix-phosphor"]:not(.nesc-no-glitch) {
+  --gx-c1: #00ff66;
+  --gx-tile-shadow: 0 0 12px rgba(0,255,102,0.28);
+  --gx-tile-active-shadow: 0 0 18px rgba(0,255,102,0.55);
+  --gx-card-shadow: 0 0 14px rgba(0,255,102,0.12);
+  --gx-text-shadow: 0 0 8px rgba(0,255,102,0.55);
+  --gx-burst: gxMatrixBurst 0.36s ease-out;
+}
+body[data-glitch-style="matrix-phosphor"]:not(.nesc-no-glitch) .m3-glitch { animation: gxMatrixPulse 2.8s infinite ease-in-out; }
+body[data-glitch-style="matrix-phosphor"]:not(.nesc-no-glitch) .m3-glitch::before,
+body[data-glitch-style="matrix-phosphor"]:not(.nesc-no-glitch) .m3-glitch::after { color: #00ff66; }
+@keyframes gxMatrixPulse { 0%,100%{text-shadow:0 0 6px rgba(0,255,102,0.35)} 50%{text-shadow:0 0 16px rgba(0,255,102,0.85)} }
+@keyframes gxMatrixBurst { 0%{box-shadow:0 0 22px rgba(0,255,102,0.75);filter:hue-rotate(15deg) brightness(1.25)} 100%{box-shadow:none;filter:none} }
+
+/* 05. EMP Overcharge */
+body[data-glitch-style="emp-flash"]:not(.nesc-no-glitch) {
+  --gx-c1: #fbbf24;
+  --gx-tile-shadow: 0 0 12px rgba(251,191,36,0.3);
+  --gx-burst: gxEmpBurst 0.35s cubic-bezier(0.2,0,0,1);
+}
+body[data-glitch-style="emp-flash"]:not(.nesc-no-glitch) .m3-glitch { animation: gxEmpIdle 4s infinite; }
+@keyframes gxEmpIdle { 0%,93%,100%{filter:none} 95%{filter:brightness(1.8) saturate(1.6)} }
+@keyframes gxEmpBurst { 0%{transform:scale(0.97);filter:brightness(1.9) contrast(1.4)} 50%{transform:scale(1.02);filter:brightness(1.3)} 100%{transform:scale(1);filter:none} }
+
+/* 06. VHS Tracking Tear */
+body[data-glitch-style="vhs-tracking"]:not(.nesc-no-glitch) {
+  --gx-c1: #ff3366;
+  --gx-tile-shadow: -2px 2px 0 rgba(255,51,102,0.35), 2px -2px 0 rgba(51,255,204,0.35);
+  --gx-burst: gxVhsBurst 0.36s linear;
+}
+body[data-glitch-style="vhs-tracking"]:not(.nesc-no-glitch) .m3-glitch::before { color: #ff3366; animation: gxVhs 3.2s infinite linear; }
+body[data-glitch-style="vhs-tracking"]:not(.nesc-no-glitch) .m3-glitch::after { color: #33ffcc; animation: gxVhs 2.7s infinite reverse linear; }
+@keyframes gxVhs { 0%,86%,100%{transform:skewX(0) translateX(0);opacity:0} 88%{transform:skewX(18deg) translateX(-5px);opacity:.75} 92%{transform:skewX(-14deg) translateX(4px);opacity:.6} }
+@keyframes gxVhsBurst { 0%{transform:skewX(-10deg) translateX(5px)} 50%{transform:skewX(8deg) translateX(-4px)} 100%{transform:skewX(0) translateX(0)} }
+
+/* 07. Subzero Ice Shatter */
+body[data-glitch-style="subzero-freeze"]:not(.nesc-no-glitch) {
+  --gx-c1: #7dd3fc;
+  --gx-tile-shadow: 0 0 12px rgba(125,211,252,0.32);
+  --gx-text-shadow: 0 0 10px rgba(56,189,248,0.65);
+  --gx-burst: gxIceBurst 0.32s steps(3, end);
+}
+body[data-glitch-style="subzero-freeze"]:not(.nesc-no-glitch) .m3-glitch::before { color: #7dd3fc; animation: gxIce 2.9s infinite steps(2, end); }
+@keyframes gxIce { 0%,88%,100%{opacity:0} 90%{opacity:.85;transform:translate(2px,-2px)} 94%{opacity:.6;transform:translate(-2px,2px)} }
+@keyframes gxIceBurst { 0%{box-shadow:0 0 18px rgba(56,189,248,0.8);filter:saturate(1.6) brightness(1.2)} 100%{box-shadow:none;filter:none} }
+
+/* 08. Synthwave Skew */
+body[data-glitch-style="vapor-skew"]:not(.nesc-no-glitch) {
+  --gx-c1: #f472b6;
+  --gx-tile-shadow: 0 4px 14px rgba(244,114,182,0.28);
+  --gx-burst: gxVaporBurst 0.38s ease-out;
+}
+body[data-glitch-style="vapor-skew"]:not(.nesc-no-glitch) .m3-glitch::before { color: #f472b6; animation: gxVapor 3.5s infinite ease-in-out; }
+body[data-glitch-style="vapor-skew"]:not(.nesc-no-glitch) .m3-glitch::after { color: #a78bfa; animation: gxVapor 3.5s infinite ease-in-out reverse; }
+@keyframes gxVapor { 0%,85%,100%{transform:skewY(0);opacity:0} 90%{transform:skewY(2.5deg) translateX(3px);opacity:.7} }
+@keyframes gxVaporBurst { 0%{transform:perspective(400px) rotateX(8deg) skewX(-5deg)} 100%{transform:none} }
+
+/* 09. Ghost Double Echo */
+body[data-glitch-style="ghost-echo"]:not(.nesc-no-glitch) {
+  --gx-c1: #e2e8f0;
+  --gx-tile-shadow: 4px 4px 0 rgba(226,232,240,0.22);
+  --gx-burst: gxGhostBurst 0.4s ease-out;
+}
+body[data-glitch-style="ghost-echo"]:not(.nesc-no-glitch) .m3-glitch::before { color: rgba(255,255,255,0.65); animation: gxGhost 2.6s infinite ease-in-out; }
+body[data-glitch-style="ghost-echo"]:not(.nesc-no-glitch) .m3-glitch::after { display: none; }
+@keyframes gxGhost { 0%,100%{transform:translate(0,0);opacity:.15} 50%{transform:translate(5px,-2px);opacity:.55} }
+@keyframes gxGhostBurst { 0%{opacity:.45;transform:translateX(8px);filter:blur(1.5px)} 100%{opacity:1;transform:translateX(0);filter:none} }
+
+/* 10. Cyberpunk Strobe */
+body[data-glitch-style="neon-strobe"]:not(.nesc-no-glitch) {
+  --gx-c1: #22d3ee;
+  --gx-burst: gxStrobeBurst 0.3s steps(3, end);
+}
+body[data-glitch-style="neon-strobe"]:not(.nesc-no-glitch) .m3-glitch { animation: gxStrobe 3.2s infinite steps(2, end); }
+@keyframes gxStrobe { 0%,89%,100%{opacity:1} 91%{opacity:.25} 93%{opacity:1} 95%{opacity:.35} }
+@keyframes gxStrobeBurst { 0%{opacity:.2} 33%{opacity:1;filter:brightness(1.5)} 66%{opacity:.3} 100%{opacity:1;filter:none} }
+
+/* 11. Quantum Micro-Jitter */
+body[data-glitch-style="quantum-jitter"]:not(.nesc-no-glitch) {
+  --gx-c1: #34d399;
+  --gx-burst: gxJitterBurst 0.28s steps(5, end);
+}
+body[data-glitch-style="quantum-jitter"]:not(.nesc-no-glitch) .m3-glitch { animation: gxJitter 2.4s infinite steps(2, end); }
+@keyframes gxJitter { 0%,90%,100%{transform:translate(0,0)} 92%{transform:translate(1.5px,-1px)} 94%{transform:translate(-1.5px,1px)} 96%{transform:translate(1px,1px)} }
+@keyframes gxJitterBurst { 0%{transform:translate(-2px,2px)} 25%{transform:translate(2px,-2px)} 50%{transform:translate(-2px,-1px)} 75%{transform:translate(2px,1px)} 100%{transform:translate(0,0)} }
+
+/* 12. Plasma Hue Shift */
+body[data-glitch-style="plasma-morph"]:not(.nesc-no-glitch) {
+  --gx-c1: #c084fc;
+  --gx-tile-shadow: 0 0 14px rgba(192,132,252,0.35);
+  --gx-burst: gxPlasmaBurst 0.42s ease-out;
+}
+body[data-glitch-style="plasma-morph"]:not(.nesc-no-glitch) .m3-glitch { animation: gxPlasma 4.5s infinite linear; }
+@keyframes gxPlasma { 0%{filter:hue-rotate(0deg)} 50%{filter:hue-rotate(45deg)} 100%{filter:hue-rotate(0deg)} }
+@keyframes gxPlasmaBurst { 0%{filter:hue-rotate(120deg) saturate(1.8)} 100%{filter:hue-rotate(0deg)} }
+
+/* 13. 8-Bit Arcade Snap */
+body[data-glitch-style="arcade-pixel"]:not(.nesc-no-glitch) {
+  --gx-c1: #facc15;
+  --gx-tile-shadow: 3px 3px 0 rgba(250,204,21,0.55);
+  --gx-burst: gxArcadeBurst 0.28s steps(4, end);
+}
+body[data-glitch-style="arcade-pixel"]:not(.nesc-no-glitch) .m3-glitch::before { color: #facc15; animation: gxArcade 2.2s infinite steps(2, end); }
+body[data-glitch-style="arcade-pixel"]:not(.nesc-no-glitch) .m3-glitch::after { color: #22d3ee; animation: gxArcade 2.2s infinite steps(2, end) reverse; }
+@keyframes gxArcade { 0%,86%,100%{transform:translate(0);opacity:0} 88%{transform:translate(-4px,4px);opacity:.85} 94%{transform:translate(4px,-4px);opacity:.85} }
+@keyframes gxArcadeBurst { 0%{transform:translate(-4px,0) scale(0.98)} 50%{transform:translate(4px,0) scale(1.02)} 100%{transform:translate(0) scale(1)} }
+
+/* 14. Red Alert Breach */
+body[data-glitch-style="crimson-alert"]:not(.nesc-no-glitch) {
+  --gx-c1: #ff2a55;
+  --gx-tile-shadow: 0 0 12px rgba(255,42,85,0.38);
+  --gx-card-shadow: inset 0 0 0 1px rgba(255,42,85,0.28);
+  --gx-burst: gxRedBurst 0.34s ease-out;
+}
+body[data-glitch-style="crimson-alert"]:not(.nesc-no-glitch) .m3-glitch::before { color: #ff2a55; animation: gxRedA 2.4s infinite steps(2, end); }
+body[data-glitch-style="crimson-alert"]:not(.nesc-no-glitch) .m3-glitch::after { color: #ff8a00; animation: gxRedA 2.4s infinite steps(2, end) reverse; }
+@keyframes gxRedA { 0%,86%,100%{opacity:0;transform:translate(0)} 90%{opacity:.9;transform:translate(-3px,0)} }
+@keyframes gxRedBurst { 0%{box-shadow:inset 0 0 0 2px #ff2a55, 0 0 18px rgba(255,42,85,0.65);transform:translateX(-3px)} 100%{box-shadow:none;transform:none} }
+
+/* 15. Oro Alchemico */
+body[data-glitch-style="gold-oracle"]:not(.nesc-no-glitch) {
+  --gx-c1: #facc15;
+  --gx-tile-shadow: 0 0 14px rgba(250,204,21,0.32);
+  --gx-text-shadow: 0 0 10px rgba(250,204,21,0.45);
+  --gx-burst: gxGoldBurst 0.42s ease-out;
+}
+body[data-glitch-style="gold-oracle"]:not(.nesc-no-glitch) .m3-glitch::before { color: #fde047; animation: gxGold 3.6s infinite ease-in-out; }
+@keyframes gxGold { 0%,80%,100%{opacity:0;transform:translateY(0)} 90%{opacity:.75;transform:translateY(-2px)} }
+@keyframes gxGoldBurst { 0%{box-shadow:0 0 22px rgba(250,204,21,0.65);filter:brightness(1.25)} 100%{box-shadow:none;filter:none} }
+
+/* 16. Noir Cinema Flicker */
+body[data-glitch-style="noir-flicker"]:not(.nesc-no-glitch) {
+  --gx-c1: #94a3b8;
+  --gx-burst: gxNoirBurst 0.34s steps(3, end);
+}
+body[data-glitch-style="noir-flicker"]:not(.nesc-no-glitch) .m3-glitch { animation: gxNoir 3s infinite steps(3, end); }
+@keyframes gxNoir { 0%,88%,100%{filter:none} 90%{filter:grayscale(1) contrast(1.8)} 95%{filter:grayscale(1) brightness(0.7)} }
+@keyframes gxNoirBurst { 0%{filter:grayscale(1) contrast(1.7);transform:translateX(-2px)} 100%{filter:none;transform:none} }
+
+/* 17. Hologram Interference */
+body[data-glitch-style="hologram-fade"]:not(.nesc-no-glitch) {
+  --gx-c1: #00f0ff;
+  --gx-tile-shadow: 0 0 14px rgba(0,240,255,0.3);
+  --gx-burst: gxHoloBurst 0.38s ease-out;
+}
+body[data-glitch-style="hologram-fade"]:not(.nesc-no-glitch) .m3-glitch { animation: gxHolo 3.2s infinite ease-in-out; }
+@keyframes gxHolo { 0%,100%{opacity:1;text-shadow:0 0 8px rgba(0,240,255,0.4)} 50%{opacity:.82;text-shadow:0 0 14px rgba(0,240,255,0.8)} }
+@keyframes gxHoloBurst { 0%{opacity:.35;transform:scaleX(1.03);filter:drop-shadow(0 0 10px #00f0ff)} 100%{opacity:1;transform:scaleX(1);filter:none} }
+
+/* 18. Seismic Impact */
+body[data-glitch-style="seismic-drop"]:not(.nesc-no-glitch) {
+  --gx-c1: #fb923c;
+  --gx-burst: gxSeismicBurst 0.36s cubic-bezier(0.34,1.56,0.64,1);
+}
+body[data-glitch-style="seismic-drop"]:not(.nesc-no-glitch) .m3-glitch { animation: gxSeismic 3.8s infinite cubic-bezier(0.34,1.56,0.64,1); }
+@keyframes gxSeismic { 0%,90%,100%{transform:translateY(0)} 93%{transform:translateY(3px)} 96%{transform:translateY(-2px)} }
+@keyframes gxSeismicBurst { 0%{transform:translateY(-6px) scale(0.98)} 55%{transform:translateY(3px) scale(1.01)} 100%{transform:translateY(0) scale(1)} }
+
+/* 19. Void Implosion */
+body[data-glitch-style="void-implode"]:not(.nesc-no-glitch) {
+  --gx-c1: #a855f7;
+  --gx-tile-shadow: inset 0 0 14px rgba(168,85,247,0.28);
+  --gx-burst: gxVoidBurst 0.34s ease-in-out;
+}
+body[data-glitch-style="void-implode"]:not(.nesc-no-glitch) .m3-glitch::before { color: #a855f7; animation: gxVoid 3s infinite steps(2, end); }
+@keyframes gxVoid { 0%,88%,100%{opacity:0;transform:scale(1)} 92%{opacity:.8;transform:scale(1.06)} }
+@keyframes gxVoidBurst { 0%{transform:scale(0.93);filter:invert(0.18) contrast(1.3)} 100%{transform:scale(1);filter:none} }
+
+/* 20. Aurora Spectrum */
+body[data-glitch-style="aurora-wave"]:not(.nesc-no-glitch) {
+  --gx-c1: #34d399;
+  --gx-tile-shadow: -2px 0 12px rgba(0,240,255,0.35), 2px 0 12px rgba(255,43,214,0.35);
+  --gx-burst: gxAuroraBurst 0.44s ease-out;
+}
+body[data-glitch-style="aurora-wave"]:not(.nesc-no-glitch) .m3-glitch { animation: gxAurora 5s infinite linear; }
+@keyframes gxAurora { 0%{text-shadow:-2px 0 8px rgba(0,240,255,0.45),2px 0 8px rgba(255,43,214,0.45)} 50%{text-shadow:2px 0 12px rgba(52,211,153,0.55),-2px 0 12px rgba(167,139,250,0.55)} 100%{text-shadow:-2px 0 8px rgba(0,240,255,0.45),2px 0 8px rgba(255,43,214,0.45)} }
+@keyframes gxAuroraBurst { 0%{box-shadow:-4px 0 14px rgba(0,240,255,0.5),4px 0 14px rgba(255,43,214,0.5);filter:saturate(1.5)} 100%{box-shadow:none;filter:none} }
