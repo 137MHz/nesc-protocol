@@ -7,8 +7,8 @@
 (function () {
   'use strict';
 
-  const APP_DISPLAY_VERSION = '1.104.04';
-  const CACHE_VERSION = 'nesc-m3-v118';
+  const APP_DISPLAY_VERSION = '137.0.01A';
+  const CACHE_VERSION = 'nesc-m3-v129';
 
   function trackNescScreen(screenName) {
     try {
@@ -209,6 +209,7 @@
     glitchEnabled: true,
     glitchStyle: 'default',
     launcherIcon: 'default',
+    uiDensity: 'standard',
     hapticEnabled: true,
     defaultSpreadView: 'table',
     defaultReversed: false,
@@ -330,6 +331,8 @@
 
   function applyAppPrefs() {
     document.body.classList.toggle('nesc-no-glitch', appPrefs.glitchEnabled === false);
+    document.body.classList.toggle('nesc-density-compact', appPrefs.uiDensity === 'compact');
+    if ($('prefUiDensity')) $('prefUiDensity').value = appPrefs.uiDensity === 'compact' ? 'compact' : 'standard';
     const gStyle = appPrefs.glitchStyle || 'default';
     if (gStyle === 'default') delete document.body.dataset.glitchStyle;
     else document.body.dataset.glitchStyle = gStyle;
@@ -1081,7 +1084,14 @@
 
   function renderAiLoadingState(container, label = 'Nesc AI sta elaborando il responso...') {
     if (!container) return;
-    container.innerHTML = `<div class="nesc-block"><div class="nesc-section-title">⚡ ${escapeHtml(label)}</div><p class="nesc-list-line">Analisi diretta in corso senza filtri intermedi...</p></div>`;
+    container.innerHTML = `
+      <div class="nesc-ai-terminal-loader">
+        <div class="nesc-term-head">
+          <span>⚡ ${escapeHtml(label)}</span>
+          <span>DECODING</span>
+        </div>
+        <div class="nesc-term-bar"><div class="nesc-term-bar-fill"></div></div>
+      </div>`;
   }
 
   function applyTheme(themeId) {
@@ -1293,6 +1303,147 @@
     }
   }
 
+  function renderTempoOverviewCharts() {
+    const host = $('tempoOverviewCharts');
+    if (!host || !window.NescEngine) return;
+    const today = todayIso();
+    const sem = NescEngine.buildMonthlyTrafficLight(currentProfile, Number(today.slice(0, 4)), Number(today.slice(5, 7)));
+    const semToday = sem?.days?.find((d) => d.iso === today);
+    const moon = NescEngine.calculateMoonPhase(today);
+    const bio = currentProfile ? NescEngine.buildBiorhythms(currentProfile, today, 7) : null;
+    const ore = NescEngine.buildPlanetaryHours(currentProfile, today);
+
+    // 1) Indice Operativo di Oggi (0-100%)
+    let score = 58;
+    if (semToday?.level === 'green') score += 22;
+    else if (semToday?.level === 'red') score -= 22;
+    if (bio?.today) {
+      const bioAvg = (bio.today.phys + bio.today.emot + bio.today.ment) / 3; // -100..100
+      score += Math.round(bioAvg * 0.18);
+    }
+    if (['waxing_crescent', 'first_quarter', 'waxing_gibbous'].includes(moon.phaseKey)) score += 6;
+    score = Math.max(12, Math.min(98, score));
+
+    const ringColor = score >= 68 ? '#39ff88' : score < 45 ? '#ff3b5c' : '#00f0ff';
+    const dashOffset = Math.round(314 - (score / 100) * 314);
+    const pVal = bio?.today ? Math.round((bio.today.phys + 100) / 2) : 50;
+    const eVal = bio?.today ? Math.round((bio.today.emot + 100) / 2) : 50;
+    const mVal = bio?.today ? Math.round((bio.today.ment + 100) / 2) : 50;
+
+    // 2) Quadrante 24 Ore Planetario
+    const curH = new Date().getHours();
+    const cx = 100, cy = 100, rIn = 46, rOut = 80;
+    const planetCol = {
+      sole: '#ffc857',
+      mercurio: '#00f0ff',
+      venere: '#ff2bd6',
+      giove: '#39ff88',
+      marte: '#ff8a3d',
+      luna: '#b9a3ff',
+      saturno: '#94a3b8'
+    };
+    const slices = ore.hours.map((h) => {
+      const a1 = ((h.hour * 15 - 90) * Math.PI) / 180;
+      const a2 = (((h.hour + 1) * 15 - 90) * Math.PI) / 180;
+      const x1 = cx + Math.cos(a1) * rIn, y1 = cy + Math.sin(a1) * rIn;
+      const x2 = cx + Math.cos(a1) * rOut, y2 = cy + Math.sin(a1) * rOut;
+      const x3 = cx + Math.cos(a2) * rOut, y3 = cy + Math.sin(a2) * rOut;
+      const x4 = cx + Math.cos(a2) * rIn, y4 = cy + Math.sin(a2) * rIn;
+      const col = planetCol[h.planet.key] || '#00f0ff';
+      const op = h.isCurrent ? '0.95' : h.isDay ? '0.42' : '0.2';
+      return `<path d="M${x1.toFixed(1)},${y1.toFixed(1)} L${x2.toFixed(1)},${y2.toFixed(1)} A${rOut},${rOut} 0 0,1 ${x3.toFixed(1)},${y3.toFixed(1)} L${x4.toFixed(1)},${y4.toFixed(1)} A${rIn},${rIn} 0 0,0 ${x1.toFixed(1)},${y1.toFixed(1)} Z" fill="${col}" fill-opacity="${op}" stroke="#060812" stroke-width="1"/>`;
+    }).join('');
+    const handAng = ((curH * 15 + 7.5 - 90) * Math.PI) / 180;
+    const hx = cx + Math.cos(handAng) * 68, hy = cy + Math.sin(handAng) * 68;
+    const curSlot = ore.currentSlot;
+
+    // 3) Onda Settimanale 7 Giorni
+    const weekPts = [];
+    for (let i = 0; i < 7; i++) {
+      const iso = addDaysIso(today, i);
+      const ax = NescEngine.scoreDateAxes(currentProfile, iso);
+      const avg = Math.round(ax.axes.reduce((a, b) => a + b, 0) / 5);
+      weekPts.push({ iso, label: iso.slice(8, 10) + '/' + iso.slice(5, 7), val: avg, isDebt: ax.isDebt });
+    }
+    const wW = 460, wH = 140, padX = 28, padY = 24;
+    const coords = weekPts.map((pt, i) => ({
+      ...pt,
+      x: padX + (i / 6) * (wW - padX * 2),
+      y: padY + ((100 - pt.val) / 100) * (wH - padY * 2)
+    }));
+    const wavePath = coords.map((p, i) => {
+      if (i === 0) return `M ${p.x.toFixed(1)} ${p.y.toFixed(1)}`;
+      const prev = coords[i - 1];
+      const mx = ((prev.x + p.x) / 2).toFixed(1);
+      return `C ${mx} ${prev.y.toFixed(1)}, ${mx} ${p.y.toFixed(1)}, ${p.x.toFixed(1)} ${p.y.toFixed(1)}`;
+    }).join(' ');
+    const waveNodes = coords.map((p) => {
+      const col = p.isDebt || p.val < 48 ? '#ff3b5c' : p.val >= 68 ? '#39ff88' : '#00f0ff';
+      return `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="4.5" fill="${col}" class="${p.val >= 68 || p.isDebt ? 'tempo-node-pulse' : ''}"/>
+        <text x="${p.x.toFixed(1)}" y="${(p.y - 9).toFixed(1)}" text-anchor="middle" fill="#eaf6ff" font-size="8.5" font-family="Roboto Mono, monospace">${p.val}%</text>
+        <text x="${p.x.toFixed(1)}" y="${wH - 5}" text-anchor="middle" fill="#94a3b8" font-size="8.5" font-family="Roboto Mono, monospace">${p.label}</text>`;
+    }).join('');
+
+    host.innerHTML = `
+      <div class="m3-card">
+        <div class="card-header-row">
+          <div><span class="m3-overline">Sintesi Tempo Reale</span><h3>Indice Operativo di Oggi</h3></div>
+          <span class="m3-badge-tonal" style="color:${ringColor};border-color:${ringColor}55;">${score}% • ${score >= 68 ? 'SPINTA' : score < 45 ? 'CAUTELA' : 'REGIME'}</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:1rem;flex-wrap:wrap;">
+          <svg viewBox="0 0 120 120" width="108" height="108" style="flex-shrink:0;">
+            <circle cx="60" cy="60" r="50" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="9"/>
+            <circle cx="60" cy="60" r="50" fill="none" stroke="${ringColor}" stroke-width="9" stroke-linecap="round" stroke-dasharray="314" stroke-dashoffset="${dashOffset}" transform="rotate(-90 60 60)" class="tempo-ring-anim"/>
+            <text x="60" y="64" text-anchor="middle" fill="#eaf6ff" font-size="22" font-weight="800" font-family="Roboto Mono, monospace">${score}%</text>
+          </svg>
+          <div style="flex:1;min-width:180px;">
+            <div style="font-size:0.76rem;margin-bottom:0.35rem;">Fisico (${bio?.today ? `${bio.today.phys}%` : '—'})
+              <div style="height:6px;border-radius:99px;background:rgba(255,255,255,0.08);overflow:hidden;margin-top:2px;"><div class="tempo-bar-anim" style="width:${pVal}%;height:100%;background:#00f0ff;"></div></div>
+            </div>
+            <div style="font-size:0.76rem;margin-bottom:0.35rem;">Emotivo (${bio?.today ? `${bio.today.emot}%` : '—'})
+              <div style="height:6px;border-radius:99px;background:rgba(255,255,255,0.08);overflow:hidden;margin-top:2px;"><div class="tempo-bar-anim" style="width:${eVal}%;height:100%;background:#ff2bd6;"></div></div>
+            </div>
+            <div style="font-size:0.76rem;">Mentale (${bio?.today ? `${bio.today.ment}%` : '—'})
+              <div style="height:6px;border-radius:99px;background:rgba(255,255,255,0.08);overflow:hidden;margin-top:2px;"><div class="tempo-bar-anim" style="width:${mVal}%;height:100%;background:#ffc857;"></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="m3-card">
+        <div class="card-header-row">
+          <div><span class="m3-overline">Orologio Planetario 24h</span><h3>Quadrante di Oggi</h3></div>
+          <span class="m3-badge-tonal">${curSlot.planet.icon} Ora: ${escapeHtml(curSlot.planet.name)}</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:1rem;flex-wrap:wrap;">
+          <svg viewBox="0 0 200 200" width="142" height="142" style="flex-shrink:0;">
+            ${slices}
+            <line x1="${cx}" y1="${cy}" x2="${hx.toFixed(1)}" y2="${hy.toFixed(1)}" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round"/>
+            <circle cx="${hx.toFixed(1)}" cy="${hy.toFixed(1)}" r="4.5" fill="#00f0ff" class="tempo-node-pulse"/>
+            <circle cx="${cx}" cy="${cy}" r="18" fill="#080a14" stroke="var(--glitch-cyan)" stroke-width="1.4"/>
+            <text x="${cx}" y="${cy + 4}" text-anchor="middle" fill="#eaf6ff" font-size="11" font-weight="700" font-family="Roboto Mono, monospace">${String(curH).padStart(2, '0')}h</text>
+          </svg>
+          <div style="flex:1;min-width:170px;" class="m3-helper-text">
+            <strong>Fascia attiva (${escapeHtml(curSlot.label)}):</strong><br/>
+            ✅ ${escapeHtml(curSlot.planet.role)}<br/>
+            ⛔ ${escapeHtml(curSlot.planet.avoid)}
+          </div>
+        </div>
+      </div>
+
+      <div class="m3-card">
+        <div class="card-header-row">
+          <div><span class="m3-overline">Tendenza Prossimi 7 Giorni</span><h3>Onda Settimanale</h3></div>
+          <span class="m3-badge-tonal">🌙 ${moon.illumination}%</span>
+        </div>
+        <svg viewBox="0 0 ${wW} ${wH}" style="width:100%;height:auto;background:rgba(6,8,16,0.65);border-radius:10px;border:1px solid var(--md-outline-variant);">
+          <path d="${wavePath}" fill="none" stroke="var(--glitch-cyan)" stroke-width="2.4" class="tempo-wave-anim"/>
+          ${waveNodes}
+        </svg>
+      </div>
+    `;
+  }
+
   function renderSemaforoView() {
     if (!NescEngine?.buildMonthlyTrafficLight) return;
     const res = NescEngine.buildMonthlyTrafficLight(currentProfile, semaforoState.year, semaforoState.month);
@@ -1361,7 +1512,7 @@
     }
     if ($('oreHoursList')) {
       $('oreHoursList').innerHTML = res.hours.map((h) => `
-        <div class="history-item" style="padding:0.5rem 0.65rem;${h.isCurrent ? 'border-color:var(--glitch-cyan);box-shadow:0 0 10px rgba(0,240,255,0.2);' : ''}">
+        <div class="history-item" ${h.isCurrent ? 'data-ore-current="1"' : ''} style="padding:0.5rem 0.65rem;${h.isCurrent ? 'border-color:var(--glitch-cyan);box-shadow:0 0 10px rgba(0,240,255,0.2);' : ''}">
           <div class="history-meta">
             <span class="history-title">${h.planet.icon} ${escapeHtml(h.label)} — ${escapeHtml(h.planet.name)} ${h.isCurrent ? '• ORA' : ''}</span>
             <span class="history-date">${h.isDay ? '☀️ Diurna' : '🌙 Notturna'}</span>
@@ -1527,25 +1678,197 @@
   let lastTarocchiSubTab = 'tar-celtica';
   let lastSibillaSubTab = 'tar-sibilla';
 
+  function renderLameOverviewCharts() {
+    const host = $('lameOverviewCharts');
+    if (!host || !window.NescAuthSync) return;
+    const list = NescAuthSync.loadLocalHistory() || [];
+
+    const elems = { Fuoco: 0, Aria: 0, Acqua: 0, Terra: 0 };
+    const cardCounts = new Map();
+    let tarotCnt = 0;
+    let sibillaCnt = 0;
+    let hit = 0, partial = 0, miss = 0;
+
+    list.forEach((entry) => {
+      if (entry.type === 'sibilla') sibillaCnt++;
+      else if (entry.type === 'tarocchi' || entry.type === 'albero') tarotCnt++;
+      if (entry.outcome === 'hit') hit++;
+      else if (entry.outcome === 'partial') partial++;
+      else if (entry.outcome === 'miss') miss++;
+
+      if (Array.isArray(entry.slots)) {
+        entry.slots.forEach((s) => {
+          const cid = typeof s === 'string' ? s : s?.id;
+          if (!cid) return;
+          const isSib = /^S[CFQP]\d+/i.test(String(cid));
+          let cardObj = null;
+          if (isSib && window.NescSibillaAndOlistica?.SIBILLA_DECK) {
+            cardObj = window.NescSibillaAndOlistica.SIBILLA_DECK.find((x) => x.id === cid);
+          } else {
+            cardObj = DECK_CARD_MAP.get(cid);
+          }
+          if (cardObj) {
+            if (cardObj.element && elems[cardObj.element] !== undefined) elems[cardObj.element] += 1;
+            const cname = cardObj.displayName || cardObj.name;
+            cardCounts.set(cname, (cardCounts.get(cname) || 0) + 1);
+          }
+        });
+      }
+    });
+
+    const totalEl = elems.Fuoco + elems.Aria + elems.Acqua + elems.Terra;
+    const elemMeta = [
+      { key: 'Fuoco', label: 'Fuoco (Bastoni)', col: '#ff8a3d' },
+      { key: 'Aria', label: 'Aria (Spade)', col: '#00f0ff' },
+      { key: 'Acqua', label: 'Acqua (Coppe)', col: '#ff2bd6' },
+      { key: 'Terra', label: 'Terra (Denari)', col: '#39ff88' }
+    ];
+    const elemBars = elemMeta.map((em) => {
+      const cnt = elems[em.key];
+      const pct = totalEl > 0 ? Math.round((cnt / totalEl) * 100) : 0;
+      return `<div style="margin-bottom:0.45rem;">
+        <div style="display:flex;justify-content:space-between;font-size:0.78rem;margin-bottom:0.15rem;">
+          <span>${em.label}</span><span style="color:${em.col};font-weight:700;">${pct}% (${cnt})</span>
+        </div>
+        <div style="height:8px;border-radius:99px;background:rgba(255,255,255,0.08);overflow:hidden;">
+          <div class="tempo-bar-anim" style="width:${pct}%;height:100%;background:${em.col};border-radius:99px;"></div>
+        </div>
+      </div>`;
+    }).join('');
+
+    // Anello SVG animato a 4 archi per gli Elementi
+    const circ = 283; // 2 * PI * 45
+    let ringAccOffset = 0;
+    const elemArcs = totalEl > 0
+      ? elemMeta.map((em) => {
+          const frac = elems[em.key] / totalEl;
+          const len = frac * circ;
+          const seg = `<circle cx="55" cy="55" r="45" fill="none" stroke="${em.col}" stroke-width="10" stroke-dasharray="${len.toFixed(1)} ${circ}" stroke-dashoffset="${(-ringAccOffset).toFixed(1)}" transform="rotate(-90 55 55)" class="tempo-ring-anim"/>`;
+          ringAccOffset += len;
+          return seg;
+        }).join('')
+      : `<circle cx="55" cy="55" r="45" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="10"/>`;
+
+    const top5 = [...cardCounts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5);
+    const maxTop = top5.length ? top5[0][1] : 1;
+    const top5Html = top5.length
+      ? top5.map(([name, cnt], idx) => {
+          const wPct = Math.round((cnt / maxTop) * 100);
+          return `<div style="margin-bottom:0.42rem;">
+            <div style="display:flex;justify-content:space-between;font-size:0.78rem;margin-bottom:0.12rem;">
+              <span>${idx + 1}. ${escapeHtml(name)}</span><span style="color:var(--glitch-cyan);font-weight:700;">${cnt}×</span>
+            </div>
+            <div style="height:7px;border-radius:99px;background:rgba(255,255,255,0.08);overflow:hidden;">
+              <div class="tempo-bar-anim" style="width:${wPct}%;height:100%;background:linear-gradient(90deg,var(--glitch-cyan),var(--md-primary));border-radius:99px;"></div>
+            </div>
+          </div>`;
+        }).join('')
+      : '<div class="m3-helper-text">Nessuna carta ancora salvata nei Dossier. Estrai una stesa per popolare la classifica.</div>';
+
+    const totalDecks = tarotCnt + sibillaCnt;
+    const tPct = totalDecks > 0 ? Math.round((tarotCnt / totalDecks) * 100) : 0;
+    const sPct = totalDecks > 0 ? 100 - tPct : 0;
+    const rated = hit + partial + miss;
+    const accScore = rated > 0 ? Math.round(((hit + partial * 0.5) / rated) * 100) : 0;
+    const accCirc = 251;
+    const accOffset = Math.round(accCirc - (accScore / 100) * accCirc);
+    const accColor = accScore >= 65 ? '#39ff88' : accScore >= 40 ? '#ffc857' : 'var(--glitch-cyan)';
+
+    let usageRingHtml = '';
+    if (rated > 0) {
+      usageRingHtml = `<circle cx="50" cy="50" r="40" fill="none" stroke="${accColor}" stroke-width="8" stroke-linecap="round" stroke-dasharray="${accCirc}" stroke-dashoffset="${accOffset}" transform="rotate(-90 50 50)" class="tempo-ring-anim"/>`;
+    } else if (totalDecks > 0) {
+      const tLen = (tarotCnt / totalDecks) * accCirc;
+      const sLen = (sibillaCnt / totalDecks) * accCirc;
+      usageRingHtml = `
+        ${tLen > 0 ? `<circle cx="50" cy="50" r="40" fill="none" stroke="var(--glitch-cyan)" stroke-width="8" stroke-dasharray="${tLen.toFixed(1)} ${accCirc}" stroke-dashoffset="0" transform="rotate(-90 50 50)" class="tempo-ring-anim"/>` : ''}
+        ${sLen > 0 ? `<circle cx="50" cy="50" r="40" fill="none" stroke="var(--md-primary)" stroke-width="8" stroke-dasharray="${sLen.toFixed(1)} ${accCirc}" stroke-dashoffset="${(-tLen).toFixed(1)}" transform="rotate(-90 50 50)" class="tempo-ring-anim"/>` : ''}
+      `;
+    }
+    const usageCenterLabel = rated > 0 ? `${accScore}%` : totalDecks > 0 ? `${totalDecks}` : '—';
+
+    host.innerHTML = `
+      <div class="m3-card">
+        <div class="card-header-row">
+          <div><span class="m3-overline">Analisi Dossier</span><h3>Equilibrio Elementale delle Letture</h3></div>
+          <span class="m3-badge-tonal">${totalEl} lame lette</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:1rem;flex-wrap:wrap;">
+          <svg viewBox="0 0 110 110" width="98" height="98" style="flex-shrink:0;">
+            <circle cx="55" cy="55" r="45" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="10"/>
+            ${elemArcs}
+            <text x="55" y="59" text-anchor="middle" fill="#eaf6ff" font-size="14" font-weight="700" font-family="Roboto Mono, monospace">${totalEl}</text>
+          </svg>
+          <div style="flex:1;min-width:180px;">${elemBars}</div>
+        </div>
+      </div>
+      <div class="m3-card">
+        <div class="card-header-row">
+          <div><span class="m3-overline">Schemi Ricorrenti</span><h3>Top 5 Carte nei Dossier</h3></div>
+          <span class="m3-badge-tonal">${cardCounts.size} uniche</span>
+        </div>
+        ${top5Html}
+      </div>
+      <div class="m3-card">
+        <div class="card-header-row">
+          <div><span class="m3-overline">Storico &amp; Precisione</span><h3>Uso Mazzi &amp; Esiti</h3></div>
+          <span class="m3-badge-tonal">${rated > 0 ? `Precisione ${accScore}%` : `${totalDecks} stese`}</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:1rem;flex-wrap:wrap;">
+          <svg viewBox="0 0 100 100" width="88" height="88" style="flex-shrink:0;">
+            <circle cx="50" cy="50" r="40" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="8"/>
+            ${usageRingHtml}
+            <text x="50" y="54" text-anchor="middle" fill="#eaf6ff" font-size="16" font-weight="800" font-family="Roboto Mono, monospace">${usageCenterLabel}</text>
+          </svg>
+          <div style="flex:1;min-width:180px;">
+            <div style="font-size:0.78rem;display:flex;justify-content:space-between;margin-bottom:0.2rem;">
+              <span>🃏 Tarocchi (${tarotCnt})</span><span>🎴 Vera Sibilla (${sibillaCnt})</span>
+            </div>
+            <div style="height:10px;border-radius:99px;overflow:hidden;display:flex;background:rgba(255,255,255,0.08);margin-bottom:0.65rem;">
+              <div class="tempo-bar-anim" style="width:${tPct}%;height:100%;flex-shrink:0;background:var(--glitch-cyan);"></div>
+              <div class="tempo-bar-anim" style="width:${sPct}%;height:100%;flex-shrink:0;background:var(--md-primary);"></div>
+            </div>
+            <div style="display:flex;gap:0.45rem;flex-wrap:wrap;font-size:0.76rem;">
+              <span class="q-badge" style="border-color:#39ff88;color:#39ff88;">✓ Centrati: ${hit}</span>
+              <span class="q-badge" style="border-color:#ffc857;color:#ffc857;">~ Parziali: ${partial}</span>
+              <span class="q-badge" style="border-color:#ff3b5c;color:#ff3b5c;">✕ Mancati: ${miss}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
   function setLameDeckMode(deckKey) {
-    const mode = deckKey === 'sibilla' ? 'sibilla' : 'tarocchi';
+    const mode = deckKey === 'none' ? 'none' : deckKey === 'sibilla' ? 'sibilla' : 'tarocchi';
     activeLameDeck = mode;
 
     document.querySelectorAll('#lameDeckSwitcher [data-lame-deck]').forEach((btn) => {
       btn.classList.toggle('active', btn.dataset.lameDeck === mode);
     });
 
-    $('tarocchiSectionHeader')?.classList.toggle('hidden', mode !== 'tarocchi');
+    const isNone = mode === 'none';
+    $('lameOverviewCharts')?.classList.toggle('hidden', !isNone);
+    if (isNone) renderLameOverviewCharts();
+
+    $('tarocchiSectionHeader')?.classList.toggle('hidden', mode === 'sibilla');
     $('tarocchiMainTabs')?.classList.toggle('hidden', mode !== 'tarocchi');
     $('sibillaSectionHeader')?.classList.toggle('hidden', mode !== 'sibilla');
     $('sibillaMainTabs')?.classList.toggle('hidden', mode !== 'sibilla');
+
+    if (isNone) {
+      $('menu-tarocchi')?.querySelectorAll('.sub-pane').forEach((p) => {
+        p.classList.add('hidden');
+        p.classList.remove('active');
+      });
+    }
 
     const activeHeader = mode === 'sibilla' ? $('sibillaSectionHeader') : $('tarocchiSectionHeader');
     if (activeHeader) triggerGlitchBurst(activeHeader);
 
     if (activeMainMenu === 'tarocchi' && $('topbarSectionSubtitle')) {
       $('topbarSectionSubtitle').textContent =
-        mode === 'sibilla' ? 'Lame • Vera Sibilla (52)' : 'Lame • Tarocchi RWS (78)';
+        mode === 'sibilla' ? 'Lame • Vera Sibilla (52)' : mode === 'tarocchi' ? 'Lame • Tarocchi RWS (78)' : 'Lame • Panoramica & Mazzi';
     }
   }
 
@@ -1786,11 +2109,27 @@
       if (subTabKey === 'tav-dossier') {
         renderHistoryList();
       }
+      if (subTabKey === 'cal-ore') {
+        renderPlanetaryHoursView();
+      }
     } catch (subHookErr) {
       console.error('switchSubTab hook warning:', subHookErr);
     }
 
-    if (scrollToPane) {
+    if (subTabKey === 'cal-ore') {
+      if (scrollToPane) triggerHapticTap(22);
+      const currentOreEl = $('oreHoursList')?.querySelector('[data-ore-current="1"]');
+      if (currentOreEl) {
+        setTimeout(() => {
+          requestAnimationFrame(() => {
+            currentOreEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          });
+        }, 45);
+      } else if (scrollToPane) {
+        const activePane = menuEl.querySelector(`.sub-pane#sub-${subTabKey}`) || menuEl.querySelector('.sub-pane.active');
+        if (activePane) scrollToOpenedPane(activePane);
+      }
+    } else if (scrollToPane) {
       triggerHapticTap(22);
       const activePane = menuEl.querySelector(`.sub-pane#sub-${subTabKey}`) || menuEl.querySelector('.sub-pane.active');
       if (activePane) scrollToOpenedPane(activePane);
@@ -1832,7 +2171,18 @@
       btn.classList.toggle('active', isActive);
     });
 
-    if ($('topbarSectionSubtitle')) $('topbarSectionSubtitle').textContent = MENU_SUBTITLES[menuName] || 'NESC';
+    if (menuName === 'tarocchi' && !targetSubTab) {
+      setLameDeckMode('none');
+    } else if (menuName === 'calendario' && !targetSubTab) {
+      const calEl = $('menu-calendario');
+      calEl?.querySelectorAll('.m3-seg-btn[data-subtab]').forEach((b) => b.classList.remove('active'));
+      calEl?.querySelectorAll('.sub-pane').forEach((p) => { p.classList.add('hidden'); p.classList.remove('active'); });
+      $('tempoOverviewCharts')?.classList.remove('hidden');
+      renderTempoOverviewCharts();
+      if ($('topbarSectionSubtitle')) $('topbarSectionSubtitle').textContent = MENU_SUBTITLES[menuName] || 'Tempo';
+    } else if ($('topbarSectionSubtitle')) {
+      $('topbarSectionSubtitle').textContent = MENU_SUBTITLES[menuName] || 'NESC';
+    }
     window.scrollTo({ top: 0, behavior: 'auto' });
 
     triggerHapticTap();
@@ -3147,26 +3497,63 @@
         const typeLabel = item.type === 'consiglio' ? '🏛️ Consiglio' : item.type === 'oracolo' ? '🔮 Oracolo' : item.type === 'sibilla' ? '🎴 Sibilla' : item.type === 'albero' ? '🌳 Albero' : '🃏 Tarocchi';
         const o = item.outcome || '';
         const isChecked = selectedDossierIds.has(item.id);
-        return `<div class="history-item${dossierSelectMode && isChecked ? ' is-selected' : ''}">
+        return `<div class="history-item is-collapsed${dossierSelectMode && isChecked ? ' is-selected' : ''}">
           ${dossierSelectMode ? `<label class="dossier-chk-wrap"><input type="checkbox" class="dossier-select-chk" data-dossier-chk="${escapeHtml(item.id)}" ${isChecked ? 'checked' : ''} /></label>` : ''}
-          <div class="history-meta">
-            <span class="history-title">${typeLabel} — ${escapeHtml((item.title || 'Lettura').slice(0, 70))}</span>
-            <span class="history-date">${escapeHtml(dt)}</span>
-            <div class="outcome-rate-row">
+          <div class="history-head-row" data-hist-toggle="1">
+            <div class="history-meta" style="margin:0;flex:1;">
+              <span class="history-title">${typeLabel} — ${escapeHtml((item.title || 'Lettura').slice(0, 64))}</span>
+              <span class="history-date">${escapeHtml(dt)}${o ? ` • ${o === 'hit' ? '✓ Centrato' : o === 'partial' ? '~ Parziale' : '✕ Mancato'}` : ''}</span>
+            </div>
+            <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" data-hist-toggle-btn="1" title="Espandi / comprimi">▾</button>
+          </div>
+          <div class="history-body-collapse" style="margin-top:0.5rem;">
+            <div class="outcome-rate-row" style="margin-bottom:0.45rem;">
               <button type="button" class="outcome-chip ${o === 'hit' ? 'active-hit' : ''}" data-hist-rate="${escapeHtml(item.id)}" data-rate="hit">✓ Centrato</button>
               <button type="button" class="outcome-chip ${o === 'partial' ? 'active-partial' : ''}" data-hist-rate="${escapeHtml(item.id)}" data-rate="partial">~ Parziale</button>
               <button type="button" class="outcome-chip ${o === 'miss' ? 'active-miss' : ''}" data-hist-rate="${escapeHtml(item.id)}" data-rate="miss">✕ Mancato</button>
             </div>
-          </div>
-          <div class="bar-btns">
-            ${item.type === 'tarocchi' ? `<button type="button" class="m3-btn m3-btn-tonal m3-btn-sm" data-hist-oracle="${escapeHtml(item.id)}">Oracolo</button>` : ''}
-            ${item.type === 'oracolo' || item.type === 'tarocchi' ? `<button type="button" class="m3-btn m3-btn-tonal m3-btn-sm" data-hist-panel="${escapeHtml(item.id)}">Consiglio</button>` : ''}
-            <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" data-hist-open="${escapeHtml(item.id)}">Apri</button>
-            <button type="button" class="m3-btn m3-btn-text m3-btn-sm" data-hist-del="${escapeHtml(item.id)}">✕</button>
+            <div class="bar-btns">
+              <button type="button" class="m3-btn m3-btn-filled m3-btn-sm" data-hist-chat="${escapeHtml(item.id)}">💬 Riprendi in Chat</button>
+              ${item.type === 'tarocchi' ? `<button type="button" class="m3-btn m3-btn-tonal m3-btn-sm" data-hist-oracle="${escapeHtml(item.id)}">Oracolo</button>` : ''}
+              ${item.type === 'oracolo' || item.type === 'tarocchi' ? `<button type="button" class="m3-btn m3-btn-tonal m3-btn-sm" data-hist-panel="${escapeHtml(item.id)}">Consiglio</button>` : ''}
+              <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" data-hist-open="${escapeHtml(item.id)}">Apri</button>
+              <button type="button" class="m3-btn m3-btn-text m3-btn-sm" data-hist-del="${escapeHtml(item.id)}">✕</button>
+            </div>
           </div>
         </div>`;
       })
       .join('');
+
+    if (!container.dataset.accordionDelegated) {
+      container.dataset.accordionDelegated = '1';
+      container.addEventListener('click', (e) => {
+        const toggleRow = e.target.closest('[data-hist-toggle]');
+        if (toggleRow) {
+          const card = toggleRow.closest('.history-item');
+          if (card) {
+            const collapsed = card.classList.toggle('is-collapsed');
+            const btn = card.querySelector('[data-hist-toggle-btn]');
+            if (btn) btn.textContent = collapsed ? '▾' : '▴';
+          }
+          return;
+        }
+        const chatBtn = e.target.closest('[data-hist-chat]');
+        if (chatBtn) {
+          const id = chatBtn.dataset.histChat;
+          const found = NescAuthSync.loadLocalHistory().find((x) => x.id === id);
+          if (found) {
+            setActiveCase('Dossier Ripreso', found.title || 'Lettura', found.outputText || found.plainText || '');
+            const inp = $('chatInput');
+            if (inp) {
+              inp.value = `Riprendiamo il dossier "${(found.title || 'Lettura').slice(0, 48)}": `;
+              inp.focus();
+              inp.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+            showToast('Dossier caricato in Chat.', 'ok');
+          }
+        }
+      });
+    }
 
     container.querySelectorAll('[data-dossier-chk]').forEach((chk) => {
       chk.addEventListener('change', () => {
@@ -3798,7 +4185,7 @@
         ? NescTarotArt.renderTarotCardSvg(card, Boolean(st.reversed))
         : `<span>${idx + 1}</span>`;
       const cap = card ? `${idx + 1}. ${card.name}${st.reversed ? ' (R)' : ''}` : `${idx + 1}. ${posObj.name}`;
-      return `<div class="cc-slot-cell ${extraCls}" data-cc-board-idx="${idx}">
+      return `<div class="cc-slot-cell ${card ? 'nesc-card-flip-in ' : ''}${extraCls}" data-cc-board-idx="${idx}">
         <div class="cc-slot-art">${art}</div>
         <div class="cc-slot-caption">${escapeHtml(cap)}</div>
       </div>`;
@@ -4425,7 +4812,7 @@
           ? NescTarotArt.renderTarotCardSvg(card, false)
           : `<span>${idx + 1}</span>`;
         const cap = card ? `${idx + 1}. ${card.name}` : `${idx + 1}. ${roles[idx]}`;
-        return `<div class="sib-table-cell" data-day-board-id="${escapeHtml(cid)}">
+        return `<div class="sib-table-cell ${card ? 'nesc-card-flip-in' : ''}" data-day-board-id="${escapeHtml(cid)}">
           <div class="cc-slot-art">${art}</div>
           <div class="cc-slot-caption">${escapeHtml(cap)}</div>
         </div>`;
@@ -4471,7 +4858,7 @@
           ? NescTarotArt.renderTarotCardSvg(card, false)
           : `<span>${idx + 1}</span>`;
         const cap = card ? `${idx + 1}. ${card.name}` : `${idx + 1}. ${roles[idx]}`;
-        return `<div class="sib-table-cell" data-tactic-board-id="${escapeHtml(cid)}">
+        return `<div class="sib-table-cell ${card ? 'nesc-card-flip-in' : ''}" data-tactic-board-id="${escapeHtml(cid)}">
           <div class="cc-slot-art">${art}</div>
           <div class="cc-slot-caption">${escapeHtml(cap)}</div>
         </div>`;
@@ -4656,6 +5043,48 @@
       badges.push(`<span class="q-badge debt">Buchi: ${profile.nameData.missingLessons.join(', ')}</span>`);
     }
     $('subjectQuickBadges').innerHTML = badges.join('');
+
+    // Cruscotto "Oggi in 3 Secondi"
+    const dash = $('todayQuickDashboard');
+    if (dash && NescEngine) {
+      const moon = NescEngine.calculateMoonPhase ? NescEngine.calculateMoonPhase(today) : null;
+      const sem = NescEngine.buildMonthlyTrafficLight ? NescEngine.buildMonthlyTrafficLight(profile, Number(today.slice(0, 4)), Number(today.slice(5, 7))) : null;
+      const semDay = sem?.days?.find((d) => d.iso === today);
+      const semIcon = semDay?.level === 'green' ? '🟢 Spinta' : semDay?.level === 'red' ? '🔴 Cautela' : '🟡 Neutro';
+      const ore = NescEngine.buildPlanetaryHours ? NescEngine.buildPlanetaryHours(profile, today) : null;
+      const curOre = ore?.currentSlot;
+      dash.innerHTML = `
+        <button type="button" class="nesc-today-chip" data-dash-jump="cal-giorno">
+          <span class="nesc-today-kicker">Giorno Pers.</span>
+          <span class="nesc-today-val">⚡ GP ${escapeHtml(todayCalc.personalDay.value)}</span>
+        </button>
+        <button type="button" class="nesc-today-chip" data-dash-jump="cal-semaforo">
+          <span class="nesc-today-kicker">Semaforo</span>
+          <span class="nesc-today-val">${semIcon}</span>
+        </button>
+        <button type="button" class="nesc-today-chip" data-dash-jump="cal-luna">
+          <span class="nesc-today-kicker">Luna Oggi</span>
+          <span class="nesc-today-val">🌙 ${moon ? `${moon.illumination}%` : '—'}</span>
+        </button>
+        <button type="button" class="nesc-today-chip" data-dash-jump="cal-ore">
+          <span class="nesc-today-kicker">Ora Attuale</span>
+          <span class="nesc-today-val">${curOre ? `${curOre.planet.icon} ${escapeHtml(curOre.planet.name)}` : '—'}</span>
+        </button>
+      `;
+      dash.classList.remove('hidden');
+      if (!dash.dataset.delegated) {
+        dash.dataset.delegated = '1';
+        dash.addEventListener('click', (e) => {
+          const btn = e.target.closest('[data-dash-jump]');
+          if (!btn) return;
+          const sub = btn.dataset.dashJump;
+          switchMainMenu('calendario');
+          $('tempoOverviewCharts')?.classList.add('hidden');
+          const calEl = $('menu-calendario');
+          if (calEl && sub) switchSubTab(calEl, sub, true);
+        });
+      }
+    }
 
     const guardianCard = getMajorCardForLifePath(profile.lifePath.value, profile.lifePath.single);
     if (window.NescTarotArt && guardianCard) {
@@ -5365,7 +5794,8 @@
         }
         const deckBtn = e.target.closest('#lameDeckSwitcher [data-lame-deck]');
         if (deckBtn) {
-          const mode = deckBtn.dataset.lameDeck === 'sibilla' ? 'sibilla' : 'tarocchi';
+          const requested = deckBtn.dataset.lameDeck === 'sibilla' ? 'sibilla' : 'tarocchi';
+          const mode = activeLameDeck === requested ? 'none' : requested;
           setLameDeckMode(mode);
           const menuTar = $('menu-tarocchi');
           if (menuTar) {
@@ -5388,6 +5818,18 @@
           triggerGlitchBurst(subBtn);
           const parentMenu = subBtn.closest('.menu-screen');
           if (parentMenu && subBtn.dataset.subtab) {
+            if (parentMenu.id === 'menu-calendario') {
+              const targetPane = $(`sub-${subBtn.dataset.subtab}`);
+              const isAlreadyOpen = subBtn.classList.contains('active') && targetPane && !targetPane.classList.contains('hidden');
+              if (isAlreadyOpen) {
+                parentMenu.querySelectorAll('.m3-seg-btn[data-subtab]').forEach((b) => b.classList.remove('active'));
+                parentMenu.querySelectorAll('.sub-pane').forEach((p) => { p.classList.add('hidden'); p.classList.remove('active'); });
+                $('tempoOverviewCharts')?.classList.remove('hidden');
+                renderTempoOverviewCharts();
+                return;
+              }
+              $('tempoOverviewCharts')?.classList.add('hidden');
+            }
             switchSubTab(parentMenu, subBtn.dataset.subtab, true);
             pushAndroidHistoryGuard(subBtn.dataset.subtab);
           }
@@ -5509,6 +5951,11 @@
     $('prefHapticEnabled')?.addEventListener('change', (e) => {
       saveAppPrefs({ hapticEnabled: Boolean(e.target.checked) });
       if (e.target.checked) triggerHapticTap();
+    });
+    $('prefUiDensity')?.addEventListener('change', (e) => {
+      const val = e.target.value === 'compact' ? 'compact' : 'standard';
+      saveAppPrefs({ uiDensity: val });
+      showToast(val === 'compact' ? 'Densità Compatta attivata.' : 'Densità Standard attivata.', 'ok');
     });
     $('prefDefaultSpreadView')?.addEventListener('change', (e) => {
       const val = e.target.value === 'list' ? 'list' : 'table';
@@ -6991,7 +7438,7 @@
           ? NescTarotArt.renderTarotCardSvg(card, Boolean(st.reversed))
           : `<span>${idx + 1}</span>`;
         const cap = card ? `${idx + 1}. ${card.name}${st.reversed ? ' (R)' : ''}` : `${idx + 1}. ${labels[idx]}`;
-        return `<div class="sib-table-cell" data-qc-board-idx="${idx}">
+        return `<div class="sib-table-cell ${card ? 'nesc-card-flip-in' : ''}" data-qc-board-idx="${idx}">
           <div class="cc-slot-art">${art}</div>
           <div class="cc-slot-caption">${escapeHtml(cap)}</div>
         </div>`;

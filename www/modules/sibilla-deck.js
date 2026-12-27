@@ -398,7 +398,7 @@
               ? `${idx + 1}. ${card.name}${st.reversed ? ' (R)' : ''}`
               : `${cfg.roles[idx] || `Pos. ${idx + 1}`}`;
             return `
-              <div class="sib-table-cell" data-sib-board-idx="${idx}">
+              <div class="sib-table-cell ${card ? 'nesc-card-flip-in' : ''}" data-sib-board-idx="${idx}">
                 <div class="cc-slot-art">${artHtml}</div>
                 <div class="cc-slot-caption">${escapeHtml(cap)}</div>
               </div>`;

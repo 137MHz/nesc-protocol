@@ -1,0 +1,192 @@
+/* ==========================================================================
+   NESC // UI UPGRADES: FLIP 3D, TODAY DASHBOARD, ACCORDION, TERMINAL LOADER, DENSITY
+   ========================================================================== */
+
+/* 1. Flip 3D Carte all'estrazione */
+.cc-slot-cell,
+.sib-table-cell,
+.glitch-card-hover {
+  perspective: 900px;
+}
+
+.nesc-card-flip-in .cc-slot-art,
+.nesc-card-flip-in .tarot-svg-card,
+.nesc-card-flip-in .slot-card-img,
+.nesc-card-flip-in {
+  animation: nescCardFlip3D 0.46s cubic-bezier(0.22, 1, 0.36, 1) both;
+  transform-style: preserve-3d;
+}
+
+@keyframes nescCardFlip3D {
+  0% {
+    opacity: 0.35;
+    transform: rotateY(92deg) scale(0.9);
+    filter: brightness(1.4) drop-shadow(0 0 12px var(--gx-c1, var(--glitch-cyan)));
+  }
+  55% {
+    opacity: 1;
+    transform: rotateY(-8deg) scale(1.03);
+    filter: brightness(1.15);
+  }
+  100% {
+    opacity: 1;
+    transform: rotateY(0deg) scale(1);
+    filter: none;
+  }
+}
+
+/* 2. Cruscotto "Oggi in 3 Secondi" */
+.nesc-today-dash {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.45rem;
+  margin-bottom: 0.85rem;
+}
+
+@media (max-width: 640px) {
+  .nesc-today-dash {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.nesc-today-chip {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.15rem;
+  padding: 0.55rem 0.65rem;
+  border-radius: 12px;
+  border: 1px solid color-mix(in srgb, var(--gx-c1, var(--glitch-cyan)) 38%, var(--md-outline-variant));
+  background: var(--md-surface-container);
+  color: var(--md-on-surface);
+  cursor: pointer;
+  text-align: left;
+  transition: transform 0.14s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.nesc-today-chip:hover {
+  transform: translateY(-1px);
+  border-color: var(--gx-c1, var(--glitch-cyan));
+  box-shadow: 0 0 12px color-mix(in srgb, var(--gx-c1, var(--glitch-cyan)) 28%, transparent);
+}
+
+.nesc-today-kicker {
+  font-size: 0.66rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  opacity: 0.72;
+  font-family: 'Roboto Mono', monospace;
+}
+
+.nesc-today-val {
+  font-size: 0.86rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+/* 3. Dossier a Fisarmonica */
+.history-item.is-collapsed .history-body-collapse {
+  display: none;
+}
+
+.history-item .history-head-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  cursor: pointer;
+}
+
+/* 4. Loader AI Terminale Cyber NESC */
+.nesc-ai-terminal-loader {
+  padding: 0.85rem 1rem;
+  border-radius: 12px;
+  border: 1px solid color-mix(in srgb, var(--gx-c1, var(--glitch-cyan)) 55%, var(--md-outline-variant));
+  background: rgba(6, 9, 18, 0.85);
+  font-family: 'Roboto Mono', monospace;
+}
+
+.nesc-term-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.78rem;
+  color: var(--gx-c1, var(--glitch-cyan));
+  margin-bottom: 0.45rem;
+}
+
+.nesc-term-bar {
+  width: 100%;
+  height: 5px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+}
+
+.nesc-term-bar-fill {
+  width: 42%;
+  height: 100%;
+  border-radius: 99px;
+  background: linear-gradient(90deg, var(--gx-c1, var(--glitch-cyan)), var(--md-primary), var(--gx-c2, var(--glitch-pink)));
+  animation: nescTermScan 1.15s infinite ease-in-out;
+}
+
+@keyframes nescTermScan {
+  0% { transform: translateX(-110%); }
+  100% { transform: translateX(260%); }
+}
+
+/* 5. Densità UI Compatta */
+body.nesc-density-compact .m3-card {
+  padding: 0.72rem 0.8rem;
+}
+
+body.nesc-density-compact .nesc-nav-tile {
+  padding: 0.48rem 0.6rem;
+}
+
+body.nesc-density-compact .nesc-settings-stack,
+body.nesc-density-compact .history-list {
+  gap: 0.5rem;
+}
+
+body.nesc-density-compact .section-esoteric-header {
+  padding: 0.65rem 0.8rem;
+  margin-bottom: 0.65rem;
+}
+
+/* 6. Grafici Animati Tempo Overview */
+@keyframes tempoRingDraw {
+  from { stroke-dashoffset: 314; }
+}
+
+@keyframes tempoWaveDraw {
+  from { stroke-dashoffset: 900; }
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes tempoNodePulse {
+  0%, 100% { r: 4.5; opacity: 0.95; }
+  50% { r: 6.8; opacity: 0.55; }
+}
+
+@keyframes tempoBarFill {
+  from { width: 0%; }
+}
+
+.tempo-ring-anim {
+  animation: tempoRingDraw 0.9s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.tempo-wave-anim {
+  stroke-dasharray: 900;
+  animation: tempoWaveDraw 1.1s ease-out forwards;
+}
+
+.tempo-node-pulse {
+  animation: tempoNodePulse 1.8s infinite ease-in-out;
+}
+
+.tempo-bar-anim {
+  animation: tempoBarFill 0.75s cubic-bezier(0.22, 1, 0.36, 1) both;
+}

@@ -276,10 +276,13 @@
     renderPrecisionStats();
     initPinLock();
 
-    document.querySelector('[data-subtab="reg-grafici"]')?.addEventListener('click', renderPrecisionStats);
-    document.getElementById('btnToggleFocusAudio')?.addEventListener('click', () => {
-      if (activeOsc || activeNoise) stopFocusAudio(false);
-      else startFocusAudio();
+    document.addEventListener('click', (e) => {
+      if (e.target.closest('[data-subtab="reg-grafici"]')) {
+        renderPrecisionStats();
+      } else if (e.target.closest('#btnToggleFocusAudio')) {
+        if (activeOsc || activeNoise) stopFocusAudio(false);
+        else startFocusAudio();
+      }
     });
   }
 
