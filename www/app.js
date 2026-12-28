@@ -2187,7 +2187,6 @@
         badge: '432 / 528 Hz',
         accent: '#00f0ff',
         data: { subtab: 'oli-reset' },
-        quickAction: { action: 'toggle-432', label: '▶ 432 Hz Focus' },
         chartSvg: T.miniRing(88, '#00f0ff', 'Hz'),
         summaryHtml: `Generatore di <strong>frequenze focus</strong> e riequilibrio rapido.`
       }),
@@ -2197,7 +2196,6 @@
         badge: `${dossierCount} Salvati`,
         accent: '#ff2bd6',
         data: { subtab: 'tav-dossier' },
-        quickAction: { action: 'focus-chat', label: '💬 Chiedi a Nesc' },
         chartSvg: T.miniCards(String(dossierCount), '#ff2bd6'),
         summaryHtml: `Storico dei <strong>dossier salvati</strong> e dialogo continuo con Nesc.`
       })
