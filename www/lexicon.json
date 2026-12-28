@@ -1,23 +1,75 @@
 {
-  "version": "v78-remote-pack",
+  "version": "v1.137.01F-pack",
   "BALLISTIC": {
     "questionBridges": [
       "Andando dritti sul punto (\"{q}\"), {domLower}",
       "Senza girare intorno a \"{q}\", {domLower}",
       "Mettendo a fuoco il nodo centrale (\"{q}\"), {domLower}",
-      "Tagliando ogni rumore attorno a \"{q}\", {domLower}"
+      "Tagliando ogni rumore attorno a \"{q}\", {domLower}",
+      "Guardando ai fatti nudi su \"{q}\", {domLower}",
+      "Se stringiamo al sodo su \"{q}\", {domLower}",
+      "Andando subito alla leva reale di \"{q}\", {domLower}"
     ]
   },
   "DAY": {
     "noDirectHit": [
       "Nessuna mina personale diretta oggi sul calendario, ma resta sveglio sul punto classico del {pd}: {risk}",
-      "Campo anagrafico libero da urti frontali oggi: sorveglia solo la trappola del {pd}: {risk}"
+      "Campo anagrafico libero da urti frontali oggi: sorveglia solo la trappola del {pd}: {risk}",
+      "Terreno pulito da debiti diretti oggi; tieni d'occhio soltanto la deriva tipica del {pd}: {risk}",
+      "Nessun allarme rosso personale in corso oggi: resta lucido sul punto debole del {pd}: {risk}"
+    ],
+    "clashFastSlow": [
+      "Fuori spingono sul {ud}, ma il tuo {pd} ti chiede di verificare i numeri prima di muovere un dito.",
+      "Non farti contagiare dalla fretta del {ud}: oggi il tuo {pd} premia la precisione e il sangue freddo."
+    ],
+    "clashSlowFast": [
+      "Hai passo rapido sul {pd} in una giornata esterna lenta ({ud}): usa la giornata per chiudere i tuoi dossier senza dipendere da altri.",
+      "Motore acceso sul {pd} contro un contesto frenato ({ud}): avanza in autonomia sui tuoi compiti chiave."
+    ]
+  },
+  "CELTIC": {
+    "heartOpeners": [
+      "Al centro della stesa comanda {c1}: qui la fotografia reale del presente è {o1}.",
+      "Il perno immediato della questione si chiama {c1} e mette sul tavolo {o1}."
+    ],
+    "crossConnectors": [
+      "A fare da freno o da attrito diretto entra {c2}, portando allo scoperto {f2}.",
+      "L'ostacolo che taglia il passo ha il volto di {c2}: occhio a {f2}."
+    ],
+    "outcomeLight": [
+      "L'approdo su {c10} conferma un margine concreto su {r10}, a patto di gestire con lucidità l'ingresso di {c6} e l'ambiente {c8}.",
+      "La traiettoria chiude su {c10} ({r10}): la porta si apre se governi l'attrito iniziale di {c2}."
+    ],
+    "outcomeShadow": [
+      "Con {c10} in ombra, insistendo senza correzioni si scivola verso {s10}: serve cambiare postura su {c7} prima dell'impatto.",
+      "La chiusura su {c10} rovesciata accende un avviso netto su {s10}: taglia subito la dispersione di {c2}."
     ]
   },
   "PANEL": {
+    "operatorNo": [
+      "Sul piano operativo ci sono ancora troppe caselle vuote su {domain}: prima blinda i passaggi tecnici, poi parti.",
+      "Esecuzione prematura su {domain}: manca la sequenza minima per non bloccarsi al primo intoppo."
+    ],
+    "operatorGo": [
+      "Manovra fattibile attorno a {bestDate}: taglia i fronti inutili e porta a casa un risultato verificabile{avoidClause}.",
+      "Semaforo operativo aperto su {bestDate}: prepara i materiali prima e chiudi un passo alla volta{avoidClause}."
+    ],
+    "skepticNo": [
+      "Il rapporto rischio/beneficio su {domain} non regge.{debtWarn} Senza una copertura scritta o un piano B, per me resta no.",
+      "Troppi punti scoperti sul lato negativo.{debtWarn} Fermati finché i fatti non coprono l'esposizione su {domain}."
+    ],
+    "skepticCond": [
+      "Ok con riserva.{debtWarn} Fissa prima il limite massimo che sei disposto a perdere su {domain} e non sforarlo.",
+      "Si può fare solo con perimetro blindato.{debtWarn} Se i numeri non tornano al primo check, esci subito."
+    ],
     "visionary": [
       "Non farti intrappolare dal rumore di giornata: su {domain} si intravede una leva rara. Punta alla finestra del {bestDate} per allargare il tuo spazio.",
-      "Guarda oltre l'attrito immediato: su {domain} c'è margine per spostare gli equilibri nella finestra del {bestDate}."
+      "Guarda oltre l'attrito immediato: su {domain} c'è margine per spostare gli equilibri nella finestra del {bestDate}.",
+      "Se giochi solo in difesa perdi il vantaggio della finestra del {bestDate}: su {domain} c'è spazio per fare un salto di scala."
+    ],
+    "customer": [
+      "Chi hai davanti su {domain} cerca chiarezza e affidabilità, non fretta: fai una domanda secca per misurare il suo reale interesse.",
+      "Prima di spingere su {domain}, verifica cosa vuole davvero la controparte: ti eviterà trattative a vuoto."
     ]
   }
 }

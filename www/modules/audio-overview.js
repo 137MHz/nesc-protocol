@@ -309,6 +309,12 @@ Regole ferree:
     document.getElementById('btnOverviewSynastry')?.addEventListener('click', (e) => {
       toggleOverview('synastryNarrative', 'synastryOverviewPlayer', e.currentTarget, 'sinastria');
     });
+    document.getElementById('btnOverviewYear')?.addEventListener('click', (e) => {
+      toggleOverview('yearNarrative', 'yearOverviewPlayer', e.currentTarget, 'anno');
+    });
+    document.getElementById('btnOverviewDream')?.addEventListener('click', (e) => {
+      toggleOverview('dreamNarrative', 'dreamOverviewPlayer', e.currentTarget, 'sogno');
+    });
     document.getElementById('btnOverviewCeltic')?.addEventListener('click', (e) => {
       toggleOverview('celticNarrative', 'celticOverviewPlayer', e.currentTarget, 'celtica');
     });

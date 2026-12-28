@@ -7,7 +7,7 @@
 (function () {
   'use strict';
 
-  const APP_DISPLAY_VERSION = '1.137.01E';
+  const APP_DISPLAY_VERSION = '1.137.01F';
   const CACHE_VERSION = 'nesc-m3-v159';
 
   function trackNescScreen(screenName) {
@@ -1176,6 +1176,9 @@
   let semaforoState = { year: new Date().getFullYear(), month: new Date().getMonth() + 1 };
   let bioDaysCount = 14;
 
+  let anno12SelectedMonth = null;
+  let anno12Filter = 'all';
+
   function renderAnno12View(explicitYear) {
     if (!NescEngine?.buildAnnual12Months) return;
     const inp = $('inputAnno12Year');
@@ -1183,9 +1186,40 @@
     if (inp) inp.value = y;
     const res = NescEngine.buildAnnual12Months(currentProfile, y);
     if ($('anno12YearBadge')) $('anno12YearBadge').textContent = `${res.year} • AP ${res.personalYear}`;
-    if ($('anno12FeatureCard') && window.NescTarotArt?.renderTempoFeatureCardSvg) {
-      $('anno12FeatureCard').innerHTML = NescTarotArt.renderTempoFeatureCardSvg('anno12', `ANNO ${res.year}`);
+
+    const nowDate = new Date();
+    const isCurYear = y === nowDate.getFullYear();
+    const curMonth = nowDate.getMonth() + 1;
+    if (!anno12SelectedMonth || anno12SelectedMonth < 1 || anno12SelectedMonth > 12) {
+      anno12SelectedMonth = isCurYear ? curMonth : (res.best[0]?.month || 1);
     }
+
+    const matchesFilter = (m) => {
+      if (anno12Filter === 'green') return m.score >= 68;
+      if (anno12Filter === 'red') return m.score < 45;
+      if (anno12Filter === 'debt') return Boolean(m.isDebt);
+      return true;
+    };
+
+    const filterHost = $('anno12FilterChips');
+    if (filterHost) {
+      const filters = [
+        { id: 'all', label: 'Tutti (12)' },
+        { id: 'green', label: '🟢 Mesi Spinta' },
+        { id: 'red', label: '🔴 Mesi Cautela' },
+        { id: 'debt', label: '⚠️ Con Debiti' }
+      ];
+      filterHost.innerHTML = filters.map((f) => `
+        <button type="button" class="m3-btn ${f.id === anno12Filter ? 'm3-btn-tonal' : 'm3-btn-outlined'} m3-btn-sm" data-a12-filter="${f.id}">${f.label}</button>
+      `).join('');
+      filterHost.querySelectorAll('[data-a12-filter]').forEach((b) => {
+        b.addEventListener('click', () => {
+          anno12Filter = b.getAttribute('data-a12-filter') || 'all';
+          renderAnno12View(y);
+        });
+      });
+    }
+
     if ($('anno12ChartHost')) {
       const w = 520, h = 190, barW = 28, gap = 12, startX = 24, baseY = 152;
       const bars = res.months.map((m, i) => {
@@ -1193,16 +1227,73 @@
         const bh = Math.round((m.score / 100) * 116);
         const yPos = baseY - bh;
         const col = m.score >= 68 ? '#39ff88' : m.score < 45 ? '#ff3b5c' : '#ffc857';
-        return `<rect x="${x}" y="${yPos}" width="${barW}" height="${bh}" rx="4" fill="${col}" fill-opacity="0.78" stroke="${col}" stroke-width="1"/>
-          <text x="${x + barW / 2}" y="${yPos - 5}" text-anchor="middle" fill="#eaf6ff" font-size="9" font-family="Roboto Mono, monospace">${m.score}</text>
-          <text x="${x + barW / 2}" y="${baseY + 14}" text-anchor="middle" fill="#94a3b8" font-size="9" font-family="Roboto Mono, monospace">${m.name}</text>`;
+        const isSel = m.month === anno12SelectedMonth;
+        const isNow = isCurYear && m.month === curMonth;
+        const op = matchesFilter(m) ? (isSel ? '0.96' : '0.72') : '0.18';
+        const stroke = isSel ? '#ffffff' : isNow ? '#00f0ff' : col;
+        const sw = isSel ? 2.2 : isNow ? 1.8 : 1;
+        return `<g data-anno12-month="${m.month}" style="cursor:pointer;">
+          <rect x="${x}" y="${yPos}" width="${barW}" height="${bh}" rx="4" fill="${col}" fill-opacity="${op}" stroke="${stroke}" stroke-width="${sw}"/>
+          <text x="${x + barW / 2}" y="${yPos - 5}" text-anchor="middle" fill="${isSel ? '#ffffff' : '#eaf6ff'}" font-size="9" font-family="Roboto Mono, monospace">${m.score}</text>
+          <text x="${x + barW / 2}" y="${baseY + 14}" text-anchor="middle" fill="${isNow ? '#00f0ff' : isSel ? '#ffffff' : '#94a3b8'}" font-weight="${isSel || isNow ? '700' : '400'}" font-size="9" font-family="Roboto Mono, monospace">${m.name}</text>
+        </g>`;
       }).join('');
       $('anno12ChartHost').innerHTML = `<svg viewBox="0 0 ${w} ${h}" style="width:100%;min-width:340px;height:auto;background:rgba(6,8,16,0.65);border-radius:10px;border:1px solid var(--md-outline-variant);">${bars}</svg>`;
+      $('anno12ChartHost').querySelectorAll('[data-anno12-month]').forEach((g) => {
+        g.addEventListener('click', () => {
+          anno12SelectedMonth = Number(g.getAttribute('data-anno12-month'));
+          renderAnno12View(y);
+        });
+      });
     }
+
+    const detailHost = $('anno12MonthDetail');
+    if (detailHost) {
+      const sel = res.months.find((m) => m.month === anno12SelectedMonth) || res.months[0];
+      const fullMonths = ['Gennaio','Febbraio','Marzo','Aprile','Maggio','Giugno','Luglio','Agosto','Settembre','Ottobre','Novembre','Dicembre'];
+      const numVal = parseInt(String(sel.label || '').replace(/\D+/g, ''), 10) || 1;
+      const meaning = NescEngine.getMeaningForNumber ? NescEngine.getMeaningForNumber(numVal) : null;
+      const arcana = NescEngine.getArcanaForNumber ? NescEngine.getArcanaForNumber(numVal) : '';
+      const toneIcon = sel.score >= 68 ? '🟢' : sel.score < 45 ? '🔴' : '🟡';
+      detailHost.innerHTML = `
+        <div class="m3-helper-text">
+          <strong>${toneIcon} ${fullMonths[sel.month - 1]} ${y}</strong> • <strong>${sel.score}%</strong> • ${escapeHtml(sel.label)}${sel.isDebt ? ' • ⚠️ Debito attivo' : ''}${arcana ? ` • Arcano: <strong>${escapeHtml(arcana)}</strong>` : ''}<br/>
+          ${meaning?.doAction ? `✅ ${escapeHtml(meaning.doAction)}<br/>` : ''}
+          ${meaning?.avoidAction ? `⛔ ${escapeHtml(meaning.avoidAction)}` : ''}
+        </div>
+        <div style="margin-top:0.5rem;">
+          <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm" id="btnAnno12ToSemaforo">📅 Apri Semaforo di ${fullMonths[sel.month - 1]}</button>
+        </div>
+      `;
+      detailHost.querySelector('#btnAnno12ToSemaforo')?.addEventListener('click', () => {
+        semaforoState.year = y;
+        semaforoState.month = sel.month;
+        semaforoSelectedIso = null;
+        switchSubTab($('menu-calendario'), 'cal-semaforo', true);
+        renderSemaforoView();
+      });
+    }
+
     if ($('anno12SummaryBox')) {
       const bestTxt = res.best.map((m) => `🟢 <strong>${m.name}</strong> (${m.score}% • ${escapeHtml(m.label)})`).join(' • ');
       const worstTxt = res.worst.map((m) => `🔴 <strong>${m.name}</strong> (${m.score}% • ${escapeHtml(m.label)})`).join(' • ');
       $('anno12SummaryBox').innerHTML = `<div class="m3-helper-text"><strong>Mesi migliori per spingere:</strong> ${bestTxt}<br/><strong>Mesi di difesa/cautela:</strong> ${worstTxt}</div>`;
+    }
+
+    const listHost = $('anno12MonthsList');
+    if (listHost) {
+      listHost.innerHTML = res.months.filter(matchesFilter).map((m) => `
+        <button type="button" class="m3-btn ${m.month === anno12SelectedMonth ? 'm3-btn-tonal' : 'm3-btn-outlined'} m3-btn-sm" data-a12-pill="${m.month}">
+          ${m.name} ${m.score}%
+        </button>
+      `).join('');
+      listHost.querySelectorAll('[data-a12-pill]').forEach((b) => {
+        b.addEventListener('click', () => {
+          anno12SelectedMonth = Number(b.getAttribute('data-a12-pill'));
+          renderAnno12View(y);
+          scrollToOpenedPane($('anno12ChartHost'));
+        });
+      });
     }
   }
 
@@ -4689,6 +4780,7 @@
             <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" data-hist-toggle-btn="1" title="Espandi / comprimi">▾</button>
           </div>
           <div class="history-body-collapse" style="margin-top:0.5rem;">
+            ${(item.outputText || item.plainText) ? `<div class="m3-surface-box" style="margin-bottom:0.45rem;padding:0.45rem 0.6rem;font-size:0.8rem;line-height:1.4;opacity:0.92;max-height:84px;overflow:hidden;">${escapeHtml(String(item.outputText || item.plainText).replace(/\s+/g, ' ').slice(0, 220))}${String(item.outputText || item.plainText).length > 220 ? '…' : ''}</div>` : ''}
             <div class="outcome-rate-row" style="margin-bottom:0.45rem;">
               <button type="button" class="outcome-chip ${o === 'hit' ? 'active-hit' : ''}" data-hist-rate="${escapeHtml(item.id)}" data-rate="hit">✓ Centrato</button>
               <button type="button" class="outcome-chip ${o === 'partial' ? 'active-partial' : ''}" data-hist-rate="${escapeHtml(item.id)}" data-rate="partial">~ Parziale</button>
@@ -4700,6 +4792,7 @@
               ${item.type === 'oracolo' || item.type === 'tarocchi' ? `<button type="button" class="m3-btn m3-btn-tonal m3-btn-sm" data-hist-panel="${escapeHtml(item.id)}">Consiglio</button>` : ''}
               <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" data-hist-open="${escapeHtml(item.id)}">Apri</button>
               <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" data-hist-overview="${escapeHtml(item.id)}" title="Audio Overview">🎙️ Overview</button>
+              <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" data-hist-copy="${escapeHtml(item.id)}" title="Copia testo">📋 Copia</button>
               <button type="button" class="m3-btn m3-btn-text m3-btn-sm" data-hist-del="${escapeHtml(item.id)}">✕</button>
             </div>
           </div>
@@ -4726,6 +4819,16 @@
           const found = NescAuthSync.loadLocalHistory().find((x) => x.id === id);
           const txt = found?.outputText || found?.plainText || '';
           window.NescAudioOverview?.playTextOverview?.(txt, 'dossierOverviewPlayer', ovBtn, `dossier:${id}`, '🎙️ Overview');
+          return;
+        }
+        const copyHistBtn = e.target.closest('[data-hist-copy]');
+        if (copyHistBtn) {
+          const id = copyHistBtn.getAttribute('data-hist-copy');
+          const found = NescAuthSync.loadLocalHistory().find((x) => x.id === id);
+          const txt = (found?.outputText || found?.plainText || '').trim();
+          if (txt && navigator.clipboard?.writeText) {
+            navigator.clipboard.writeText(txt).then(() => showToast('Dossier copiato.', 'ok')).catch(() => showToast('Copia non disponibile.', 'err'));
+          }
           return;
         }
         const chatBtn = e.target.closest('[data-hist-chat]');
@@ -6610,6 +6713,63 @@
     const res = NescEngine.buildYearReading(currentProfile, age, year);
     lastYearReading = { age, year, ...res };
     renderNescBlocks($('yearNarrative'), res.blocks);
+
+    const stripHost = $('yearSummaryStrip');
+    if (stripHost) {
+      const bdayIso = `${year}-${String(currentProfile.birth.month).padStart(2, '0')}-${String(currentProfile.birth.day).padStart(2, '0')}`;
+      const c = NescEngine.calculateDateNumbers(currentProfile, bdayIso);
+      const pyVal = c.personalYear.value;
+      const pyArcana = NescEngine.getArcanaForNumber ? NescEngine.getArcanaForNumber(pyVal) : '';
+      const cycVal = c.activePhase?.cycle?.num?.value ?? '—';
+      const pikVal = c.activePhase?.pinnacle?.num?.value ?? '—';
+      const sfVal = c.activePhase?.challenge?.value ?? '—';
+      const now = new Date();
+      let bdayBarHtml = '';
+      if (year === now.getFullYear()) {
+        const prevBday = new Date(now.getFullYear(), currentProfile.birth.month - 1, currentProfile.birth.day);
+        if (prevBday > now) prevBday.setFullYear(now.getFullYear() - 1);
+        const nextBday = new Date(prevBday.getFullYear() + 1, prevBday.getMonth(), prevBday.getDate());
+        const totalMs = Math.max(1, nextBday - prevBday);
+        const elapsedMs = Math.max(0, now - prevBday);
+        const pct = Math.min(100, Math.max(1, Math.round((elapsedMs / totalMs) * 100)));
+        const daysLeft = Math.max(0, Math.ceil((nextBday - now) / 86400000));
+        bdayBarHtml = `
+          <div style="margin-top:0.55rem;padding-top:0.5rem;border-top:1px solid var(--md-outline-variant);">
+            <div style="display:flex;justify-content:space-between;font-size:0.75rem;margin-bottom:0.25rem;">
+              <span>⏳ Progresso Anno Personale</span>
+              <span>Mancano <strong>${daysLeft} giorni</strong> al cambio</span>
+            </div>
+            <div style="height:5px;border-radius:999px;background:rgba(255,255,255,0.08);overflow:hidden;">
+              <div style="height:100%;width:${pct}%;background:var(--glitch-cyan);"></div>
+            </div>
+          </div>
+        `;
+      }
+      stripHost.innerHTML = `
+        <div class="m3-surface-box">
+          <div class="bar-btns" style="gap:0.4rem;flex-wrap:wrap;margin-bottom:0.5rem;">
+            <span class="m3-badge-tonal" style="border-color:rgba(0,240,255,0.45);color:var(--glitch-cyan);">AP ${pyVal}</span>
+            ${pyArcana ? `<button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnYearArcanaCard">🃏 ${escapeHtml(pyArcana)}</button>` : ''}
+            <span class="m3-badge-tonal">Ciclo: ${cycVal}</span>
+            <span class="m3-badge-tonal">Picco: ${pikVal}</span>
+            <span class="m3-badge-tonal">Sfida: ${sfVal}</span>
+          </div>
+          <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm" id="btnYearToAnno12">📅 Vedi i 12 Mesi del ${year}</button>
+          ${bdayBarHtml}
+        </div>
+      `;
+      stripHost.querySelector('#btnYearArcanaCard')?.addEventListener('click', () => {
+        const cardNum = pyVal === 22 ? 0 : pyVal === 11 ? 8 : c.personalYear.single;
+        const card = findMajorByNum(cardNum);
+        if (card) openArcanaDetailModal(card, false, NescEngine.FULL_TAROT_DECK);
+      });
+      stripHost.querySelector('#btnYearToAnno12')?.addEventListener('click', () => {
+        if ($('inputAnno12Year')) $('inputAnno12Year').value = String(year);
+        anno12SelectedMonth = null;
+        switchSubTab($('menu-calendario'), 'cal-anno12', true);
+        renderAnno12View(year);
+      });
+    }
   }
 
   let lastLifeMapRows = [];
@@ -8255,6 +8415,14 @@
       if ($('inputTargetYear')) $('inputTargetYear').value = String(new Date().getFullYear());
       runYearMode('year');
     });
+    const stepTargetYear = (delta) => {
+      const cur = parseInt($('inputTargetYear')?.value, 10) || new Date().getFullYear();
+      if ($('inputTargetYear')) $('inputTargetYear').value = String(Math.min(2150, Math.max(1900, cur + delta)));
+      runYearMode('year');
+    };
+    $('btnYearPrev')?.addEventListener('click', () => stepTargetYear(-1));
+    $('btnYearNext')?.addEventListener('click', () => stepTargetYear(1));
+    $('btnYearPlus5')?.addEventListener('click', () => stepTargetYear(5));
     $('btnAnno12Now')?.addEventListener('click', () => {
       if ($('inputAnno12Year')) $('inputAnno12Year').value = String(new Date().getFullYear());
       renderAnno12View();
@@ -9426,20 +9594,38 @@
       btn.disabled = true;
       btn.textContent = '...';
       try {
-        const todayC = NescEngine.calculateDateNumbers(currentProfile, todayIso());
+        const today = todayIso();
+        const todayC = NescEngine.calculateDateNumbers(currentProfile, today);
+        const moonNow = NescEngine.calculateMoonPhase ? NescEngine.calculateMoonPhase(today) : null;
+        const oreNow = NescEngine.buildPlanetaryHours ? NescEngine.buildPlanetaryHours(currentProfile, today) : null;
+        const bioNow = NescEngine.buildBiorhythms ? NescEngine.buildBiorhythms(currentProfile, today, 7) : null;
+        const liveMetrics = [
+          `Data: ${todayC.dateIt}`,
+          `Età ${todayC.age}`,
+          `AP ${todayC.personalYear.value}`,
+          `MP ${todayC.personalMonth.value}`,
+          `GP ${todayC.personalDay.value}`,
+          moonNow ? `Luna: ${moonNow.phaseName} (${moonNow.illumination}%)` : '',
+          oreNow?.currentSlot ? `Ora planetaria attuale: ${oreNow.currentSlot.planet.name} (${oreNow.currentSlot.label})` : '',
+          bioNow?.today ? `Bioritmi oggi: Fisico ${bioNow.today.phys}%, Emotivo ${bioNow.today.emot}%, Mentale ${bioNow.today.ment}%` : ''
+        ].filter(Boolean).join(' | ');
+
         const casesDigest = buildActiveCasesContextDigest();
         const casesBlock = casesDigest
-          ? `\n\n[CASI ATTIVI E DOSSIER APERTI DELL'UTENTE — USA QUESTE INFORMAZIONI SE PERTINENTI]\n${casesDigest}\n[FINE CASI ATTIVI]`
+          ? `\n\n[CASI ATTIVI, MEMORIA E DOSSIER APERTI DELL'UTENTE — USA QUESTE INFORMAZIONI SE PERTINENTI]\n${casesDigest}\n[FINE CASI ATTIVI]`
           : '';
         const recentHistory = chatConversationHistory
           .slice(-7, -1)
           .map((m) => `${m.role === 'user' ? currentProfile.callName : 'Nesc'}: ${m.text}`)
           .join('\n');
         const historyBlock = recentHistory ? `\n\n[CRONOLOGIA RECENTE CHAT]\n${recentHistory}\n[FINE CRONOLOGIA]` : '';
-        const enrichedMsg = `[Data odierna: ${todayC.dateIt}, Età ${todayC.age}, Anno personale ${todayC.personalYear.value}, Mese personale ${todayC.personalMonth.value}, Giorno personale ${todayC.personalDay.value}]${casesBlock}${historyBlock}\nMessaggio di ${currentProfile.fullName} (${currentProfile.callName}): ${msg}`;
-        const reply = await callSealedAi('chat', enrichedMsg);
+        const isAutopsia = chatSessionMode === 'autopsia';
+        const enrichedMsg = isAutopsia
+          ? `[Soggetto: ${currentProfile.callName}]${historyBlock}\nMessaggio di ${currentProfile.callName}: ${msg}`
+          : `[CABINA DI REGIA LIVE: ${liveMetrics}]${casesBlock}${historyBlock}\nMessaggio di ${currentProfile.fullName} (${currentProfile.callName}): ${msg}`;
+        const reply = await callSealedAi(isAutopsia ? 'autopsia' : 'chat', enrichedMsg);
         const cleanReply = reply.replace(/^#{1,6}\s*/gm, '');
-        appendChatMessage('nesc', cleanReply, { type: 'oracolo', question: msg });
+        appendChatMessage('nesc', cleanReply, { type: isAutopsia ? 'consiglio' : 'oracolo', question: msg });
       } catch (err) {
         appendChatMessage('nesc', `Errore connessione AI: ${err.message}`);
       } finally {
@@ -9818,6 +10004,111 @@
     window.NescSibillaAndOlistica?.init();
     window.NescPitagoricaMap?.init();
     window.NescAudioOverview?.init();
+
+    let chatSessionMode = 'chat';
+    document.querySelectorAll('[data-chat-mode]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        chatSessionMode = btn.getAttribute('data-chat-mode') === 'autopsia' ? 'autopsia' : 'chat';
+        document.querySelectorAll('[data-chat-mode]').forEach((b) => {
+          b.classList.toggle('m3-btn-tonal', b === btn);
+          b.classList.toggle('m3-btn-outlined', b !== btn);
+        });
+        $('btnStartAutopsiaCp1')?.classList.toggle('hidden', chatSessionMode !== 'autopsia');
+        showToast(
+          chatSessionMode === 'autopsia'
+            ? 'Modalità Autopsia 5 Checkpoint attivata (premi Inizia Checkpoint 1 o scrivi).'
+            : 'Modalità Linea Diretta Nesc attivata.',
+          'ok'
+        );
+      });
+    });
+    $('btnStartAutopsiaCp1')?.addEventListener('click', () => {
+      const inp = $('chatInput');
+      if (inp) {
+        inp.value = 'Inizializza la sessione e apri il Checkpoint 1.';
+        $('chatForm')?.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
+      }
+    });
+    $('btnClearChat')?.addEventListener('click', () => {
+      chatConversationHistory.length = 0;
+      const box = $('chatMessages');
+      if (box) {
+        box.innerHTML = `<div class="chat-msg nesc"><div class="chat-sender">Nesc</div><div class="chat-body">Nuova sessione pronta. Scrivimi una data ("oggi", "domani"), fammi una domanda diretta sui tuoi numeri o attiva Autopsia 5 Checkpoint.</div></div>`;
+      }
+      showToast('Chat azzerata.', 'ok');
+    });
+
+    // Quick UX enhancements: Dominio presets/copy, Specchio Messaggi chips/copy, Sogni chips, Matrice link, Olistica 60s timer
+    document.querySelectorAll('[data-dom-preset]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const val = btn.getAttribute('data-dom-preset') || '';
+        if ($('inputDominioGoal')) $('inputDominioGoal').value = val;
+      });
+    });
+    document.querySelectorAll('[data-msg-ctx]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const val = btn.getAttribute('data-msg-ctx') || '';
+        if ($('inputTriageMsgContext')) $('inputTriageMsgContext').value = val;
+      });
+    });
+    document.querySelectorAll('[data-dream-sym]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const sym = btn.getAttribute('data-dream-sym') || '';
+        const ta = $('inputDreamText');
+        if (ta && sym) {
+          ta.value = ta.value.trim() ? `${ta.value.trim()}, ${sym}` : sym;
+          ta.focus();
+        }
+      });
+    });
+    const copyNarrativeToClip = async (elId, msg) => {
+      const txt = ($(elId)?.innerText || '').trim();
+      if (!txt) { showToast('Nulla da copiare.', 'err'); return; }
+      try {
+        await navigator.clipboard.writeText(txt);
+        showToast(msg || 'Copiato negli appunti.', 'ok');
+      } catch (_) {
+        showToast('Copia non disponibile su questo dispositivo.', 'err');
+      }
+    };
+    $('btnCopyDominio')?.addEventListener('click', () => copyNarrativeToClip('dominioNarrative', 'Strategia copiata.'));
+    $('btnCopyMsgTriage')?.addEventListener('click', () => copyNarrativeToClip('msgTriageNarrative', 'Analisi messaggio copiata.'));
+    $('btnMatriceToPitagorica')?.addEventListener('click', () => {
+      switchSubTab($('menu-registro'), 'reg-mappa-pitagorica', true);
+      window.NescPitagoricaMap?.refresh?.();
+    });
+
+    let olisticaBreathTimer = null;
+    $('btnStartOlisticaBreath')?.addEventListener('click', (e) => {
+      const btn = e.currentTarget;
+      const statusEl = $('olisticaBreathStatus');
+      if (olisticaBreathTimer) {
+        clearInterval(olisticaBreathTimer);
+        olisticaBreathTimer = null;
+        btn.textContent = '▶ Avvia Reset 60s';
+        if (statusEl) statusEl.textContent = 'Inspira 4s • Trattieni 4s • Espira 4s • Pausa 4s';
+        return;
+      }
+      let secLeft = 60;
+      const phases = ['🌬️ Inspira lento', '⏸️ Trattieni', '😮‍💨 Espira lento', '⏸️ Pausa vuota'];
+      const tick = () => {
+        if (secLeft <= 0) {
+          clearInterval(olisticaBreathTimer);
+          olisticaBreathTimer = null;
+          btn.textContent = '▶ Avvia Reset 60s';
+          if (statusEl) statusEl.textContent = '✓ Reset 60s completato. Sistema nervoso stabilizzato.';
+          return;
+        }
+        const elapsed = 60 - secLeft;
+        const ph = phases[Math.floor((elapsed % 16) / 4)];
+        const phSec = 4 - (elapsed % 4);
+        if (statusEl) statusEl.innerHTML = `<strong style="color:var(--glitch-cyan);">${ph} (${phSec}s)</strong> • Mancano <strong>${secLeft}s</strong>`;
+        secLeft -= 1;
+      };
+      btn.textContent = '⏹ Ferma Reset';
+      tick();
+      olisticaBreathTimer = setInterval(tick, 1000);
+    });
 
     $('btnOpenPitagoricaGuest')?.addEventListener('click', () => {
       $('onboardingSection')?.classList.add('hidden');
