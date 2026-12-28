@@ -17,11 +17,11 @@
 <body>
   <main>
     <h1>Informativa sulla Privacy — NESC Protocollo Karmico</h1>
-    <p><strong>Ultimo aggiornamento:</strong> 25 Dicembre 2026</p>
+    <p><strong>Ultimo aggiornamento:</strong> 28 Dicembre 2026</p>
     <p>NESC — Protocollo Karmico rispetta la privacy dell'utente e adotta un'architettura <strong>local-first</strong>.</p>
 
     <h2>1. Dati salvati sul dispositivo</h2>
-    <p>I profili inseriti (nome, data di nascita, genere per l'adattamento grammaticale), i dossier, le note, i sogni, le stese e le preferenze grafiche vengono salvati esclusivamente nella memoria locale del dispositivo (<code>localStorage</code> / <code>Capacitor Preferences</code>). Nessun profilo personale viene inviato a server proprietari di NESC.</p>
+    <p>I profili inseriti (nome, data di nascita, genere per l'adattamento grammaticale), i dossier, le note, i sogni, le stese, le preferenze grafiche e la <strong>Memoria Locale di Nesc</strong> (obiettivi, preferenze, vincoli e spunti appresi dai dossier o dalla chat) vengono salvati esclusivamente nella memoria locale del dispositivo (<code>localStorage</code> / <code>Capacitor Preferences</code>). Nessun profilo personale o ricordo viene inviato a server proprietari di NESC, e ogni dato può essere modificato o eliminato in qualsiasi momento dalle Impostazioni (<em>Sistema → Memoria Locale</em> o <em>Dati &amp; Profili</em>).</p>
 
     <h2>2. Chiavi AI personali (BYOK)</h2>
     <p>L'app funziona interamente offline. Se l'utente sceglie facoltativamente di inserire una propria chiave API (Google Gemini, OpenAI, Anthropic, Groq, OpenRouter o un proprio server cloud), la chiave resta salvata solo sul dispositivo, è esclusa dai file di backup <code>.json</code> e le richieste vengono inviate direttamente al provider scelto dall'utente secondo le rispettive informative sulla privacy.</p>
@@ -31,9 +31,7 @@
 
     <h2>4. Permessi Android</h2>
     <ul>
-      <li><strong>Vibrazione (VIBRATE):</strong> per il feedback tattile alla navigazione (disattivabile nelle Impostazioni).</li>
       <li><strong>Notifiche (POST_NOTIFICATIONS):</strong> solo se l'utente attiva il promemoria giornaliero opzionale.</li>
-      <li><strong>Archiviazione / Condivisione file:</strong> solo quando l'utente esporta volontariamente una scheda PNG o un backup <code>.json</code>.</li>
     </ul>
 
     <h2>5. Disclaimer</h2>

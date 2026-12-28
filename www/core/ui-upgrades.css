@@ -11,10 +11,13 @@
 
 .nesc-card-flip-in .cc-slot-art,
 .nesc-card-flip-in .tarot-svg-card,
-.nesc-card-flip-in .slot-card-img,
-.nesc-card-flip-in {
+.nesc-card-flip-in .slot-card-img {
   animation: nescCardFlip3D 0.46s cubic-bezier(0.22, 1, 0.36, 1) both;
   transform-style: preserve-3d;
+}
+
+.cc-card-crossing.nesc-card-flip-in .cc-slot-art {
+  animation: none;
 }
 
 @keyframes nescCardFlip3D {

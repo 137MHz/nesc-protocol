@@ -7,8 +7,8 @@
 (function () {
   'use strict';
 
-  const APP_DISPLAY_VERSION = '137.0.01A';
-  const CACHE_VERSION = 'nesc-m3-v129';
+  const APP_DISPLAY_VERSION = '137.0.01B';
+  const CACHE_VERSION = 'nesc-m3-v159';
 
   function trackNescScreen(screenName) {
     try {
@@ -219,28 +219,8 @@
   };
   const chatConversationHistory = [];
 
-  function triggerHapticTap(durationMs = 50) {
-    if (appPrefs && appPrefs.hapticEnabled === false) return;
-    const ms = Math.max(45, Number(durationMs) || 50);
-    const haptics = window.Capacitor?.Plugins?.Haptics;
-    if (haptics) {
-      if (typeof haptics.vibrate === 'function') {
-        haptics.vibrate({ duration: ms }).catch(() => {
-          if (typeof haptics.impact === 'function') haptics.impact({ style: 'HEAVY' }).catch(() => {});
-          if (navigator.vibrate) { try { navigator.vibrate(ms); } catch (_) {} }
-        });
-        return;
-      }
-      if (typeof haptics.impact === 'function') {
-        haptics.impact({ style: 'HEAVY' }).catch(() => {
-          if (navigator.vibrate) { try { navigator.vibrate(ms); } catch (_) {} }
-        });
-        return;
-      }
-    }
-    if (navigator.vibrate) {
-      try { navigator.vibrate(ms); } catch (_) {}
-    }
+  function triggerHapticTap() {
+    // Funzione vibrazione rimossa su richiesta utente
   }
 
   async function syncMorningNotificationSchedule(enabled, timeStr) {
@@ -263,8 +243,9 @@
           notifications: [
             {
               id: 137,
-              title: 'NESC • Oracolo del Giorno',
-              body: 'Il tuo transito e l\'Arcano di oggi sono pronti.',
+              title: 'NESC • Briefing del Giorno',
+              body: 'Indice Operativo, Ora Planetaria, Bioritmi e Carta del Giorno sono pronti.',
+              extra: { openBriefing: true },
               schedule: { on: { hour, minute }, repeats: true, allowWhileIdle: true }
             }
           ]
@@ -361,7 +342,7 @@
         );
       });
     }
-    if ($('prefHapticEnabled')) $('prefHapticEnabled').checked = appPrefs.hapticEnabled !== false;
+    if ($('prefHapticEnabled')) $('prefHapticEnabled').closest('.nesc-setting-row')?.remove();
     if ($('prefDefaultSpreadView')) $('prefDefaultSpreadView').value = useTable ? 'table' : 'list';
     if ($('prefDefaultReversed')) $('prefDefaultReversed').checked = Boolean(appPrefs.defaultReversed);
     if ($('prefAutoResetBoards')) $('prefAutoResetBoards').checked = appPrefs.autoResetBoards !== false;
@@ -508,6 +489,9 @@
     } catch (_) {}
   }
 
+  let externalCaseSeq = 0;
+  let lastExternalCase = null;
+
   function setActiveCase(source, title, text) {
     const cleanText = String(text || '').trim();
     if (!cleanText) return;
@@ -517,6 +501,10 @@
       text: cleanText,
       createdAt: new Date().toISOString()
     };
+    if (!['Consiglio Esperti', 'Consiglio AI'].includes(activeSessionCase.source)) {
+      externalCaseSeq += 1;
+      lastExternalCase = { ...activeSessionCase, seq: externalCaseSeq };
+    }
     try {
       localStorage.setItem(STORAGE_ACTIVE_CASE_KEY, JSON.stringify(activeSessionCase));
     } catch (_) {}
@@ -529,6 +517,10 @@
 
   function buildActiveCasesContextDigest() {
     const items = [];
+    const memBlock = window.NescMemory?.buildPromptBlock?.() || '';
+    if (memBlock) {
+      items.push(`[MEMORIA LOCALE UTENTE]\n${memBlock}`);
+    }
     if (activeSessionCase && activeSessionCase.text) {
       items.push(
         `• [CASO ATTIVO CORRENTE - ${activeSessionCase.source}] ${activeSessionCase.title}: ${activeSessionCase.text.slice(0, 440).replace(/\s+/g, ' ')}`
@@ -1091,6 +1083,11 @@
           <span>DECODING</span>
         </div>
         <div class="nesc-term-bar"><div class="nesc-term-bar-fill"></div></div>
+        <div class="nesc-v2-skel-lines" aria-hidden="true">
+          <div class="nesc-v2-skel-line w-90"></div>
+          <div class="nesc-v2-skel-line w-75"></div>
+          <div class="nesc-v2-skel-line w-60"></div>
+        </div>
       </div>`;
   }
 
@@ -1250,8 +1247,59 @@
       $('radar5ChartHost').innerHTML = `<svg viewBox="0 0 300 280" style="width:100%;max-width:300px;height:auto;background:rgba(6,8,16,0.65);border-radius:12px;border:1px solid var(--md-outline-variant);">${gridPolys}${axisLines}${polyB}${polyA}</svg>`;
     }
     if ($('radar5SummaryBox')) {
-      const rows = labels.map((lb, i) => `• <strong>${lb}</strong>: <span style="color:#00f0ff;">${a.axes[i]}%</span> vs <span style="color:#ff2bd6;">${b.axes[i]}%</span>`).join('<br/>');
-      $('radar5SummaryBox').innerHTML = `<div class="m3-helper-text"><strong>Confronto ${escapeHtml(a.dateIt)} (A) vs ${escapeHtml(b.dateIt)} (B):</strong><br/>${rows}</div>`;
+      const avgA = Math.round(sumA / 5);
+      const avgB = Math.round(sumB / 5);
+      const winIsA = sumA >= sumB;
+      const winAxes = winIsA ? a.axes : b.axes;
+      const winLabel = winIsA ? `Data A (${a.dateIt})` : `Data B (${b.dateIt})`;
+      let bestIdx = 0, weakIdx = 0;
+      winAxes.forEach((v, idx) => {
+        if (v > winAxes[bestIdx]) bestIdx = idx;
+        if (v < winAxes[weakIdx]) weakIdx = idx;
+      });
+      const moonA = NescEngine.calculateMoonPhase ? NescEngine.calculateMoonPhase(isoA) : null;
+      const moonB = NescEngine.calculateMoonPhase ? NescEngine.calculateMoonPhase(isoB) : null;
+      const dayA = currentProfile && NescEngine.calculateDay ? NescEngine.calculateDay(currentProfile, isoA) : null;
+      const dayB = currentProfile && NescEngine.calculateDay ? NescEngine.calculateDay(currentProfile, isoB) : null;
+
+      const barsHtml = labels.map((lb, i) => {
+        const va = a.axes[i], vb = b.axes[i];
+        const diff = va - vb;
+        const diffTxt = diff === 0 ? '=' : diff > 0 ? `+${diff}% A` : `+${Math.abs(diff)}% B`;
+        const diffCol = diff === 0 ? '#94a3b8' : diff > 0 ? '#00f0ff' : '#ff2bd6';
+        return `<div style="margin-bottom:0.55rem;">
+          <div style="display:flex;justify-content:space-between;align-items:baseline;font-size:0.86rem;margin-bottom:0.2rem;">
+            <strong>${lb}</strong>
+            <span><span style="color:#00f0ff;font-weight:700;">${va}%</span> vs <span style="color:#ff2bd6;font-weight:700;">${vb}%</span> <span style="color:${diffCol};font-size:0.78rem;margin-left:0.3rem;">(${diffTxt})</span></span>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.35rem;">
+            <div class="nesc-v2-bar-track"><div class="nesc-v2-bar-fill" style="width:${va}%;background:#00f0ff;"></div></div>
+            <div class="nesc-v2-bar-track"><div class="nesc-v2-bar-fill" style="width:${vb}%;background:#ff2bd6;"></div></div>
+          </div>
+        </div>`;
+      }).join('');
+
+      $('radar5SummaryBox').innerHTML = `
+        <div class="m3-surface-box" style="margin-bottom:0.75rem;">
+          <div style="font-size:0.88rem;line-height:1.45;">
+            🏆 <strong>Vince ${escapeHtml(winLabel)}</strong> (${Math.max(avgA, avgB)}% vs ${Math.min(avgA, avgB)}%)<br/>
+            🚀 Asse più forte: <strong>${labels[bestIdx]} (${winAxes[bestIdx]}%)</strong> · ⚠️ Punto debole: <strong>${labels[weakIdx]} (${winAxes[weakIdx]}%)</strong>
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:0.55rem;margin-bottom:0.85rem;">
+          <div class="m3-surface-box" style="border-color:rgba(0,240,255,0.35);">
+            <div class="nesc-v2-overline" style="color:#00f0ff;">Data A • ${escapeHtml(a.dateIt)}</div>
+            <div style="font-size:0.86rem;">GP: <strong>${escapeHtml(dayA?.personalDay?.label || '—')}</strong> · 🌙 ${moonA ? `${moonA.illumination}%` : '—'}</div>
+            ${a.isDebt ? '<div style="color:#ff3b5c;font-size:0.8rem;font-weight:700;margin-top:0.2rem;">⚠️ Debito Karmico attivo</div>' : '<div style="color:#39ff88;font-size:0.8rem;margin-top:0.2rem;">✓ Nessun debito</div>'}
+          </div>
+          <div class="m3-surface-box" style="border-color:rgba(255,43,214,0.35);">
+            <div class="nesc-v2-overline" style="color:#ff2bd6;">Data B • ${escapeHtml(b.dateIt)}</div>
+            <div style="font-size:0.86rem;">GP: <strong>${escapeHtml(dayB?.personalDay?.label || '—')}</strong> · 🌙 ${moonB ? `${moonB.illumination}%` : '—'}</div>
+            ${b.isDebt ? '<div style="color:#ff3b5c;font-size:0.8rem;font-weight:700;margin-top:0.2rem;">⚠️ Debito Karmico attivo</div>' : '<div style="color:#39ff88;font-size:0.8rem;margin-top:0.2rem;">✓ Nessun debito</div>'}
+          </div>
+        </div>
+        ${barsHtml}
+      `;
     }
   }
 
@@ -1293,13 +1341,44 @@
       <circle cx="${cx.toFixed(1)}" cy="20" r="4" fill="#ff2bd6"/>`;
 
     if ($('picchiChartHost')) {
-      $('picchiChartHost').innerHTML = `<svg viewBox="0 0 ${w} ${h}" style="width:100%;min-width:340px;height:auto;background:rgba(6,8,16,0.65);border-radius:10px;border:1px solid var(--md-outline-variant);">${pBlocks}${cursor}</svg>`;
+      $('picchiChartHost').innerHTML = `<div class="ch-scroll-x"><svg viewBox="0 0 ${w} ${h}" class="ch-svg ch-wide" style="background:rgba(6,8,16,0.65);border-radius:10px;border:1px solid var(--md-outline-variant);">${pBlocks}${cursor}</svg></div>`;
     }
     if ($('picchiSummaryBox')) {
       const p = res.activePinnacle;
       const ch = res.activeChallenge;
-      const nextTxt = res.nextSwitchAge ? `Prossima svolta di Picco a <strong>${res.nextSwitchAge} anni</strong>.` : 'Sei nell’ultimo grande Picco evolutivo.';
-      $('picchiSummaryBox').innerHTML = `<div class="m3-helper-text">📅 <strong>${escapeHtml(res.dateIt)}</strong> (Età ${res.age} anni)<br/>🏔️ <strong>Picco attivo:</strong> ${p?.num?.value || '-'} (${p?.from}–${p?.to} anni) • ⚡ <strong>Sfida attiva:</strong> ${ch?.value ?? '-'}<br/>${nextTxt}</div>`;
+      const pVal = p?.num?.value;
+      const chVal = ch?.value;
+      const pMeaning = pVal && NescEngine.getMeaningForNumber ? NescEngine.getMeaningForNumber(pVal) : null;
+      const pArcana = pVal && NescEngine.getArcanaForNumber ? NescEngine.getArcanaForNumber(pVal) : '';
+      const chMeaning = chVal !== undefined && NescEngine.getMeaningForNumber ? NescEngine.getMeaningForNumber(chVal) : null;
+      const yearsLeft = res.nextSwitchAge ? Math.max(0, res.nextSwitchAge - res.age) : null;
+      const nextTxt = res.nextSwitchAge
+        ? `Prossima svolta a <strong>${res.nextSwitchAge} anni</strong> (tra <strong>${yearsLeft} anni</strong>).`
+        : 'Sei nell’ultimo grande Picco evolutivo.';
+
+      const pinnaclesListHtml = (res.pinnacles || []).map((pk, idx) => {
+        const isAct = p && pk.from === p.from && pk.to === p.to;
+        const col = colors[idx % colors.length];
+        const chItem = res.challenges?.[idx];
+        return `<div class="m3-surface-box" style="margin-bottom:0.45rem;${isAct ? `border-color:${col};box-shadow:0 0 12px ${col}26;` : ''}">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;">
+            <strong style="color:${col};font-size:0.9rem;">Picco ${idx + 1} (${pk.from}–${pk.to >= 100 ? '100+' : pk.to} anni)</strong>
+            <span class="m3-badge-tonal" style="${isAct ? `color:${col};border-color:${col}66;` : ''}">${isAct ? 'ATTIVO ORA • ' : ''}N° ${pk.num.value}${chItem ? ` · Sfida ${chItem.value}` : ''}</span>
+          </div>
+        </div>`;
+      }).join('');
+
+      $('picchiSummaryBox').innerHTML = `
+        <div class="m3-surface-box" style="margin-bottom:0.75rem;">
+          <div style="font-size:0.88rem;line-height:1.48;">
+            📅 <strong>${escapeHtml(res.dateIt)}</strong> (Età <strong>${res.age} anni</strong>) · ${nextTxt}<br/>
+            🏔️ <strong>Picco attivo ${pVal || '-'}:</strong> ${pArcana ? `${escapeHtml(pArcana)} — ` : ''}${escapeHtml(pMeaning?.favor || '')}<br/>
+            ⚡ <strong>Sfida attiva ${chVal ?? '-'}:</strong> ${escapeHtml(chMeaning?.risk || chMeaning?.short || 'Prova strutturale della fase.')}
+          </div>
+        </div>
+        <div class="nesc-v2-overline" style="margin-bottom:0.4rem;">Mappa Completa dei 4 Picchi</div>
+        ${pinnaclesListHtml}
+      `;
     }
   }
 
@@ -1332,7 +1411,6 @@
 
     // 2) Quadrante 24 Ore Planetario
     const curH = new Date().getHours();
-    const cx = 100, cy = 100, rIn = 46, rOut = 80;
     const planetCol = {
       sole: '#ffc857',
       mercurio: '#00f0ff',
@@ -1342,22 +1420,10 @@
       luna: '#b9a3ff',
       saturno: '#94a3b8'
     };
-    const slices = ore.hours.map((h) => {
-      const a1 = ((h.hour * 15 - 90) * Math.PI) / 180;
-      const a2 = (((h.hour + 1) * 15 - 90) * Math.PI) / 180;
-      const x1 = cx + Math.cos(a1) * rIn, y1 = cy + Math.sin(a1) * rIn;
-      const x2 = cx + Math.cos(a1) * rOut, y2 = cy + Math.sin(a1) * rOut;
-      const x3 = cx + Math.cos(a2) * rOut, y3 = cy + Math.sin(a2) * rOut;
-      const x4 = cx + Math.cos(a2) * rIn, y4 = cy + Math.sin(a2) * rIn;
-      const col = planetCol[h.planet.key] || '#00f0ff';
-      const op = h.isCurrent ? '0.95' : h.isDay ? '0.42' : '0.2';
-      return `<path d="M${x1.toFixed(1)},${y1.toFixed(1)} L${x2.toFixed(1)},${y2.toFixed(1)} A${rOut},${rOut} 0 0,1 ${x3.toFixed(1)},${y3.toFixed(1)} L${x4.toFixed(1)},${y4.toFixed(1)} A${rIn},${rIn} 0 0,0 ${x1.toFixed(1)},${y1.toFixed(1)} Z" fill="${col}" fill-opacity="${op}" stroke="#060812" stroke-width="1"/>`;
-    }).join('');
-    const handAng = ((curH * 15 + 7.5 - 90) * Math.PI) / 180;
-    const hx = cx + Math.cos(handAng) * 68, hy = cy + Math.sin(handAng) * 68;
+    const slicesColors = ore.hours.map((h) => planetCol[h.planet.key] || '#00f0ff');
     const curSlot = ore.currentSlot;
 
-    // 3) Onda Settimanale 7 Giorni
+    // 3) Onda Settimanale 7 Giorni & Radar 5 Assi di Oggi
     const weekPts = [];
     for (let i = 0; i < 7; i++) {
       const iso = addDaysIso(today, i);
@@ -1365,83 +1431,202 @@
       const avg = Math.round(ax.axes.reduce((a, b) => a + b, 0) / 5);
       weekPts.push({ iso, label: iso.slice(8, 10) + '/' + iso.slice(5, 7), val: avg, isDebt: ax.isDebt });
     }
-    const wW = 460, wH = 140, padX = 28, padY = 24;
-    const coords = weekPts.map((pt, i) => ({
-      ...pt,
-      x: padX + (i / 6) * (wW - padX * 2),
-      y: padY + ((100 - pt.val) / 100) * (wH - padY * 2)
-    }));
-    const wavePath = coords.map((p, i) => {
-      if (i === 0) return `M ${p.x.toFixed(1)} ${p.y.toFixed(1)}`;
-      const prev = coords[i - 1];
-      const mx = ((prev.x + p.x) / 2).toFixed(1);
-      return `C ${mx} ${prev.y.toFixed(1)}, ${mx} ${p.y.toFixed(1)}, ${p.x.toFixed(1)} ${p.y.toFixed(1)}`;
-    }).join(' ');
-    const waveNodes = coords.map((p) => {
-      const col = p.isDebt || p.val < 48 ? '#ff3b5c' : p.val >= 68 ? '#39ff88' : '#00f0ff';
-      return `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="4.5" fill="${col}" class="${p.val >= 68 || p.isDebt ? 'tempo-node-pulse' : ''}"/>
-        <text x="${p.x.toFixed(1)}" y="${(p.y - 9).toFixed(1)}" text-anchor="middle" fill="#eaf6ff" font-size="8.5" font-family="Roboto Mono, monospace">${p.val}%</text>
-        <text x="${p.x.toFixed(1)}" y="${wH - 5}" text-anchor="middle" fill="#94a3b8" font-size="8.5" font-family="Roboto Mono, monospace">${p.label}</text>`;
-    }).join('');
+    const weekAvg = Math.round(weekPts.reduce((a, b) => a + b.val, 0) / weekPts.length);
+    const bestDay = weekPts.slice().sort((a, b) => b.val - a.val)[0];
+    const todayAxes = NescEngine.scoreDateAxes(currentProfile, today)?.axes || [60, 55, 70, 50, 65];
 
-    host.innerHTML = `
-      <div class="m3-card">
-        <div class="card-header-row">
-          <div><span class="m3-overline">Sintesi Tempo Reale</span><h3>Indice Operativo di Oggi</h3></div>
-          <span class="m3-badge-tonal" style="color:${ringColor};border-color:${ringColor}55;">${score}% • ${score >= 68 ? 'SPINTA' : score < 45 ? 'CAUTELA' : 'REGIME'}</span>
-        </div>
-        <div style="display:flex;align-items:center;gap:1rem;flex-wrap:wrap;">
-          <svg viewBox="0 0 120 120" width="108" height="108" style="flex-shrink:0;">
-            <circle cx="60" cy="60" r="50" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="9"/>
-            <circle cx="60" cy="60" r="50" fill="none" stroke="${ringColor}" stroke-width="9" stroke-linecap="round" stroke-dasharray="314" stroke-dashoffset="${dashOffset}" transform="rotate(-90 60 60)" class="tempo-ring-anim"/>
-            <text x="60" y="64" text-anchor="middle" fill="#eaf6ff" font-size="22" font-weight="800" font-family="Roboto Mono, monospace">${score}%</text>
-          </svg>
-          <div style="flex:1;min-width:180px;">
-            <div style="font-size:0.76rem;margin-bottom:0.35rem;">Fisico (${bio?.today ? `${bio.today.phys}%` : '—'})
-              <div style="height:6px;border-radius:99px;background:rgba(255,255,255,0.08);overflow:hidden;margin-top:2px;"><div class="tempo-bar-anim" style="width:${pVal}%;height:100%;background:#00f0ff;"></div></div>
-            </div>
-            <div style="font-size:0.76rem;margin-bottom:0.35rem;">Emotivo (${bio?.today ? `${bio.today.emot}%` : '—'})
-              <div style="height:6px;border-radius:99px;background:rgba(255,255,255,0.08);overflow:hidden;margin-top:2px;"><div class="tempo-bar-anim" style="width:${eVal}%;height:100%;background:#ff2bd6;"></div></div>
-            </div>
-            <div style="font-size:0.76rem;">Mentale (${bio?.today ? `${bio.today.ment}%` : '—'})
-              <div style="height:6px;border-radius:99px;background:rgba(255,255,255,0.08);overflow:hidden;margin-top:2px;"><div class="tempo-bar-anim" style="width:${mVal}%;height:100%;background:#ffc857;"></div></div>
-            </div>
-          </div>
-        </div>
-      </div>
+    // 4) Semaforo del mese corrente
+    const semDays = sem?.days || [];
+    const greenCount = semDays.filter((d) => d.level === 'green').length;
+    const redCount = semDays.filter((d) => d.level === 'red').length;
+    const semSample = semDays.filter((_, idx) => idx % 3 === 0).slice(0, 9);
+    const semSampleVals = semSample.map((d) => (d.level === 'green' ? 3 : d.level === 'red' ? 1 : 2));
+    const semSampleCols = semSample.map((d) => (d.level === 'green' ? '#39ff88' : d.level === 'red' ? '#ff3b5c' : '#00f0ff'));
 
-      <div class="m3-card">
-        <div class="card-header-row">
-          <div><span class="m3-overline">Orologio Planetario 24h</span><h3>Quadrante di Oggi</h3></div>
-          <span class="m3-badge-tonal">${curSlot.planet.icon} Ora: ${escapeHtml(curSlot.planet.name)}</span>
-        </div>
-        <div style="display:flex;align-items:center;gap:1rem;flex-wrap:wrap;">
-          <svg viewBox="0 0 200 200" width="142" height="142" style="flex-shrink:0;">
-            ${slices}
-            <line x1="${cx}" y1="${cy}" x2="${hx.toFixed(1)}" y2="${hy.toFixed(1)}" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round"/>
-            <circle cx="${hx.toFixed(1)}" cy="${hy.toFixed(1)}" r="4.5" fill="#00f0ff" class="tempo-node-pulse"/>
-            <circle cx="${cx}" cy="${cy}" r="18" fill="#080a14" stroke="var(--glitch-cyan)" stroke-width="1.4"/>
-            <text x="${cx}" y="${cy + 4}" text-anchor="middle" fill="#eaf6ff" font-size="11" font-weight="700" font-family="Roboto Mono, monospace">${String(curH).padStart(2, '0')}h</text>
-          </svg>
-          <div style="flex:1;min-width:170px;" class="m3-helper-text">
-            <strong>Fascia attiva (${escapeHtml(curSlot.label)}):</strong><br/>
-            ✅ ${escapeHtml(curSlot.planet.role)}<br/>
-            ⛔ ${escapeHtml(curSlot.planet.avoid)}
-          </div>
-        </div>
-      </div>
+    const T = window.NescTiles;
+    if (!T) return;
 
-      <div class="m3-card">
-        <div class="card-header-row">
-          <div><span class="m3-overline">Tendenza Prossimi 7 Giorni</span><h3>Onda Settimanale</h3></div>
-          <span class="m3-badge-tonal">🌙 ${moon.illumination}%</span>
-        </div>
-        <svg viewBox="0 0 ${wW} ${wH}" style="width:100%;height:auto;background:rgba(6,8,16,0.65);border-radius:10px;border:1px solid var(--md-outline-variant);">
-          <path d="${wavePath}" fill="none" stroke="var(--glitch-cyan)" stroke-width="2.4" class="tempo-wave-anim"/>
-          ${waveNodes}
-        </svg>
-      </div>
-    `;
+    const statusLabel = score >= 68 ? 'SPINTA' : score < 45 ? 'CAUTELA' : 'REGIME';
+    const tiles = [
+      T.renderTileCard({
+        overline: 'Sintesi Tempo Reale',
+        title: 'Indice Operativo di Oggi',
+        badge: `${score}% • ${statusLabel}`,
+        accent: ringColor,
+        active: score < 45 || score >= 68,
+        data: { subtab: 'cal-giorno' },
+        chartSvg: T.miniRing(score, ringColor),
+        bars: [
+          { label: 'Fisico', valueText: bio?.today ? `${bio.today.phys}%` : '—', pct: pVal, color: '#00f0ff' },
+          { label: 'Emotivo', valueText: bio?.today ? `${bio.today.emot}%` : '—', pct: eVal, color: '#ff2bd6' },
+          { label: 'Mentale', valueText: bio?.today ? `${bio.today.ment}%` : '—', pct: mVal, color: '#ffc857' }
+        ]
+      }),
+      T.renderTileCard({
+        overline: 'Orologio Planetario 24h',
+        title: 'Quadrante di Oggi',
+        badge: `${curSlot.planet.icon} Ora: ${curSlot.planet.name}`,
+        accent: planetCol[curSlot.planet.key] || '#00f0ff',
+        active: !(score < 45 || score >= 68),
+        data: { subtab: 'cal-ore' },
+        chartSvg: T.miniClock24(curH, slicesColors),
+        lines: [
+          `<strong>Fascia attiva (${escapeHtml(curSlot.label)}):</strong>`,
+          `✅ ${escapeHtml(curSlot.planet.role)}`,
+          `⛔ ${escapeHtml(curSlot.planet.avoid)}`
+        ]
+      }),
+      T.renderTileCard({
+        overline: 'Prossimi 7 Giorni',
+        title: 'Onda & Finestra Tattica',
+        badge: `Media ${weekAvg}%`,
+        accent: '#00f0ff',
+        data: { subtab: 'cal-tattica' },
+        chartSvg: T.miniSparkline(weekPts.map((p) => p.val), '#00f0ff'),
+        summaryHtml: `Picco migliore: <strong>${escapeHtml(bestDay?.label || '—')} (${bestDay?.val ?? 0}%)</strong>.<br/>Scansiona una finestra di date per firme, colloqui o lanci.`
+      }),
+      T.renderTileCard({
+        overline: 'Semaforo & Cicli 12 Mesi',
+        title: 'Semaforo Mensile',
+        badge: `${greenCount}V · ${redCount}R`,
+        accent: '#39ff88',
+        data: { subtab: 'cal-semaforo' },
+        chartSvg: T.miniBars(semSampleVals, semSampleCols),
+        summaryHtml: `<strong>${greenCount} giorni verdi</strong> di spinta e <strong>${redCount} rossi</strong> di cautela questo mese.`
+      }),
+      T.renderTileCard({
+        overline: 'Ciclo Lunare',
+        title: 'Fasi Lunari',
+        badge: `🌙 ${moon.illumination}%`,
+        accent: '#ffc857',
+        data: { subtab: 'cal-luna' },
+        chartSvg: T.miniMoon(moon.illumination, '#ffc857'),
+        summaryHtml: `<strong>${escapeHtml(moon.phaseName || 'Fase attiva')}</strong>.<br/>Allineamento lunare e specchio dell'Arcano del giorno.`
+      }),
+      T.renderTileCard({
+        overline: 'Confronto & Picchi',
+        title: 'Radar 5 Assi & Svolte',
+        badge: '5 Assi',
+        accent: '#b8a4ff',
+        data: { subtab: 'cal-radar5' },
+        chartSvg: T.miniRadar(todayAxes.map((v) => Math.max(1, Math.round(v / 11))), '#b8a4ff'),
+        summaryHtml: `Confronta due date su <strong>5 assi operativi</strong> e verifica i 4 Picchi di vita.`
+      }),
+      T.renderTileCard({
+        overline: 'Radar Karmico',
+        title: 'Karmici & 3 Lame',
+        badge: '3 Lame',
+        accent: '#ff2bd6',
+        data: { subtab: 'rad-karmic' },
+        chartSvg: T.miniCards('3L', '#ff2bd6'),
+        summaryHtml: `Verifica i <strong>numeri karmici attivi</strong> sulla data con stesa rapida a 3 Lame.`
+      })
+    ];
+
+    host.innerHTML = `<div class="nesc-v2-hub">${tiles.join('')}</div>`;
+  }
+
+  function renderRegistroOverviewTiles() {
+    const host = $('registroOverviewTiles');
+    const T = window.NescTiles;
+    if (!host || !T) return;
+    if (!currentProfile) {
+      host.innerHTML = '';
+      return;
+    }
+
+    const lp = currentProfile.lifePath;
+    const exp = currentProfile.nameData.expression;
+    const soul = currentProfile.nameData.soul;
+    const pers = currentProfile.nameData.personality;
+    const pillars = [lp, exp, soul, pers];
+    const debts = pillars.filter((p) => p?.karmicDebt).length;
+
+    const countsArr = [];
+    const countsCols = [];
+    let missingCount = 0;
+    for (let n = 1; n <= 9; n++) {
+      const len = (currentProfile.nameData.counts?.[n] || []).length;
+      if (len === 0) missingCount++;
+      countsArr.push(len);
+      countsCols.push(len === 0 ? '#ff3b5c' : len >= 4 ? '#ffc857' : '#00f0ff');
+    }
+
+    const age = currentProfile.birthDateStr && window.NescEngine?.getAgeOnDate
+      ? NescEngine.getAgeOnDate(currentProfile.birthDateStr, todayIso())
+      : 30;
+    const todayCalc = window.NescEngine?.calculateDateNumbers ? NescEngine.calculateDateNumbers(currentProfile, todayIso()) : null;
+    const gpToday = todayCalc?.personalDay?.label || '—';
+    const apToday = todayCalc?.personalYear?.label || '—';
+    const gpSingle = Number(todayCalc?.personalDay?.single || 0);
+    const lpSingle = Number(lp?.single || 0);
+    const isResonant = gpSingle && lpSingle && (gpSingle === lpSingle || gpSingle + lpSingle === 10);
+    const resonanceTxt = todayCalc?.personalDay?.karmicDebt ? 'Attrito' : isResonant ? 'Sintonia' : 'Regime';
+    const soulPct = Math.round(((Number(soul?.single || 5)) / 9) * 100);
+    const persPct = Math.round(((Number(pers?.single || 5)) / 9) * 100);
+    const cyclePts = Array.from({ length: 7 }, (_, i) => {
+      const a = Math.max(0, age - 2 + i);
+      const py = ((a + (lp?.value || 5)) % 9) || 9;
+      return Math.round((py / 9) * 85 + 10);
+    });
+
+    const radarVals = pillars.map((p) => Math.max(1, Math.min(9, window.NescCharts?.single ? NescCharts.single(p?.value) : (Number(p?.value) || 5))));
+
+    const tiles = [
+      T.renderTileCard({
+        overline: `Risonanza Oggi • ${resonanceTxt}`,
+        title: 'Pilastri & Verdetto',
+        badge: debts ? `${debts} Debiti` : `Cammino ${lp?.label || '—'}`,
+        accent: debts ? '#ff3b5c' : '#00f0ff',
+        active: debts > 0 || isResonant,
+        data: { subtab: 'reg-pilastri' },
+        chartSvg: T.miniRadar(radarVals, debts ? '#ff3b5c' : '#00f0ff'),
+        bars: [
+          { label: 'Anima (Int.)', valueText: escapeHtml(soul?.label || '—'), pct: soulPct, color: '#ff2bd6' },
+          { label: 'Personalità (Est.)', valueText: escapeHtml(pers?.label || '—'), pct: persPct, color: '#00f0ff' }
+        ]
+      }),
+      T.renderTileCard({
+        overline: 'Lettere & Debiti',
+        title: 'Matrice Pitagorica 1–9',
+        badge: `${missingCount} Mancanti`,
+        accent: missingCount > 0 ? '#ff3b5c' : '#39ff88',
+        data: { subtab: 'reg-matrice' },
+        chartSvg: T.miniBars(countsArr, countsCols),
+        summaryHtml: missingCount > 0
+          ? `Rilevate <strong>${missingCount} lezioni mancanti</strong> nel nome anagrafico.`
+          : `Tutte le cifre <strong>1–9</strong> presenti nella matrice del nome.`
+      }),
+      T.renderTileCard({
+        overline: 'Cicli Novennali',
+        title: 'Mappa Vita 0–100',
+        badge: `Età ${age}a • AP ${apToday}`,
+        accent: '#ffc857',
+        data: { subtab: 'reg-mappa' },
+        chartSvg: T.miniSparkline(cyclePts, '#ffc857'),
+        summaryHtml: `Posizione attuale a <strong>${age} anni</strong> (Anno Personale <strong>${escapeHtml(apToday)}</strong>).`
+      }),
+      T.renderTileCard({
+        overline: 'Sinastria & Compatibilità',
+        title: 'Incrocio a Due',
+        badge: '2 Profili',
+        accent: '#ff2bd6',
+        data: { subtab: 'reg-sinastria' },
+        chartSvg: T.miniRing(74, '#ff2bd6', 'A+B'),
+        summaryHtml: `Confronta il tuo registro con un'altra persona per <strong>coppia, soci o lavoro</strong>.`
+      }),
+      T.renderTileCard({
+        overline: 'Interrogazione & Date',
+        title: 'Oracolo',
+        badge: `Oggi GP ${gpToday}`,
+        accent: '#39ff88',
+        data: { subtab: 'ora-incrocio' },
+        chartSvg: T.miniCards(String(gpToday), '#39ff88'),
+        summaryHtml: `Incrocia una <strong>domanda mirata</strong> con il Giorno Personale <strong>${escapeHtml(gpToday)}</strong>.`
+      })
+    ];
+
+    host.innerHTML = `<div class="nesc-v2-hub">${tiles.join('')}</div>`;
   }
 
   function renderSemaforoView() {
@@ -1787,56 +1972,293 @@
     }
     const usageCenterLabel = rated > 0 ? `${accScore}%` : totalDecks > 0 ? `${totalDecks}` : '—';
 
-    host.innerHTML = `
-      <div class="m3-card">
-        <div class="card-header-row">
-          <div><span class="m3-overline">Analisi Dossier</span><h3>Equilibrio Elementale delle Letture</h3></div>
-          <span class="m3-badge-tonal">${totalEl} lame lette</span>
-        </div>
-        <div style="display:flex;align-items:center;gap:1rem;flex-wrap:wrap;">
-          <svg viewBox="0 0 110 110" width="98" height="98" style="flex-shrink:0;">
-            <circle cx="55" cy="55" r="45" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="10"/>
-            ${elemArcs}
-            <text x="55" y="59" text-anchor="middle" fill="#eaf6ff" font-size="14" font-weight="700" font-family="Roboto Mono, monospace">${totalEl}</text>
-          </svg>
-          <div style="flex:1;min-width:180px;">${elemBars}</div>
-        </div>
-      </div>
-      <div class="m3-card">
-        <div class="card-header-row">
-          <div><span class="m3-overline">Schemi Ricorrenti</span><h3>Top 5 Carte nei Dossier</h3></div>
-          <span class="m3-badge-tonal">${cardCounts.size} uniche</span>
-        </div>
-        ${top5Html}
-      </div>
-      <div class="m3-card">
-        <div class="card-header-row">
-          <div><span class="m3-overline">Storico &amp; Precisione</span><h3>Uso Mazzi &amp; Esiti</h3></div>
-          <span class="m3-badge-tonal">${rated > 0 ? `Precisione ${accScore}%` : `${totalDecks} stese`}</span>
-        </div>
-        <div style="display:flex;align-items:center;gap:1rem;flex-wrap:wrap;">
-          <svg viewBox="0 0 100 100" width="88" height="88" style="flex-shrink:0;">
-            <circle cx="50" cy="50" r="40" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="8"/>
-            ${usageRingHtml}
-            <text x="50" y="54" text-anchor="middle" fill="#eaf6ff" font-size="16" font-weight="800" font-family="Roboto Mono, monospace">${usageCenterLabel}</text>
-          </svg>
-          <div style="flex:1;min-width:180px;">
-            <div style="font-size:0.78rem;display:flex;justify-content:space-between;margin-bottom:0.2rem;">
-              <span>🃏 Tarocchi (${tarotCnt})</span><span>🎴 Vera Sibilla (${sibillaCnt})</span>
-            </div>
-            <div style="height:10px;border-radius:99px;overflow:hidden;display:flex;background:rgba(255,255,255,0.08);margin-bottom:0.65rem;">
-              <div class="tempo-bar-anim" style="width:${tPct}%;height:100%;flex-shrink:0;background:var(--glitch-cyan);"></div>
-              <div class="tempo-bar-anim" style="width:${sPct}%;height:100%;flex-shrink:0;background:var(--md-primary);"></div>
-            </div>
-            <div style="display:flex;gap:0.45rem;flex-wrap:wrap;font-size:0.76rem;">
-              <span class="q-badge" style="border-color:#39ff88;color:#39ff88;">✓ Centrati: ${hit}</span>
-              <span class="q-badge" style="border-color:#ffc857;color:#ffc857;">~ Parziali: ${partial}</span>
-              <span class="q-badge" style="border-color:#ff3b5c;color:#ff3b5c;">✕ Mancati: ${miss}</span>
-            </div>
-          </div>
-        </div>
-      </div>
-    `;
+    const T = window.NescTiles;
+    if (!T) {
+      host.innerHTML = '';
+      return;
+    }
+
+    const elemBarsList = elemMeta.map((em) => {
+      const cnt = elems[em.key];
+      const pct = totalEl > 0 ? Math.round((cnt / totalEl) * 100) : 0;
+      return { label: em.label, valueText: `${cnt} (${pct}%)`, pct, color: em.col };
+    });
+
+    const todayStr = todayIso();
+    const todayReadings = list.filter((e) => String(e.createdAt || e.date || '').slice(0, 10) === todayStr);
+    const celticaCnt = list.filter((e) => e.type === 'tarocchi' && Array.isArray(e.slots) && e.slots.length >= 9).length;
+    const alberoCnt = list.filter((e) => e.type === 'albero').length;
+    const taglioCnt = list.filter((e) => e.type === 'tarocchi' && (!Array.isArray(e.slots) || e.slots.length <= 3)).length;
+    const sibP10Cnt = list.filter((e) => e.type === 'sibilla' && Array.isArray(e.slots) && e.slots.length === 10).length;
+    const sibP15Cnt = list.filter((e) => e.type === 'sibilla' && Array.isArray(e.slots) && e.slots.length === 15).length;
+    const sibQ9Cnt = list.filter((e) => e.type === 'sibilla' && Array.isArray(e.slots) && e.slots.length === 9).length;
+
+    const sibSuits = { Cuori: 0, Quadri: 0, Fiori: 0, Picche: 0 };
+    list.forEach((e) => {
+      if (e.type !== 'sibilla' || !Array.isArray(e.slots)) return;
+      e.slots.forEach((s) => {
+        const cid = String(typeof s === 'string' ? s : s?.id || '');
+        if (cid.startsWith('SC')) sibSuits.Cuori++;
+        else if (cid.startsWith('SQ')) sibSuits.Quadri++;
+        else if (cid.startsWith('SF')) sibSuits.Fiori++;
+        else if (cid.startsWith('SP')) sibSuits.Picche++;
+      });
+    });
+
+    const topCardName = top5.length ? top5[0][0] : '';
+    const domElem = elemMeta.slice().sort((a, b) => elems[b.key] - elems[a.key])[0];
+    const elemChartVals = [elems.Fuoco || 1, elems.Aria || 1, elems.Acqua || 1, elems.Terra || 1];
+    const sibChartVals = [sibSuits.Cuori || 1, sibSuits.Quadri || 1, sibSuits.Fiori || 1, sibSuits.Picche || 1];
+    const todayCalcLame = currentProfile && window.NescEngine?.calculateDateNumbers ? NescEngine.calculateDateNumbers(currentProfile, todayStr) : null;
+    const gpLame = todayCalcLame?.personalDay?.value || 0;
+    const isDeepDay = [2, 4, 7, 9, 11, 22].includes(Number(gpLame));
+
+    const tiles = [
+      T.renderTileCard({
+        overline: isDeepDay ? 'Consigliata Oggi • 10 Lame' : 'Tarocchi RWS • 10 Carte',
+        title: 'Croce Celtica',
+        badge: celticaCnt > 0 ? `${celticaCnt} stese` : isDeepDay ? 'Top Oggi' : '10 Lame',
+        accent: '#00f0ff',
+        active: isDeepDay,
+        data: { subtab: 'tar-celtica' },
+        chartSvg: T.miniBars(elemChartVals, ['#ff8a3d', '#00f0ff', '#ff2bd6', '#39ff88']),
+        summaryHtml: topCardName
+          ? `Carta più frequente: <strong>${escapeHtml(topCardName)}</strong> (${totalEl} lame lette).`
+          : `Stesa completa su <strong>presente, incrocio, radici ed esito</strong>.`
+      }),
+      T.renderTileCard({
+        overline: 'Cabala & Sephiroth',
+        title: 'Albero della Vita',
+        badge: alberoCnt > 0 ? `${alberoCnt} stese` : '10 Sephiroth',
+        accent: '#ffc857',
+        data: { subtab: 'tar-albero' },
+        chartSvg: T.miniRadar(elemChartVals.map((v) => Math.max(2, Math.min(9, v + 2))), '#ffc857'),
+        summaryHtml: totalEl > 0
+          ? `Elemento dominante nelle letture: <strong>${escapeHtml(domElem.label)}</strong>.`
+          : `Mappa dei <strong>4 Elementi</strong> e dei <strong>7 Portali</strong> evolutivi.`
+      }),
+      T.renderTileCard({
+        overline: !isDeepDay ? 'Consigliata Oggi • Rapida' : 'Risposta Rapida',
+        title: 'Taglio Secco',
+        badge: todayReadings.length > 0 ? `${todayReadings.length} oggi` : `${taglioCnt} stese`,
+        accent: '#39ff88',
+        active: !isDeepDay,
+        data: { subtab: 'tar-taglio' },
+        quickAction: { action: 'quick-cut-1', label: '⚡ Estrai 1 Carta' },
+        chartSvg: T.miniRing(rated > 0 ? accScore : Math.min(100, todayReadings.length * 34), '#39ff88', rated > 0 ? `${accScore}%` : `${todayReadings.length}⚡`),
+        summaryHtml: rated > 0
+          ? `Precisione storica letture: <strong>${accScore}%</strong> (${hit} centrati).`
+          : `Estrazione diretta <strong>1–3 Lame</strong> per la giornata di oggi.`
+      }),
+      T.renderTileCard({
+        overline: 'Vera Sibilla • 52 Carte',
+        title: 'Piramide 10',
+        badge: sibP10Cnt > 0 ? `${sibP10Cnt} stese` : '10 Carte',
+        accent: '#ff2bd6',
+        data: { 'sibilla-tile': 'piramide10' },
+        chartSvg: T.miniCards(String(sibP10Cnt || 'P10'), '#ff2bd6'),
+        summaryHtml: sibillaCnt > 0
+          ? `<strong>${sibillaCnt} letture Sibilla</strong> salvate con cronometro dei semi.`
+          : `Stesa a <strong>Piramide 10</strong> con cronometro balistico dei semi.`
+      }),
+      T.renderTileCard({
+        overline: 'Vera Sibilla • 52 Carte',
+        title: 'Piramide 15',
+        badge: sibP15Cnt > 0 ? `${sibP15Cnt} stese` : '15 Carte',
+        accent: '#ff2bd6',
+        data: { 'sibilla-tile': 'piramide15' },
+        chartSvg: T.miniBars(sibChartVals, ['#ff3b5c', '#ffc857', '#39ff88', '#00f0ff']),
+        summaryHtml: `Stesa estesa a <strong>Piramide 15</strong> per analisi approfondite.`
+      }),
+      T.renderTileCard({
+        overline: 'Vera Sibilla • 52 Carte',
+        title: 'Quadrato 3×3',
+        badge: sibQ9Cnt > 0 ? `${sibQ9Cnt} stese` : '9 Carte',
+        accent: '#ff8a3d',
+        data: { 'sibilla-tile': 'quadrato9' },
+        chartSvg: T.miniRadar(sibChartVals.map((v) => Math.max(2, Math.min(9, v + 2))), '#ff8a3d'),
+        summaryHtml: `Griglia <strong>3×3</strong> su passato, presente, influenze e sbocco.`
+      }),
+      T.renderTileCard({
+        overline: 'Enciclopedia Arcani',
+        title: 'Archivio 78 Tarocchi',
+        badge: `${tarotCnt} letture`,
+        accent: '#b8a4ff',
+        data: { subtab: 'tar-galleria' },
+        chartSvg: T.miniBars([22, 14, 14, 14, 14], ['#ffc857', '#ff8a3d', '#00f0ff', '#b8a4ff', '#39ff88']),
+        summaryHtml: `Esplora i <strong>22 Arcani Maggiori</strong> e i <strong>4 Semi Minori</strong>.`
+      }),
+      T.renderTileCard({
+        overline: 'Enciclopedia Sibilla',
+        title: 'Archivio 52 Sibille',
+        badge: `${sibillaCnt} letture`,
+        accent: '#39ff88',
+        data: { subtab: 'tar-sibilla-galleria' },
+        chartSvg: T.miniBars(sibChartVals, ['#ff3b5c', '#ffc857', '#39ff88', '#00f0ff']),
+        summaryHtml: `Cuori (${sibSuits.Cuori}), Quadri (${sibSuits.Quadri}), Fiori (${sibSuits.Fiori}), Picche (${sibSuits.Picche}).`
+      })
+    ];
+
+    host.innerHTML = `<div class="nesc-v2-hub">${tiles.join('')}</div>`;
+  }
+
+  function renderTavoloOverviewTiles() {
+    const host = $('tavoloOverviewTiles');
+    const T = window.NescTiles;
+    if (!host || !T) return;
+
+    const dossierList = window.NescAuthSync?.loadLocalHistory?.() || [];
+    const dossierCount = Array.isArray(dossierList) ? dossierList.length : 0;
+    const todayIsoStr = todayIso();
+    const todayDossiers = dossierList.filter((e) => String(e.createdAt || e.date || '').slice(0, 10) === todayIsoStr).length;
+    const tarotSibillaCnt = dossierList.filter((e) => ['tarocchi', 'albero', 'sibilla'].includes(e.type)).length;
+    const todayCalcTav = currentProfile && window.NescEngine?.calculateDateNumbers ? NescEngine.calculateDateNumbers(currentProfile, todayIsoStr) : null;
+    const gpTav = todayCalcTav?.personalDay?.label || '—';
+
+    const tiles = [
+      T.renderTileCard({
+        overline: 'Flusso Guidato',
+        title: 'Protocollo 3 Livelli',
+        badge: `Oggi GP ${gpTav}`,
+        accent: '#00f0ff',
+        data: { subtab: 'tav-pipeline' },
+        chartSvg: T.miniRing(todayDossiers > 0 ? Math.min(100, todayDossiers * 35) : 100, '#00f0ff', todayDossiers > 0 ? `${todayDossiers} oggi` : '1·2·3'),
+        summaryHtml: `Sequenza: <strong>Numerologia (GP ${escapeHtml(gpTav)}) → Lame → Verdetto</strong>.`
+      }),
+      T.renderTileCard({
+        overline: 'Consiglio Consultivo',
+        title: 'Prospettive',
+        badge: `${tarotSibillaCnt} Lame`,
+        accent: '#b8a4ff',
+        data: { subtab: 'pan-review' },
+        chartSvg: T.miniRadar([7, 8, 6, 8, 7], '#b8a4ff'),
+        summaryHtml: `Analisi multi-prospettiva sulle <strong>${tarotSibillaCnt} letture</strong> Tarocchi/Sibilla.`
+      }),
+      T.renderTileCard({
+        overline: 'Sala Guerra',
+        title: 'Dominio & Negoziazione',
+        badge: 'Strategia',
+        accent: '#ff8a3d',
+        data: { subtab: 'war-dominio' },
+        chartSvg: T.miniBars([4, 7, 5, 8, 6], ['#ff8a3d', '#00f0ff', '#ffc857', '#39ff88', '#ff2bd6']),
+        summaryHtml: `Prepara <strong>leve, confini e triage energetico</strong> per trattative.`
+      }),
+      T.renderTileCard({
+        overline: 'Decodifica Testi',
+        title: 'Specchio Messaggi',
+        badge: 'Triage',
+        accent: '#39ff88',
+        data: { subtab: 'war-messaggi' },
+        chartSvg: T.miniSparkline([40, 62, 55, 78, 70, 86], '#39ff88'),
+        summaryHtml: `Analizza il <strong>subtesto di un messaggio</strong> e genera risposte calibrate.`
+      }),
+      T.renderTileCard({
+        overline: 'Simboli & Inconscio',
+        title: 'Radiografia Onirica',
+        badge: 'Sogni',
+        accent: '#ffc857',
+        data: { subtab: 'war-sogni' },
+        chartSvg: T.miniMoon(65, '#ffc857'),
+        summaryHtml: `Decodifica <strong>sogni ricorrenti, simboli</strong> e segnali emotivi.`
+      }),
+      T.renderTileCard({
+        overline: 'Mente & Corpo',
+        title: 'Olistica & Frequenze',
+        badge: '432 / 528 Hz',
+        accent: '#00f0ff',
+        data: { subtab: 'oli-reset' },
+        quickAction: { action: 'toggle-432', label: '▶ 432 Hz Focus' },
+        chartSvg: T.miniRing(88, '#00f0ff', 'Hz'),
+        summaryHtml: `Generatore di <strong>frequenze focus</strong> e riequilibrio rapido.`
+      }),
+      T.renderTileCard({
+        overline: 'Archivio & Chat',
+        title: 'Dossier & Chat',
+        badge: `${dossierCount} Salvati`,
+        accent: '#ff2bd6',
+        data: { subtab: 'tav-dossier' },
+        quickAction: { action: 'focus-chat', label: '💬 Chiedi a Nesc' },
+        chartSvg: T.miniCards(String(dossierCount), '#ff2bd6'),
+        summaryHtml: `Storico dei <strong>dossier salvati</strong> e dialogo continuo con Nesc.`
+      })
+    ];
+
+    host.innerHTML = `<div class="nesc-v2-hub">${tiles.join('')}</div>`;
+  }
+
+  function renderSistemaOverviewTiles() {
+    const host = $('sistemaOverviewTiles');
+    const T = window.NescTiles;
+    if (!host || !T) return;
+
+    const themeName = document.documentElement.getAttribute('data-theme') || 'dark';
+    const profilesCount = (() => {
+      try {
+        const arr = JSON.parse(localStorage.getItem('nesc_saved_profiles_v1') || '[]');
+        return Array.isArray(arr) ? arr.length : 0;
+      } catch (_) {
+        return 0;
+      }
+    })();
+
+    const tiles = [
+      T.renderTileCard({
+        overline: 'Controlli & Sicurezza',
+        title: 'Preferenze & PIN',
+        badge: 'Sistema',
+        accent: '#00f0ff',
+        data: { subtab: 'sys-pref' },
+        chartSvg: T.miniRing(100, '#00f0ff', 'PIN'),
+        summaryHtml: `Lingua, <strong>blocco PIN a 4 cifre</strong>, voce TTS e densità interfaccia.`
+      }),
+      T.renderTileCard({
+        overline: 'Stile & Icone',
+        title: 'Aspetto & Temi',
+        badge: escapeHtml(themeName),
+        accent: '#ff2bd6',
+        data: { subtab: 'sys-temi' },
+        chartSvg: T.miniBars([6, 9, 5, 8, 7], ['#00f0ff', '#ff2bd6', '#ffc857', '#39ff88', '#b8a4ff']),
+        summaryHtml: `Tema attivo <strong>${escapeHtml(themeName)}</strong>, effetti glitch e icona launcher.`
+      }),
+      T.renderTileCard({
+        overline: 'Intelligenza Nesc',
+        title: 'Motore AI',
+        badge: 'API / Chiave',
+        accent: '#ffc857',
+        data: { subtab: 'sys-ai' },
+        chartSvg: T.miniSparkline([55, 70, 65, 85, 80, 92], '#ffc857'),
+        summaryHtml: `Configura <strong>modello, chiave API</strong> e comportamento delle risposte.`
+      }),
+      T.renderTileCard({
+        overline: '100% On-Device',
+        title: 'Memoria Locale',
+        badge: `${window.NescMemory?.getCount?.() || 0} Ricordi`,
+        accent: '#00f0ff',
+        data: { subtab: 'sys-memoria' },
+        chartSvg: T.miniCards(String(window.NescMemory?.getCount?.() || 0), '#00f0ff'),
+        summaryHtml: `Fatti, <strong>obiettivi e preferenze</strong> salvati in locale per Nesc.`
+      }),
+      T.renderTileCard({
+        overline: 'Backup & Soggetti',
+        title: 'Dati & Profili',
+        badge: `${profilesCount} Profili`,
+        accent: '#39ff88',
+        data: { subtab: 'sys-dati' },
+        chartSvg: T.miniCards(String(profilesCount), '#39ff88'),
+        summaryHtml: `Gestisci i <strong>profili salvati</strong>, esportazione e ripristino dati.`
+      }),
+      T.renderTileCard({
+        overline: 'Guida Rapida',
+        title: 'Manuale App',
+        badge: 'Guida',
+        accent: '#b8a4ff',
+        data: { subtab: 'sys-guida' },
+        chartSvg: T.miniRadar([8, 7, 9, 8], '#b8a4ff'),
+        summaryHtml: `Come leggere <strong>numeri, debiti karmici, lame e semaforo</strong>.`
+      })
+    ];
+
+    host.innerHTML = `<div class="nesc-v2-hub">${tiles.join('')}</div>`;
   }
 
   function setLameDeckMode(deckKey) {
@@ -1851,12 +2273,20 @@
     $('lameOverviewCharts')?.classList.toggle('hidden', !isNone);
     if (isNone) renderLameOverviewCharts();
 
-    $('tarocchiSectionHeader')?.classList.toggle('hidden', mode === 'sibilla');
+    const tarHeader = $('tarocchiSectionHeader');
+    if (tarHeader) {
+      tarHeader.classList.toggle('hidden', mode === 'sibilla');
+      const titleEl = tarHeader.querySelector('.sec-sigil-title');
+      const codeEl = tarHeader.querySelector('.sec-sigil-code');
+      if (titleEl) titleEl.textContent = isNone ? 'Lame • Tarocchi & Vera Sibilla' : 'Tarocchi RWS (78)';
+      if (codeEl) codeEl.textContent = isNone ? 'PILASTRO 03 • 78 TAROCCHI & 52 SIBILLE' : 'PILASTRO 03 • 78 SENTIERI RWS';
+    }
     $('tarocchiMainTabs')?.classList.toggle('hidden', mode !== 'tarocchi');
     $('sibillaSectionHeader')?.classList.toggle('hidden', mode !== 'sibilla');
     $('sibillaMainTabs')?.classList.toggle('hidden', mode !== 'sibilla');
 
     if (isNone) {
+      if ($('lameDetailBarHost')) $('lameDetailBarHost').innerHTML = '';
       $('menu-tarocchi')?.querySelectorAll('.sub-pane').forEach((p) => {
         p.classList.add('hidden');
         p.classList.remove('active');
@@ -2022,6 +2452,23 @@
     }, 35);
   }
 
+  function ensureGallerySearchBar(gridId, inputId, placeholder) {
+    const grid = $(gridId);
+    if (!grid || $(inputId)) return;
+    const wrap = document.createElement('div');
+    wrap.className = 'nesc-v2-search-wrap';
+    wrap.innerHTML = `<input type="search" id="${inputId}" class="nesc-v2-search" placeholder="${escapeHtml(placeholder)}" autocomplete="off" />`;
+    grid.parentNode?.insertBefore(wrap, grid);
+    const input = $(inputId);
+    input?.addEventListener('input', () => {
+      const q = input.value.trim().toLowerCase();
+      Array.from(grid.children).forEach((card) => {
+        const txt = (card.textContent || '').toLowerCase();
+        card.style.display = !q || txt.includes(q) ? '' : 'none';
+      });
+    });
+  }
+
   function switchSubTab(menuEl, subTabKey, scrollToPane = false) {
     if (!menuEl || !subTabKey) return;
     const currentPane = menuEl.querySelector(`.sub-pane#sub-${subTabKey}`);
@@ -2055,6 +2502,131 @@
     }
     const progElSub = $('topbarScrollProgress');
     if (progElSub) progElSub.style.transform = 'scaleX(0)';
+    if (menuEl.id === 'menu-registro') {
+      $('registroOverviewTiles')?.classList.add('hidden');
+      const barHost = $('registroDetailBarHost');
+      if (barHost && window.NescTiles) {
+        const REG_TITLES = {
+          'reg-pilastri': 'Pilastri & Verdetto',
+          'reg-matrice': 'Matrice Pitagorica 1–9',
+          'reg-mappa': 'Mappa Vita 0–100',
+          'reg-grafici': 'Telemetria & Grafici',
+          'reg-sinastria': 'Incrocio a Due',
+          'reg-mappa-pitagorica': 'Mappa Pitagorica',
+          'ora-incrocio': 'Oracolo'
+        };
+        const REG_GROUPS = {
+          'reg-matrice': [['reg-matrice', 'Matrice 1–9'], ['reg-mappa-pitagorica', 'Diagnostica Pitagorica'], ['reg-grafici', 'Telemetria']],
+          'reg-mappa-pitagorica': [['reg-matrice', 'Matrice 1–9'], ['reg-mappa-pitagorica', 'Diagnostica Pitagorica'], ['reg-grafici', 'Telemetria']],
+          'reg-grafici': [['reg-matrice', 'Matrice 1–9'], ['reg-mappa-pitagorica', 'Diagnostica Pitagorica'], ['reg-grafici', 'Telemetria']]
+        };
+        const regGroup = REG_GROUPS[subTabKey];
+        const regPillsHtml = regGroup
+          ? `<div class="nesc-v2-subpills">${regGroup.map(([k, lbl]) => `<button type="button" class="nesc-v2-subpill ${k === subTabKey ? 'is-active' : ''}" data-subtab="${k}">${lbl}</button>`).join('')}</div>`
+          : '';
+        barHost.innerHTML = window.NescTiles.renderDetailHeader(REG_TITLES[subTabKey] || 'Identità', 'btnRegistroDetailBack') + regPillsHtml;
+        $('btnRegistroDetailBack')?.addEventListener('click', () => {
+          menuEl.querySelectorAll('.m3-seg-btn[data-subtab]').forEach((b) => b.classList.remove('active'));
+          menuEl.querySelectorAll('.sub-pane').forEach((p) => { p.classList.add('hidden'); p.classList.remove('active'); });
+          barHost.innerHTML = '';
+          $('registroOverviewTiles')?.classList.remove('hidden');
+          renderRegistroOverviewTiles();
+          window.scrollTo({ top: 0, behavior: 'auto' });
+        });
+      }
+    }
+    if (menuEl.id === 'menu-calendario') {
+      $('tempoOverviewCharts')?.classList.add('hidden');
+      const barHost = $('tempoDetailBarHost');
+      if (barHost && window.NescTiles) {
+        const TEMPO_TITLES = {
+          'cal-giorno': 'Indice Operativo di Oggi',
+          'cal-ore': 'Quadrante 24h & Ore Planetarie',
+          'cal-tattica': 'Onda & Finestra Tattica',
+          'cal-semaforo': 'Semaforo & Cicli 12 Mesi',
+          'cal-luna': 'Fasi Lunari',
+          'cal-radar5': 'Radar 5 Assi & Svolte',
+          'rad-karmic': 'Karmici & 3 Lame',
+          'cal-anno': 'Anno Personale',
+          'cal-bioritmi': 'Curva Bioritmi',
+          'cal-anno12': 'Panorama 12 Mesi',
+          'cal-picchi': 'Linea Svolte & Picchi'
+        };
+        const TEMPO_GROUPS = {
+          'cal-giorno': [['cal-giorno', 'Oggi'], ['cal-bioritmi', 'Curva Bioritmi'], ['cal-anno', 'Anno Personale']],
+          'cal-bioritmi': [['cal-giorno', 'Oggi'], ['cal-bioritmi', 'Curva Bioritmi'], ['cal-anno', 'Anno Personale']],
+          'cal-semaforo': [['cal-semaforo', 'Semaforo'], ['cal-anno12', 'Panorama 12 Mesi'], ['cal-anno', 'Anno Personale']],
+          'cal-anno12': [['cal-semaforo', 'Semaforo'], ['cal-anno12', 'Panorama 12 Mesi'], ['cal-anno', 'Anno Personale']],
+          'cal-anno': [['cal-semaforo', 'Semaforo'], ['cal-anno12', 'Panorama 12 Mesi'], ['cal-anno', 'Anno Personale']],
+          'cal-radar5': [['cal-radar5', 'Radar 5 Assi'], ['cal-picchi', 'Linea Svolte & Picchi']],
+          'cal-picchi': [['cal-radar5', 'Radar 5 Assi'], ['cal-picchi', 'Linea Svolte & Picchi']]
+        };
+        const tempoGroup = TEMPO_GROUPS[subTabKey];
+        const tempoPillsHtml = tempoGroup
+          ? `<div class="nesc-v2-subpills">${tempoGroup.map(([k, lbl]) => `<button type="button" class="nesc-v2-subpill ${k === subTabKey ? 'is-active' : ''}" data-subtab="${k}">${lbl}</button>`).join('')}</div>`
+          : '';
+        barHost.innerHTML = window.NescTiles.renderDetailHeader(TEMPO_TITLES[subTabKey] || 'Tempo', 'btnTempoDetailBack') + tempoPillsHtml;
+        $('btnTempoDetailBack')?.addEventListener('click', () => {
+          menuEl.querySelectorAll('.m3-seg-btn[data-subtab]').forEach((b) => b.classList.remove('active'));
+          menuEl.querySelectorAll('.sub-pane').forEach((p) => { p.classList.add('hidden'); p.classList.remove('active'); });
+          barHost.innerHTML = '';
+          $('tempoOverviewCharts')?.classList.remove('hidden');
+          renderTempoOverviewCharts();
+          window.scrollTo({ top: 0, behavior: 'auto' });
+        });
+      }
+    }
+    if (menuEl.id === 'menu-impostazioni') {
+      if (subTabKey === 'sys-memoria') {
+        window.NescMemory?.ensurePanel?.();
+        window.NescMemory?.renderPanel?.();
+      }
+      $('sistemaOverviewTiles')?.classList.add('hidden');
+      const barHost = $('sistemaDetailBarHost');
+      if (barHost && window.NescTiles) {
+        const SYS_TITLES = {
+          'sys-pref': 'Preferenze & PIN',
+          'sys-temi': 'Aspetto & Temi',
+          'sys-ai': 'Motore AI',
+          'sys-memoria': 'Memoria Locale Nesc',
+          'sys-dati': 'Dati & Profili',
+          'sys-guida': 'Manuale App'
+        };
+        barHost.innerHTML = window.NescTiles.renderDetailHeader(SYS_TITLES[subTabKey] || 'Sistema', 'btnSistemaDetailBack');
+        $('btnSistemaDetailBack')?.addEventListener('click', () => {
+          menuEl.querySelectorAll('.m3-seg-btn[data-subtab]').forEach((b) => b.classList.remove('active'));
+          menuEl.querySelectorAll('.sub-pane').forEach((p) => { p.classList.add('hidden'); p.classList.remove('active'); });
+          barHost.innerHTML = '';
+          $('sistemaOverviewTiles')?.classList.remove('hidden');
+          renderSistemaOverviewTiles();
+          window.scrollTo({ top: 0, behavior: 'auto' });
+        });
+      }
+    }
+    if (menuEl.id === 'menu-tavolo') {
+      $('tavoloOverviewTiles')?.classList.add('hidden');
+      const barHost = $('tavoloDetailBarHost');
+      if (barHost && window.NescTiles) {
+        const TAV_TITLES = {
+          'tav-pipeline': 'Protocollo 3 Livelli',
+          'pan-review': 'Prospettive',
+          'war-dominio': 'Dominio & Negoziazione',
+          'war-messaggi': 'Specchio Messaggi',
+          'war-sogni': 'Radiografia Onirica',
+          'oli-reset': 'Olistica & Frequenze',
+          'tav-dossier': 'Dossier & Chat'
+        };
+        barHost.innerHTML = window.NescTiles.renderDetailHeader(TAV_TITLES[subTabKey] || 'Tavolo', 'btnTavoloDetailBack');
+        $('btnTavoloDetailBack')?.addEventListener('click', () => {
+          menuEl.querySelectorAll('.m3-seg-btn[data-subtab]').forEach((b) => b.classList.remove('active'));
+          menuEl.querySelectorAll('.sub-pane').forEach((p) => { p.classList.add('hidden'); p.classList.remove('active'); });
+          barHost.innerHTML = '';
+          $('tavoloOverviewTiles')?.classList.remove('hidden');
+          renderTavoloOverviewTiles();
+          window.scrollTo({ top: 0, behavior: 'auto' });
+        });
+      }
+    }
     if (menuEl.id === 'menu-tarocchi') {
       if (subTabKey.startsWith('tar-sibilla')) {
         lastSibillaSubTab = subTabKey;
@@ -2062,6 +2634,32 @@
       } else {
         lastTarocchiSubTab = subTabKey;
         setLameDeckMode('tarocchi');
+      }
+      const barHost = $('lameDetailBarHost');
+      if (barHost && window.NescTiles) {
+        const LAME_TITLES = {
+          'tar-celtica': 'Croce Celtica (10 Carte)',
+          'tar-albero': 'Albero della Vita',
+          'tar-taglio': 'Taglio Secco',
+          'tar-galleria': 'Archivio 78 Tarocchi',
+          'tar-sibilla': 'Vera Sibilla Italiana',
+          'tar-sibilla-galleria': 'Archivio 52 Sibille'
+        };
+        const LAME_GROUPS = {
+          'tar-celtica': [['tar-celtica', 'Croce Celtica'], ['tar-albero', 'Albero'], ['tar-taglio', 'Taglio Secco']],
+          'tar-albero': [['tar-celtica', 'Croce Celtica'], ['tar-albero', 'Albero'], ['tar-taglio', 'Taglio Secco']],
+          'tar-taglio': [['tar-celtica', 'Croce Celtica'], ['tar-albero', 'Albero'], ['tar-taglio', 'Taglio Secco']]
+        };
+        const lameGroup = LAME_GROUPS[subTabKey];
+        const lamePillsHtml = lameGroup
+          ? `<div class="nesc-v2-subpills">${lameGroup.map(([k, lbl]) => `<button type="button" class="nesc-v2-subpill ${k === subTabKey ? 'is-active' : ''}" data-subtab="${k}">${lbl}</button>`).join('')}</div>`
+          : '';
+        barHost.innerHTML = window.NescTiles.renderDetailHeader(LAME_TITLES[subTabKey] || 'Lame', 'btnLameDetailBack') + lamePillsHtml;
+        $('btnLameDetailBack')?.addEventListener('click', () => {
+          setLameDeckMode('none');
+          try { resetCardBoardsOnNavigation(''); } catch (_) {}
+          window.scrollTo({ top: 0, behavior: 'auto' });
+        });
       }
     }
     menuEl.querySelectorAll('.m3-seg-btn[data-subtab]').forEach((btn) => {
@@ -2111,6 +2709,17 @@
       }
       if (subTabKey === 'cal-ore') {
         renderPlanetaryHoursView();
+      }
+      if (subTabKey === 'tar-galleria') {
+        if ($('featuredFoolCardContainer') && !$('featuredFoolCardContainer').innerHTML.trim() && window.NescTarotArt) {
+          $('featuredFoolCardContainer').innerHTML = NescTarotArt.renderFoolHeroCard();
+        }
+        if (!tarotGalleryRendered) renderDeckGallery('all');
+        ensureGallerySearchBar('arcanaGalleryGrid', 'inputTarotGallerySearch', 'Cerca nei 78 Tarocchi (es. Torre, Coppe, 16)...');
+      }
+      if (subTabKey === 'tar-sibilla-galleria') {
+        window.NescSibillaAndOlistica?.renderSibillaGallery?.('all');
+        ensureGallerySearchBar('sibillaGalleryGrid', 'inputSibillaGallerySearch', 'Cerca nelle 52 Sibille (es. Casa, Cuori, Nemico)...');
       }
     } catch (subHookErr) {
       console.error('switchSubTab hook warning:', subHookErr);
@@ -2177,6 +2786,7 @@
       const calEl = $('menu-calendario');
       calEl?.querySelectorAll('.m3-seg-btn[data-subtab]').forEach((b) => b.classList.remove('active'));
       calEl?.querySelectorAll('.sub-pane').forEach((p) => { p.classList.add('hidden'); p.classList.remove('active'); });
+      if ($('tempoDetailBarHost')) $('tempoDetailBarHost').innerHTML = '';
       $('tempoOverviewCharts')?.classList.remove('hidden');
       renderTempoOverviewCharts();
       if ($('topbarSectionSubtitle')) $('topbarSectionSubtitle').textContent = MENU_SUBTITLES[menuName] || 'Tempo';
@@ -2190,7 +2800,12 @@
     if (targetSubTab) {
       switchSubTab($(`menu-${menuName}`), targetSubTab);
     } else if (menuName === 'registro') {
-      switchSubTab($('menu-registro'), 'reg-pilastri');
+      const regEl = $('menu-registro');
+      regEl?.querySelectorAll('.m3-seg-btn[data-subtab]').forEach((b) => b.classList.remove('active'));
+      regEl?.querySelectorAll('.sub-pane').forEach((p) => { p.classList.add('hidden'); p.classList.remove('active'); });
+      if ($('registroDetailBarHost')) $('registroDetailBarHost').innerHTML = '';
+      $('registroOverviewTiles')?.classList.remove('hidden');
+      renderRegistroOverviewTiles();
     } else {
       try { resetCardBoardsOnNavigation(''); } catch (e) { console.error('resetCardBoards warning:', e); }
       const activeScreen = $(`menu-${menuName}`);
@@ -2203,7 +2818,15 @@
           btn.classList.remove('active');
         });
       }
+      if (menuName === 'impostazioni') {
+        if ($('sistemaDetailBarHost')) $('sistemaDetailBarHost').innerHTML = '';
+        $('sistemaOverviewTiles')?.classList.remove('hidden');
+        renderSistemaOverviewTiles();
+      }
       if (menuName === 'tavolo') {
+        if ($('tavoloDetailBarHost')) $('tavoloDetailBarHost').innerHTML = '';
+        $('tavoloOverviewTiles')?.classList.remove('hidden');
+        renderTavoloOverviewTiles();
         renderTodayOraclePanel();
         autoFillOracleFromActiveCase();
         autoFillPanelFromActiveCase();
@@ -2712,12 +3335,11 @@
       });
     }
 
-    document.querySelector('[data-subtab="tar-galleria"]')?.addEventListener('click', () => {
-      if (!tarotGalleryRendered) renderDeckGallery('all');
-    });
-
-    document.querySelectorAll('[data-deck-filter]').forEach((btn) => {
-      btn.addEventListener('click', () => renderDeckGallery(btn.dataset.deckFilter));
+    document.addEventListener('click', (e) => {
+      const galTab = e.target.closest('[data-subtab="tar-galleria"]');
+      if (galTab && !tarotGalleryRendered) renderDeckGallery('all');
+      const filterBtn = e.target.closest('[data-deck-filter]');
+      if (filterBtn) renderDeckGallery(filterBtn.dataset.deckFilter);
     });
   }
 
@@ -2815,8 +3437,12 @@
   function autoFillOracleFromActiveCase(force = false) {
     const area = $('inputOracleReadingText');
     if (!area) return;
-    if (activeSessionCase && activeSessionCase.text && (force || !area.value.trim())) {
-      area.value = activeSessionCase.text;
+    const src = activeSessionCase?.text || '';
+    const isExternal = activeSessionCase && !['Oracolo', 'Oracolo AI'].includes(activeSessionCase.source);
+    const hasNew = Boolean(isExternal && area.dataset.lastCaseCreated !== activeSessionCase.createdAt);
+    if (src && (force || !area.value.trim() || hasNew)) {
+      area.value = src;
+      area.dataset.lastCaseCreated = activeSessionCase.createdAt || '';
       if (!$('inputOracleDate').value) $('inputOracleDate').value = todayIso();
       refreshContextualTarot('tavolo');
     }
@@ -2825,9 +3451,12 @@
   function autoFillPanelFromActiveCase(force = false) {
     const area = $('inputPanelOracleData');
     if (!area) return;
-    const bestSrc = lastOraclePlainText || activeSessionCase?.text || '';
-    if (bestSrc && (force || !area.value.trim())) {
+    const bestSrc = lastExternalCase?.text || activeSessionCase?.text || lastOraclePlainText || '';
+    const seqStr = String(lastExternalCase?.seq || 0);
+    const hasNewCase = Boolean(lastExternalCase && area.dataset.lastCaseSeq !== seqStr);
+    if (bestSrc && (force || !area.value.trim() || hasNewCase)) {
       area.value = bestSrc;
+      area.dataset.lastCaseSeq = seqStr;
       refreshContextualTarot('tavolo');
     }
   }
@@ -3578,6 +4207,7 @@
         const curItem = NescAuthSync.loadLocalHistory().find((x) => x.id === id);
         const nextRate = curItem && curItem.outcome === rate ? null : rate;
         NescAuthSync.updateHistoryOutcome(id, nextRate);
+        window.NescMemory?.learnFromOutcome?.(curItem, nextRate);
         if (nextRate && curItem && activeSessionCase && curItem.title && activeSessionCase.title.includes(curItem.title.slice(0, 24))) {
           activeSessionCase = null;
           try { localStorage.removeItem(STORAGE_ACTIVE_CASE_KEY); } catch (_) {}
@@ -5050,25 +5680,30 @@
       const moon = NescEngine.calculateMoonPhase ? NescEngine.calculateMoonPhase(today) : null;
       const sem = NescEngine.buildMonthlyTrafficLight ? NescEngine.buildMonthlyTrafficLight(profile, Number(today.slice(0, 4)), Number(today.slice(5, 7))) : null;
       const semDay = sem?.days?.find((d) => d.iso === today);
-      const semIcon = semDay?.level === 'green' ? '🟢 Spinta' : semDay?.level === 'red' ? '🔴 Cautela' : '🟡 Neutro';
+      const semColor = semDay?.level === 'green' ? '#39ff88' : semDay?.level === 'red' ? '#ff3b5c' : '#ffc857';
+      const semLabel = semDay?.level === 'green' ? 'Spinta' : semDay?.level === 'red' ? 'Cautela' : 'Neutro';
+      const icoGp = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#00f0ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13,2 4,14 12,14 11,22 20,10 12,10"/></svg>`;
+      const icoSem = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="8" stroke="${semColor}" stroke-width="1.8" stroke-opacity="0.45"/><circle cx="12" cy="12" r="4.5" fill="${semColor}"/></svg>`;
+      const icoMoon = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#ffc857" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A8.5 8.5 0 1 1 11.2 3a6.8 6.8 0 0 0 9.8 9.8z"/></svg>`;
+      const icoOre = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#b8a4ff" stroke-width="1.9" aria-hidden="true"><circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="2.2" fill="#b8a4ff"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22" stroke-linecap="round"/></svg>`;
       const ore = NescEngine.buildPlanetaryHours ? NescEngine.buildPlanetaryHours(profile, today) : null;
       const curOre = ore?.currentSlot;
       dash.innerHTML = `
         <button type="button" class="nesc-today-chip" data-dash-jump="cal-giorno">
           <span class="nesc-today-kicker">Giorno Pers.</span>
-          <span class="nesc-today-val">⚡ GP ${escapeHtml(todayCalc.personalDay.value)}</span>
+          <span class="nesc-today-val">${icoGp}<span>GP ${escapeHtml(todayCalc.personalDay.value)}</span></span>
         </button>
         <button type="button" class="nesc-today-chip" data-dash-jump="cal-semaforo">
           <span class="nesc-today-kicker">Semaforo</span>
-          <span class="nesc-today-val">${semIcon}</span>
+          <span class="nesc-today-val">${icoSem}<span>${semLabel}</span></span>
         </button>
         <button type="button" class="nesc-today-chip" data-dash-jump="cal-luna">
           <span class="nesc-today-kicker">Luna Oggi</span>
-          <span class="nesc-today-val">🌙 ${moon ? `${moon.illumination}%` : '—'}</span>
+          <span class="nesc-today-val">${icoMoon}<span>${moon ? `${moon.illumination}%` : '—'}</span></span>
         </button>
         <button type="button" class="nesc-today-chip" data-dash-jump="cal-ore">
           <span class="nesc-today-kicker">Ora Attuale</span>
-          <span class="nesc-today-val">${curOre ? `${curOre.planet.icon} ${escapeHtml(curOre.planet.name)}` : '—'}</span>
+          <span class="nesc-today-val">${icoOre}<span>${curOre ? escapeHtml(curOre.planet.name) : '—'}</span></span>
         </button>
       `;
       dash.classList.remove('hidden');
@@ -5095,11 +5730,24 @@
       $('personalArcanaDesc').textContent = NescEngine.getMeaningForNumber(profile.lifePath.value).favor;
     }
 
+    const reduceMaster = (num) => {
+      let n = Math.abs(parseInt(num, 10) || 0);
+      while (n > 9 && ![11, 22, 33].includes(n)) {
+        n = String(n).split('').reduce((a, d) => a + Number(d), 0);
+      }
+      const s = n > 9 ? String(n).split('').reduce((a, d) => a + Number(d), 0) : n;
+      return { value: n, single: s, label: n > 9 ? `${n}/${s}` : String(n) };
+    };
+    const birthDayNum = reduceMaster(profile.birth?.day || 1);
+    const maturityNum = reduceMaster((profile.lifePath?.single || 1) + (profile.nameData?.expression?.single || 1));
+
     const cards = [
       { label: 'Cammino', obj: profile.lifePath },
       { label: 'Espressione', obj: profile.nameData.expression },
       { label: 'Anima', obj: profile.nameData.soul },
-      { label: 'Personalità', obj: profile.nameData.personality }
+      { label: 'Personalità', obj: profile.nameData.personality },
+      { label: 'Talento (Giorno)', obj: birthDayNum },
+      { label: 'Maturità (2ª Metà)', obj: maturityNum }
     ];
 
     $('coreNumbersGrid').innerHTML = cards
@@ -5118,6 +5766,40 @@
         </article>`;
       })
       .join('');
+
+    const coreGridEl = $('coreNumbersGrid');
+    if (coreGridEl) {
+      let alertBox = $('regDebtsAlertBox');
+      if (!alertBox) {
+        alertBox = document.createElement('div');
+        alertBox.id = 'regDebtsAlertBox';
+        alertBox.style.marginTop = '0.85rem';
+        coreGridEl.parentNode?.insertBefore(alertBox, coreGridEl.nextSibling);
+      }
+      const activeDebts = [
+        { where: 'Cammino', debt: profile.lifePath?.karmicDebt },
+        { where: 'Espressione', debt: profile.nameData?.expression?.karmicDebt },
+        { where: 'Anima', debt: profile.nameData?.soul?.karmicDebt },
+        { where: 'Personalità', debt: profile.nameData?.personality?.karmicDebt }
+      ].filter((d) => d.debt);
+      const missingNums = [];
+      for (let n = 1; n <= 9; n++) {
+        if ((profile.nameData?.counts?.[n] || []).length === 0) missingNums.push(n);
+      }
+      const debtHtml = activeDebts.length
+        ? activeDebts.map((d) => {
+            const info = NescEngine.MEANINGS?.debts?.[d.debt];
+            return `<div style="margin-bottom:0.4rem;"><strong style="color:#ff3b5c;">Debito ${escapeHtml(d.debt)} (${d.where}):</strong> ${escapeHtml(info?.short || '')}</div>`;
+          }).join('')
+        : '<div style="color:#39ff88;margin-bottom:0.35rem;">✓ Nessun debito karmico primario nei 4 pilastri.</div>';
+      const missHtml = missingNums.length
+        ? `<div><strong style="color:#ffc857;">Lezioni Mancanti (${missingNums.join(', ')}):</strong> ${missingNums.map((n) => `${n} (${escapeHtml(NescEngine.MEANINGS?.base?.[n]?.name || '')})`).join(' · ')}</div>`
+        : '<div style="color:#39ff88;">✓ Tutte le cifre 1–9 presenti nel nome.</div>';
+      alertBox.innerHTML = `<div class="m3-surface-box" style="border-color:rgba(255,200,87,0.35);">
+        <div class="nesc-v2-overline" style="color:#ffc857;margin-bottom:0.35rem;">Allerta Debiti &amp; Lezioni Mancanti</div>
+        <div style="font-size:0.875rem;line-height:1.48;">${debtHtml}${missHtml}</div>
+      </div>`;
+    }
 
     const wordsHtml = profile.nameData.wordBreakdown
       .map((w) => {
@@ -5210,6 +5892,7 @@
         legend: '<span><i style="background:#00f0ff"></i>Presente</span><span><i style="background:#ffc857"></i>Ipertrofico</span><span><i style="background:#ff3b5c"></i>Buco ∅</span>'
       });
     }
+    renderRegistroOverviewTiles();
 
     const curAge = todayCalc.age;
     const isCurrentRange = (from, to, isLast) => (isLast ? curAge >= from : curAge >= from && curAge < to);
@@ -5379,7 +6062,22 @@
       });
     }
 
+    const curRow = res.rows.find((r) => r.age === todayCalc.age) || res.rows[0];
+    const nextRow = res.rows.find((r) => r.age === todayCalc.age + 1);
+    const curM = curRow && NescEngine.getMeaningForNumber ? NescEngine.getMeaningForNumber(curRow.personalYear) : null;
+    const nextM = nextRow && NescEngine.getMeaningForNumber ? NescEngine.getMeaningForNumber(nextRow.personalYear) : null;
+    const transCard = curRow
+      ? `<div class="m3-surface-box" style="margin-bottom:0.8rem;border-color:rgba(0,240,255,0.35);">
+          <div class="nesc-v2-overline" style="color:#00f0ff;margin-bottom:0.3rem;">Transizione Anno Attuale → Prossimo</div>
+          <div style="font-size:0.88rem;line-height:1.48;">
+            ★ <strong>Ora (Età ${curRow.age} • AP ${curRow.personalYear}):</strong> ${escapeHtml(curM?.favor || curRow.summary)}<br/>
+            ${nextRow ? `⏭️ <strong>Prossimo (Età ${nextRow.age} • AP ${nextRow.personalYear}):</strong> ${escapeHtml(nextM?.short || nextRow.summary)}` : ''}
+          </div>
+        </div>`
+      : '';
+
     $('mapSummaryTurnings').innerHTML =
+      transCard +
       `<div class="nesc-section-title">⚡ I tre punti di svolta più pesanti</div>` +
       res.turningPoints.map((t) => `<p class="nesc-list-line">${escapeHtml(t)}</p>`).join('');
 
@@ -5813,6 +6511,51 @@
           pushAndroidHistoryGuard(`deck-${mode}`);
           return;
         }
+        const quickBtn = e.target.closest('[data-quick-action]');
+        if (quickBtn) {
+          e.stopPropagation();
+          e.preventDefault();
+          triggerHapticTap(20);
+          const act = quickBtn.getAttribute('data-quick-action');
+          if (act === 'quick-cut-1') {
+            switchSubTab($('menu-tarocchi'), 'tar-taglio', true);
+            setTimeout(() => $('btnDrawQuickCut1')?.click(), 60);
+          } else if (act === 'toggle-432') {
+            if ($('selectFocusFreqMode')) $('selectFocusFreqMode').value = '432';
+            $('btnToggleFocusAudio')?.click();
+          } else if (act === 'focus-chat') {
+            switchSubTab($('menu-tavolo'), 'tav-dossier', true);
+            setTimeout(() => $('chatInput')?.focus(), 120);
+          }
+          return;
+        }
+        const v2Tile = e.target.closest('.nesc-v2-tile, .nesc-v2-back-btn');
+        if (v2Tile) triggerHapticTap(18);
+        const sibTileBtn = e.target.closest('[data-sibilla-tile]');
+        if (sibTileBtn) {
+          const mode = sibTileBtn.getAttribute('data-sibilla-tile') || 'piramide10';
+          setLameDeckMode('sibilla');
+          const hiddenNav = document.querySelector(`#sibillaMainTabs [data-sibilla-nav="${mode}"]`);
+          if (hiddenNav) hiddenNav.click();
+          const barHost = $('lameDetailBarHost');
+          if (barHost && window.NescTiles) {
+            const SIB_TITLES = {
+              piramide10: 'Vera Sibilla • Piramide 10',
+              piramide15: 'Vera Sibilla • Piramide 15',
+              quadrato9: 'Vera Sibilla • Quadrato 3×3'
+            };
+            const sibPills = [['piramide10', 'Piramide 10'], ['piramide15', 'Piramide 15'], ['quadrato9', 'Quadrato 3×3']];
+            const sibPillsHtml = `<div class="nesc-v2-subpills">${sibPills.map(([k, lbl]) => `<button type="button" class="nesc-v2-subpill ${k === mode ? 'is-active' : ''}" data-sibilla-tile="${k}">${lbl}</button>`).join('')}</div>`;
+            barHost.innerHTML = window.NescTiles.renderDetailHeader(SIB_TITLES[mode] || 'Vera Sibilla Italiana', 'btnLameDetailBack') + sibPillsHtml;
+            $('btnLameDetailBack')?.addEventListener('click', () => {
+              setLameDeckMode('none');
+              try { resetCardBoardsOnNavigation(''); } catch (_) {}
+              window.scrollTo({ top: 0, behavior: 'auto' });
+            });
+          }
+          window.scrollTo({ top: 0, behavior: 'auto' });
+          return;
+        }
         const subBtn = e.target.closest('[data-subtab]');
         if (subBtn) {
           triggerGlitchBurst(subBtn);
@@ -5863,6 +6606,81 @@
       }, { passive: true });
     }
 
+    function initOnboardingSteps() {
+      const form = $('onboardingForm');
+      if (!form || form.dataset.stepsInit) return;
+      const step1El = form.querySelector('.field-group');
+      const step2El = form.querySelector('.field-row');
+      const btnDecode = $('btnDecode');
+      if (!step1El || !step2El || !btnDecode) return;
+      form.dataset.stepsInit = '1';
+
+      const stepsBar = document.createElement('div');
+      stepsBar.className = 'nesc-v2-onboard-steps';
+      stepsBar.innerHTML = [
+        '<button type="button" class="nesc-v2-step-pill is-current" data-ob-step="1">1. Nome</button>',
+        '<button type="button" class="nesc-v2-step-pill" data-ob-step="2">2. Nascita</button>',
+        '<button type="button" class="nesc-v2-step-pill" data-ob-step="3">3. Decodifica</button>'
+      ].join('');
+      form.insertBefore(stepsBar, step1El);
+
+      const summaryEl = document.createElement('div');
+      summaryEl.className = 'm3-surface-box hidden';
+      summaryEl.id = 'obStepSummary';
+      form.insertBefore(summaryEl, btnDecode);
+
+      const navEl = document.createElement('div');
+      navEl.className = 'nesc-v2-onboard-nav';
+      navEl.innerHTML = `
+        <button type="button" class="m3-btn m3-btn-outlined hidden" id="btnObPrev">← Indietro</button>
+        <button type="button" class="m3-btn m3-btn-filled" id="btnObNext" style="margin-left:auto;">Avanti →</button>
+      `;
+      form.insertBefore(navEl, btnDecode);
+
+      let curStep = 1;
+      const showStep = (s) => {
+        curStep = Math.max(1, Math.min(3, s));
+        stepsBar.querySelectorAll('[data-ob-step]').forEach((b) => {
+          b.classList.toggle('is-current', Number(b.dataset.obStep) === curStep);
+        });
+        step1El.classList.toggle('hidden', curStep !== 1);
+        step2El.classList.toggle('hidden', curStep !== 2);
+        summaryEl.classList.toggle('hidden', curStep !== 3);
+        btnDecode.classList.toggle('hidden', curStep !== 3);
+        $('btnObPrev')?.classList.toggle('hidden', curStep === 1);
+        $('btnObNext')?.classList.toggle('hidden', curStep === 3);
+        if (curStep === 3) {
+          const fn = $('inputFullName')?.value.trim() || '—';
+          const bd = $('inputBirthDate')?.value || '—';
+          const cn = $('inputCallName')?.value.trim();
+          summaryEl.innerHTML = `<div style="font-size:0.9rem;line-height:1.45;">
+            <strong>Soggetto:</strong> ${escapeHtml(fn)}${cn ? ` (${escapeHtml(cn)})` : ''}<br/>
+            <strong>Data di nascita:</strong> ${escapeHtml(bd)}
+          </div>`;
+        }
+      };
+
+      $('btnObNext')?.addEventListener('click', () => {
+        if (curStep === 1 && ($('inputFullName')?.value.trim().length || 0) < 2) {
+          showToast('Inserisci nome e cognome completi.', 'err');
+          $('inputFullName')?.focus();
+          return;
+        }
+        if (curStep === 2 && !$('inputBirthDate')?.value) {
+          showToast('Seleziona la data di nascita.', 'err');
+          $('inputBirthDate')?.focus();
+          return;
+        }
+        showStep(curStep + 1);
+      });
+      $('btnObPrev')?.addEventListener('click', () => showStep(curStep - 1));
+      stepsBar.addEventListener('click', (e) => {
+        const b = e.target.closest('[data-ob-step]');
+        if (b) showStep(Number(b.dataset.obStep));
+      });
+      showStep(1);
+    }
+
     try {
       setupAndroidBackHandler();
       loadAppPrefs();
@@ -5874,6 +6692,114 @@
       initArcanaShowcaseAndGallery();
       populateTarotTriadSelects();
       buildCelticCrossUi();
+      initOnboardingSteps();
+
+      function openDailyBriefingModal() {
+        const modal = $('briefingModal');
+        const body = $('briefingModalBody');
+        if (!modal || !body || !window.NescEngine) return;
+        const today = todayIso();
+        const sem = NescEngine.buildMonthlyTrafficLight(currentProfile, Number(today.slice(0, 4)), Number(today.slice(5, 7)));
+        const semToday = sem?.days?.find((d) => d.iso === today);
+        const moon = NescEngine.calculateMoonPhase(today);
+        const bio = currentProfile ? NescEngine.buildBiorhythms(currentProfile, today, 3) : null;
+        const ore = NescEngine.buildPlanetaryHours(currentProfile, today);
+        const todayC = currentProfile ? NescEngine.calculateDateNumbers(currentProfile, today) : null;
+        let score = 58;
+        if (semToday?.level === 'green') score += 22;
+        else if (semToday?.level === 'red') score -= 22;
+        if (bio?.today) score += Math.round(((bio.today.phys + bio.today.emot + bio.today.ment) / 3) * 0.18);
+        score = Math.max(12, Math.min(98, score));
+        const col = score >= 68 ? '#39ff88' : score < 45 ? '#ff3b5c' : '#00f0ff';
+        const status = score >= 68 ? 'SPINTA' : score < 45 ? 'CAUTELA' : 'REGIME';
+        const slot = ore?.currentSlot;
+        const deck = NescEngine.FULL_TAROT_DECK || [];
+        const daySeed = Number(today.replace(/-/g, '')) + (currentProfile?.lifePath?.single || 0);
+        const dailyCard = deck.length ? deck[daySeed % deck.length] : null;
+        const memItems = window.NescMemory?.loadState?.()?.items || [];
+        const lastMem = memItems[0];
+        const openDossiers = (window.NescAuthSync?.loadLocalHistory?.() || []).filter((d) => !d.outcome);
+
+        const pVal = bio?.today ? Math.round((bio.today.phys + 100) / 2) : 50;
+        const eVal = bio?.today ? Math.round((bio.today.emot + 100) / 2) : 50;
+        const mVal = bio?.today ? Math.round((bio.today.ment + 100) / 2) : 50;
+        const bioBarsHtml = window.NescTiles ? window.NescTiles.renderBarsHtml([
+          { label: 'Fisico', valueText: bio?.today ? `${bio.today.phys}%` : '—', pct: pVal, color: '#00f0ff' },
+          { label: 'Emotivo', valueText: bio?.today ? `${bio.today.emot}%` : '—', pct: eVal, color: '#ff2bd6' },
+          { label: 'Mentale', valueText: bio?.today ? `${bio.today.ment}%` : '—', pct: mVal, color: '#ffc857' }
+        ]) : '';
+
+        const hasDebtToday = Boolean(todayC?.personalDay?.karmicDebt || semToday?.level === 'red');
+        const karmicAlertHtml = hasDebtToday
+          ? `<div class="m3-surface-box" style="border-color:rgba(255,59,92,0.45);color:#ff8fa3;font-size:0.85rem;">
+              ⚠️ <strong>Attenzione oggi:</strong> ${todayC?.personalDay?.karmicDebt ? `Debito Karmico ${escapeHtml(todayC.personalDay.karmicDebt)} attivo` : 'Giornata di cautela nel Semaforo'} — evita firme o forzature.
+            </div>`
+          : '';
+
+        body.innerHTML = `
+          <div class="m3-surface-box" style="display:flex;align-items:center;justify-content:space-between;gap:0.75rem;border-color:${col}55;">
+            <div>
+              <div class="nesc-v2-overline">Indice Operativo • ${escapeHtml(today)}</div>
+              <div style="font-size:1.35rem;font-weight:800;color:${col};">${score}% • ${status}</div>
+              <div style="font-size:0.84rem;color:var(--md-on-surface-variant);">
+                GP <strong>${escapeHtml(todayC?.personalDay?.label || '—')}</strong> · MP <strong>${escapeHtml(todayC?.personalMonth?.label || '—')}</strong> · AP <strong>${escapeHtml(todayC?.personalYear?.label || '—')}</strong>
+              </div>
+              <div style="font-size:0.82rem;color:var(--md-on-surface-variant);margin-top:0.15rem;">🌙 Luna ${moon?.illumination ?? '—'}% (${escapeHtml(moon?.phaseName || '—')})</div>
+            </div>
+            ${window.NescTiles ? window.NescTiles.miniRing(score, col) : ''}
+          </div>
+          ${karmicAlertHtml}
+          ${bioBarsHtml ? `<div class="m3-surface-box">
+            <div class="nesc-v2-overline" style="margin-bottom:0.35rem;">Bioritmi di Oggi</div>
+            <div style="display:flex;flex-direction:column;gap:0.4rem;">${bioBarsHtml}</div>
+          </div>` : ''}
+          ${slot ? `<div class="m3-surface-box">
+            <div class="nesc-v2-overline">${slot.planet.icon} Ora Planetaria (${escapeHtml(slot.label)})</div>
+            <div style="font-size:0.88rem;line-height:1.45;">
+              ✅ ${escapeHtml(slot.planet.role)}<br/>
+              ⛔ ${escapeHtml(slot.planet.avoid)}
+            </div>
+          </div>` : ''}
+          ${dailyCard ? `<div class="m3-surface-box" id="briefingDailyCardBtn" style="cursor:pointer;">
+            <div class="nesc-v2-overline">Carta del Giorno (tocca per dettagli)</div>
+            <div style="font-size:0.9rem;font-weight:700;">🃏 ${escapeHtml(dailyCard.displayName || dailyCard.name)}</div>
+            <div style="font-size:0.84rem;color:var(--md-on-surface-variant);">${escapeHtml(dailyCard.upright || dailyCard.keywords || '')}</div>
+          </div>` : ''}
+          ${(lastMem || openDossiers.length) ? `<div class="m3-surface-box" style="border-color:rgba(0,240,255,0.3);">
+            <div class="nesc-v2-overline" style="color:#00f0ff;">Memoria &amp; Dossier</div>
+            ${lastMem ? `<div style="font-size:0.86rem;margin-bottom:0.25rem;">📌 [${escapeHtml(lastMem.category)}] ${escapeHtml(lastMem.text)}</div>` : ''}
+            ${openDossiers.length ? `<div style="font-size:0.84rem;color:var(--md-on-surface-variant);">🗂️ <strong>${openDossiers.length}</strong> dossier aperti in attesa di esito.</div>` : ''}
+          </div>` : ''}
+        `;
+        $('briefingDailyCardBtn')?.addEventListener('click', () => {
+          if (dailyCard) openArcanaDetailModal(dailyCard, false, deck);
+        });
+        modal.classList.remove('hidden');
+      }
+
+      $('btnOpenBriefing')?.addEventListener('click', openDailyBriefingModal);
+      $('btnCloseBriefing')?.addEventListener('click', () => $('briefingModal')?.classList.add('hidden'));
+      $('btnBriefingOk')?.addEventListener('click', () => $('briefingModal')?.classList.add('hidden'));
+      $('btnBriefingGoTempo')?.addEventListener('click', () => {
+        $('briefingModal')?.classList.add('hidden');
+        switchMainMenu('calendario');
+      });
+
+      const lnPlugin = window.Capacitor?.Plugins?.LocalNotifications;
+      if (lnPlugin && typeof lnPlugin.addListener === 'function') {
+        try {
+          lnPlugin.addListener('localNotificationActionPerformed', (ev) => {
+            const nid = ev?.notification?.id;
+            const flag = ev?.notification?.extra?.openBriefing;
+            if (nid === 137 || flag) openDailyBriefingModal();
+          });
+        } catch (_) {}
+      }
+      try {
+        if (new URLSearchParams(window.location.search).get('briefing') === '1') {
+          setTimeout(openDailyBriefingModal, 180);
+        }
+      } catch (_) {}
       loadAiSettings();
       setupPwaAndServiceWorker();
 
@@ -5910,7 +6836,7 @@
     if ($('settingsMetaInfo') && window.NescLexicon?.getPhraseStats) {
       const st = NescLexicon.getPhraseStats();
       const bNum = CACHE_VERSION.match(/v(\d+)/)?.[1] || '118';
-      $('settingsMetaInfo').textContent = `NESC v${APP_DISPLAY_VERSION} (Build ${bNum}) • ${st.total} varianti offline (${NescLexicon.version})`;
+      $('settingsMetaInfo').textContent = `NESC V ${APP_DISPLAY_VERSION} (Build ${bNum}) • ${st.total} varianti offline (${NescLexicon.version})`;
       if ($('settingsBuildBadge')) $('settingsBuildBadge').textContent = `V ${APP_DISPLAY_VERSION} • Build ${bNum}`;
     }
 
@@ -6682,6 +7608,7 @@
         });
         if (list?.[0]?.id && NescAuthSync.updateHistoryOutcome) {
           NescAuthSync.updateHistoryOutcome(list[0].id, rate);
+          window.NescMemory?.learnFromOutcome?.(list[0], rate);
         }
         document.querySelectorAll('[data-today-checkin]').forEach((b) => {
           b.classList.remove('active-hit', 'active-partial', 'active-miss');
@@ -7700,6 +8627,7 @@
       if (!msg) return;
       input.value = '';
       appendChatMessage('user', msg);
+      window.NescMemory?.maybeCaptureFromChat?.(msg);
 
       if (NescEngine.isPromptLeakAttempt(msg)) {
         appendChatMessage('nesc', NescEngine.getPromptRefusalReply(currentProfile?.callName));

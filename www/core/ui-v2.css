@@ -1,0 +1,728 @@
+/* ==========================================================================
+   NESC // UI v2 — MOBILE-FIRST TILE SYSTEM & READABLE CHARTS
+   Stile ispirato alle card "Indice Operativo" & "Quadrante 24h"
+   ========================================================================== */
+
+/* 0. Nasconde definitivamente i vecchi menu a griglia su tutte le 5 pagine */
+#registroMainTabs,
+#calendarioMainTabs,
+#lameDeckSwitcher,
+#tarocchiMainTabs,
+#sibillaMainTabs,
+#tavoloMainTabs,
+#impostazioniMainTabs {
+  display: none !important;
+}
+
+/* 1. Griglia/Lista Tile Hub */
+.nesc-v2-hub {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.85rem;
+}
+
+@media (min-width: 760px) {
+  .nesc-v2-hub {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+  }
+}
+
+/* 2. Singola Tile Card (identica allo screenshot di riferimento) */
+.nesc-v2-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  width: 100%;
+  padding: 1rem 1.05rem;
+  border-radius: 20px;
+  background: var(--md-surface-low);
+  border: 1px solid var(--md-outline-variant);
+  color: var(--md-on-surface);
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.14s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.nesc-v2-tile:hover {
+  border-color: color-mix(in srgb, var(--tile-accent, var(--glitch-cyan)) 48%, var(--md-outline-variant));
+}
+
+.nesc-v2-tile:active {
+  transform: scale(0.985);
+}
+
+.nesc-v2-tile.is-active {
+  border-color: var(--tile-accent, var(--glitch-cyan));
+  box-shadow: 0 0 18px color-mix(in srgb, var(--tile-accent, var(--glitch-cyan)) 18%, transparent);
+}
+
+.nesc-v2-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.65rem;
+}
+
+.nesc-v2-head-text {
+  min-width: 0;
+  flex: 1;
+}
+
+.nesc-v2-overline {
+  display: block;
+  font-family: 'Roboto Mono', monospace;
+  font-size: 0.72rem; /* ~11.5px leggibile su mobile */
+  font-weight: 600;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--md-on-surface-variant);
+  margin-bottom: 0.18rem;
+}
+
+.nesc-v2-title {
+  margin: 0;
+  font-size: 1.125rem; /* 18px */
+  font-weight: 700;
+  line-height: 1.24;
+  color: var(--md-on-surface);
+}
+
+.nesc-v2-pill {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.28rem 0.68rem;
+  border-radius: 999px;
+  font-family: 'Roboto Mono', monospace;
+  font-size: 0.75rem; /* 12px */
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  background: color-mix(in srgb, var(--tile-accent, var(--glitch-cyan)) 14%, var(--md-surface-container));
+  border: 1px solid color-mix(in srgb, var(--tile-accent, var(--glitch-cyan)) 42%, transparent);
+  color: var(--tile-accent, var(--glitch-cyan));
+  white-space: nowrap;
+}
+
+.nesc-v2-body {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.nesc-v2-chart-slot {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 104px;
+  height: 104px;
+}
+
+.nesc-v2-chart-slot svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.nesc-v2-metrics {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.nesc-v2-bar-row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.22rem;
+}
+
+.nesc-v2-bar-label {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: 0.85rem; /* ~13.6px */
+  font-weight: 500;
+  color: var(--md-on-surface);
+  line-height: 1.25;
+}
+
+.nesc-v2-bar-track {
+  width: 100%;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.09);
+  overflow: hidden;
+}
+
+[data-theme="light"] .nesc-v2-bar-track {
+  background: rgba(18, 21, 30, 0.1);
+}
+
+.nesc-v2-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.nesc-v2-summary {
+  font-size: 0.875rem; /* 14px */
+  line-height: 1.45;
+  color: var(--md-on-surface-variant);
+}
+
+.nesc-v2-summary strong {
+  color: var(--md-on-surface);
+}
+
+.nesc-v2-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  font-size: 0.86rem; /* ~13.8px */
+  line-height: 1.38;
+  color: var(--md-on-surface);
+}
+
+/* 3. Barra Dettaglio con pulsante Indietro Touch-Friendly (>= 44px) */
+.nesc-v2-detail-bar {
+  position: sticky;
+  top: 62px;
+  z-index: 25;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.9rem;
+  padding: 0.5rem 0.65rem;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--md-surface-low) 92%, transparent);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--md-outline-variant);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
+}
+
+.nesc-v2-back-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 44px;
+  padding: 0.45rem 0.9rem;
+  border-radius: 12px;
+  border: 1px solid var(--md-outline-variant);
+  background: var(--md-surface-container);
+  color: var(--md-on-surface);
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.nesc-v2-back-btn:active {
+  transform: scale(0.97);
+}
+
+.nesc-v2-detail-title {
+  flex: 1;
+  min-width: 0;
+  font-size: 1rem;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 4. Leggibilità Mobile-First per Grafici & Testi */
+.cyber-chart {
+  padding: 1rem !important;
+  border-radius: 18px !important;
+}
+
+.cyber-chart-title {
+  font-size: 0.95rem !important;
+  line-height: 1.3 !important;
+}
+
+.cyber-chart-blink {
+  font-size: 0.75rem !important;
+}
+
+.cyber-chart-desc {
+  font-size: 0.85rem !important;
+  line-height: 1.48 !important;
+}
+
+.cyber-chart-legend {
+  font-size: 0.8rem !important;
+  gap: 0.55rem 0.9rem !important;
+}
+
+.cyber-chart-takeaway {
+  font-size: 0.875rem !important;
+  line-height: 1.48 !important;
+}
+
+/* Contenitore scrollabile orizzontale per grafici larghi su smartphone */
+.ch-scroll-x {
+  width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  padding-bottom: 0.25rem;
+}
+
+.ch-scroll-x > .ch-svg.ch-wide {
+  min-width: 520px;
+  max-height: none;
+}
+
+.ch-label {
+  font-size: 11.5px !important;
+}
+
+.ch-value {
+  font-size: 12.5px !important;
+}
+
+.ch-gauge-num {
+  font-size: 20px !important;
+}
+
+.ch-gauge-label {
+  font-size: 0.82rem !important;
+  line-height: 1.25 !important;
+}
+
+.ch-gauge-sub {
+  font-size: 0.78rem !important;
+  line-height: 1.3 !important;
+}
+
+.ch-vote-row {
+  font-size: 0.85rem !important;
+}
+
+/* Barre ibride HTML per i grafici (testo sempre nitido su mobile) */
+.ch-html-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  width: 100%;
+}
+
+@media (max-width: 520px) {
+  .ch-gauges-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 0.65rem !important;
+  }
+  .ch-votes {
+    flex-direction: column !important;
+    align-items: stretch !important;
+  }
+  .ch-donut {
+    margin: 0 auto;
+  }
+}
+
+/* ==========================================================================
+   5. HEADER COMPATTI + TRANSIZIONI FLUIDE + BOTTOM DOCK FLOATING PILL
+   ========================================================================== */
+
+/* 5a. Header compatto su una riga per liberare spazio alle Tile */
+.section-esoteric-header {
+  padding: 0.5rem 0.78rem !important;
+  margin-bottom: 0.7rem !important;
+  border-radius: 16px !important;
+}
+
+.section-esoteric-header .sec-sigil-badge {
+  width: 36px !important;
+  height: 36px !important;
+}
+
+.section-esoteric-header .sec-sigil-title {
+  font-size: 0.96rem !important;
+  line-height: 1.2 !important;
+}
+
+@media (max-width: 640px) {
+  .section-esoteric-header .sec-sigil-code,
+  .section-esoteric-header .sec-sigil-sub {
+    display: none !important;
+  }
+}
+
+/* 5b. Transizioni fluide per Hub e Dettaglio */
+@keyframes nescV2SlideIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.nesc-v2-hub,
+.sub-pane.active {
+  animation: nescV2SlideIn 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* 5c. Bottom Dock Floating Glassmorphic Pill + Safe Area Android */
+.pixel-bottom-dock {
+  background: color-mix(in srgb, var(--md-surface-low) 82%, transparent) !important;
+  backdrop-filter: blur(16px) !important;
+  -webkit-backdrop-filter: blur(16px) !important;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.42) !important;
+  padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px)) !important;
+}
+
+.pixel-dock-track {
+  justify-content: space-around !important;
+  width: 100%;
+}
+
+.pixel-dock-item {
+  min-width: 58px !important;
+  flex: 1 1 0 !important;
+}
+
+/* ==========================================================================
+   6. FORM TOUCH-FRIENDLY, BARRA AZIONI UNIFICATA & RICERCA RAPIDA
+   ========================================================================== */
+
+/* 6a. Input, select e bottoni >= 44px nelle viste di dettaglio */
+.sub-pane .m3-input,
+.sub-pane .m3-select,
+.sub-pane .m3-btn:not(.m3-btn-sm) {
+  min-height: 44px;
+  font-size: 0.9375rem;
+}
+
+.sub-pane .m3-btn-sm {
+  min-height: 38px;
+  padding: 0.42rem 0.78rem;
+  font-size: 0.84rem;
+}
+
+.sub-pane .m3-card {
+  border-radius: 18px;
+}
+
+/* 6b. Barra azioni unificata nei pannelli responso */
+.sub-pane .card-header-row {
+  gap: 0.55rem;
+  flex-wrap: wrap;
+}
+
+.sub-pane .m3-actions-row,
+.sub-pane .hero-actions,
+.sub-pane .tarot-draw-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+/* 6c. Barra di ricerca rapida (Archivio 78 / 52 / Dossier) */
+.nesc-v2-search-wrap {
+  margin: 0.65rem 0 0.85rem;
+}
+
+.nesc-v2-search {
+  width: 100%;
+  min-height: 44px;
+  padding: 0.55rem 0.95rem;
+  border-radius: 14px;
+  border: 1px solid var(--md-outline-variant);
+  background: var(--md-surface-container);
+  color: var(--md-on-surface);
+  font-size: 0.9375rem;
+  outline: none;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.nesc-v2-search:focus {
+  border-color: var(--glitch-cyan);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--glitch-cyan) 18%, transparent);
+}
+
+/* 6d. Pavimento tipografico leggibile in tutti i moduli e viste */
+.m3-helper-text,
+.num-card-desc,
+.phase-row,
+.history-item,
+.sub-pane p,
+.sub-pane li {
+  font-size: 0.875rem !important; /* minimo 14px */
+  line-height: 1.48 !important;
+}
+
+.matrix-letters,
+.m3-badge-tonal,
+.q-badge {
+  font-size: 0.78rem !important;
+}
+
+/* 6e. Pillole rapide di cambio vista dentro i dettagli */
+.nesc-v2-subpills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin: -0.35rem 0 0.9rem;
+}
+
+.nesc-v2-subpill {
+  min-height: 36px;
+  padding: 0.35rem 0.78rem;
+  border-radius: 999px;
+  border: 1px solid var(--md-outline-variant);
+  background: var(--md-surface-container);
+  color: var(--md-on-surface-variant);
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.nesc-v2-subpill.is-active {
+  border-color: var(--glitch-cyan);
+  color: var(--glitch-cyan);
+  background: color-mix(in srgb, var(--glitch-cyan) 14%, var(--md-surface-container));
+}
+
+/* ==========================================================================
+   7. VISUALIZZAZIONE STESE TAROCCHI & SIBILLA SUL TAVOLO (MOBILE-FIRST)
+   ========================================================================== */
+
+.cc-slot-caption,
+.sib-table-cell .cc-slot-caption {
+  font-size: 0.72rem !important; /* ~11.5px leggibile su smartphone */
+  line-height: 1.22 !important;
+  margin-top: 0.15rem;
+}
+
+.sib-table-caption {
+  font-size: 0.8rem !important;
+}
+
+.sib-table-canvas {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  padding-bottom: 0.35rem;
+}
+
+@media (max-width: 620px) {
+  .triad-visual-row {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 0.55rem !important;
+  }
+  .cc-cross-zone {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 0.45rem !important;
+  }
+  .cc-slot-cell {
+    max-width: 92px !important;
+  }
+  .cc-center-stack {
+    padding-bottom: 2.6rem !important;
+  }
+  .cc-center-stack .cc-card-crossing .cc-slot-art {
+    margin-bottom: 2.75rem !important;
+  }
+  .cc-staff-zone {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 128px)) !important;
+    justify-content: center !important;
+    gap: 0.75rem !important;
+  }
+  .cc-staff-zone .cc-slot-cell {
+    max-width: 128px !important;
+  }
+  .tree-kabbalah-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 0.45rem !important;
+  }
+  .sib-layout-piramide15 .sib-table-row {
+    min-width: 340px;
+  }
+  .sib-layout-piramide15 .cc-slot-caption {
+    font-size: 0.68rem !important;
+  }
+}
+
+/* Fix sovrapposizione didascalie centro Croce Celtica anche su desktop */
+.cc-center-stack {
+  padding-bottom: 2.6rem;
+}
+.cc-center-stack .cc-card-crossing .cc-slot-art {
+  margin-bottom: 2.75rem;
+}
+
+/* ==========================================================================
+   8. ANIMAZIONI GLOBALI & TELEMETRIA MINI-GRAFICI TILE
+   ========================================================================== */
+
+@keyframes nescMiniRingDraw {
+  from { stroke-dashoffset: 264; }
+}
+
+@keyframes nescMiniWaveDraw {
+  from { stroke-dashoffset: 240; }
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes nescMiniBarRise {
+  from { transform: scaleY(0.08); opacity: 0.4; }
+  to { transform: scaleY(1); opacity: 1; }
+}
+
+@keyframes nescMiniPulse {
+  0%, 100% { r: 4; opacity: 1; }
+  50% { r: 6.2; opacity: 0.55; }
+}
+
+.nesc-mini-ring-arc {
+  animation: nescMiniRingDraw 0.85s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.nesc-mini-wave-path {
+  stroke-dasharray: 240;
+  animation: nescMiniWaveDraw 0.9s ease-out both;
+}
+
+.nesc-mini-bar {
+  transform-box: fill-box;
+  transform-origin: bottom;
+  animation: nescMiniBarRise 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.nesc-mini-pulse {
+  animation: nescMiniPulse 1.8s infinite ease-in-out;
+}
+
+body.nesc-no-glitch .nesc-mini-ring-arc,
+body.nesc-no-glitch .nesc-mini-wave-path,
+body.nesc-no-glitch .nesc-mini-bar,
+body.nesc-no-glitch .nesc-mini-pulse {
+  animation: none !important;
+}
+
+/* ==========================================================================
+   9. SKELETON SHIMMER LOADER AI
+   ========================================================================== */
+
+@keyframes nescSkelShimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+.nesc-v2-skel-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  margin-top: 0.75rem;
+}
+
+.nesc-v2-skel-line {
+  height: 11px;
+  border-radius: 6px;
+  background: linear-gradient(90deg, rgba(255,255,255,0.06) 25%, rgba(0,240,255,0.16) 50%, rgba(255,255,255,0.06) 75%);
+  background-size: 200% 100%;
+  animation: nescSkelShimmer 1.35s infinite linear;
+}
+
+.nesc-v2-skel-line.w-90 { width: 92%; }
+.nesc-v2-skel-line.w-75 { width: 76%; }
+.nesc-v2-skel-line.w-60 { width: 58%; }
+
+/* ==========================================================================
+   10. QUICK ACTIONS SULLE TILE, FONT FALLBACK OFFLINE & ONBOARDING A STEP
+   ========================================================================== */
+
+body {
+  font-family: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+
+.nesc-v2-overline,
+.nesc-v2-pill,
+.cyber-chart-title,
+.cyber-chart-blink {
+  font-family: 'Roboto Mono', ui-monospace, 'Cascadia Mono', 'Consolas', monospace;
+}
+
+.nesc-v2-quick-btn {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 0.35rem;
+  min-height: 34px;
+  margin-top: 0.35rem;
+  padding: 0.32rem 0.72rem;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--tile-accent, var(--glitch-cyan)) 48%, transparent);
+  background: color-mix(in srgb, var(--tile-accent, var(--glitch-cyan)) 16%, var(--md-surface-container));
+  color: var(--tile-accent, var(--glitch-cyan));
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.nesc-v2-quick-btn:active {
+  transform: scale(0.96);
+}
+
+.nesc-v2-onboard-steps {
+  display: flex;
+  gap: 0.4rem;
+  margin-bottom: 0.85rem;
+}
+
+.nesc-v2-step-pill {
+  flex: 1;
+  text-align: center;
+  padding: 0.35rem 0.4rem;
+  border-radius: 10px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  background: var(--md-surface-container);
+  border: 1px solid var(--md-outline-variant);
+  color: var(--md-on-surface-variant);
+}
+
+.nesc-v2-step-pill.is-current {
+  border-color: var(--glitch-cyan);
+  color: var(--glitch-cyan);
+  background: color-mix(in srgb, var(--glitch-cyan) 14%, var(--md-surface-container));
+}
+
+.nesc-v2-onboard-nav {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.6rem;
+  margin-top: 0.85rem;
+}
+
+/* 10b. Chip "Oggi in 3 Secondi" coerenti con le Tile */
+.nesc-today-chip {
+  border-radius: 16px !important;
+  background: var(--md-surface-low) !important;
+  border: 1px solid var(--md-outline-variant) !important;
+  padding: 0.65rem 0.78rem !important;
+}
+
+.nesc-today-kicker {
+  font-size: 0.7rem !important;
+}
+
+.nesc-today-val {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.38rem;
+  font-size: 0.94rem !important;
+}

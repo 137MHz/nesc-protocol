@@ -34,7 +34,7 @@
     if (!items || !items.length) return;
     const opts = typeof titleOrOpts === 'string' ? { title: titleOrOpts } : (titleOrOpts || {});
     const title = opts.title || 'Firma numerica di nascita';
-    const W = 300, H = 260, cx = 150, cy = 132, R = 92, n = items.length;
+    const W = 300, H = 260, cx = 150, cy = 132, R = 82, n = items.length;
     const ang = (i) => (-90 + (360 / n) * i) * Math.PI / 180;
     let grid = '';
     [0.25, 0.5, 0.75, 1].forEach((k) => {
@@ -50,10 +50,10 @@
     });
     const ptsStr = valPts.map((p) => p.map((v) => v.toFixed(1)).join(',')).join(' ');
     const labels = items.map((it, i) => {
-      const lx = cx + (R + 22) * Math.cos(ang(i));
-      const ly = cy + (R + 18) * Math.sin(ang(i));
+      const lx = cx + (R + 24) * Math.cos(ang(i));
+      const ly = cy + (R + 20) * Math.sin(ang(i));
       return `<text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="middle" class="ch-label">${esc(it.label)}</text>
-        <text x="${lx.toFixed(1)}" y="${(ly + 12).toFixed(1)}" text-anchor="middle" class="ch-value" fill="${it.debt ? C.r : C.g}">${esc(it.display ?? it.value)}</text>`;
+        <text x="${lx.toFixed(1)}" y="${(ly + 14).toFixed(1)}" text-anchor="middle" class="ch-value" fill="${it.debt ? C.r : C.g}">${esc(it.display ?? it.value)}</text>`;
     }).join('');
     const dots = valPts.map((p, i) => `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="3.6" fill="${items[i].debt ? C.r : C.c}" class="ch-pop" style="--d:${0.6 + i * 0.08}s"/>`).join('');
     const svg = `<svg viewBox="0 0 ${W} ${H}" class="ch-svg">
@@ -77,7 +77,7 @@
   /* 2. BARRE — Matrice Pitagorica delle lettere del nome (1–9) */
   function bars(container, items, opts = {}) {
     if (!items || !items.length) return;
-    const W = 320, H = 200, pad = 26, base = H - 34;
+    const W = 320, H = 210, pad = 22, base = H - 36;
     const max = Math.max(opts.max || 0, ...items.map((i) => i.value), 1);
     const bw = (W - pad * 2) / items.length;
     const g = items.map((it, i) => {
@@ -166,14 +166,14 @@
     }).join('');
     const now = rows.find((r) => r.age === opts.currentAge);
     const nowLine = now ? `<line x1="${x(now.age).toFixed(1)}" y1="${pt}" x2="${x(now.age).toFixed(1)}" y2="${H - pb}" stroke="${C.g}" stroke-dasharray="3 3" class="ch-now"/><text x="${x(now.age).toFixed(1)}" y="${pt - 4}" text-anchor="middle" class="ch-value" fill="${C.g}">ORA · ${now.age}</text>` : '';
-    const svg = `<svg viewBox="0 0 ${W} ${H}" class="ch-svg ch-wide">
+    const svg = `<div class="ch-scroll-x"><svg viewBox="0 0 ${W} ${H}" class="ch-svg ch-wide">
       ${grid}${ticks}${nowLine}
       <g class="ch-glitch-layer">
         <path d="${d}" fill="none" stroke="${C.p}" stroke-width="1" transform="translate(1.5 1)" class="ch-ghost"/>
-        <path d="${d}" fill="none" stroke="${C.c}" stroke-width="2" pathLength="1" class="ch-draw"/>
+        <path d="${d}" fill="none" stroke="${C.c}" stroke-width="2.4" pathLength="1" class="ch-draw"/>
       </g>
       ${marks}
-    </svg>`;
+    </svg></div>`;
     const legend = `<span><i style="background:${C.c}"></i>Anno personale (1–9)</span><span><i style="background:${C.r}"></i>Anno su lezione mancante</span><span><i style="background:${C.v}"></i>Cambio Ciclo/Picco</span><span><i style="background:${C.g}"></i>Età attuale</span>`;
     const desc = opts.desc || 'Cosa rappresenta: il ciclo novennale degli Anni Personali lungo l’arco di età (asse orizzontale = età compiuta, asse verticale = vibrazione dell’Anno Personale da 1=semina a 9=chiusura). La linea tratteggiata oro segna dove ti trovi adesso; i pallini viola indicano i cambi strutturali di Ciclo/Picco e quelli rossi gli anni d’esame sulle tue lezioni mancanti.';
     const nextShifts = rows.filter((r) => r.isShift && (opts.currentAge === undefined || r.age >= opts.currentAge)).slice(0, 2).map((r) => `${r.age} anni`);
@@ -196,13 +196,13 @@
       const col = d.tone === 'bad' ? C.r : d.tone === 'good' ? C.gr : C.c;
       const xx = pl + i * bw + bw * 0.15;
       return `<rect x="${xx.toFixed(1)}" y="${(H - pb - h).toFixed(1)}" width="${(bw * 0.7).toFixed(1)}" height="${h.toFixed(1)}" fill="${col}" fill-opacity="0.24" stroke="${col}" stroke-width="1.2" class="ch-bar" style="--d:${(i * 0.035).toFixed(2)}s"><title>${esc(d.label)} · Vibrazione ${esc(d.value)}</title></rect>
-        <text x="${(xx + bw * 0.35).toFixed(1)}" y="${(H - pb - h - 4).toFixed(1)}" text-anchor="middle" class="ch-value" fill="${col}" font-size="9">${esc(d.value)}</text>
-        ${days.length <= 16 || i % 2 === 0 ? `<text x="${(xx + bw * 0.35).toFixed(1)}" y="${H - pb + 14}" text-anchor="middle" class="ch-label" font-size="8">${esc(d.short || '')}</text>` : ''}`;
+        <text x="${(xx + bw * 0.35).toFixed(1)}" y="${(H - pb - h - 5).toFixed(1)}" text-anchor="middle" class="ch-value" fill="${col}">${esc(d.value)}</text>
+        ${days.length <= 16 || i % 2 === 0 ? `<text x="${(xx + bw * 0.35).toFixed(1)}" y="${H - pb + 16}" text-anchor="middle" class="ch-label">${esc(d.short || '')}</text>` : ''}`;
     }).join('');
-    const svg = `<svg viewBox="0 0 ${W} ${H}" class="ch-svg ch-wide">
+    const svg = `<div class="ch-scroll-x"><svg viewBox="0 0 ${W} ${H}" class="ch-svg ch-wide">
       <line x1="${pl}" y1="${H - pb}" x2="${W - pl}" y2="${H - pb}" stroke="${C.dim}"/>
       <g class="ch-glitch-layer">${g}</g>
-    </svg>`;
+    </svg></div>`;
     const legend = `<span><i style="background:${C.gr}"></i>Verde: spinta / azione</span><span><i style="background:${C.c}"></i>Ciano: gestione neutra</span><span><i style="background:${C.r}"></i>Rosso: attrito / debito (evita firme)</span>`;
     const desc = opts.desc || 'Cosa rappresenta: scansione giorno per giorno della finestra temporale. L’altezza e il numero su ogni barra indicano il Giorno Personale attivo in quella data; il colore semaforico incrocia la data con il tuo registro (verde = terreno favorevole per agire, ciano = ordinario, rosso = debito karmico o lezione mancante scoperta).';
     const greens = days.filter((d) => d.tone === 'good').slice(0, 3).map((d) => d.short || d.label);

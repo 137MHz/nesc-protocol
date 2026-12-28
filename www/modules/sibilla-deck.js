@@ -794,11 +794,11 @@ ${proto.protocol}`;
       global.NescBridge?.openCardModal?.({ ...currentDailySibillaCard, isSibilla: true }, false, all52);
     });
 
-    document.querySelector('[data-subtab="tar-sibilla-galleria"]')?.addEventListener('click', () => {
-      if (!sibillaGalleryRendered) renderSibillaGallery('all');
-    });
-    document.querySelectorAll('[data-sibilla-filter]').forEach((btn) => {
-      btn.addEventListener('click', () => renderSibillaGallery(btn.getAttribute('data-sibilla-filter') || 'all'));
+    document.addEventListener('click', (e) => {
+      const sibTab = e.target.closest('[data-subtab="tar-sibilla-galleria"]');
+      if (sibTab && !sibillaGalleryRendered) renderSibillaGallery('all');
+      const sibFilter = e.target.closest('[data-sibilla-filter]');
+      if (sibFilter) renderSibillaGallery(sibFilter.getAttribute('data-sibilla-filter') || 'all');
     });
 
     // Sibilla top menu selector (Piramide 10, Piramide 15, Sibilla 369, Quadrato 9)
@@ -980,6 +980,7 @@ Dettagli / Sintomi concreti: ${notes || 'Nessuna nota aggiuntiva'}`,
     init,
     activateSpread: activateSibillaSpreadPane,
     renderSibillaDailyCard,
+    renderSibillaGallery,
     renderBallisticChronometer,
     computeUniversalBallisticMetrics,
     clearAllCardBoards

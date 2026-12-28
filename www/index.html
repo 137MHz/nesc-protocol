@@ -21,18 +21,20 @@
       if (savedTheme) document.documentElement.setAttribute('data-theme', savedTheme);
     } catch (_) {}
   </script>
-  <link rel="stylesheet" href="styles.css?v=104" />
+  <link rel="stylesheet" href="styles.css?v=130" />
   <link rel="stylesheet" href="core/perf.css?v=107" />
   <link rel="stylesheet" href="core/glitch-fx.css?v=110" />
-  <link rel="stylesheet" href="core/ui-upgrades.css?v=122" />
+  <link rel="stylesheet" href="core/ui-upgrades.css?v=130" />
+  <link rel="stylesheet" href="core/ui-v2.css?v=158" />
   <!-- Google Analytics 4 via Measurement Protocol (sendBeacon + fetch, zero cookie) -->
   <script src="core/view-loader.js?v=107"></script>
   <script src="core/launcher-icons.js?v=117"></script>
-  <script src="views/registro.js?v=120"></script>
-  <script src="views/calendario.js?v=128"></script>
-  <script src="views/tarocchi.js?v=128"></script>
-  <script src="views/tavolo.js?v=128"></script>
-  <script src="views/impostazioni.js?v=129"></script>
+  <script src="core/ui-tiles.js?v=151"></script>
+  <script src="views/registro.js?v=151"></script>
+  <script src="views/calendario.js?v=141"></script>
+  <script src="views/tarocchi.js?v=141"></script>
+  <script src="views/tavolo.js?v=141"></script>
+  <script src="views/impostazioni.js?v=159"></script>
   <script>
     if (window.NescViewLoader) {
       window.NescViewLoader.mount('registro');
@@ -142,6 +144,9 @@
       <button type="button" class="m3-chip m3-chip-tonal hidden" id="btnInstallPwa">
         <span>Installa</span>
       </button>
+      <button type="button" class="m3-chip m3-chip-tonal" id="btnOpenBriefing" title="Briefing del Giorno">
+        <span>☀️ Briefing</span>
+      </button>
       <button type="button" class="m3-chip" id="btnToggleAccount" title="Gestisci Profili Locali">
         <span class="status-dot ai-live" id="accountStatusDot"></span>
         <svg class="eso-ico eso-ico-sm"><use href="#ico-profilo" /></svg>
@@ -150,6 +155,26 @@
     </div>
     <div class="topbar-scroll-track" aria-hidden="true"><div class="topbar-scroll-fill" id="topbarScrollProgress"></div></div>
   </header>
+
+  <section class="m3-sheet-backdrop hidden" id="briefingModal" aria-label="Briefing del Giorno">
+    <div class="m3-dialog m3-bottom-sheet" style="max-width:480px;">
+      <div class="m3-sheet-handle" aria-hidden="true"><span></span></div>
+      <div class="m3-dialog-header">
+        <div>
+          <span class="m3-overline">Sintesi Mattutina</span>
+          <h3>Briefing del Giorno</h3>
+        </div>
+        <button type="button" class="m3-icon-btn" id="btnCloseBriefing" aria-label="Chiudi">
+          <svg class="eso-ico"><use href="#ico-close" /></svg>
+        </button>
+      </div>
+      <div id="briefingModalBody" style="display:flex;flex-direction:column;gap:0.75rem;"></div>
+      <div class="m3-dialog-footer" style="display:flex;justify-content:flex-end;gap:0.5rem;margin-top:0.85rem;">
+        <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm" id="btnBriefingGoTempo">Apri Tempo →</button>
+        <button type="button" class="m3-btn m3-btn-filled m3-btn-sm" id="btnBriefingOk">Chiudi</button>
+      </div>
+    </div>
+  </section>
 
   <section class="m3-sheet-backdrop hidden" id="accountDrawer" aria-label="Gestione Profili">
     <div class="m3-dialog m3-bottom-sheet" id="accountDrawerDialog">
@@ -306,11 +331,12 @@
 
   <script src="core/view-loader.js?v=107"></script>
   <script src="core/launcher-icons.js?v=117"></script>
-  <script src="views/registro.js?v=120"></script>
-  <script src="views/calendario.js?v=128"></script>
-  <script src="views/tarocchi.js?v=128"></script>
-  <script src="views/tavolo.js?v=128"></script>
-  <script src="views/impostazioni.js?v=129"></script>
+  <script src="core/ui-tiles.js?v=151"></script>
+  <script src="views/registro.js?v=151"></script>
+  <script src="views/calendario.js?v=141"></script>
+  <script src="views/tarocchi.js?v=141"></script>
+  <script src="views/tavolo.js?v=141"></script>
+  <script src="views/impostazioni.js?v=159"></script>
   <script>
     if (window.NescViewLoader) {
       window.NescViewLoader.mount('registro');
@@ -351,10 +377,11 @@
   <script src="modules/arcana-pro.js?v=106"></script>
   <script src="modules/radar-triage.js?v=106"></script>
   <script src="modules/war-room.js?v=106"></script>
-  <script src="modules/sibilla-deck.js?v=119"></script>
+  <script src="modules/sibilla-deck.js?v=130"></script>
   <script src="modules/pitagorica-map.js?v=104"></script>
   <script src="modules/card-export.js?v=104"></script>
   <script src="modules/nesc-plus.js?v=129"></script>
-  <script src="app.js?v=129"></script>
+  <script src="modules/nesc-memory.js?v=153"></script>
+  <script src="app.js?v=159"></script>
 </body>
 </html>
