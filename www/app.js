@@ -7,7 +7,7 @@
 (function () {
   'use strict';
 
-  const APP_DISPLAY_VERSION = '137.0.01B';
+  const APP_DISPLAY_VERSION = '1.137.02D';
   const CACHE_VERSION = 'nesc-m3-v159';
 
   function trackNescScreen(screenName) {
@@ -1485,7 +1485,6 @@
         badge: `Media ${weekAvg}%`,
         accent: '#00f0ff',
         data: { subtab: 'cal-tattica' },
-        quickAction: { action: 'scan-tactic-7', label: '⚡ Scansiona 7gg' },
         chartSvg: T.miniSparkline(weekPts.map((p) => p.val), '#00f0ff'),
         summaryHtml: `Picco migliore: <strong>${escapeHtml(bestDay?.label || '—')} (${bestDay?.val ?? 0}%)</strong>.<br/>Scansiona una finestra di date per firme, colloqui o lanci.`
       }),
@@ -2344,7 +2343,7 @@
       if (normReply.includes(fullNorm)) return false;
       const altNorm = card?.alt ? normalizeCardMatchText(card.alt) : '';
       if (altNorm && normReply.includes(altNorm)) return false;
-      const stripped = normalizeCardMatchText(rawName.replace(/^(il|lo|la|l'|i|gli|le)\s+/i, ''));
+      const stripped = normalizeCardMatchText(rawName.replace(/^(?:(?:il|lo|la|i|gli|le)\s+|l['’]\s*)/i, ''));
       if (stripped.length >= 4 && normReply.includes(stripped)) return false;
       return true;
     });
@@ -6598,11 +6597,6 @@
             setTimeout(() => $('chatInput')?.focus(), 120);
           } else if (act === 'open-pitagorica') {
             switchSubTab($('menu-registro'), 'reg-mappa-pitagorica', true);
-          } else if (act === 'scan-tactic-7') {
-            if ($('inputTacticStart')) $('inputTacticStart').value = todayIso();
-            if ($('inputTacticEnd')) $('inputTacticEnd').value = addDaysIso(todayIso(), 7);
-            switchSubTab($('menu-calendario'), 'cal-tattica', true);
-            setTimeout(() => $('btnScanTactic')?.click(), 80);
           } else if (act.startsWith('sibilla-draw-')) {
             const sibMap = { 'sibilla-draw-p10': 'piramide10', 'sibilla-draw-p15': 'piramide15', 'sibilla-draw-q9': 'quadrato9' };
             const mode = sibMap[act] || 'piramide10';
@@ -8032,14 +8026,17 @@
       const c = NescEngine.calculateDateNumbers(currentProfile, dateStr);
       lastDayReading = { dateStr, calc: c };
       if (window.NescCharts) NescCharts.gauges($('dayNumbersStrip'), buildDayGaugeItems(c, currentProfile), `Telemetria Vibrazioni (${c.dateIt})`);
-      const quickNames = getDayQuickCardIds().map((id) => findCardById(id).name);
+      const quickIds = getDayQuickCardIds();
+      const quickNames = quickIds.map((id) => findCardById(id).name);
+      const expectedDayRun = quickIds.map((id, idx) => ({ pos: idx + 1, card: findCardById(id), reversed: false })).filter((x) => x.card);
       triggerAiPanel(
         e.currentTarget,
         $('dayNarrative'),
         'nesc',
         () =>
-          `MODALITÀ GIORNO per ${c.dateIt} (età ${c.age}). Numeri finali già verificati (NON esporre aritmetica, scrivi solo numero finale e significato; spiega eventuali debiti sulla stessa riga): Giorno universale=${c.universalDay.value}${c.universalDay.karmicDebt ? ' debito ' + c.universalDay.karmicDebt : ''}, Anno personale=${c.personalYear.value}${c.personalYear.karmicDebt ? ' debito ' + c.personalYear.karmicDebt : ''}, Mese personale=${c.personalMonth.value}${c.personalMonth.karmicDebt ? ' debito ' + c.personalMonth.karmicDebt : ''}, Giorno personale=${c.personalDay.value}${c.personalDay.karmicDebt ? ' debito ' + c.personalDay.karmicDebt : ''}. ${quickNames.length ? 'Carte Tarocchi estratte: ' + quickNames.join(', ') : ''}`,
-        () => refreshContextualTarot('calendario')
+          `MODALITÀ GIORNO per ${c.dateIt} (età ${c.age}). Numeri finali già verificati (NON esporre aritmetica, scrivi solo numero finale e significato; spiega eventuali debiti sulla stessa riga): Giorno universale=${c.universalDay.value}${c.universalDay.karmicDebt ? ' debito ' + c.universalDay.karmicDebt : ''}, Anno personale=${c.personalYear.value}${c.personalYear.karmicDebt ? ' debito ' + c.personalYear.karmicDebt : ''}, Mese personale=${c.personalMonth.value}${c.personalMonth.karmicDebt ? ' debito ' + c.personalMonth.karmicDebt : ''}, Giorno personale=${c.personalDay.value}${c.personalDay.karmicDebt ? ' debito ' + c.personalDay.karmicDebt : ''}. ${quickNames.length ? 'Carte Tarocchi estratte (USA SOLO QUESTE): ' + quickNames.join(', ') : ''}`,
+        () => refreshContextualTarot('calendario'),
+        expectedDayRun.length ? { expectedCards: expectedDayRun } : undefined
       );
     });
 
@@ -8876,16 +8873,7 @@
       sendReadingTextToOracle($('quickCutNarrative')?.innerText || '');
     });
     $('btnAiRunQuickCut')?.addEventListener('click', (e) => {
-      for (let i = 0; i < 2; i++) {
-        const sel = $(`qcSelect_${i}`);
-        const box = $(`qcSlot_${i}`);
-        if (sel) {
-          quickCutSlots[i] = {
-            id: sel.value || '',
-            reversed: box ? box.classList.contains('is-reversed') : Boolean(quickCutSlots[i]?.reversed)
-          };
-        }
-      }
+      syncQuickCutSlotsFromDom();
       const filled = quickCutSlots
         .map((s) => (s.id ? { card: findCardById(s.id), reversed: Boolean(s.reversed) } : null))
         .filter(Boolean);
