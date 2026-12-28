@@ -188,6 +188,34 @@
     refreshKarmicCardContext();
   }
 
+  function renderKarmicInstantBadges() {
+    const host = document.getElementById('karmicInstantBadges');
+    const dateInput = document.getElementById('inputKarmicRadarDate');
+    if (!host) return;
+    const iso = dateInput?.value || new Date().toISOString().slice(0, 10);
+    const scan = global.NescSessionPrompts?.calculateKarmicDateScan?.(iso);
+    if (!scan) {
+      host.innerHTML = '';
+      return;
+    }
+    const prof = global.NescBridge?.getProfile?.();
+    const profCalc = prof && global.NescEngine?.calculateDateNumbers ? global.NescEngine.calculateDateNumbers(prof, iso) : null;
+    const pDebt = profCalc?.personalDay?.karmicDebt;
+    const allDebts = [...(scan.allKarmic || [])];
+    if (pDebt && !allDebts.includes(String(pDebt))) allDebts.push(`${pDebt} (Pers.)`);
+    const hasAlert = allDebts.length > 0;
+    host.innerHTML = `
+      <div class="bar-btns" style="gap:0.4rem;flex-wrap:wrap;">
+        <span class="m3-badge-tonal">🌐 Universale: ${scan.universalScan.final}</span>
+        ${profCalc ? `<span class="m3-badge-tonal" style="border-color:rgba(0,240,255,0.4);">👤 Giorno Pers.: ${profCalc.personalDay.value}</span>` : ''}
+        <span class="m3-badge-tonal" style="${hasAlert ? 'border-color:rgba(255,77,109,0.55);color:#ff5c7c;' : 'border-color:rgba(57,255,136,0.45);color:#39ff88;'}">
+          ${hasAlert ? `⚠️ Maestri/Debiti: ${escapeHtml(allDebts.join(', '))}` : '✓ Nessun debito karmico'}
+        </span>
+        <span class="m3-badge-tonal">🕒 ${escapeHtml(scan.tacticalWindows)}</span>
+      </div>
+    `;
+  }
+
   function refreshKarmicCardContext() {
     const first = karmicSlots.find((s) => s.id);
     if (!first) return;
@@ -262,16 +290,21 @@
     if (!scan) return null;
     const textHost = document.getElementById('karmicRadarNarrative');
     const resolvedTriad = getResolvedTriadItems(true);
+    const prof = global.NescBridge?.getProfile?.();
+    const profCalc = prof && global.NescEngine?.calculateDateNumbers ? global.NescEngine.calculateDateNumbers(prof, document.getElementById('inputKarmicRadarDate')?.value || new Date().toISOString().slice(0, 10)) : null;
 
     const karmicBadge = scan.allKarmic.length
-      ? `⚠️ Numeri Maestri/Karmici attivi: ${scan.allKarmic.join(', ')}`
-      : 'Nessun debito karmico puro (flusso lineare)';
+      ? `⚠️ Numeri Maestri/Karmici data: ${scan.allKarmic.join(', ')}`
+      : 'Nessun debito karmico sulla data (flusso lineare)';
+    const persLine = profCalc
+      ? `\n• Tuo Giorno Personale (${prof.callName || 'Profilo'}): **${profCalc.personalDay.value}**${profCalc.personalDay.karmicDebt ? ` (⚠️ Debito Personale ${profCalc.personalDay.karmicDebt})` : ''}`
+      : '';
 
     const triadSummary = resolvedTriad
       .map((t) => `• ${t.role}: **${t.card.displayName}** (${t.reversed ? 'Rovesciata' : 'Dritta'}) — ${t.reversed ? t.card.shadow : t.card.open}`)
       .join('\n');
 
-    const report = `📡 Bollettino Tattico — ${scan.dateIt}\n• Giorno Universale: **${scan.universalScan.final}** (catena: ${scan.universalScan.chain.join(' → ')})\n• Riduzioni: Giorno ${scan.dayScan.final} • Mese ${scan.monthScan.final} • Anno ${scan.yearScan.final}\n• ${karmicBadge}\n• Finestre tattiche: ${scan.tacticalWindows}\n\n🃏 Stesa a 3 Lame\n${triadSummary}`;
+    const report = `📡 Bollettino Tattico — ${scan.dateIt}\n• Giorno Universale: **${scan.universalScan.final}** (catena: ${scan.universalScan.chain.join(' → ')})${persLine}\n• Riduzioni: Giorno ${scan.dayScan.final} • Mese ${scan.monthScan.final} • Anno ${scan.yearScan.final}\n• ${karmicBadge}\n• Finestre tattiche: ${scan.tacticalWindows}\n\n🃏 Stesa a 3 Lame\n${triadSummary}`;
     if (textHost) {
       global.NescBridge?.renderText(textHost, report);
       global.NescBridge?.renderLockedCardsBanner?.(textHost, resolvedTriad, 'Lame Numeri Karmici');
@@ -377,8 +410,21 @@ Non giustificarti e non scrivere muri di testo. Usa una di queste due risposte s
     if (dateInput && !dateInput.value) dateInput.value = new Date().toISOString().slice(0, 10);
 
     dateInput?.addEventListener('change', (e) => {
+      renderKarmicInstantBadges();
       global.NescBridge?.refreshCard('calendario', e.target.value, null, false, `Scansione data ${e.target.value}`);
     });
+    document.getElementById('btnKarmicToday')?.addEventListener('click', () => {
+      if (dateInput) dateInput.value = new Date().toISOString().slice(0, 10);
+      renderKarmicInstantBadges();
+    });
+    document.getElementById('btnKarmicTomorrow')?.addEventListener('click', () => {
+      const d = new Date();
+      d.setDate(d.getDate() + 1);
+      const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      if (dateInput) dateInput.value = iso;
+      renderKarmicInstantBadges();
+    });
+    renderKarmicInstantBadges();
 
     document.getElementById('btnDrawKarmic3')?.addEventListener('click', () => {
       drawRandomKarmic3();

@@ -1129,6 +1129,7 @@
       count++;
     }
 
+    const timeline = candidates.slice();
     candidates.sort((a, b) => b.score - a.score);
     const topDates = candidates.slice(0, 2);
 
@@ -1163,11 +1164,6 @@
         title: ballisticReading.headerLine,
         lines: ballisticReading.bodyLines
       });
-    } else {
-      blocks.push({
-        title: '🃏 Stesa balistica Tarocchi (1-3 carte)',
-        lines: [`Per attivare la lettura balistica sulla data scelta (${best ? best.dateIt : ''}), pesca da 1 a 3 Tarocchi RWS qui sopra.`]
-      });
     }
 
     const bestMeaning = best ? getMeaningForNumber(best.calc.personalDay.value) : MEANINGS.base[1];
@@ -1179,7 +1175,7 @@
       ]
     });
 
-    return { topDates, blocks, ballisticReading };
+    return { topDates, timeline, blocks, ballisticReading };
   }
 
   /* ==========================================================================

@@ -7,7 +7,7 @@
 (function () {
   'use strict';
 
-  const APP_DISPLAY_VERSION = '1.137.02D';
+  const APP_DISPLAY_VERSION = '1.137.01E';
   const CACHE_VERSION = 'nesc-m3-v159';
 
   function trackNescScreen(screenName) {
@@ -1206,6 +1206,15 @@
     }
   }
 
+  let radar5Goal = 'balanced';
+
+  const RADAR5_GOALS = [
+    { id: 'balanced', label: 'Equilibrato', w: [1, 1, 1, 1, 1] },
+    { id: 'money', label: '💼 Firme & Materia', w: [1.6, 1.0, 0.8, 1.8, 1.0] },
+    { id: 'talk', label: '💬 Trattative', w: [0.8, 1.7, 1.7, 0.8, 1.0] },
+    { id: 'defense', label: '🛡️ Tenuta', w: [0.7, 1.6, 0.9, 1.0, 1.8] }
+  ];
+
   function renderRadar5View() {
     if (!NescEngine?.scoreDateAxes) return;
     const inpA = $('inputRadarDateA');
@@ -1215,15 +1224,54 @@
     if (inpA && !inpA.value) inpA.value = isoA;
     if (inpB && !inpB.value) inpB.value = isoB;
 
+    const presetsHost = $('radar5Presets');
+    if (presetsHost && !presetsHost.dataset.boundRadarPresets) {
+      presetsHost.dataset.boundRadarPresets = '1';
+      presetsHost.querySelectorAll('[data-radar-preset]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const p = btn.getAttribute('data-radar-preset');
+          const t = todayIso();
+          if (p === 'today-tmr') {
+            if ($('inputRadarDateA')) $('inputRadarDateA').value = t;
+            if ($('inputRadarDateB')) $('inputRadarDateB').value = addDaysIso(t, 1);
+          } else if (p === 'today-7') {
+            if ($('inputRadarDateA')) $('inputRadarDateA').value = t;
+            if ($('inputRadarDateB')) $('inputRadarDateB').value = addDaysIso(t, 7);
+          } else if (p === 'today-14') {
+            if ($('inputRadarDateA')) $('inputRadarDateA').value = t;
+            if ($('inputRadarDateB')) $('inputRadarDateB').value = addDaysIso(t, 14);
+          } else if (p === 'swap') {
+            const curA = $('inputRadarDateA')?.value || t;
+            const curB = $('inputRadarDateB')?.value || addDaysIso(t, 7);
+            if ($('inputRadarDateA')) $('inputRadarDateA').value = curB;
+            if ($('inputRadarDateB')) $('inputRadarDateB').value = curA;
+          }
+          renderRadar5View();
+        });
+      });
+    }
+
+    const goalChipsHost = $('radar5GoalChips');
+    if (goalChipsHost) {
+      goalChipsHost.innerHTML = RADAR5_GOALS.map((g) => `
+        <button type="button" class="m3-btn ${g.id === radar5Goal ? 'm3-btn-tonal' : 'm3-btn-outlined'} m3-btn-sm" data-radar-goal="${g.id}">${g.label}</button>
+      `).join('');
+      goalChipsHost.querySelectorAll('[data-radar-goal]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          radar5Goal = btn.getAttribute('data-radar-goal') || 'balanced';
+          renderRadar5View();
+        });
+      });
+    }
+
+    const gDef = RADAR5_GOALS.find((g) => g.id === radar5Goal) || RADAR5_GOALS[0];
+    const wSum = gDef.w.reduce((x, y) => x + y, 0);
     const a = NescEngine.scoreDateAxes(currentProfile, isoA);
     const b = NescEngine.scoreDateAxes(currentProfile, isoB);
-    const sumA = a.axes.reduce((x, y) => x + y, 0);
-    const sumB = b.axes.reduce((x, y) => x + y, 0);
+    const avgA = Math.round(a.axes.reduce((acc, v, i) => acc + v * gDef.w[i], 0) / wSum);
+    const avgB = Math.round(b.axes.reduce((acc, v, i) => acc + v * gDef.w[i], 0) / wSum);
     if ($('radar5WinnerBadge')) {
-      $('radar5WinnerBadge').textContent = sumA >= sumB ? `Vince Data A (${Math.round(sumA / 5)}%)` : `Vince Data B (${Math.round(sumB / 5)}%)`;
-    }
-    if ($('radar5FeatureCard') && window.NescTarotArt?.renderTempoFeatureCardSvg) {
-      $('radar5FeatureCard').innerHTML = NescTarotArt.renderTempoFeatureCardSvg('radar5', 'DATA A vs B');
+      $('radar5WinnerBadge').textContent = avgA >= avgB ? `Vince Data A (${avgA}%)` : `Vince Data B (${avgB}%)`;
     }
 
     const labels = ['Azione', 'Lucidità', 'Relazioni', 'Materia', 'Tenuta'];
@@ -1247,9 +1295,8 @@
       $('radar5ChartHost').innerHTML = `<svg viewBox="0 0 300 280" style="width:100%;max-width:300px;height:auto;background:rgba(6,8,16,0.65);border-radius:12px;border:1px solid var(--md-outline-variant);">${gridPolys}${axisLines}${polyB}${polyA}</svg>`;
     }
     if ($('radar5SummaryBox')) {
-      const avgA = Math.round(sumA / 5);
-      const avgB = Math.round(sumB / 5);
-      const winIsA = sumA >= sumB;
+      const winIsA = avgA >= avgB;
+      const winIso = winIsA ? isoA : isoB;
       const winAxes = winIsA ? a.axes : b.axes;
       const winLabel = winIsA ? `Data A (${a.dateIt})` : `Data B (${b.dateIt})`;
       let bestIdx = 0, weakIdx = 0;
@@ -1299,7 +1346,18 @@
           </div>
         </div>
         ${barsHtml}
+        <div style="margin-top:0.65rem;">
+          <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm" id="btnRadarWinToOre" data-ore-iso="${escapeHtml(winIso)}">🕒 Vedi Ore Planetarie della data vincente (${escapeHtml(winIsA ? a.dateIt : b.dateIt)})</button>
+        </div>
       `;
+      $('radar5SummaryBox').querySelector('#btnRadarWinToOre')?.addEventListener('click', (e) => {
+        const tIso = e.currentTarget.getAttribute('data-ore-iso');
+        if (!tIso) return;
+        if ($('inputOreDate')) $('inputOreDate').value = tIso;
+        oreSelectedHour = null;
+        switchSubTab($('menu-calendario'), 'cal-ore', true);
+        renderPlanetaryHoursView(tIso);
+      });
     }
   }
 
@@ -1322,6 +1380,17 @@
     const res = NescEngine.buildLifeTimeline(currentProfile, targetIso);
     if (!res) return;
     if ($('picchiAgeBadge')) $('picchiAgeBadge').textContent = `Età ${res.age} • Picco ${res.activePinnacle?.num?.value || ''}`;
+    const nextSwitchBtn = $('btnPicchiNextSwitch');
+    if (nextSwitchBtn) {
+      nextSwitchBtn.disabled = !res.nextSwitchAge;
+      nextSwitchBtn.onclick = () => {
+        if (!res.nextSwitchAge || !currentProfile?.birth) return;
+        const swYear = currentProfile.birth.year + res.nextSwitchAge;
+        const swIso = `${swYear}-${String(currentProfile.birth.month).padStart(2, '0')}-${String(currentProfile.birth.day).padStart(2, '0')}`;
+        if ($('inputPicchiDate')) $('inputPicchiDate').value = swIso;
+        renderPicchiView(swIso);
+      };
+    }
 
     const w = 520, h = 175, padX = 24, maxAge = 80;
     const toX = (age) => padX + (Math.min(maxAge, Math.max(0, age)) / maxAge) * (w - padX * 2);
@@ -1640,30 +1709,130 @@
     host.innerHTML = `<div class="nesc-v2-hub">${tiles.join('')}</div>`;
   }
 
+  let semaforoFilter = 'all';
+  let semaforoSelectedIso = null;
+
+  function renderSemaforoDayDetail(found) {
+    const box = $('semaforoDayDetail');
+    if (!box || !found) return;
+    const icon = found.level === 'green' ? '🟢' : found.level === 'red' ? '🔴' : '🟡';
+    const numStr = currentProfile ? found.pdLabel : found.guLabel;
+    const numVal = parseInt(String(numStr || '1').split('/')[0], 10) || 1;
+    const meaning = NescEngine?.getMeaningForNumber ? NescEngine.getMeaningForNumber(numVal) : null;
+    const doLine = meaning?.doAction ? `<br/>✅ ${escapeHtml(meaning.doAction)}` : '';
+    const avoidLine = meaning?.avoidAction ? `<br/>⛔ ${escapeHtml(meaning.avoidAction)}` : '';
+    box.innerHTML = `
+      <div class="m3-helper-text">
+        <strong>${icon} ${escapeHtml(found.dateIt)}</strong> • ${currentProfile ? `Giorno Personale <strong>${escapeHtml(found.pdLabel)}</strong>` : `Giorno Universale <strong>${escapeHtml(found.guLabel)}</strong>`}<br/>
+        ${escapeHtml(found.reason)}${doLine}${avoidLine}
+      </div>
+      <div style="margin-top:0.5rem;">
+        <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm" id="btnSemaforoToOre" data-ore-iso="${escapeHtml(found.iso)}">🕒 Vedi Ore Planetarie di questo giorno</button>
+      </div>
+    `;
+    box.querySelector('#btnSemaforoToOre')?.addEventListener('click', (e) => {
+      const targetIso = e.currentTarget.getAttribute('data-ore-iso');
+      if (!targetIso) return;
+      if ($('inputOreDate')) $('inputOreDate').value = targetIso;
+      oreSelectedHour = null;
+      switchSubTab($('menu-calendario'), 'cal-ore', true);
+      renderPlanetaryHoursView(targetIso);
+    });
+  }
+
   function renderSemaforoView() {
     if (!NescEngine?.buildMonthlyTrafficLight) return;
     const res = NescEngine.buildMonthlyTrafficLight(currentProfile, semaforoState.year, semaforoState.month);
     const months = ['Gennaio','Febbraio','Marzo','Aprile','Maggio','Giugno','Luglio','Agosto','Settembre','Ottobre','Novembre','Dicembre'];
     if ($('semaforoMonthLabel')) $('semaforoMonthLabel').textContent = `${months[res.month - 1]} ${res.year}`;
     if ($('semaforoSummaryBadge')) $('semaforoSummaryBadge').textContent = `🟢 ${res.greenCount} • 🔴 ${res.redCount}`;
-    if ($('semaforoFeatureCard') && window.NescTarotArt?.renderTempoFeatureCardSvg) {
-      $('semaforoFeatureCard').innerHTML = NescTarotArt.renderTempoFeatureCardSvg('semaforo', `${months[res.month - 1].slice(0,3)} ${res.year}`);
+
+    const todayStr = todayIso();
+    if (!semaforoSelectedIso || !res.days.some((d) => d.iso === semaforoSelectedIso)) {
+      semaforoSelectedIso = res.days.find((d) => d.iso === todayStr)?.iso || res.days[0]?.iso || null;
     }
+
+    // 1. Striscia Prossime Finestre & Settimana Top
+    const stripHost = $('semaforoQuickStrip');
+    if (stripHost) {
+      const refIso = res.days.some((d) => d.iso === todayStr) ? todayStr : res.days[0]?.iso;
+      const nextGreen = res.days.find((d) => d.iso >= refIso && d.level === 'green');
+      const nextRed = res.days.find((d) => d.iso >= refIso && d.level === 'red');
+      // Trova blocco 7 giorni con più verdi
+      let bestWeekStart = res.days[0];
+      let bestWeekGreens = -1;
+      for (let i = 0; i <= Math.max(0, res.days.length - 7); i++) {
+        const gCount = res.days.slice(i, i + 7).filter((x) => x.level === 'green').length;
+        if (gCount > bestWeekGreens) {
+          bestWeekGreens = gCount;
+          bestWeekStart = res.days[i];
+        }
+      }
+      const bestEnd = res.days[Math.min(res.days.length - 1, res.days.indexOf(bestWeekStart) + 6)];
+      stripHost.innerHTML = `<div class="bar-btns" style="gap:0.4rem;flex-wrap:wrap;justify-content:center;">
+        ${nextGreen ? `<button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" data-sem-jump="${nextGreen.iso}" style="border-color:rgba(57,255,136,0.45);color:#39ff88;">🟢 Prossimo Verde: ${escapeHtml(nextGreen.dateIt.slice(0, 5))}</button>` : ''}
+        ${nextRed ? `<button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" data-sem-jump="${nextRed.iso}" style="border-color:rgba(255,59,92,0.45);color:#ff5c7c;">🔴 Prossimo Rosso: ${escapeHtml(nextRed.dateIt.slice(0, 5))}</button>` : ''}
+        ${bestWeekStart && bestEnd ? `<button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" data-sem-jump="${bestWeekStart.iso}">🏆 Top: ${escapeHtml(bestWeekStart.dateIt.slice(0, 5))}–${escapeHtml(bestEnd.dateIt.slice(0, 5))} (${bestWeekGreens}🟢)</button>` : ''}
+      </div>`;
+      stripHost.querySelectorAll('[data-sem-jump]').forEach((b) => {
+        b.addEventListener('click', () => {
+          semaforoSelectedIso = b.getAttribute('data-sem-jump');
+          renderSemaforoView();
+        });
+      });
+    }
+
+    // 2. Filtri rapidi a 1 tocco
+    const filterHost = $('semaforoFilterChips');
+    if (filterHost) {
+      const filters = [
+        { id: 'all', label: 'Tutti' },
+        { id: 'green', label: `🟢 Solo Verdi (${res.greenCount})` },
+        { id: 'red', label: `🔴 Solo Rossi (${res.redCount})` },
+        { id: 'master', label: '⚡ Maestri 11/22' }
+      ];
+      filterHost.innerHTML = filters.map((f) => `
+        <button type="button" class="m3-btn ${f.id === semaforoFilter ? 'm3-btn-tonal' : 'm3-btn-outlined'} m3-btn-sm" data-sem-filter="${f.id}">${f.label}</button>
+      `).join('');
+      filterHost.querySelectorAll('[data-sem-filter]').forEach((b) => {
+        b.addEventListener('click', () => {
+          semaforoFilter = b.getAttribute('data-sem-filter') || 'all';
+          renderSemaforoView();
+        });
+      });
+    }
+
+    const matchesFilter = (d) => {
+      if (semaforoFilter === 'all') return true;
+      if (semaforoFilter === 'green') return d.level === 'green';
+      if (semaforoFilter === 'red') return d.level === 'red';
+      if (semaforoFilter === 'master') {
+        const lbl = currentProfile ? d.pdLabel : d.guLabel;
+        return /\b(11|22)\b/.test(String(lbl || ''));
+      }
+      return true;
+    };
 
     const host = $('semaforoGridHost');
     if (!host) return;
     const headers = ['Lun','Mar','Mer','Gio','Ven','Sab','Dom']
       .map((h) => `<div style="text-align:center;font-size:0.72rem;opacity:0.7;padding:0.2rem 0;">${h}</div>`).join('');
     const blanks = Array.from({ length: res.firstWeekday }, () => '<div></div>').join('');
-    const todayStr = todayIso();
     const cells = res.days.map((d) => {
       const bg = d.level === 'green'
         ? 'rgba(57,255,136,0.16);border:1px solid rgba(57,255,136,0.55);color:#39ff88'
         : d.level === 'red'
           ? 'rgba(255,59,92,0.16);border:1px solid rgba(255,59,92,0.55);color:#ff5c7c'
           : 'rgba(255,200,87,0.10);border:1px solid rgba(255,200,87,0.32);color:var(--md-on-surface)';
-      const ring = d.iso === todayStr ? 'box-shadow:0 0 0 2px var(--glitch-cyan);font-weight:800;' : '';
-      return `<button type="button" class="sem-day-cell" data-sem-iso="${d.iso}" style="padding:0.42rem 0.15rem;border-radius:8px;cursor:pointer;text-align:center;font-size:0.82rem;${bg};${ring}">
+      const isSel = d.iso === semaforoSelectedIso;
+      const isToday = d.iso === todayStr;
+      const ring = isSel
+        ? 'box-shadow:0 0 0 2px #fff;font-weight:800;'
+        : isToday
+          ? 'box-shadow:0 0 0 2px var(--glitch-cyan);font-weight:800;'
+          : '';
+      const dim = matchesFilter(d) ? '' : 'opacity:0.22;';
+      return `<button type="button" class="sem-day-cell" data-sem-iso="${d.iso}" style="padding:0.42rem 0.15rem;border-radius:8px;cursor:pointer;text-align:center;font-size:0.82rem;transition:opacity 0.15s ease;${bg};${ring}${dim}">
         <div>${d.day}</div>
         <div style="font-size:0.62rem;opacity:0.82;">${currentProfile ? `GP ${d.pdLabel}` : `U ${d.guLabel}`}</div>
       </button>`;
@@ -1675,20 +1844,35 @@
       host.addEventListener('click', (e) => {
         const btn = e.target.closest('[data-sem-iso]');
         if (!btn) return;
-        const r = NescEngine.buildMonthlyTrafficLight(currentProfile, semaforoState.year, semaforoState.month);
-        const found = r.days.find((x) => x.iso === btn.dataset.semIso);
-        if (found && $('semaforoDayDetail')) {
-          const icon = found.level === 'green' ? '🟢' : found.level === 'red' ? '🔴' : '🟡';
-          $('semaforoDayDetail').innerHTML = `<div class="m3-helper-text"><strong>${icon} ${escapeHtml(found.dateIt)}</strong> • ${currentProfile ? `Giorno Personale <strong>${escapeHtml(found.pdLabel)}</strong>` : `Giorno Universale <strong>${escapeHtml(found.guLabel)}</strong>`}<br/>${escapeHtml(found.reason)}</div>`;
-        }
+        semaforoSelectedIso = btn.dataset.semIso;
+        renderSemaforoView();
       });
     }
-    const todayItem = res.days.find((x) => x.iso === todayStr) || res.days[0];
-    if (todayItem && $('semaforoDayDetail')) {
-      const icon = todayItem.level === 'green' ? '🟢' : todayItem.level === 'red' ? '🔴' : '🟡';
-      $('semaforoDayDetail').innerHTML = `<div class="m3-helper-text"><strong>${icon} ${escapeHtml(todayItem.dateIt)}</strong> • ${currentProfile ? `Giorno Personale <strong>${escapeHtml(todayItem.pdLabel)}</strong>` : `Giorno Universale <strong>${escapeHtml(todayItem.guLabel)}</strong>`}<br/>${escapeHtml(todayItem.reason)}</div>`;
-    }
+    const selItem = res.days.find((x) => x.iso === semaforoSelectedIso) || res.days[0];
+    if (selItem) renderSemaforoDayDetail(selItem);
   }
+
+  let oreSelectedHour = null;
+  let oreGoalFilter = 'all';
+  let oreCountdownTimer = null;
+
+  const ORE_PLANET_COLORS = {
+    sole: '#ffc857',
+    giove: '#39ff88',
+    mercurio: '#00f0ff',
+    venere: '#ff7ae5',
+    marte: '#ff4d6d',
+    saturno: '#8b95a8',
+    luna: '#b8a4ff'
+  };
+
+  const ORE_GOALS = [
+    { id: 'all', label: 'Tutte (24h)', keys: null },
+    { id: 'money', label: '💼 Soldi & Firme', keys: ['giove', 'sole'] },
+    { id: 'talk', label: '💬 Messaggi & Accordi', keys: ['mercurio', 'venere'] },
+    { id: 'action', label: '⚔️ Azione & Sblocco', keys: ['marte'] },
+    { id: 'close', label: '🧱 Limiti & Chiusure', keys: ['saturno', 'luna'] }
+  ];
 
   function renderPlanetaryHoursView(explicitIso) {
     if (!NescEngine?.buildPlanetaryHours) return;
@@ -1697,25 +1881,165 @@
     if (inp && !inp.value) inp.value = targetIso;
 
     const res = NescEngine.buildPlanetaryHours(currentProfile, targetIso);
+    const isToday = targetIso === todayIso();
+    const nowHour = new Date().getHours();
+    const activeHour = oreSelectedHour !== null ? oreSelectedHour : (isToday ? nowHour : res.currentSlot.hour);
+    const activeSlot = res.hours[activeHour] || res.currentSlot;
+    const goalDef = ORE_GOALS.find((g) => g.id === oreGoalFilter) || ORE_GOALS[0];
+    const matchesGoal = (h) => !goalDef.keys || goalDef.keys.includes(h.planet.key);
+
     if ($('oreDayRulerBadge')) $('oreDayRulerBadge').textContent = `${res.dayRuler.icon} Giorno di ${res.dayRuler.name}`;
-    if ($('oreFeatureCard') && window.NescTarotArt?.renderTempoFeatureCardSvg) {
-      $('oreFeatureCard').innerHTML = NescTarotArt.renderTempoFeatureCardSvg('ore', res.dayRuler.name);
-    }
-    if ($('oreCurrentSlotBox')) {
-      const c = res.currentSlot;
-      const gpTxt = res.calc ? ` • Giorno Pers. <strong>${escapeHtml(res.calc.personalDay.value)}</strong>` : '';
-      $('oreCurrentSlotBox').innerHTML = `<div class="m3-helper-text">⏱️ <strong>Fascia attuale (${escapeHtml(c.label)}): ${c.planet.icon} ${escapeHtml(c.planet.name)}</strong>${gpTxt}<br/>✅ ${escapeHtml(c.planet.role)}<br/>⛔ ${escapeHtml(c.planet.avoid)}</div>`;
-    }
-    if ($('oreHoursList')) {
-      $('oreHoursList').innerHTML = res.hours.map((h) => `
-        <div class="history-item" ${h.isCurrent ? 'data-ore-current="1"' : ''} style="padding:0.5rem 0.65rem;${h.isCurrent ? 'border-color:var(--glitch-cyan);box-shadow:0 0 10px rgba(0,240,255,0.2);' : ''}">
-          <div class="history-meta">
-            <span class="history-title">${h.planet.icon} ${escapeHtml(h.label)} — ${escapeHtml(h.planet.name)} ${h.isCurrent ? '• ORA' : ''}</span>
-            <span class="history-date">${h.isDay ? '☀️ Diurna' : '🌙 Notturna'}</span>
+
+    // 1. Quadrante Circolare 24h Interattivo
+    const dialHost = $('oreDialHost');
+    if (dialHost) {
+      const cx = 120;
+      const cy = 120;
+      const rOuter = 104;
+      const rInner = 58;
+      const slicesSvg = res.hours.map((h) => {
+        const a0 = ((h.hour - 6) * 15 - 7.5) * (Math.PI / 180);
+        const a1 = ((h.hour - 6) * 15 + 7.5) * (Math.PI / 180);
+        const x1 = cx + rOuter * Math.cos(a0);
+        const y1 = cy + rOuter * Math.sin(a0);
+        const x2 = cx + rOuter * Math.cos(a1);
+        const y2 = cy + rOuter * Math.sin(a1);
+        const x3 = cx + rInner * Math.cos(a1);
+        const y3 = cy + rInner * Math.sin(a1);
+        const x4 = cx + rInner * Math.cos(a0);
+        const y4 = cy + rInner * Math.sin(a0);
+        const col = ORE_PLANET_COLORS[h.planet.key] || '#00f0ff';
+        const isSel = h.hour === activeSlot.hour;
+        const isNow = isToday && h.hour === nowHour;
+        const dimmed = !matchesGoal(h);
+        const op = dimmed ? 0.16 : isSel ? 0.95 : 0.62;
+        const stroke = isSel ? '#ffffff' : isNow ? '#00f0ff' : '#0a0e17';
+        const sw = isSel ? 2.2 : isNow ? 1.8 : 1;
+        return `<path d="M ${x1.toFixed(1)} ${y1.toFixed(1)} A ${rOuter} ${rOuter} 0 0 1 ${x2.toFixed(1)} ${y2.toFixed(1)} L ${x3.toFixed(1)} ${y3.toFixed(1)} A ${rInner} ${rInner} 0 0 0 ${x4.toFixed(1)} ${y4.toFixed(1)} Z" fill="${col}" fill-opacity="${op}" stroke="${stroke}" stroke-width="${sw}" data-ore-slice="${h.hour}" style="cursor:pointer;transition:fill-opacity 0.18s ease;" />`;
+      }).join('');
+
+      const markers = [
+        { h: 0, lbl: '00' },
+        { h: 6, lbl: '06' },
+        { h: 12, lbl: '12' },
+        { h: 18, lbl: '18' }
+      ].map((m) => {
+        const ang = ((m.h - 6) * 15) * (Math.PI / 180);
+        const tx = cx + 114 * Math.cos(ang);
+        const ty = cy + 114 * Math.sin(ang) + 3.5;
+        return `<text x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" text-anchor="middle" fill="var(--md-on-surface-variant)" font-size="9" font-family="Roboto Mono, monospace">${m.lbl}</text>`;
+      }).join('');
+
+      const centerCol = ORE_PLANET_COLORS[activeSlot.planet.key] || '#00f0ff';
+      const centerTag = isToday && activeSlot.hour === nowHour ? 'ORA ATTUALE' : 'FASCIA SCELTA';
+
+      dialHost.innerHTML = `
+        <div style="display:flex;flex-direction:column;align-items:center;gap:0.35rem;">
+          <svg viewBox="0 0 240 240" width="236" height="236" style="max-width:100%;user-select:none;" aria-label="Quadrante 24 ore planetarie">
+            ${slicesSvg}
+            ${markers}
+            <circle cx="${cx}" cy="${cy}" r="53" fill="var(--md-surface-container)" stroke="${centerCol}" stroke-width="1.6" />
+            <text x="${cx}" y="${cy - 18}" text-anchor="middle" fill="${centerCol}" font-size="8.5" font-weight="700" letter-spacing="0.06em">${centerTag}</text>
+            <text x="${cx}" y="${cy + 4}" text-anchor="middle" fill="var(--md-on-surface)" font-size="20" font-weight="700">${activeSlot.planet.icon} ${escapeHtml(activeSlot.planet.name)}</text>
+            <text x="${cx}" y="${cy + 22}" text-anchor="middle" fill="var(--md-on-surface-variant)" font-size="10.5" font-family="Roboto Mono, monospace">${escapeHtml(activeSlot.label)}</text>
+          </svg>
+          <div style="font-size:0.74rem;color:var(--md-on-surface-variant);display:flex;align-items:center;gap:0.5rem;">
+            <span>Tocca uno spicchio per ispezionare l'ora</span>
+            ${oreSelectedHour !== null && (!isToday || oreSelectedHour !== nowHour) ? `<button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnOreResetNow" style="min-height:26px;padding:0.15rem 0.55rem;font-size:0.72rem;">Torna a ORA</button>` : ''}
           </div>
-          <div class="m3-helper-text" style="margin-top:0.2rem;">${escapeHtml(h.planet.role)}</div>
         </div>
+      `;
+
+      dialHost.querySelectorAll('[data-ore-slice]').forEach((el) => {
+        el.addEventListener('click', () => {
+          oreSelectedHour = Number(el.getAttribute('data-ore-slice'));
+          renderPlanetaryHoursView(targetIso);
+        });
+      });
+      dialHost.querySelector('#btnOreResetNow')?.addEventListener('click', () => {
+        oreSelectedHour = null;
+        renderPlanetaryHoursView(targetIso);
+      });
+    }
+
+    // 2. Box Fascia Attuale / Selezionata + Countdown Live
+    if ($('oreCurrentSlotBox')) {
+      const c = activeSlot;
+      const gpTxt = res.calc ? ` • Giorno Pers. <strong>${escapeHtml(res.calc.personalDay.value)}</strong>` : '';
+      let countdownHtml = '';
+      if (isToday && c.hour === nowHour) {
+        const now = new Date();
+        const minsLeft = Math.max(1, 60 - now.getMinutes());
+        const pct = Math.round((now.getMinutes() / 60) * 100);
+        const nextSlot = res.hours[(nowHour + 1) % 24];
+        countdownHtml = `
+          <div style="margin-top:0.55rem;padding-top:0.5rem;border-top:1px solid var(--md-outline-variant);">
+            <div style="display:flex;justify-content:space-between;font-size:0.76rem;margin-bottom:0.3rem;gap:0.4rem;flex-wrap:wrap;">
+              <span>⏳ Mancano <strong>${minsLeft} min</strong> alla prossima ora</span>
+              <span style="color:var(--glitch-cyan);">Prossima: ${nextSlot.planet.icon} ${escapeHtml(nextSlot.planet.name)} (${escapeHtml(nextSlot.label.slice(0, 5))})</span>
+            </div>
+            <div style="height:5px;border-radius:999px;background:rgba(255,255,255,0.08);overflow:hidden;">
+              <div style="height:100%;width:${pct}%;background:var(--glitch-cyan);transition:width 0.3s ease;"></div>
+            </div>
+          </div>
+        `;
+      }
+      $('oreCurrentSlotBox').innerHTML = `
+        <div class="m3-helper-text">
+          ⏱️ <strong>${escapeHtml(c.label)} • ${c.planet.icon} ${escapeHtml(c.planet.name)}</strong>${gpTxt}<br/>
+          ✅ ${escapeHtml(c.planet.role)}<br/>
+          ⛔ ${escapeHtml(c.planet.avoid)}
+        </div>
+        ${countdownHtml}
+      `;
+    }
+
+    // 3. Chip Filtro Rapido "Cosa devo fare?"
+    const chipsHost = $('oreGoalChips');
+    if (chipsHost) {
+      chipsHost.innerHTML = ORE_GOALS.map((g) => `
+        <button type="button" class="m3-btn ${g.id === oreGoalFilter ? 'm3-btn-tonal' : 'm3-btn-outlined'} m3-btn-sm" data-ore-goal="${g.id}">${g.label}</button>
       `).join('');
+      chipsHost.querySelectorAll('[data-ore-goal]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          oreGoalFilter = btn.getAttribute('data-ore-goal') || 'all';
+          renderPlanetaryHoursView(targetIso);
+        });
+      });
+    }
+
+    if ($('oreHoursList')) {
+      const visibleHours = res.hours.filter(matchesGoal);
+      $('oreHoursList').innerHTML = visibleHours.map((h) => {
+        const isNow = isToday && h.hour === nowHour;
+        const isSel = h.hour === activeSlot.hour;
+        const col = ORE_PLANET_COLORS[h.planet.key] || 'var(--glitch-cyan)';
+        return `
+          <div class="history-item" data-ore-row="${h.hour}" ${isNow ? 'data-ore-current="1"' : ''} style="cursor:pointer;padding:0.5rem 0.65rem;border-left:3px solid ${col};${isSel ? 'border-color:var(--glitch-cyan);box-shadow:0 0 10px rgba(0,240,255,0.2);' : ''}">
+            <div class="history-meta">
+              <span class="history-title">${h.planet.icon} ${escapeHtml(h.label)} — ${escapeHtml(h.planet.name)} ${isNow ? '• ORA' : ''}</span>
+              <span class="history-date">${h.isDay ? '☀️ Diurna' : '🌙 Notturna'}</span>
+            </div>
+            <div class="m3-helper-text" style="margin-top:0.2rem;">${escapeHtml(h.planet.role)}</div>
+          </div>
+        `;
+      }).join('');
+      $('oreHoursList').querySelectorAll('[data-ore-row]').forEach((row) => {
+        row.addEventListener('click', () => {
+          oreSelectedHour = Number(row.getAttribute('data-ore-row'));
+          renderPlanetaryHoursView(targetIso);
+          scrollToOpenedPane($('oreDialHost'));
+        });
+      });
+    }
+
+    if (!oreCountdownTimer) {
+      oreCountdownTimer = setInterval(() => {
+        const pane = $('sub-cal-ore');
+        if (pane && !pane.classList.contains('hidden')) {
+          renderPlanetaryHoursView();
+        }
+      }, 30000);
     }
   }
 
@@ -1785,10 +2109,86 @@
     if (!NescEngine?.buildMoonReading) return;
     const inp = $('inputMoonDate');
     const targetIso = explicitIso || (inp?.value ? inp.value : todayIso());
-    if (inp && !inp.value) inp.value = targetIso;
+    if (inp) inp.value = targetIso;
 
     const res = NescEngine.buildMoonReading(currentProfile, targetIso);
     const { moon, calc, portals, alignment, doList, avoidList } = res;
+
+    // 3. Indicatore Modalità del Ciclo (Semina / Picco / Taglio)
+    const modeHost = $('moonCycleModeBadge');
+    if (modeHost) {
+      const age = Number(moon.ageDays) || 0;
+      const mode = age < 7.4
+        ? { icon: '🌱', title: 'Semina & Avvio', sub: 'Fase ideale per iniziare, proporre e aprire cantieri', col: '#39ff88' }
+        : age < 16.5
+          ? { icon: '🔥', title: 'Spinta & Visibilità', sub: 'Massima trazione per firmare, esporti e spingere', col: '#ffc857' }
+          : { icon: '✂️', title: 'Taglio & Chiusura', sub: 'Momento netto per chiudere, scremare e scaricare pesi', col: '#b8a4ff' };
+      modeHost.innerHTML = `
+        <div class="m3-surface-box" style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem;flex-wrap:wrap;border-left:3px solid ${mode.col};">
+          <span style="font-size:0.86rem;font-weight:700;color:${mode.col};">${mode.icon} Modalità: ${mode.title}</span>
+          <span class="m3-helper-text" style="margin:0;">${mode.sub}</span>
+        </div>
+      `;
+    }
+
+    // 1. Barra 8 Fasi cliccabili
+    const stripHost = $('moonPhaseStrip');
+    if (stripHost) {
+      const phases = [
+        { icon: '🌑', name: 'Nuova', targetAge: 0.2 },
+        { icon: '🌒', name: 'Cresc.', targetAge: 3.7 },
+        { icon: '🌓', name: '1° Q.', targetAge: 7.4 },
+        { icon: '🌔', name: 'Gibb.+', targetAge: 11.1 },
+        { icon: '🌕', name: 'Piena', targetAge: 14.8 },
+        { icon: '🌖', name: 'Gibb.-', targetAge: 18.5 },
+        { icon: '🌗', name: '3° Q.', targetAge: 22.1 },
+        { icon: '🌘', name: 'Cal.', targetAge: 25.8 }
+      ];
+      const activeIdx = Math.floor(((Number(moon.ageDays) + 1.84) % 29.53) / 3.69125) % 8;
+      stripHost.innerHTML = `<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:0.35rem;">
+        ${phases.map((p, i) => `
+          <button type="button" class="m3-btn ${i === activeIdx ? 'm3-btn-tonal' : 'm3-btn-outlined'} m3-btn-sm" data-moon-phase-idx="${i}" style="padding:0.28rem 0.25rem;font-size:0.74rem;${i === activeIdx ? 'border-color:var(--glitch-cyan);' : ''}">
+            ${p.icon} ${p.name}
+          </button>
+        `).join('')}
+      </div>`;
+      stripHost.querySelectorAll('[data-moon-phase-idx]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const idx = Number(btn.getAttribute('data-moon-phase-idx'));
+          const targetAge = phases[idx]?.targetAge ?? 0;
+          const base = todayIso();
+          let bestIso = base;
+          let bestDiff = 999;
+          for (let d = 0; d < 30; d++) {
+            const cand = addDaysIso(base, d);
+            const m = NescEngine.buildMoonReading(currentProfile, cand)?.moon;
+            if (!m) continue;
+            const rawDiff = Math.abs(Number(m.ageDays) - targetAge);
+            const diff = Math.min(rawDiff, 29.53 - rawDiff);
+            if (diff < bestDiff) {
+              bestDiff = diff;
+              bestIso = cand;
+            }
+          }
+          renderMoonPhaseView(bestIso);
+        });
+      });
+    }
+
+    // 2. Controlli data inline (-1G / Oggi / +1G)
+    const bindInlineMoon = (id, deltaOrToday) => {
+      const el = $(id);
+      if (!el || el.dataset.boundMoonInline) return;
+      el.dataset.boundMoonInline = '1';
+      el.addEventListener('click', () => {
+        const cur = $('inputMoonDate')?.value || todayIso();
+        const next = deltaOrToday === 0 ? todayIso() : addDaysIso(cur, deltaOrToday);
+        renderMoonPhaseView(next);
+      });
+    };
+    bindInlineMoon('btnMoonInlinePrev', -1);
+    bindInlineMoon('btnMoonInlineToday', 0);
+    bindInlineMoon('btnMoonInlineNext', 1);
 
     const badge = $('moonAlignmentBadge');
     if (badge) {
@@ -1823,13 +2223,22 @@
     }
 
     if ($('moonNextPortals')) {
+      const toIso = (p) => p?.iso || (p?.dateIt ? p.dateIt.split('/').reverse().join('-') : '');
+      const nwIso = toIso(portals.nextNew);
+      const flIso = toIso(portals.nextFull);
       const nw = portals.nextNew
-        ? `🌑 Prossima Luna Nuova: <strong>${escapeHtml(portals.nextNew.dateIt)}</strong>${portals.nextNew.personalDay ? ` (GP ${escapeHtml(portals.nextNew.personalDay)})` : ''}`
+        ? `<button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" data-moon-portal="${escapeHtml(nwIso)}">🌑 Prossima Nuova: ${escapeHtml(portals.nextNew.dateIt)}${portals.nextNew.personalDay ? ` (GP ${escapeHtml(portals.nextNew.personalDay)})` : ''}</button>`
         : '';
       const fl = portals.nextFull
-        ? `🌕 Prossima Luna Piena: <strong>${escapeHtml(portals.nextFull.dateIt)}</strong>${portals.nextFull.personalDay ? ` (GP ${escapeHtml(portals.nextFull.personalDay)})` : ''}`
+        ? `<button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" data-moon-portal="${escapeHtml(flIso)}">🌕 Prossima Piena: ${escapeHtml(portals.nextFull.dateIt)}${portals.nextFull.personalDay ? ` (GP ${escapeHtml(portals.nextFull.personalDay)})` : ''}</button>`
         : '';
-      $('moonNextPortals').innerHTML = `<div class="m3-helper-text" style="line-height:1.55;">${nw}<br/>${fl}</div>`;
+      $('moonNextPortals').innerHTML = `<div class="bar-btns" style="gap:0.4rem;flex-wrap:wrap;justify-content:center;">${nw}${fl}</div>`;
+      $('moonNextPortals').querySelectorAll('[data-moon-portal]').forEach((b) => {
+        b.addEventListener('click', () => {
+          const iso = b.getAttribute('data-moon-portal');
+          if (iso) renderMoonPhaseView(iso);
+        });
+      });
     }
 
     const mirrorCard = findCardById(moon.mirrorArcanaId || 'M18');
@@ -3874,15 +4283,44 @@
     const rows = [];
     if (currentProfile) {
       rows.push({
+        cat: 'identity',
+        chartTarget: 'chartRadarSignature',
         module: 'Identità & Matrice',
         values: `Cammino ${currentProfile.lifePath.label} · Anima ${currentProfile.nameData.soul.label} · Buchi: ${currentProfile.nameData.missingLessons.join(',') || 'nessuno'}`,
         polarity: currentProfile.personalDebts.length ? `Debito ${currentProfile.personalDebts.join(', ')}` : 'Struttura Pulita',
         signal: `Guardiano: ${getMajorCardForLifePath(currentProfile.lifePath.value, currentProfile.lifePath.single).name}`
       });
+      rows.push({
+        cat: 'identity',
+        chartTarget: 'chartBarsSpectrum',
+        module: 'Spettro Pitagorico 1–9',
+        values: `Picco: N.${peakNum || '—'} · Elemento: ${domElem || '—'}`,
+        polarity: `Flusso ${flowPct}%`,
+        signal: currentProfile.nameData.missingLessons.length ? `Lezioni mancanti: ${currentProfile.nameData.missingLessons.join(', ')}` : 'Nessun buco 1–9'
+      });
+      const todayC = NescEngine.calculateDateNumbers(currentProfile, today);
+      rows.push({
+        cat: 'identity',
+        chartTarget: 'chartLifeWave',
+        module: 'Onda Anni Personali',
+        values: `Età ${todayC.age} · AP ${todayC.personalYear.value} · Ciclo ${todayC.activePhase?.cycle?.num?.value || '—'}`,
+        polarity: `Picco ${todayC.activePhase?.pinnacle?.num?.value || '—'} · Sfida ${todayC.activePhase?.challenge?.value ?? '—'}`,
+        signal: NescEngine.getArcanaForNumber(todayC.personalYear.value)
+      });
+      rows.push({
+        cat: 'modules',
+        chartTarget: 'chartOracleTimeline',
+        module: 'Finestra Oracolo 14gg',
+        values: `Prossimi 14 giorni da ${todayC.dateIt}`,
+        polarity: lastOracleResult ? 'Scansione attiva' : 'Stima automatica',
+        signal: `Giorno Pers. oggi: ${todayC.personalDay.value}`
+      });
     }
     if (lastDayReading?.calc) {
       const c = lastDayReading.calc;
       rows.push({
+        cat: 'modules',
+        chartTarget: 'chartDayGauges',
         module: 'Tempo Attivo',
         values: `${c.dateIt} → GU ${c.universalDay.value} · AP ${c.personalYear.value} · MP ${c.personalMonth.value} · GP ${c.personalDay.value}`,
         polarity: c.personalDay.karmicDebt ? `Attrito ${c.personalDay.karmicDebt}` : 'Ciclo Operativo',
@@ -3892,6 +4330,8 @@
     if (lastCelticResult?.plainText) {
       const cardHit = detectCardInText78(lastCelticResult.plainText, 'M01');
       rows.push({
+        cat: 'modules',
+        chartTarget: 'chartBarsSpectrum',
         module: 'Lame (Croce Celtica)',
         values: lastCelticResult.plainText.split('\n')[0].slice(0, 58),
         polarity: cardHit.reversed ? 'Polarità Ombra (Rev)' : 'Vettore Dritto',
@@ -3900,6 +4340,8 @@
     }
     if (lastPanelResult) {
       rows.push({
+        cat: 'modules',
+        chartTarget: 'chartCouncilVotes',
         module: 'Consiglio Esperti',
         values: `${lastPanelResult.votes.yes} Sì · ${lastPanelResult.votes.cond} Cond. · ${lastPanelResult.votes.no} No`,
         polarity: lastPanelResult.votes.no >= lastPanelResult.votes.yes + lastPanelResult.votes.cond ? 'Freno Collegiale' : 'Via Libera Mirato',
@@ -3907,30 +4349,75 @@
       });
     }
 
+    lastTelemetryRows = rows;
     bindSnapCarouselDots($('chartsVisualContainer'), $('chartsCarouselDots'));
-    if ($('chartsSectionsCount')) $('chartsSectionsCount').textContent = `${rows.length} moduli attivi`;
-    if ($('chartsTelemetryBody')) {
-      if (!rows.length) {
-        $('chartsTelemetryBody').innerHTML = `<tr><td colspan="4">
-          <div class="nesc-empty-state" style="margin:0.35rem 0;">
-            <div class="nesc-empty-sigil"><svg class="eso-ico"><use href="#ico-grafici" /></svg></div>
-            <div class="nesc-empty-title">Nessun modulo telemetrico sincronizzato</div>
-            <div class="nesc-empty-sub">Compila il tuo profilo in Identità o esegui una lettura per popolare i vettori e la tabella telemetrica.</div>
-          </div>
-        </td></tr>`;
-      } else {
-        $('chartsTelemetryBody').innerHTML = rows
-          .map(
-          (r) => `
-          <tr>
-            <td><strong>${escapeHtml(r.module)}</strong></td>
-            <td><code>${escapeHtml(r.values)}</code></td>
-            <td>${escapeHtml(r.polarity)}</td>
-            <td>${escapeHtml(r.signal)}</td>
-          </tr>`
-        )
-          .join('');
-      }
+    renderTelemetryTableFiltered();
+  }
+
+  let lastTelemetryRows = [];
+  let telemetryTableFilter = 'all';
+
+  function renderTelemetryTableFiltered() {
+    const q = ($('chartsTableSearch')?.value || '').trim().toLowerCase();
+    const filtered = lastTelemetryRows.filter((r) => {
+      if (telemetryTableFilter !== 'all' && r.cat !== telemetryTableFilter) return false;
+      if (!q) return true;
+      return `${r.module} ${r.values} ${r.polarity} ${r.signal}`.toLowerCase().includes(q);
+    });
+    if ($('chartsSectionsCount')) $('chartsSectionsCount').textContent = `${filtered.length} / ${lastTelemetryRows.length} moduli`;
+    const body = $('chartsTelemetryBody');
+    if (!body) return;
+    if (!filtered.length) {
+      body.innerHTML = `<tr><td colspan="4">
+        <div class="nesc-empty-state" style="margin:0.35rem 0;">
+          <div class="nesc-empty-sigil"><svg class="eso-ico"><use href="#ico-grafici" /></svg></div>
+          <div class="nesc-empty-title">Nessun modulo corrispondente</div>
+          <div class="nesc-empty-sub">Compila il tuo profilo in Identità o modifica il filtro di ricerca.</div>
+        </div>
+      </td></tr>`;
+      return;
+    }
+    body.innerHTML = filtered
+      .map(
+        (r) => `
+        <tr data-chart-target="${escapeHtml(r.chartTarget || '')}" style="cursor:pointer;" title="Tocca per vedere il grafico">
+          <td><strong>${escapeHtml(r.module)}</strong></td>
+          <td><code>${escapeHtml(r.values)}</code></td>
+          <td>${escapeHtml(r.polarity)}</td>
+          <td>${escapeHtml(r.signal)}</td>
+        </tr>`
+      )
+      .join('');
+
+    if (!body.dataset.delegatedChartsJump) {
+      body.dataset.delegatedChartsJump = '1';
+      body.addEventListener('click', (e) => {
+        const tr = e.target.closest('tr[data-chart-target]');
+        if (!tr) return;
+        const targetId = tr.getAttribute('data-chart-target');
+        const el = targetId ? $(targetId) : $('chartsVisualContainer');
+        if (el) scrollToOpenedPane(el);
+      });
+    }
+
+    const searchEl = $('chartsTableSearch');
+    if (searchEl && !searchEl.dataset.boundSearch) {
+      searchEl.dataset.boundSearch = '1';
+      searchEl.addEventListener('input', renderTelemetryTableFiltered);
+    }
+    const filtersHost = $('chartsTableFilters');
+    if (filtersHost && !filtersHost.dataset.boundFilters) {
+      filtersHost.dataset.boundFilters = '1';
+      filtersHost.querySelectorAll('[data-chart-tbl-filter]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          telemetryTableFilter = btn.getAttribute('data-chart-tbl-filter') || 'all';
+          filtersHost.querySelectorAll('[data-chart-tbl-filter]').forEach((b) => {
+            b.classList.toggle('m3-btn-tonal', b === btn);
+            b.classList.toggle('m3-btn-outlined', b !== btn);
+          });
+          renderTelemetryTableFiltered();
+        });
+      });
     }
   }
 
@@ -4212,6 +4699,7 @@
               ${item.type === 'tarocchi' ? `<button type="button" class="m3-btn m3-btn-tonal m3-btn-sm" data-hist-oracle="${escapeHtml(item.id)}">Oracolo</button>` : ''}
               ${item.type === 'oracolo' || item.type === 'tarocchi' ? `<button type="button" class="m3-btn m3-btn-tonal m3-btn-sm" data-hist-panel="${escapeHtml(item.id)}">Consiglio</button>` : ''}
               <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" data-hist-open="${escapeHtml(item.id)}">Apri</button>
+              <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" data-hist-overview="${escapeHtml(item.id)}" title="Audio Overview">🎙️ Overview</button>
               <button type="button" class="m3-btn m3-btn-text m3-btn-sm" data-hist-del="${escapeHtml(item.id)}">✕</button>
             </div>
           </div>
@@ -4230,6 +4718,14 @@
             const btn = card.querySelector('[data-hist-toggle-btn]');
             if (btn) btn.textContent = collapsed ? '▾' : '▴';
           }
+          return;
+        }
+        const ovBtn = e.target.closest('[data-hist-overview]');
+        if (ovBtn) {
+          const id = ovBtn.getAttribute('data-hist-overview');
+          const found = NescAuthSync.loadLocalHistory().find((x) => x.id === id);
+          const txt = found?.outputText || found?.plainText || '';
+          window.NescAudioOverview?.playTextOverview?.(txt, 'dossierOverviewPlayer', ovBtn, `dossier:${id}`, '🎙️ Overview');
           return;
         }
         const chatBtn = e.target.closest('[data-hist-chat]');
@@ -6116,10 +6612,56 @@
     renderNescBlocks($('yearNarrative'), res.blocks);
   }
 
+  let lastLifeMapRows = [];
+  let lastLifeMapCurrentAge = 0;
+  let lifeMapFilter = 'all';
+
+  function renderLifeMapRowsFiltered() {
+    const q = ($('inputMapSearch')?.value || '').trim().toLowerCase();
+    const filtered = lastLifeMapRows.filter((r) => {
+      if (lifeMapFilter === 'shift' && !r.isShift) return false;
+      if (lifeMapFilter === 'friction' && !r.isMissing) return false;
+      if (lifeMapFilter === 'reset' && ![1, 9].includes(r.personalYear)) return false;
+      if (!q) return true;
+      return `eta ${r.age} ${r.period} ap ${r.personalYear} ${r.summary} ${(r.markers || []).join(' ')}`.toLowerCase().includes(q);
+    });
+    const listEl = $('lifeMapList');
+    if (!listEl) return;
+    if (!filtered.length) {
+      listEl.innerHTML = '<div class="m3-helper-text" style="padding:0.5rem 0;">Nessuna età corrisponde al filtro selezionato.</div>';
+      return;
+    }
+    listEl.innerHTML = filtered
+      .map((r) => {
+        const isNow = r.age === lastLifeMapCurrentAge;
+        const classes = ['map-row', isNow ? 'current-age' : '', r.isMissing ? 'friction-age' : '', r.isShift ? 'shift-age' : ''].filter(Boolean).join(' ');
+        const badgeStr = r.markers.length ? ` <strong>[${escapeHtml(r.markers.join(' | '))}]</strong>` : '';
+        return `<div class="${classes}" data-map-age="${r.age}" style="cursor:pointer;" title="Tocca per vedere l'onda">
+          <span class="map-age">Età ${r.age}${isNow ? ' ★' : ''}</span>
+          <span class="map-period">${escapeHtml(r.period)}</span>
+          <span class="map-py">AP ${r.personalYear}</span>
+          <span class="map-desc">${escapeHtml(r.summary)}${badgeStr}</span>
+        </div>`;
+      })
+      .join('');
+
+    if (!listEl.dataset.delegatedMapJump) {
+      listEl.dataset.delegatedMapJump = '1';
+      listEl.addEventListener('click', (e) => {
+        const row = e.target.closest('[data-map-age]');
+        if (!row) return;
+        const chart = $('inlineLifeLineChart');
+        if (chart) scrollToOpenedPane(chart);
+      });
+    }
+  }
+
   function runMapMode(fromAge, toAge) {
     if (!currentProfile) return;
     const todayCalc = NescEngine.calculateDateNumbers(currentProfile, todayIso());
     const res = NescEngine.buildLifeMap(currentProfile, fromAge, toAge);
+    lastLifeMapRows = res.rows || [];
+    lastLifeMapCurrentAge = todayCalc.age;
 
     if (window.NescCharts && $('inlineLifeLineChart')) {
       NescCharts.lifeLine($('inlineLifeLineChart'), res.rows, {
@@ -6147,19 +6689,131 @@
       `<div class="nesc-section-title">⚡ I tre punti di svolta più pesanti</div>` +
       res.turningPoints.map((t) => `<p class="nesc-list-line">${escapeHtml(t)}</p>`).join('');
 
-    $('lifeMapList').innerHTML = res.rows
-      .map((r) => {
-        const isNow = r.age === todayCalc.age;
-        const classes = ['map-row', isNow ? 'current-age' : '', r.isMissing ? 'friction-age' : '', r.isShift ? 'shift-age' : ''].filter(Boolean).join(' ');
-        const badgeStr = r.markers.length ? ` <strong>[${escapeHtml(r.markers.join(' | '))}]</strong>` : '';
-        return `<div class="${classes}">
-          <span class="map-age">Età ${r.age}${isNow ? ' ★' : ''}</span>
-          <span class="map-period">${escapeHtml(r.period)}</span>
-          <span class="map-py">AP ${r.personalYear}</span>
-          <span class="map-desc">${escapeHtml(r.summary)}${badgeStr}</span>
-        </div>`;
-      })
-      .join('');
+    const presetsHost = $('mapRangePresets');
+    if (presetsHost && !presetsHost.dataset.boundMapPresets) {
+      presetsHost.dataset.boundMapPresets = '1';
+      presetsHost.querySelectorAll('[data-map-preset]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          if (!currentProfile) return;
+          const p = btn.getAttribute('data-map-preset');
+          const c = NescEngine.calculateDateNumbers(currentProfile, todayIso());
+          let f = 0, t = 100;
+          if (p === 'next10') { f = c.age; t = Math.min(100, c.age + 10); }
+          else if (p === 'next25') { f = c.age; t = Math.min(100, c.age + 25); }
+          if ($('inputMapFrom')) $('inputMapFrom').value = f;
+          if ($('inputMapTo')) $('inputMapTo').value = t;
+          runMapMode(f, t);
+        });
+      });
+    }
+    const mapSearch = $('inputMapSearch');
+    if (mapSearch && !mapSearch.dataset.boundMapSearch) {
+      mapSearch.dataset.boundMapSearch = '1';
+      mapSearch.addEventListener('input', renderLifeMapRowsFiltered);
+    }
+    const mapChips = $('mapFilterChips');
+    if (mapChips && !mapChips.dataset.boundMapChips) {
+      mapChips.dataset.boundMapChips = '1';
+      mapChips.querySelectorAll('[data-map-filter]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          lifeMapFilter = btn.getAttribute('data-map-filter') || 'all';
+          mapChips.querySelectorAll('[data-map-filter]').forEach((b) => {
+            b.classList.toggle('m3-btn-tonal', b === btn);
+            b.classList.toggle('m3-btn-outlined', b !== btn);
+          });
+          renderLifeMapRowsFiltered();
+        });
+      });
+    }
+
+    renderLifeMapRowsFiltered();
+  }
+
+  let selectedTacticWaveIso = null;
+
+  function renderTacticWaveAndPodium(res) {
+    const card = $('tacticWaveCard');
+    const podiumHost = $('tacticPodiumHost');
+    const chartHost = $('tacticWaveChartHost');
+    const detailHost = $('tacticWaveDayDetail');
+    const countBadge = $('tacticWaveCountBadge');
+    const timeline = res?.timeline || [];
+    if (!card || !timeline.length) {
+      card?.classList.add('hidden');
+      return;
+    }
+
+    card.classList.remove('hidden');
+    if (countBadge) countBadge.textContent = `${timeline.length} giorni`;
+
+    const toPct = (s) => Math.max(8, Math.min(98, Math.round(((s + 60) / 122) * 100)));
+    const sortedBest = [...timeline].sort((a, b) => b.score - a.score);
+    const top3 = sortedBest.slice(0, 3);
+    const avoidList = sortedBest.filter((x) => x.score < 0 || x.calc?.personalDay?.karmicDebt).slice(-2).reverse();
+
+    if (!selectedTacticWaveIso || !timeline.some((d) => d.iso === selectedTacticWaveIso)) {
+      selectedTacticWaveIso = top3[0]?.iso || timeline[0].iso;
+    }
+
+    if (podiumHost) {
+      const medals = ['🥇', '🥈', '🥉'];
+      const topHtml = top3.map((d, i) => `
+        <button type="button" class="m3-btn ${d.iso === selectedTacticWaveIso ? 'm3-btn-tonal' : 'm3-btn-outlined'} m3-btn-sm" data-wave-day="${d.iso}" style="border-color:rgba(57,255,136,0.45);">
+          ${medals[i]} ${escapeHtml(d.dateIt.slice(0, 5))} • ${toPct(d.score)}%
+        </button>
+      `).join('');
+      const avoidHtml = avoidList.map((d) => `
+        <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" data-wave-day="${d.iso}" style="border-color:rgba(244,63,94,0.45);color:var(--md-error);">
+          ⛔ Evita ${escapeHtml(d.dateIt.slice(0, 5))} (${toPct(d.score)}%)
+        </button>
+      `).join('');
+      podiumHost.innerHTML = `<div class="bar-btns" style="gap:0.4rem;flex-wrap:wrap;">${topHtml}${avoidHtml}</div>`;
+    }
+
+    if (chartHost) {
+      const barsHtml = timeline.map((d) => {
+        const pct = toPct(d.score);
+        const isSel = d.iso === selectedTacticWaveIso;
+        const isRed = d.score < 0 || Boolean(d.calc?.personalDay?.karmicDebt);
+        const isGreen = !isRed && d.score >= 30;
+        const col = isRed ? '#ff4d6d' : isGreen ? '#39ff88' : '#00f0ff';
+        const dayNum = d.dateIt.slice(0, 2);
+        return `
+          <button type="button" data-wave-day="${d.iso}" title="${escapeHtml(d.dateIt)} • ${pct}%" style="flex:1 0 22px;max-width:34px;display:flex;flex-direction:column;align-items:center;gap:0.22rem;background:transparent;border:none;padding:0.2rem 0.1rem;cursor:pointer;">
+            <span style="font-size:0.62rem;font-family:'Roboto Mono',monospace;color:${isSel ? '#fff' : 'var(--md-on-surface-variant)'};">${pct}</span>
+            <div style="width:14px;height:68px;border-radius:999px;background:rgba(255,255,255,0.06);display:flex;align-items:flex-end;overflow:hidden;border:${isSel ? '1.5px solid #fff' : '1px solid transparent'};">
+              <div style="width:100%;height:${pct}%;background:${col};border-radius:999px;opacity:${isSel ? 1 : 0.78};"></div>
+            </div>
+            <span style="font-size:0.66rem;font-family:'Roboto Mono',monospace;color:${isSel ? 'var(--glitch-cyan)' : 'var(--md-on-surface-variant)'};font-weight:${isSel ? '700' : '400'};">${dayNum}</span>
+          </button>
+        `;
+      }).join('');
+      chartHost.innerHTML = `<div style="display:flex;align-items:flex-end;gap:0.2rem;min-width:${Math.max(260, timeline.length * 26)}px;padding:0.25rem 0.15rem;">${barsHtml}</div>`;
+    }
+
+    if (detailHost) {
+      const sel = timeline.find((d) => d.iso === selectedTacticWaveIso) || top3[0] || timeline[0];
+      const pct = toPct(sel.score);
+      const pd = sel.calc.personalDay.value;
+      const ud = sel.calc.universalDay.value;
+      const debtNote = sel.calc.personalDay.karmicDebt ? ` • ⚠️ Debito ${sel.calc.personalDay.karmicDebt}` : '';
+      const isGood = sel.score >= 30 && !sel.calc.personalDay.karmicDebt;
+      const isBad = sel.score < 0 || Boolean(sel.calc.personalDay.karmicDebt);
+      const statusBadge = isBad ? '🔴 Giornata di attrito / cautela' : isGood ? '🟢 Picco favorevole' : '🟡 Terreno neutro';
+      detailHost.innerHTML = `
+        <div class="m3-helper-text">
+          <strong>${escapeHtml(sel.dateIt)}</strong> • <strong>${pct}%</strong> • ${statusBadge}<br/>
+          Giorno Personale <strong>${pd}</strong>${debtNote} • Universale <strong>${ud}</strong> • Arcano: <strong>${escapeHtml(sel.arcana)}</strong>
+        </div>
+      `;
+    }
+
+    card.querySelectorAll('[data-wave-day]').forEach((el) => {
+      el.addEventListener('click', () => {
+        selectedTacticWaveIso = el.getAttribute('data-wave-day');
+        renderTacticWaveAndPodium(res);
+      });
+    });
   }
 
   function runTacticMode(forceRitual = false) {
@@ -6174,13 +6828,14 @@
 
     const start = $('inputTacticStart').value;
     const end = $('inputTacticEnd').value;
-    const triad = [$('card1Select').value, $('card2Select').value, $('card3Select').value];
+    const triad = [$('card1Select')?.value || '', $('card2Select')?.value || '', $('card3Select')?.value || ''];
     renderTriadVisualCards();
     refreshContextualTarot('calendario');
 
     try {
       const res = NescEngine.scanTacticalWindow(currentProfile, cat, goal, start, end, triad);
       lastTacticReading = { cat, goal: rawGoal, start, end, triad, ...res };
+      renderTacticWaveAndPodium(res);
       renderNescBlocks($('tacticNarrative'), res.blocks);
       const activeTriad = triad.filter(Boolean);
       if (activeTriad.length) {
@@ -7596,6 +8251,14 @@
       if (isAiModeActive()) triggerDirectAi('btnAiRunYear');
       else runYearMode('age');
     });
+    $('btnYearNow')?.addEventListener('click', () => {
+      if ($('inputTargetYear')) $('inputTargetYear').value = String(new Date().getFullYear());
+      runYearMode('year');
+    });
+    $('btnAnno12Now')?.addEventListener('click', () => {
+      if ($('inputAnno12Year')) $('inputAnno12Year').value = String(new Date().getFullYear());
+      renderAnno12View();
+    });
     $('inputTargetYear')?.addEventListener('change', () => runYearMode('year'));
     $('inputTargetAge')?.addEventListener('change', () => runYearMode('age'));
 
@@ -7616,6 +8279,32 @@
       refreshContextualTarot('calendario');
       saveCurrentDraftState();
     };
+    document.querySelectorAll('[data-tactic-preset]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const mode = btn.getAttribute('data-tactic-preset');
+        const startIso = todayIso();
+        let endIso = addDaysIso(startIso, 6);
+        if (mode === '14') endIso = addDaysIso(startIso, 13);
+        else if (mode === '30') endIso = addDaysIso(startIso, 29);
+        else if (mode === 'month') {
+          const d = new Date();
+          const lastDay = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+          endIso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(lastDay).padStart(2, '0')}`;
+        }
+        if ($('inputTacticStart')) $('inputTacticStart').value = startIso;
+        if ($('inputTacticEnd')) $('inputTacticEnd').value = endIso;
+        document.querySelectorAll('[data-tactic-preset]').forEach((b) => {
+          b.classList.toggle('m3-btn-tonal', b === btn);
+          b.classList.toggle('m3-btn-outlined', b !== btn);
+        });
+        runTacticMode(false);
+      });
+    });
+    $('inputTacticCategory')?.addEventListener('change', () => {
+      if (currentProfile && $('inputTacticStart')?.value && $('inputTacticEnd')?.value) {
+        runTacticMode(false);
+      }
+    });
     $('btnScanTactic')?.addEventListener('click', () => {
       if (isAiModeActive()) {
         if (getTacticCardIds().length > 0) triggerDirectAi('btnAiTacticCards');
@@ -8299,8 +8988,9 @@
       const goal = $('inputTacticGoal').value;
       const start = $('inputTacticStart').value;
       const end = $('inputTacticEnd').value;
-      const triad = [$('card1Select').value, $('card2Select').value, $('card3Select').value];
+      const triad = [$('card1Select')?.value || '', $('card2Select')?.value || '', $('card3Select')?.value || ''];
       const r = NescEngine.scanTacticalWindow(currentProfile, cat, goal, start, end, triad);
+      renderTacticWaveAndPodium(r);
       const topInfo = r.topDates
         .map((d, i) => `Scelta ${i + 1}: ${d.dateIt} (Giorno personale ${d.calc.personalDay.value}, Universale ${d.calc.universalDay.value}, Arcano Guida ${d.arcana})`)
         .join('; ');
@@ -8932,6 +9622,101 @@
       sendToOracle: (txt) => sendReadingTextToOracle(txt),
       sendToPanel: (txt) => sendOracleTextToPanel(txt),
       speak: (txt, btnEl) => speakItalianText(txt, btnEl),
+      haltAudio: () => stopSpeech(),
+      getItalianVoices: () => cachedItalianVoices,
+      speakSegment: async (txt, opts = {}) => {
+        const clean = cleanTextForSpeech(txt);
+        if (!clean) return;
+        const rateVal = Number(opts.rate) || Number(ttsPrefs.rate) || 1.0;
+        const pitchVal = Number(opts.pitch) || 1.0;
+        if (
+          ttsPrefs.voiceUri === 'openai_neural' &&
+          aiSettings.mode === 'byok' &&
+          aiSettings.provider === 'openai' &&
+          aiSettings.apiKey
+        ) {
+          const res = await fetch('https://api.openai.com/v1/audio/speech', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${aiSettings.apiKey}` },
+            body: JSON.stringify({ model: 'tts-1', voice: opts.openaiVoice || 'onyx', input: clean.slice(0, 4000), speed: rateVal })
+          });
+          if (res.ok) {
+            const url = URL.createObjectURL(await res.blob());
+            activeNeuralUrl = url;
+            await new Promise((resolve) => {
+              const audio = new Audio(url);
+              activeNeuralAudio = audio;
+              audio.onended = resolve;
+              audio.onerror = resolve;
+              audio.play().catch(resolve);
+            });
+            return;
+          }
+        }
+        const nativeTts = getNativeTtsPlugin();
+        if (nativeTts) {
+          const speakOpts = { text: clean, lang: 'it-IT', rate: rateVal, pitch: pitchVal, volume: 1.0, category: 'playback' };
+          if (typeof opts.voiceIndex === 'number') speakOpts.voice = opts.voiceIndex;
+          await nativeTts.speak(speakOpts);
+          return;
+        }
+        if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+          await new Promise((resolve) => {
+            try { window.speechSynthesis.resume(); } catch (_) {}
+            const u = new SpeechSynthesisUtterance(clean);
+            u.lang = 'it-IT';
+            u.rate = rateVal;
+            u.pitch = pitchVal;
+            const vObj = typeof opts.voiceIndex === 'number' ? cachedItalianVoices[opts.voiceIndex] : null;
+            if (vObj?.rawVoice) {
+              u.voice = vObj.rawVoice;
+            }
+            let done = false;
+            const finish = () => {
+              if (done) return;
+              done = true;
+              clearTimeout(safetyTimer);
+              resolve();
+            };
+            const safetyTimer = setTimeout(finish, Math.max(8000, clean.length * 110));
+            u.onend = finish;
+            u.onerror = finish;
+            window.speechSynthesis.speak(u);
+          });
+        }
+      },
+      callAiRaw: async (sysPrompt, userPrompt, temp = 0.72) => {
+        if (!isAiModeActive()) throw new Error('AI offline');
+        if (aiSettings.mode === 'cloud') {
+          const res = await fetch(aiSettings.cloudUrl || '/api/nesc', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              ...(aiSettings.cloudToken ? { 'x-nesc-token': aiSettings.cloudToken.trim() } : {})
+            },
+            body: JSON.stringify({
+              kind: 'custom_module',
+              customSystemPrompt: sysPrompt,
+              userPrompt,
+              temperature: temp
+            })
+          });
+          if (!res.ok) throw new Error(`Server Cloud (${res.status})`);
+          const data = await res.json();
+          return sanitizeAiOutput(data.reply);
+        }
+        return sanitizeAiOutput(
+          await executeDirectProviderCall(
+            aiSettings.provider,
+            aiSettings.apiKey,
+            aiSettings.customModel || DEFAULT_MODELS[aiSettings.provider],
+            sysPrompt,
+            userPrompt,
+            2048,
+            temp
+          )
+        );
+      },
       renderText: (el, txt) => renderPlainAiText(el, txt),
       openCardModal: (cardObj, rev, listOverride) => openArcanaDetailModal(cardObj, Boolean(rev), listOverride),
       refreshCard: (menuId, hintText, explicitCardId, reversed = false, reason = '') => {
@@ -9032,6 +9817,7 @@
     window.NescWarRoom?.init();
     window.NescSibillaAndOlistica?.init();
     window.NescPitagoricaMap?.init();
+    window.NescAudioOverview?.init();
 
     $('btnOpenPitagoricaGuest')?.addEventListener('click', () => {
       $('onboardingSection')?.classList.add('hidden');

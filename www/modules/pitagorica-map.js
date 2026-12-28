@@ -611,6 +611,13 @@
         const prof = getActiveProfile();
         renderInteractiveMatrix(prof);
         renderInspector(prof);
+        if (!nodeBtn.closest('#pitaInteractiveMatrix')) {
+          const targetEl = document.getElementById('pitaInteractiveMatrix') || document.getElementById('pitaInspectorBox');
+          if (targetEl) {
+            if (global.NescBridge?.scrollToPane) global.NescBridge.scrollToPane(targetEl);
+            else targetEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }
+        }
         return;
       }
 
