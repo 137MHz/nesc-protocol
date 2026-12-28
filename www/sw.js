@@ -1,4 +1,4 @@
-const CACHE_NAME = 'nesc-m3-v187';
+const CACHE_NAME = 'nesc-m3-v188';
 const ASSETS = [
   './',
   './index.html',
@@ -11,7 +11,7 @@ const ASSETS = [
   './core/launcher-icons.js?v=117',
   './core/ui-tiles.js?v=161',
   './views/registro.js?v=185',
-  './views/calendario.js?v=186',
+  './views/calendario.js?v=188',
   './views/tarocchi.js?v=185',
   './views/tavolo.js?v=185',
   './views/impostazioni.js?v=186',
