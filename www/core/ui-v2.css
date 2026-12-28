@@ -519,41 +519,99 @@
 
 @media (max-width: 620px) {
   .triad-visual-row {
-    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-    gap: 0.55rem !important;
+    display: flex !important;
+    flex-wrap: wrap !important;
+    justify-content: center !important;
+    gap: 0.5rem !important;
+  }
+  .triad-visual-row > * {
+    width: 70px !important;
+    max-width: 70px !important;
+    flex: 0 0 70px !important;
   }
   .cc-cross-zone {
-    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-    gap: 0.45rem !important;
+    grid-template-columns: repeat(3, 70px) !important;
+    justify-content: center !important;
+    align-items: start !important;
+    column-gap: 0.55rem !important;
+    row-gap: 3.6rem !important;
   }
-  .cc-slot-cell {
-    max-width: 92px !important;
+  .cc-slot-cell,
+  .cc-staff-zone .cc-slot-cell,
+  .sib-table-cell,
+  .tree-node-cell {
+    width: 70px !important;
+    max-width: 70px !important;
+  }
+  .cc-slot-art,
+  .sib-table-cell .cc-slot-art,
+  .tree-node-cell .cc-slot-art {
+    width: 70px !important;
+    max-width: 70px !important;
+    aspect-ratio: 2 / 3.15 !important;
   }
   .cc-center-stack {
-    padding-bottom: 2.6rem !important;
+    padding-bottom: 0 !important;
+    justify-content: flex-start !important;
+  }
+  .cc-center-stack [data-cc-board-idx="0"] .cc-slot-caption {
+    margin-top: 0.3rem !important;
   }
   .cc-center-stack .cc-card-crossing .cc-slot-art {
-    margin-bottom: 2.75rem !important;
+    margin-bottom: 2.35rem !important;
+  }
+  .cc-center-stack .cc-card-crossing .cc-slot-caption {
+    width: 110px !important;
+    max-width: 110px !important;
   }
   .cc-staff-zone {
     display: grid !important;
-    grid-template-columns: repeat(2, minmax(0, 128px)) !important;
+    grid-template-columns: repeat(4, 70px) !important;
     justify-content: center !important;
-    gap: 0.75rem !important;
+    align-items: start !important;
+    gap: 0.5rem !important;
   }
-  .cc-staff-zone .cc-slot-cell {
-    max-width: 128px !important;
+  .cc-slot-caption {
+    word-break: break-word;
+    overflow-wrap: anywhere;
   }
   .tree-kabbalah-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-    gap: 0.45rem !important;
+    grid-template-columns: repeat(3, 70px) !important;
+    justify-content: center !important;
+    gap: 0.5rem !important;
+  }
+  .sib-table-row {
+    grid-template-columns: repeat(var(--cols, 3), 70px) !important;
+    gap: 0.4rem !important;
   }
   .sib-layout-piramide15 .sib-table-row {
-    min-width: 340px;
+    min-width: 365px;
   }
   .sib-layout-piramide15 .cc-slot-caption {
-    font-size: 0.68rem !important;
+    font-size: 0.66rem !important;
   }
+}
+
+/* Dimensione uniforme e allineamento pulito anche su desktop */
+.cc-cross-zone,
+.cc-staff-zone {
+  align-items: start;
+}
+.cc-cross-zone {
+  row-gap: 3.4rem;
+}
+.cc-center-stack {
+  padding-bottom: 0;
+  justify-content: flex-start;
+}
+.cc-center-stack .cc-card-crossing .cc-slot-art {
+  margin-bottom: 2.35rem;
+}
+.cc-slot-cell,
+.sib-table-cell,
+.tree-node-cell {
+  width: 80px;
+  max-width: 80px;
 }
 
 /* Fix sovrapposizione didascalie centro Croce Celtica anche su desktop */

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'nesc-m3-v159';
+const CACHE_NAME = 'nesc-m3-v165';
 const ASSETS = [
   './',
   './index.html',
@@ -6,10 +6,10 @@ const ASSETS = [
   './core/perf.css?v=107',
   './core/glitch-fx.css?v=110',
   './core/ui-upgrades.css?v=130',
-  './core/ui-v2.css?v=158',
+  './core/ui-v2.css?v=163',
   './core/view-loader.js?v=107',
   './core/launcher-icons.js?v=117',
-  './core/ui-tiles.js?v=151',
+  './core/ui-tiles.js?v=161',
   './views/registro.js?v=151',
   './views/calendario.js?v=141',
   './views/tarocchi.js?v=141',
@@ -19,7 +19,7 @@ const ASSETS = [
   './lexicon.js?v=104',
   './engine.js?v=118',
   './tarot-art.js?v=118',
-  './charts.js?v=104',
+  './charts.js?v=160',
   './modules/session-prompts.js?v=104',
   './modules/arcana-pro.js?v=106',
   './modules/radar-triage.js?v=106',
@@ -29,7 +29,7 @@ const ASSETS = [
   './modules/card-export.js?v=104',
   './modules/nesc-plus.js?v=129',
   './modules/nesc-memory.js?v=153',
-  './app.js?v=159',
+  './app.js?v=165',
   './privacy.html',
   './manifest.json',
   './icons/icon-source.png',

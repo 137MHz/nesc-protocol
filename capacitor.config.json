@@ -4,6 +4,7 @@
   "webDir": "www",
   "backgroundColor": "#0a0c10",
   "server": {
+    "url": "https://137mhz.github.io/nesc-protocol/",
     "androidScheme": "https"
   }
 }

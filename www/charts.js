@@ -34,7 +34,7 @@
     if (!items || !items.length) return;
     const opts = typeof titleOrOpts === 'string' ? { title: titleOrOpts } : (titleOrOpts || {});
     const title = opts.title || 'Firma numerica di nascita';
-    const W = 300, H = 260, cx = 150, cy = 132, R = 82, n = items.length;
+    const W = 300, H = 260, cx = 150, cy = 132, R = 74, n = items.length;
     const ang = (i) => (-90 + (360 / n) * i) * Math.PI / 180;
     let grid = '';
     [0.25, 0.5, 0.75, 1].forEach((k) => {

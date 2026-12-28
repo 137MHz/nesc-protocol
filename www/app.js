@@ -1439,6 +1439,9 @@
     const semDays = sem?.days || [];
     const greenCount = semDays.filter((d) => d.level === 'green').length;
     const redCount = semDays.filter((d) => d.level === 'red').length;
+    const nextGreen = semDays.find((d) => d.iso >= today && d.level === 'green');
+    const nextRed = semDays.find((d) => d.iso >= today && d.level === 'red');
+    const fmtShortDate = (iso) => (iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}` : '—');
     const semSample = semDays.filter((_, idx) => idx % 3 === 0).slice(0, 9);
     const semSampleVals = semSample.map((d) => (d.level === 'green' ? 3 : d.level === 'red' ? 1 : 2));
     const semSampleCols = semSample.map((d) => (d.level === 'green' ? '#39ff88' : d.level === 'red' ? '#ff3b5c' : '#00f0ff'));
@@ -1482,6 +1485,7 @@
         badge: `Media ${weekAvg}%`,
         accent: '#00f0ff',
         data: { subtab: 'cal-tattica' },
+        quickAction: { action: 'scan-tactic-7', label: '⚡ Scansiona 7gg' },
         chartSvg: T.miniSparkline(weekPts.map((p) => p.val), '#00f0ff'),
         summaryHtml: `Picco migliore: <strong>${escapeHtml(bestDay?.label || '—')} (${bestDay?.val ?? 0}%)</strong>.<br/>Scansiona una finestra di date per firme, colloqui o lanci.`
       }),
@@ -1492,7 +1496,10 @@
         accent: '#39ff88',
         data: { subtab: 'cal-semaforo' },
         chartSvg: T.miniBars(semSampleVals, semSampleCols),
-        summaryHtml: `<strong>${greenCount} giorni verdi</strong> di spinta e <strong>${redCount} rossi</strong> di cautela questo mese.`
+        lines: [
+          `Prossimo 🟢: <strong>${fmtShortDate(nextGreen?.iso)}</strong> · 🔴: <strong>${fmtShortDate(nextRed?.iso)}</strong>`,
+          `Totale mese: <strong>${greenCount} verdi</strong> / ${redCount} rossi`
+        ]
       }),
       T.renderTileCard({
         overline: 'Ciclo Lunare',
@@ -1501,7 +1508,7 @@
         accent: '#ffc857',
         data: { subtab: 'cal-luna' },
         chartSvg: T.miniMoon(moon.illumination, '#ffc857'),
-        summaryHtml: `<strong>${escapeHtml(moon.phaseName || 'Fase attiva')}</strong>.<br/>Allineamento lunare e specchio dell'Arcano del giorno.`
+        summaryHtml: `<strong>${escapeHtml(moon.phaseName || 'Fase attiva')}</strong> (${moon.isWaxing ? 'Crescente' : 'Calante'}).<br/>Allineamento lunare e specchio dell'Arcano.`
       }),
       T.renderTileCard({
         overline: 'Confronto & Picchi',
@@ -1544,13 +1551,15 @@
 
     const countsArr = [];
     const countsCols = [];
-    let missingCount = 0;
+    const missingDigits = [];
     for (let n = 1; n <= 9; n++) {
       const len = (currentProfile.nameData.counts?.[n] || []).length;
-      if (len === 0) missingCount++;
+      if (len === 0) missingDigits.push(n);
       countsArr.push(len);
       countsCols.push(len === 0 ? '#ff3b5c' : len >= 4 ? '#ffc857' : '#00f0ff');
     }
+    const missingCount = missingDigits.length;
+    const lastSyn = (window.NescAuthSync?.loadLocalHistory?.() || []).find((e) => e.type === 'sinastria');
 
     const age = currentProfile.birthDateStr && window.NescEngine?.getAgeOnDate
       ? NescEngine.getAgeOnDate(currentProfile.birthDateStr, todayIso())
@@ -1592,9 +1601,10 @@
         badge: `${missingCount} Mancanti`,
         accent: missingCount > 0 ? '#ff3b5c' : '#39ff88',
         data: { subtab: 'reg-matrice' },
+        quickAction: { action: 'open-pitagorica', label: '🔍 Simula Nome' },
         chartSvg: T.miniBars(countsArr, countsCols),
         summaryHtml: missingCount > 0
-          ? `Rilevate <strong>${missingCount} lezioni mancanti</strong> nel nome anagrafico.`
+          ? `Lezioni scoperte: <strong>∅ ${missingDigits.join(' · ')}</strong> nel nome.`
           : `Tutte le cifre <strong>1–9</strong> presenti nella matrice del nome.`
       }),
       T.renderTileCard({
@@ -1609,11 +1619,13 @@
       T.renderTileCard({
         overline: 'Sinastria & Compatibilità',
         title: 'Incrocio a Due',
-        badge: '2 Profili',
+        badge: lastSyn ? 'Ultimo Incrocio' : '2 Profili',
         accent: '#ff2bd6',
         data: { subtab: 'reg-sinastria' },
         chartSvg: T.miniRing(74, '#ff2bd6', 'A+B'),
-        summaryHtml: `Confronta il tuo registro con un'altra persona per <strong>coppia, soci o lavoro</strong>.`
+        summaryHtml: lastSyn
+          ? `Ultimo: <strong>${escapeHtml(String(lastSyn.title || '').slice(0, 46))}</strong>`
+          : `Confronta il tuo registro con un'altra persona per <strong>coppia, soci o lavoro</strong>.`
       }),
       T.renderTileCard({
         overline: 'Interrogazione & Date',
@@ -2021,10 +2033,8 @@
         accent: '#00f0ff',
         active: isDeepDay,
         data: { subtab: 'tar-celtica' },
-        chartSvg: T.miniBars(elemChartVals, ['#ff8a3d', '#00f0ff', '#ff2bd6', '#39ff88']),
-        summaryHtml: topCardName
-          ? `Carta più frequente: <strong>${escapeHtml(topCardName)}</strong> (${totalEl} lame lette).`
-          : `Stesa completa su <strong>presente, incrocio, radici ed esito</strong>.`
+        chartSvg: T.miniSpread('celtica', '#00f0ff', celticaCnt > 0 ? `${celticaCnt}×` : '10'),
+        bars: elemBarsList.slice(0, 2)
       }),
       T.renderTileCard({
         overline: 'Cabala & Sephiroth',
@@ -2032,9 +2042,9 @@
         badge: alberoCnt > 0 ? `${alberoCnt} stese` : '10 Sephiroth',
         accent: '#ffc857',
         data: { subtab: 'tar-albero' },
-        chartSvg: T.miniRadar(elemChartVals.map((v) => Math.max(2, Math.min(9, v + 2))), '#ffc857'),
+        chartSvg: T.miniSpread('albero', '#ffc857', alberoCnt > 0 ? `${alberoCnt}×` : '10'),
         summaryHtml: totalEl > 0
-          ? `Elemento dominante nelle letture: <strong>${escapeHtml(domElem.label)}</strong>.`
+          ? `Elemento dominante: <strong>${escapeHtml(domElem.label)}</strong> (${totalEl} lame).`
           : `Mappa dei <strong>4 Elementi</strong> e dei <strong>7 Portali</strong> evolutivi.`
       }),
       T.renderTileCard({
@@ -2044,10 +2054,9 @@
         accent: '#39ff88',
         active: !isDeepDay,
         data: { subtab: 'tar-taglio' },
-        quickAction: { action: 'quick-cut-1', label: '⚡ Estrai 1 Carta' },
-        chartSvg: T.miniRing(rated > 0 ? accScore : Math.min(100, todayReadings.length * 34), '#39ff88', rated > 0 ? `${accScore}%` : `${todayReadings.length}⚡`),
-        summaryHtml: rated > 0
-          ? `Precisione storica letture: <strong>${accScore}%</strong> (${hit} centrati).`
+        chartSvg: T.miniSpread('taglio', '#39ff88', rated > 0 ? `${accScore}%` : `${taglioCnt || 3}`),
+        summaryHtml: topCardName
+          ? `Più uscita: <strong>${escapeHtml(topCardName)}</strong>${rated > 0 ? ` · <strong>${accScore}%</strong> esiti` : ''}.`
           : `Estrazione diretta <strong>1–3 Lame</strong> per la giornata di oggi.`
       }),
       T.renderTileCard({
@@ -2056,7 +2065,7 @@
         badge: sibP10Cnt > 0 ? `${sibP10Cnt} stese` : '10 Carte',
         accent: '#ff2bd6',
         data: { 'sibilla-tile': 'piramide10' },
-        chartSvg: T.miniCards(String(sibP10Cnt || 'P10'), '#ff2bd6'),
+        chartSvg: T.miniSpread('p10', '#ff2bd6', sibP10Cnt > 0 ? `${sibP10Cnt}×` : '10'),
         summaryHtml: sibillaCnt > 0
           ? `<strong>${sibillaCnt} letture Sibilla</strong> salvate con cronometro dei semi.`
           : `Stesa a <strong>Piramide 10</strong> con cronometro balistico dei semi.`
@@ -2067,7 +2076,7 @@
         badge: sibP15Cnt > 0 ? `${sibP15Cnt} stese` : '15 Carte',
         accent: '#ff2bd6',
         data: { 'sibilla-tile': 'piramide15' },
-        chartSvg: T.miniBars(sibChartVals, ['#ff3b5c', '#ffc857', '#39ff88', '#00f0ff']),
+        chartSvg: T.miniSpread('p15', '#ff2bd6', sibP15Cnt > 0 ? `${sibP15Cnt}×` : '15'),
         summaryHtml: `Stesa estesa a <strong>Piramide 15</strong> per analisi approfondite.`
       }),
       T.renderTileCard({
@@ -2076,7 +2085,7 @@
         badge: sibQ9Cnt > 0 ? `${sibQ9Cnt} stese` : '9 Carte',
         accent: '#ff8a3d',
         data: { 'sibilla-tile': 'quadrato9' },
-        chartSvg: T.miniRadar(sibChartVals.map((v) => Math.max(2, Math.min(9, v + 2))), '#ff8a3d'),
+        chartSvg: T.miniSpread('q9', '#ff8a3d', sibQ9Cnt > 0 ? `${sibQ9Cnt}×` : '3×3'),
         summaryHtml: `Griglia <strong>3×3</strong> su passato, presente, influenze e sbocco.`
       }),
       T.renderTileCard({
@@ -2085,7 +2094,7 @@
         badge: `${tarotCnt} letture`,
         accent: '#b8a4ff',
         data: { subtab: 'tar-galleria' },
-        chartSvg: T.miniBars([22, 14, 14, 14, 14], ['#ffc857', '#ff8a3d', '#00f0ff', '#b8a4ff', '#39ff88']),
+        chartSvg: T.miniCards('78', '#b8a4ff'),
         summaryHtml: `Esplora i <strong>22 Arcani Maggiori</strong> e i <strong>4 Semi Minori</strong>.`
       }),
       T.renderTileCard({
@@ -2094,7 +2103,7 @@
         badge: `${sibillaCnt} letture`,
         accent: '#39ff88',
         data: { subtab: 'tar-sibilla-galleria' },
-        chartSvg: T.miniBars(sibChartVals, ['#ff3b5c', '#ffc857', '#39ff88', '#00f0ff']),
+        chartSvg: T.miniCards('52', '#39ff88'),
         summaryHtml: `Cuori (${sibSuits.Cuori}), Quadri (${sibSuits.Quadri}), Fiori (${sibSuits.Fiori}), Picche (${sibSuits.Picche}).`
       })
     ];
@@ -2115,6 +2124,10 @@
     const todayCalcTav = currentProfile && window.NescEngine?.calculateDateNumbers ? NescEngine.calculateDateNumbers(currentProfile, todayIsoStr) : null;
     const gpTav = todayCalcTav?.personalDay?.label || '—';
 
+    const lastPipeline = dossierList.find((e) => e.type === 'pipeline');
+    const pv = lastPanelResult?.votes;
+    const pvTotal = pv ? Math.max(1, (pv.yes || 0) + (pv.cond || 0) + (pv.no || 0)) : 0;
+
     const tiles = [
       T.renderTileCard({
         overline: 'Flusso Guidato',
@@ -2123,16 +2136,23 @@
         accent: '#00f0ff',
         data: { subtab: 'tav-pipeline' },
         chartSvg: T.miniRing(todayDossiers > 0 ? Math.min(100, todayDossiers * 35) : 100, '#00f0ff', todayDossiers > 0 ? `${todayDossiers} oggi` : '1·2·3'),
-        summaryHtml: `Sequenza: <strong>Numerologia (GP ${escapeHtml(gpTav)}) → Lame → Verdetto</strong>.`
+        summaryHtml: lastPipeline
+          ? `Ultimo: <strong>${escapeHtml(String(lastPipeline.title || '').slice(0, 44))}</strong>`
+          : `Sequenza: <strong>Numerologia (GP ${escapeHtml(gpTav)}) → Lame → Verdetto</strong>.`
       }),
       T.renderTileCard({
         overline: 'Consiglio Consultivo',
         title: 'Prospettive',
-        badge: `${tarotSibillaCnt} Lame`,
+        badge: pv ? `${pv.yes}S · ${pv.cond}C · ${pv.no}N` : `${tarotSibillaCnt} Lame`,
         accent: '#b8a4ff',
         data: { subtab: 'pan-review' },
         chartSvg: T.miniRadar([7, 8, 6, 8, 7], '#b8a4ff'),
-        summaryHtml: `Analisi multi-prospettiva sulle <strong>${tarotSibillaCnt} letture</strong> Tarocchi/Sibilla.`
+        bars: pvTotal > 0 ? [
+          { label: 'Favorevoli', valueText: String(pv.yes || 0), pct: Math.round(((pv.yes || 0) / pvTotal) * 100), color: '#39ff88' },
+          { label: 'Con cond.', valueText: String(pv.cond || 0), pct: Math.round(((pv.cond || 0) / pvTotal) * 100), color: '#ffc857' },
+          { label: 'Contrari', valueText: String(pv.no || 0), pct: Math.round(((pv.no || 0) / pvTotal) * 100), color: '#ff3b5c' }
+        ] : undefined,
+        summaryHtml: pvTotal > 0 ? undefined : `Analisi multi-prospettiva sulle <strong>${tarotSibillaCnt} letture</strong> Tarocchi/Sibilla.`
       }),
       T.renderTileCard({
         overline: 'Sala Guerra',
@@ -2223,10 +2243,10 @@
       T.renderTileCard({
         overline: 'Intelligenza Nesc',
         title: 'Motore AI',
-        badge: 'API / Chiave',
-        accent: '#ffc857',
+        badge: isAiModeActive() ? '🟢 AI Attiva' : '⚪ Offline',
+        accent: isAiModeActive() ? '#39ff88' : '#ffc857',
         data: { subtab: 'sys-ai' },
-        chartSvg: T.miniSparkline([55, 70, 65, 85, 80, 92], '#ffc857'),
+        chartSvg: T.miniSparkline([55, 70, 65, 85, 80, 92], isAiModeActive() ? '#39ff88' : '#ffc857'),
         summaryHtml: `Configura <strong>modello, chiave API</strong> e comportamento delle risposte.`
       }),
       T.renderTileCard({
@@ -2244,6 +2264,7 @@
         badge: `${profilesCount} Profili`,
         accent: '#39ff88',
         data: { subtab: 'sys-dati' },
+        quickAction: { action: 'export-backup', label: '💾 Backup .json' },
         chartSvg: T.miniCards(String(profilesCount), '#39ff88'),
         summaryHtml: `Gestisci i <strong>profili salvati</strong>, esportazione e ripristino dati.`
       }),
@@ -3199,10 +3220,56 @@
     window.NescSibillaAndOlistica?.renderSibillaDailyCard?.();
   }
 
+  function buildCardPersonalLensHtml(cardObj, isReversed) {
+    if (!currentProfile || !window.NescEngine) {
+      return `<div class="nesc-block" style="border-color:rgba(0,240,255,0.28);">
+        <div class="nesc-section-title">🔎 Lente: Questa Carta × Oggi</div>
+        <p class="nesc-list-line">Compila il tuo profilo in <strong>Identità</strong> per incrociare questa carta con il tuo Cammino e il Giorno Personale di oggi.</p>
+      </div>`;
+    }
+    const toSingle = (v) => {
+      let n = Math.abs(parseInt(v, 10) || 0);
+      while (n > 9) n = String(n).split('').reduce((a, d) => a + Number(d), 0);
+      return n;
+    };
+    const rankMap = { asso: 1, fante: 2, donna: 3, regina: 3, re: 4, cavallo: 5 };
+    const rawNum = cardObj.num !== undefined
+      ? cardObj.num
+      : (rankMap[String(cardObj.rank || '').toLowerCase()] ?? (parseInt(cardObj.rank, 10) || 1));
+    const cardSingle = rawNum === 0 ? 0 : toSingle(rawNum);
+
+    const todayC = NescEngine.calculateDateNumbers(currentProfile, todayIso());
+    const lpS = Number(currentProfile.lifePath?.single || 0);
+    const gpS = Number(todayC?.personalDay?.single || 0);
+    const isMissing = cardSingle >= 1 && cardSingle <= 9 && (currentProfile.nameData?.counts?.[cardSingle] || []).length === 0;
+
+    const signals = [];
+    if (cardSingle === 0) {
+      signals.push('Punto zero fuori matrice: azzera schemi vecchi e apre campo libero.');
+    } else {
+      if (cardSingle === lpS) signals.push(`<strong>Risonanza diretta</strong> col tuo Cammino ${escapeHtml(currentProfile.lifePath.label)}.`);
+      if (cardSingle === gpS) signals.push(`<strong>Amplifica oggi</strong> il tuo Giorno Personale (GP ${escapeHtml(todayC.personalDay.label)}).`);
+      if (isMissing) signals.push(`<strong>Tocca la tua Lezione Mancante ${cardSingle}</strong>: prova pratica da gestire con lucidità.`);
+    }
+    if (!signals.length) {
+      signals.push(`Numero carta <strong>${cardSingle}</strong> su Giorno Personale <strong>${escapeHtml(todayC.personalDay.label)}</strong>: influenza di contesto (${escapeHtml(cardObj.element || 'Neutra')}).`);
+    }
+    const polarita = isReversed
+      ? 'Carta rovesciata: energia frenata o interna — non forzare, osserva il blocco prima di agire.'
+      : 'Carta dritta: canale aperto — applica subito l’azione pratica indicata.';
+
+    return `<div class="nesc-block" style="border-color:rgba(0,240,255,0.4);background:rgba(0,240,255,0.06);">
+      <div class="nesc-section-title" style="color:#00f0ff;">🔎 Lente: Cosa attiva in te oggi</div>
+      ${signals.map((s) => `<p class="nesc-list-line">• ${s}</p>`).join('')}
+      <p class="nesc-list-line" style="margin-top:0.25rem;"><strong>Direzione:</strong> ${polarita}</p>
+    </div>`;
+  }
+
   function renderModalCardAtCurrentIndex() {
     if (!modalCardList.length) return;
     const cardObj = modalCardList[modalCardIndex] || NescEngine.FULL_TAROT_DECK[0];
     const isSibilla = Boolean(cardObj.isSibilla || /^S[CFQP]\d+/i.test(String(cardObj.id || '')));
+    const personalLensHtml = buildCardPersonalLensHtml(cardObj, modalCardReversed);
     if (isSibilla) {
       $('arcanaModalOverline').textContent = `Vera Sibilla Italiana • Seme di ${cardObj.suit} (${cardObj.element})`;
       $('arcanaModalTitle').textContent = `${cardObj.name} (${cardObj.rank})${modalCardReversed ? ' (Rovesciata)' : ''}`;
@@ -3225,6 +3292,7 @@
           <div class="nesc-section-title">⏱️ Velocità Balistica del Seme</div>
           <p class="nesc-list-line">Indice di rapidità: <strong>${cardObj.speed || 55}/100</strong> • Elemento <strong>${escapeHtml(cardObj.element)}</strong>.</p>
         </div>
+        ${personalLensHtml}
       `;
       return;
     }
@@ -3252,6 +3320,7 @@
         <div class="nesc-section-title">🗝️ Lama Grimaldello (Mossa pratica)</div>
         <p class="nesc-list-line">${escapeHtml(cardObj.lever)}.</p>
       </div>
+      ${personalLensHtml}
     `;
   }
 
@@ -6517,7 +6586,10 @@
           e.preventDefault();
           triggerHapticTap(20);
           const act = quickBtn.getAttribute('data-quick-action');
-          if (act === 'quick-cut-1') {
+          if (act === 'open-celtica-draw') {
+            switchSubTab($('menu-tarocchi'), 'tar-celtica', true);
+            setTimeout(() => $('btnDrawCeltic10')?.click(), 80);
+          } else if (act === 'quick-cut-1') {
             switchSubTab($('menu-tarocchi'), 'tar-taglio', true);
             setTimeout(() => $('btnDrawQuickCut1')?.click(), 60);
           } else if (act === 'toggle-432') {
@@ -6526,6 +6598,28 @@
           } else if (act === 'focus-chat') {
             switchSubTab($('menu-tavolo'), 'tav-dossier', true);
             setTimeout(() => $('chatInput')?.focus(), 120);
+          } else if (act === 'open-pitagorica') {
+            switchSubTab($('menu-registro'), 'reg-mappa-pitagorica', true);
+          } else if (act === 'scan-tactic-7') {
+            if ($('inputTacticStart')) $('inputTacticStart').value = todayIso();
+            if ($('inputTacticEnd')) $('inputTacticEnd').value = addDaysIso(todayIso(), 7);
+            switchSubTab($('menu-calendario'), 'cal-tattica', true);
+            setTimeout(() => $('btnScanTactic')?.click(), 80);
+          } else if (act.startsWith('sibilla-draw-')) {
+            const sibMap = { 'sibilla-draw-p10': 'piramide10', 'sibilla-draw-p15': 'piramide15', 'sibilla-draw-q9': 'quadrato9' };
+            const mode = sibMap[act] || 'piramide10';
+            setLameDeckMode('sibilla');
+            document.querySelector(`#sibillaMainTabs [data-sibilla-nav="${mode}"]`)?.click();
+            const barHost = $('lameDetailBarHost');
+            if (barHost && window.NescTiles) {
+              const sibPills = [['piramide10', 'Piramide 10'], ['piramide15', 'Piramide 15'], ['quadrato9', 'Quadrato 3×3']];
+              const sibPillsHtml = `<div class="nesc-v2-subpills">${sibPills.map(([k, lbl]) => `<button type="button" class="nesc-v2-subpill ${k === mode ? 'is-active' : ''}" data-sibilla-tile="${k}">${lbl}</button>`).join('')}</div>`;
+              barHost.innerHTML = window.NescTiles.renderDetailHeader('Vera Sibilla Italiana', 'btnLameDetailBack') + sibPillsHtml;
+              $('btnLameDetailBack')?.addEventListener('click', () => { setLameDeckMode('none'); try { resetCardBoardsOnNavigation(''); } catch (_) {} });
+            }
+            setTimeout(() => $('btnDrawSibilla')?.click(), 90);
+          } else if (act === 'export-backup') {
+            $('btnExportBackup')?.click();
           }
           return;
         }
