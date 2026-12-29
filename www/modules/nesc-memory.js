@@ -83,14 +83,58 @@
   }
 
   function maybeCaptureFromChat(userText) {
+    const state = loadState();
+    if (!state.enabled) return false;
     const raw = String(userText || '').trim();
-    const m = raw.match(/^(?:ricorda(?:ti)?|memorizza)\s+(?:che\s+)?(.{4,200})$/i);
-    if (!m) return false;
-    const saved = addItem(m[1], 'Contesto');
-    if (saved) {
-      global.NescBridge?.toast?.('Ricordo salvato nella Memoria locale.', 'ok');
-      renderPanel();
+    if (!raw || raw.startsWith('/')) return false;
+
+    const explicit = raw.match(/^(?:ricorda(?:ti)?|memorizza)\s+(?:che\s+)?(.{4,200})$/i);
+    if (explicit) {
+      const saved = addItem(explicit[1], 'Contesto');
+      if (saved) {
+        global.NescBridge?.toast?.('Ricordo salvato nella Memoria locale.', 'ok');
+        renderPanel();
+      }
+      return saved;
     }
+
+    const patterns = [
+      { cat: 'Obiettivo', re: /\b(?:il mio obiettivo è|voglio|vorrei|sto cercando di|punto a|devo decidere se)\s+([^.!?\n]{6,160})/i },
+      { cat: 'Vincolo', re: /\b(?:non posso|non voglio|il problema è|ho paura che|il blocco è)\s+([^.!?\n]{6,160})/i },
+      { cat: 'Preferenza', re: /\b(?:preferisco|mi trovo meglio|per me è importante)\s+([^.!?\n]{6,160})/i },
+      { cat: 'Contesto', re: /\b(?:lavoro come|vivo a|sto affrontando|in questo periodo)\s+([^.!?\n]{6,160})/i }
+    ];
+    for (const p of patterns) {
+      const m = raw.match(p.re);
+      if (m && m[0]) {
+        const saved = addItem(m[0].trim(), p.cat);
+        if (saved) {
+          if (document.getElementById('memoryItemsList')) renderPanel();
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  function learnFromEntry(entry) {
+    const state = loadState();
+    if (!state.enabled || !entry || typeof entry !== 'object') return false;
+    const type = String(entry.type || '').toLowerCase();
+    if (type === 'chat') return false;
+
+    const rawQ = String(entry.question || '').trim();
+    const rawTitle = String(entry.title || '').trim();
+    const candidate = rawQ.length >= 8 ? rawQ : rawTitle;
+    if (candidate.length < 8) return false;
+
+    const clean = candidate.replace(/\s+/g, ' ').slice(0, 140);
+    let cat = 'Contesto';
+    if (type === 'sogno' || type === 'messaggi' || type === 'dominio') cat = 'Contesto';
+    else if (type === 'tarocchi' || type === 'sibilla' || type === 'albero' || type === 'pipeline' || type === 'tattica') cat = 'Obiettivo';
+
+    const saved = addItem(clean, cat);
+    if (saved && document.getElementById('memoryItemsList')) renderPanel();
     return saved;
   }
 
@@ -244,6 +288,7 @@
     getCount,
     buildPromptBlock,
     maybeCaptureFromChat,
+    learnFromEntry,
     learnFromHistory,
     learnFromOutcome,
     ensurePanel,

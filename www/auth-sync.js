@@ -199,6 +199,7 @@
     };
     const updated = [item, ...list].slice(0, 50);
     persistSet(STORAGE_HISTORY_LIST, JSON.stringify(updated));
+    try { global.NescMemory?.learnFromEntry?.(item); } catch (_) {}
     return updated;
   }
 

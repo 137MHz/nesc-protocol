@@ -306,6 +306,12 @@ Regole ferree:
     document.getElementById('btnOverviewOracle')?.addEventListener('click', (e) => {
       toggleOverview('oracleNarrative', 'oracleOverviewPlayer', e.currentTarget, 'oracolo');
     });
+    document.getElementById('btnOverviewTodayOracle')?.addEventListener('click', (e) => {
+      toggleOverview('oracleTodayNarrative', 'oracleTodayOverviewPlayer', e.currentTarget, 'oracolo_oggi');
+    });
+    document.getElementById('btnOverviewBriefing')?.addEventListener('click', (e) => {
+      toggleOverview('briefingModalBody', 'briefingOverviewPlayer', e.currentTarget, 'briefing');
+    });
     document.getElementById('btnOverviewSynastry')?.addEventListener('click', (e) => {
       toggleOverview('synastryNarrative', 'synastryOverviewPlayer', e.currentTarget, 'sinastria');
     });

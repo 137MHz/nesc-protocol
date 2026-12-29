@@ -139,24 +139,26 @@
     let shapes = '';
     if (layout === 'celtica') {
       // Croce (sinistra) + Pilastro 4 carte (destra)
-      shapes = `
-        <rect x="24" y="16" width="11" height="16" rx="2" fill="${c}" fill-opacity="0.22" stroke="${c}" stroke-width="1.3"/>
-        <rect x="10" y="42" width="11" height="16" rx="2" fill="${c}" fill-opacity="0.22" stroke="${c}" stroke-width="1.3"/>
-        <rect x="24" y="42" width="11" height="16" rx="2" fill="${c}" fill-opacity="0.45" stroke="${c}" stroke-width="1.5"/>
-        <rect x="20" y="45" width="18" height="10" rx="2" fill="#0d101b" stroke="#ff2bd6" stroke-width="1.3"/>
-        <rect x="38" y="42" width="11" height="16" rx="2" fill="${c}" fill-opacity="0.22" stroke="${c}" stroke-width="1.3"/>
-        <rect x="24" y="68" width="11" height="16" rx="2" fill="${c}" fill-opacity="0.22" stroke="${c}" stroke-width="1.3"/>
-        <rect x="64" y="14" width="11" height="15" rx="2" fill="${c}" fill-opacity="0.28" stroke="${c}" stroke-width="1.3"/>
-        <rect x="64" y="33" width="11" height="15" rx="2" fill="${c}" fill-opacity="0.28" stroke="${c}" stroke-width="1.3"/>
-        <rect x="64" y="52" width="11" height="15" rx="2" fill="${c}" fill-opacity="0.28" stroke="${c}" stroke-width="1.3"/>
-        <rect x="64" y="71" width="11" height="15" rx="2" fill="${c}" fill-opacity="0.28" stroke="${c}" stroke-width="1.3"/>
-      `;
+      const celticCards = [
+        [24, 16, 11, 16, 0.22, c, 0],
+        [10, 42, 11, 16, 0.22, c, 1],
+        [24, 42, 11, 16, 0.45, c, 2],
+        [38, 42, 11, 16, 0.22, c, 3],
+        [24, 68, 11, 16, 0.22, c, 4],
+        [64, 14, 11, 15, 0.28, c, 5],
+        [64, 33, 11, 15, 0.28, c, 6],
+        [64, 52, 11, 15, 0.28, c, 7],
+        [64, 71, 11, 15, 0.28, c, 8]
+      ];
+      shapes = celticCards.map(([x, y, w, h, op, col, idx]) =>
+        `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="2" fill="${col}" fill-opacity="${op}" stroke="${col}" stroke-width="${idx === 2 ? '1.5' : '1.3'}" class="nesc-mini-card" style="animation-delay:${(idx * 0.14).toFixed(2)}s"/>`
+      ).join('') + `<rect x="20" y="45" width="18" height="10" rx="2" fill="#0d101b" stroke="#ff2bd6" stroke-width="1.4" class="nesc-mini-cross-card"/>`;
     } else if (layout === 'albero') {
       // Albero 10 Sephiroth
       const pts = [[52,14],[72,26],[32,26],[72,46],[32,46],[52,52],[72,68],[32,68],[52,78],[52,92]];
       shapes = `
-        <path d="M52 14L32 26L72 26L52 14M32 26L32 68L52 78L72 68L72 26M32 26L72 46M72 26L32 46M52 52L52 92" stroke="${c}" stroke-opacity="0.45" stroke-width="1.1" fill="none"/>
-        ${pts.map(([x,y],i) => `<circle cx="${x}" cy="${y}" r="4.5" fill="#0d101b" stroke="${c}" stroke-width="1.5" class="${i===5?'nesc-mini-pulse':''}"/>`).join('')}
+        <path d="M52 14L32 26L72 26L52 14M32 26L32 68L52 78L72 68L72 26M32 26L72 46M72 26L32 46M52 52L52 92" stroke="${c}" stroke-opacity="0.55" stroke-width="1.2" stroke-dasharray="4 4" fill="none" class="nesc-mini-tree-path"/>
+        ${pts.map(([x,y],i) => `<circle cx="${x}" cy="${y}" r="${i===0||i===5||i===9?'4.8':'4.2'}" fill="#0d101b" stroke="${c}" stroke-width="1.5" class="${i===0||i===5||i===9?'nesc-mini-pulse':''}" style="animation-delay:${(i*0.18).toFixed(2)}s"/>`).join('')}
       `;
     } else if (layout === 'p10' || layout === 'p15') {
       const rows = layout === 'p15' ? [5,4,3,2,1] : [4,3,2,1];
@@ -168,20 +170,20 @@
         const startX = 52 - ((cnt * cw + (cnt - 1) * gap) / 2);
         const isApex = r === rows.length - 1;
         return Array.from({ length: cnt }, (_, k) =>
-          `<rect x="${(startX + k * (cw + gap)).toFixed(1)}" y="${y}" width="${cw}" height="${ch}" rx="1.8" fill="${c}" fill-opacity="${isApex ? '0.68' : '0.24'}" stroke="${c}" stroke-width="1.2"/>`
+          `<rect x="${(startX + k * (cw + gap)).toFixed(1)}" y="${y}" width="${cw}" height="${ch}" rx="1.8" fill="${c}" fill-opacity="${isApex ? '0.68' : '0.24'}" stroke="${c}" stroke-width="1.2" class="nesc-mini-pyr-row" style="animation-delay:${(r * 0.22).toFixed(2)}s"/>`
         ).join('');
       }).join('');
     } else if (layout === 'q9') {
       shapes = [0,1,2].map((r) => [0,1,2].map((col) => {
         const x = 22 + col * 21, y = 16 + r * 24;
-        return `<rect x="${x}" y="${y}" width="16" height="20" rx="2.2" fill="${c}" fill-opacity="${r===1&&col===1?'0.55':'0.22'}" stroke="${c}" stroke-width="1.3"/>`;
+        return `<rect x="${x}" y="${y}" width="16" height="20" rx="2.2" fill="${c}" fill-opacity="${r===1&&col===1?'0.55':'0.22'}" stroke="${c}" stroke-width="1.3" class="nesc-mini-q-cell" style="animation-delay:${((r + col) * 0.2).toFixed(2)}s"/>`;
       }).join('')).join('');
     } else {
       // taglio 3 carte a ventaglio
       shapes = `
-        <rect x="18" y="26" width="22" height="34" rx="3" transform="rotate(-12 29 43)" fill="${c}" fill-opacity="0.18" stroke="${c}" stroke-width="1.4"/>
+        <rect x="18" y="26" width="22" height="34" rx="3" transform="rotate(-12 29 43)" fill="${c}" fill-opacity="0.18" stroke="${c}" stroke-width="1.4" class="nesc-mini-fan-l"/>
         <rect x="41" y="20" width="22" height="34" rx="3" fill="#0d101b" stroke="${c}" stroke-width="1.7"/>
-        <rect x="64" y="26" width="22" height="34" rx="3" transform="rotate(12 75 43)" fill="${c}" fill-opacity="0.18" stroke="${c}" stroke-width="1.4"/>
+        <rect x="64" y="26" width="22" height="34" rx="3" transform="rotate(12 75 43)" fill="${c}" fill-opacity="0.18" stroke="${c}" stroke-width="1.4" class="nesc-mini-fan-r"/>
         <circle cx="52" cy="37" r="3.5" fill="${c}" class="nesc-mini-pulse"/>
       `;
     }
@@ -190,16 +192,16 @@
          <text x="80" y="88.5" text-anchor="middle" fill="#eaf6ff" font-size="9.5" font-weight="800" font-family="Roboto Mono, monospace">${esc(badge)}</text>`
       : '';
     return `<svg viewBox="0 0 104 104" aria-hidden="true">
-      <circle cx="52" cy="52" r="44" fill="none" stroke="rgba(255,255,255,0.06)" stroke-dasharray="3 3"/>
+      <circle cx="52" cy="52" r="44" fill="none" stroke="rgba(255,255,255,0.08)" stroke-dasharray="3 3" class="nesc-mini-orbit"/>
       ${shapes}
       ${badgeHtml}
     </svg>`;
   }
   function miniCards(countLabel = '78', color = '#b8a4ff') {
     return `<svg viewBox="0 0 104 104" aria-hidden="true">
-      <circle cx="52" cy="52" r="42" fill="none" stroke="rgba(255,255,255,0.06)" stroke-dasharray="3 3"/>
-      <rect x="20" y="20" width="42" height="62" rx="6" transform="rotate(-10 41 51)" fill="rgba(255,255,255,0.04)" stroke="${esc(color)}" stroke-opacity="0.45" stroke-width="1.6"/>
-      <rect x="40" y="20" width="42" height="62" rx="6" transform="rotate(8 61 51)" fill="#131720" stroke="${esc(color)}" stroke-width="2"/>
+      <circle cx="52" cy="52" r="42" fill="none" stroke="rgba(255,255,255,0.08)" stroke-dasharray="3 3" class="nesc-mini-orbit"/>
+      <rect x="20" y="20" width="42" height="62" rx="6" transform="rotate(-10 41 51)" fill="rgba(255,255,255,0.04)" stroke="${esc(color)}" stroke-opacity="0.45" stroke-width="1.6" class="nesc-mini-fan-l"/>
+      <rect x="40" y="20" width="42" height="62" rx="6" transform="rotate(8 61 51)" fill="#131720" stroke="${esc(color)}" stroke-width="2" class="nesc-mini-fan-r"/>
       <circle cx="72" cy="28" r="3.5" fill="${esc(color)}" class="nesc-mini-pulse"/>
       <text x="61" y="56" text-anchor="middle" fill="#eaf6ff" font-size="14.5" font-weight="800" font-family="Roboto Mono, monospace">${esc(countLabel)}</text>
     </svg>`;

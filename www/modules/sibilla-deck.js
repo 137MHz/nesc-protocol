@@ -758,9 +758,11 @@ ${proto.protocol}`;
     global.NescBridge?.setLameDeckMode?.('sibilla');
     const menuTarocchi = document.getElementById('menu-tarocchi');
     if (menuTarocchi) {
-      menuTarocchi.querySelectorAll('.m3-seg-btn[data-subtab], .m3-seg-btn[data-sibilla-nav]').forEach((b) => {
+      menuTarocchi.querySelectorAll('[data-subtab], [data-sibilla-nav]').forEach((b) => {
         b.classList.toggle('active', b.getAttribute('data-sibilla-nav') === currentSibillaMode);
+        b.classList.toggle('is-active', b.getAttribute('data-sibilla-nav') === currentSibillaMode);
       });
+      document.getElementById('sibillaMainTabs')?.classList.add('hidden');
       menuTarocchi.querySelectorAll('.sub-pane').forEach((pane) => {
         const match = pane.id === 'sub-tar-sibilla';
         pane.classList.toggle('hidden', !match);
@@ -801,29 +803,15 @@ ${proto.protocol}`;
       if (sibFilter) renderSibillaGallery(sibFilter.getAttribute('data-sibilla-filter') || 'all');
     });
 
-    // Sibilla top menu selector (Piramide 10, Piramide 15, Sibilla 369, Quadrato 9)
-    document.querySelectorAll('[data-sibilla-nav]').forEach((btn) => {
-      btn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        const mode = btn.getAttribute('data-sibilla-nav') || 'piramide10';
-        const sibPane = document.getElementById('sub-tar-sibilla');
-        const isAlreadyOpen =
-          btn.classList.contains('active') &&
-          sibPane &&
-          sibPane.classList.contains('active') &&
-          !sibPane.classList.contains('hidden');
-        if (isAlreadyOpen) {
-          sibPane.classList.add('hidden');
-          sibPane.classList.remove('active');
-          btn.classList.remove('active');
-          clearAllCardBoards();
-          global.NescBridge?.haptic?.(45);
-          return;
-        }
-        activateSibillaSpreadPane(mode);
-        global.NescBridge?.haptic?.(45);
-        global.NescBridge?.scrollToPane?.(sibPane);
-      });
+    // Sibilla top menu selector (Piramide 10, Piramide 15, Quadrato 9) tramite delegation
+    document.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-sibilla-nav]');
+      if (!btn) return;
+      const mode = btn.getAttribute('data-sibilla-nav') || 'piramide10';
+      const sibPane = document.getElementById('sub-tar-sibilla');
+      activateSibillaSpreadPane(mode);
+      global.NescBridge?.haptic?.(45);
+      global.NescBridge?.scrollToPane?.(sibPane);
     });
 
     document.getElementById('btnToggleSibillaView')?.addEventListener('click', (e) => {
