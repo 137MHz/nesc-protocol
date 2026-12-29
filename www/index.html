@@ -59,7 +59,7 @@
         ad_storage: 'denied',
         ad_user_data: 'denied',
         ad_personalization: 'denied',
-        analytics_storage: 'denied'
+        analytics_storage: 'granted'
       });
       window.gtag('js', new Date());
       window.gtag('config', MID, {
@@ -68,14 +68,16 @@
         client_storage: 'none'
       });
 
-      var gaScriptLoaded = false;
+      var gaScriptFailed = false;
       try {
         var gs = document.createElement('script');
         gs.async = true;
         gs.src = 'https://www.googletagmanager.com/gtag/js?id=' + MID;
-        gs.onload = function () { gaScriptLoaded = true; };
+        gs.onerror = function () { gaScriptFailed = true; };
         document.head.appendChild(gs);
-      } catch (_) {}
+      } catch (_) {
+        gaScriptFailed = true;
+      }
 
       var sid = Math.floor(Date.now() / 1000);
       var tz = '';
@@ -89,7 +91,7 @@
           var pageLoc = 'https://nesc-protocol.vercel.app/' + clean;
           var pageTitle = 'NESC • ' + clean;
 
-          if (typeof window.gtag === 'function') {
+          if (!gaScriptFailed && typeof window.gtag === 'function') {
             window.gtag('event', 'page_view', {
               page_title: pageTitle,
               page_location: pageLoc,
@@ -97,7 +99,7 @@
               user_timezone: tz,
               user_lang: lang
             });
-            if (gaScriptLoaded) return;
+            return;
           }
 
           var url = 'https://www.google-analytics.com/mp/collect?measurement_id=' + MID + '&api_secret=' + SEC;
