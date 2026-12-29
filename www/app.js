@@ -7,8 +7,8 @@
 (function () {
   'use strict';
 
-  const APP_DISPLAY_VERSION = '1.137.02G';
-  const CACHE_VERSION = 'nesc-m3-v208';
+  const APP_DISPLAY_VERSION = '1.137.03G';
+  const CACHE_VERSION = 'nesc-m3-v209';
 
   function trackNescScreen(screenName) {
     try {
@@ -1614,6 +1614,7 @@
     const T = window.NescTiles;
     if (!T) return;
 
+    const todayCalc = currentProfile && NescEngine.calculateDateNumbers ? NescEngine.calculateDateNumbers(currentProfile, today) : null;
     const statusLabel = score >= 68 ? 'SPINTA' : score < 45 ? 'CAUTELA' : 'REGIME';
     const tiles = [
       T.renderTileCard({
@@ -1691,6 +1692,42 @@
         data: { subtab: 'rad-karmic' },
         chartSvg: T.miniCards('3L', '#ff2bd6'),
         summaryHtml: `Verifica i <strong>numeri karmici attivi</strong> sulla data con stesa rapida a 3 Lame.`
+      }),
+      T.renderTileCard({
+        overline: 'Ciclo Annuale',
+        title: 'Anno Personale',
+        badge: `AP ${todayCalc?.personalYear?.label || '—'}`,
+        accent: '#00f0ff',
+        data: { subtab: 'cal-anno' },
+        chartSvg: T.miniRing(Math.min(100, (Number(todayCalc?.personalYear?.single) || 5) * 11), '#00f0ff', String(todayCalc?.personalYear?.label || 'AP')),
+        summaryHtml: `Tema portante dell'<strong>Anno Personale</strong> corrente o di un anno futuro.`
+      }),
+      T.renderTileCard({
+        overline: 'Onde Biologiche',
+        title: 'Curva Bioritmi',
+        badge: `${score}% Oggi`,
+        accent: '#ff2bd6',
+        data: { subtab: 'cal-bioritmi' },
+        chartSvg: T.miniSparkline([pVal, eVal, mVal, score], '#ff2bd6'),
+        summaryHtml: `Andamento <strong>Fisico, Emotivo e Mentale</strong> sui prossimi giorni.`
+      }),
+      T.renderTileCard({
+        overline: 'Orizzonte Annuale',
+        title: 'Panorama 12 Mesi',
+        badge: '12 Mesi',
+        accent: '#ffc857',
+        data: { subtab: 'cal-anno12' },
+        chartSvg: T.miniBars([6, 8, 5, 9, 7, 6, 8, 7, 9], ['#ffc857', '#39ff88', '#00f0ff', '#39ff88', '#ffc857', '#00f0ff', '#39ff88', '#ffc857', '#39ff88']),
+        summaryHtml: `Mappa sintetica dei <strong>12 Mesi Personali</strong> e dei passaggi chiave.`
+      }),
+      T.renderTileCard({
+        overline: 'Punti di Svolta',
+        title: 'Linea Svolte & Picchi',
+        badge: '4 Picchi',
+        accent: '#39ff88',
+        data: { subtab: 'cal-picchi' },
+        chartSvg: T.miniSparkline([45, 72, 60, 88, 78, 92], '#39ff88'),
+        summaryHtml: `Visualizza i <strong>4 Picchi e le 4 Sfide</strong> lungo la tua linea temporale.`
       })
     ];
 
@@ -3664,10 +3701,6 @@
   }
 
   function handleAndroidBackNavigation() {
-    if ($('nescPinLockOverlay') && !$('nescPinLockOverlay').classList.contains('hidden')) {
-      pushAndroidHistoryGuard('pin-locked');
-      return;
-    }
     if ($('arcanaModal') && !$('arcanaModal').classList.contains('hidden')) {
       $('arcanaModal').classList.add('hidden');
       pushAndroidHistoryGuard('modal-closed');
@@ -7751,6 +7784,21 @@
     if (!document.documentElement.dataset.nescNavDelegated) {
       document.documentElement.dataset.nescNavDelegated = '1';
       document.addEventListener('click', (e) => {
+        const copyTargetBtn = e.target.closest('[data-copy-target]');
+        if (copyTargetBtn) {
+          const targetId = copyTargetBtn.getAttribute('data-copy-target');
+          const txt = targetId ? ($(targetId)?.innerText || '').trim() : '';
+          if (!txt) {
+            showToast('Nessun testo disponibile da copiare.', 'err');
+            return;
+          }
+          if (navigator.clipboard?.writeText) {
+            navigator.clipboard.writeText(txt).then(() => showToast('Responso copiato negli appunti.', 'ok')).catch(() => showToast('Copia non riuscita.', 'err'));
+          } else {
+            showToast('Appunti non disponibili su questo dispositivo.', 'err');
+          }
+          return;
+        }
         const gotoReg = e.target.closest('[data-goto-registro]');
         if (gotoReg) {
           switchMainMenu('registro');
@@ -8554,6 +8602,15 @@
       if (window.NescAuthSync && NescAuthSync.clearAllHistory) NescAuthSync.clearAllHistory();
       renderHistoryList();
       showToast('Cronologia dossier svuotata.', 'ok');
+    });
+
+    $('btnResetPrefsOnly')?.addEventListener('click', () => {
+      if (!confirm('Vuoi ripristinare tutte le preferenze grafiche e vocali ai valori predefiniti?')) return;
+      localStorage.removeItem(STORAGE_APP_PREFS);
+      if (window.NescAuthSync?.persistRemove) window.NescAuthSync.persistRemove(STORAGE_APP_PREFS);
+      loadAppPrefs();
+      applyAppPrefs();
+      showToast('Preferenze ripristinate ai valori predefiniti.', 'ok');
     });
 
     [

@@ -278,7 +278,10 @@
         history: loadLocalHistory(),
         advisors: safeReadJson(STORAGE_PANEL_KEY, null),
         theme: localStorage.getItem(STORAGE_THEME_KEY) || 'dark',
-        morningReminder: safeReadJson(STORAGE_MORNING_REMINDER, null)
+        morningReminder: safeReadJson(STORAGE_MORNING_REMINDER, null),
+        memory: safeReadJson('nesc_user_memory_v1', null),
+        appPrefs: safeReadJson('nesc_app_prefs_v1', null),
+        pitaLogs: safeReadJson('nesc_pita_logs_v1', null)
       },
       null,
       2
@@ -434,11 +437,20 @@
     if (Array.isArray(data.advisors) && data.advisors.length > 0) {
       persistSet(STORAGE_PANEL_KEY, JSON.stringify(data.advisors));
     }
-    if (typeof data.theme === 'string' && /^(dark|light|(?:pixel|cyber|light)-[a-z]+)$/.test(data.theme)) {
+    if (typeof data.theme === 'string' && /^(dark|light|(?:pixel|cyber|light|psy)-[a-z]+)$/.test(data.theme)) {
       persistSet(STORAGE_THEME_KEY, data.theme);
     }
     if (data.morningReminder && typeof data.morningReminder === 'object') {
       persistSet(STORAGE_MORNING_REMINDER, JSON.stringify(data.morningReminder));
+    }
+    if (data.memory && typeof data.memory === 'object') {
+      persistSet('nesc_user_memory_v1', JSON.stringify(data.memory));
+    }
+    if (data.appPrefs && typeof data.appPrefs === 'object') {
+      persistSet('nesc_app_prefs_v1', JSON.stringify(data.appPrefs));
+    }
+    if (Array.isArray(data.pitaLogs)) {
+      persistSet('nesc_pita_logs_v1', JSON.stringify(data.pitaLogs));
     }
     // Non importa/tocca mai la chiave AI: resta esclusivamente scelta dell'utente
     return data;

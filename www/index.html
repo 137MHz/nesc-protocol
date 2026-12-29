@@ -34,7 +34,7 @@
   <script src="views/calendario.js?v=199"></script>
   <script src="views/tarocchi.js?v=206"></script>
   <script src="views/tavolo.js?v=202"></script>
-  <script src="views/impostazioni.js?v=205"></script>
+  <script src="views/impostazioni.js?v=206"></script>
   <script>
     if (window.NescViewLoader) {
       window.NescViewLoader.mount('registro');
@@ -52,11 +52,54 @@
       } catch (_) {
         cid = Date.now() + '.' + Math.floor(Math.random() * 1e9);
       }
+
+      window.dataLayer = window.dataLayer || [];
+      window.gtag = function () { window.dataLayer.push(arguments); };
+      window.gtag('consent', 'default', {
+        ad_storage: 'denied',
+        ad_user_data: 'denied',
+        ad_personalization: 'denied',
+        analytics_storage: 'denied'
+      });
+      window.gtag('js', new Date());
+      window.gtag('config', MID, {
+        send_page_view: false,
+        client_id: cid,
+        client_storage: 'none'
+      });
+
+      var gaScriptLoaded = false;
+      try {
+        var gs = document.createElement('script');
+        gs.async = true;
+        gs.src = 'https://www.googletagmanager.com/gtag/js?id=' + MID;
+        gs.onload = function () { gaScriptLoaded = true; };
+        document.head.appendChild(gs);
+      } catch (_) {}
+
       var sid = Math.floor(Date.now() / 1000);
+      var tz = '';
+      try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (_) {}
+      var lang = (typeof navigator !== 'undefined' && navigator.language) ? navigator.language : '';
+
       window.nescGaTrack = function (screenName) {
         try {
           if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
           var clean = String(screenName || 'registro').replace(/[^a-z0-9/_-]/gi, '');
+          var pageLoc = 'https://nesc-protocol.vercel.app/' + clean;
+          var pageTitle = 'NESC • ' + clean;
+
+          if (typeof window.gtag === 'function') {
+            window.gtag('event', 'page_view', {
+              page_title: pageTitle,
+              page_location: pageLoc,
+              page_path: '/' + clean,
+              user_timezone: tz,
+              user_lang: lang
+            });
+            if (gaScriptLoaded) return;
+          }
+
           var url = 'https://www.google-analytics.com/mp/collect?measurement_id=' + MID + '&api_secret=' + SEC;
           var body = JSON.stringify({
             client_id: cid,
@@ -65,9 +108,11 @@
               params: {
                 session_id: sid,
                 engagement_time_msec: 100,
-                page_title: 'NESC • ' + clean,
-                page_location: 'https://nesc-protocol.vercel.app/' + clean,
-                page_path: '/' + clean
+                page_title: pageTitle,
+                page_location: pageLoc,
+                page_path: '/' + clean,
+                user_timezone: tz,
+                user_lang: lang
               }
             }]
           });
@@ -260,17 +305,6 @@
     </section>
   </main>
 
-  <div id="nescPinLockOverlay" class="m3-sheet-backdrop hidden" role="dialog" aria-modal="true" aria-label="Sblocco PIN NESC" style="z-index:9999;background:rgba(5,6,14,0.96);">
-    <div class="m3-dialog" style="max-width:360px;text-align:center;">
-      <span class="m3-overline">Accesso Protetto</span>
-      <h3 style="margin:0.25rem 0 0.5rem;">Inserisci PIN NESC</h3>
-      <p class="m3-helper-text" style="margin-bottom:0.85rem;">Inserisci il tuo codice a 4 cifre per sbloccare l'app.</p>
-      <input type="password" inputmode="numeric" maxlength="4" id="inputUnlockPin" class="m3-input" placeholder="••••" style="text-align:center;font-size:1.35rem;letter-spacing:0.35rem;margin-bottom:0.65rem;" />
-      <div id="pinUnlockError" class="m3-helper-text hidden" style="color:#ff5c7c;margin-bottom:0.55rem;">PIN non valido.</div>
-      <button type="button" class="m3-btn m3-btn-filled" id="btnUnlockPin" style="width:100%;">Sblocca</button>
-    </div>
-  </div>
-
   <div id="nescToastContainer" class="nesc-toast-container" aria-live="polite"></div>
 
   <div id="nescAudioPlayer" class="nesc-audio-player hidden" role="region" aria-label="Lettore vocale Nesc">
@@ -340,7 +374,7 @@
   <script src="views/calendario.js?v=199"></script>
   <script src="views/tarocchi.js?v=206"></script>
   <script src="views/tavolo.js?v=202"></script>
-  <script src="views/impostazioni.js?v=205"></script>
+  <script src="views/impostazioni.js?v=206"></script>
   <script>
     if (window.NescViewLoader) {
       window.NescViewLoader.mount('registro');
@@ -387,6 +421,6 @@
   <script src="modules/nesc-plus.js?v=196"></script>
   <script src="modules/nesc-memory.js?v=154"></script>
   <script src="modules/audio-overview.js?v=206"></script>
-  <script src="app.js?v=208"></script>
+  <script src="app.js?v=209"></script>
 </body>
 </html>
