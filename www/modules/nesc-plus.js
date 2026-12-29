@@ -11,9 +11,11 @@
   const STORAGE_PIN_KEY = 'nesc_privacy_pin_v1';
   let audioCtx = null;
   let activeOsc = null;
+  let activeOsc2 = null;
   let activeNoise = null;
   let activeGain = null;
   let focusTimerId = null;
+  let focusOscRaf = null;
   let focusRemainingSec = 0;
 
   function escapeHtml(str) {
@@ -84,10 +86,21 @@
       clearInterval(focusTimerId);
       focusTimerId = null;
     }
+    if (focusOscRaf) {
+      cancelAnimationFrame(focusOscRaf);
+      focusOscRaf = null;
+    }
+    const oscHost = document.getElementById('focusAudioOscHost');
+    if (oscHost) {
+      oscHost.classList.add('hidden');
+      oscHost.innerHTML = '';
+    }
     try { activeOsc?.stop(); } catch (_) {}
+    try { activeOsc2?.stop(); } catch (_) {}
     try { activeNoise?.stop(); } catch (_) {}
     try { activeGain?.disconnect(); } catch (_) {}
     activeOsc = null;
+    activeOsc2 = null;
     activeNoise = null;
     activeGain = null;
     focusRemainingSec = 0;
@@ -136,6 +149,29 @@
       noise.connect(gain);
       noise.start();
       activeNoise = noise;
+    } else if (mode === 'alpha10' || mode === 'beta18' || mode === 'theta6') {
+      const cfg = mode === 'alpha10' ? { base: 200, diff: 10 } : mode === 'beta18' ? { base: 220, diff: 18 } : { base: 180, diff: 6 };
+      const oscL = audioCtx.createOscillator();
+      const oscR = audioCtx.createOscillator();
+      oscL.type = 'sine';
+      oscR.type = 'sine';
+      oscL.frequency.setValueAtTime(cfg.base, audioCtx.currentTime);
+      oscR.frequency.setValueAtTime(cfg.base + cfg.diff, audioCtx.currentTime);
+      if (typeof audioCtx.createStereoPanner === 'function') {
+        const panL = audioCtx.createStereoPanner();
+        const panR = audioCtx.createStereoPanner();
+        panL.pan.value = -0.85;
+        panR.pan.value = 0.85;
+        oscL.connect(panL).connect(gain);
+        oscR.connect(panR).connect(gain);
+      } else {
+        oscL.connect(gain);
+        oscR.connect(gain);
+      }
+      oscL.start();
+      oscR.start();
+      activeOsc = oscL;
+      activeOsc2 = oscR;
     } else {
       const freq = mode === '528' ? 528 : 432;
       const osc = audioCtx.createOscillator();
@@ -144,6 +180,35 @@
       osc.connect(gain);
       osc.start();
       activeOsc = osc;
+    }
+
+    const oscHost = document.getElementById('focusAudioOscHost');
+    if (oscHost) {
+      const colMap = { '432': '#00f0ff', '528': '#39ff88', pink: '#ff7ae5', alpha10: '#b8a4ff', beta18: '#ffc857', theta6: '#ff2bd6' };
+      const col = colMap[mode] || '#00f0ff';
+      const waveFreq = mode === 'beta18' ? 0.09 : mode === 'theta6' ? 0.03 : mode === 'pink' ? 0.065 : 0.05;
+      oscHost.classList.remove('hidden');
+      oscHost.innerHTML = `
+        <svg viewBox="0 0 300 44" style="width:100%;height:44px;border-radius:10px;background:rgba(6,8,16,0.55);border:1px solid var(--md-outline-variant);">
+          <line x1="0" y1="22" x2="300" y2="22" stroke="rgba(255,255,255,0.1)" stroke-width="1" />
+          <path id="focusOscPath" d="M 0 22 L 300 22" fill="none" stroke="${col}" stroke-width="2" />
+        </svg>
+      `;
+      let phase = 0;
+      const animOsc = () => {
+        const pathEl = document.getElementById('focusOscPath');
+        if (!pathEl) return;
+        phase += 0.14;
+        const pts = [];
+        for (let x = 0; x <= 300; x += 6) {
+          const jitter = mode === 'pink' ? (Math.sin(x * 0.21 + phase * 1.7) * 4) : 0;
+          const y = 22 + Math.sin(x * waveFreq + phase) * 13 + jitter;
+          pts.push(`${x === 0 ? 'M' : 'L'} ${x} ${y.toFixed(1)}`);
+        }
+        pathEl.setAttribute('d', pts.join(' '));
+        focusOscRaf = requestAnimationFrame(animOsc);
+      };
+      focusOscRaf = requestAnimationFrame(animOsc);
     }
 
     focusRemainingSec = mins * 60;

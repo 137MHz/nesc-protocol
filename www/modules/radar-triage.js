@@ -204,14 +204,25 @@
     const allDebts = [...(scan.allKarmic || [])];
     if (pDebt && !allDebts.includes(String(pDebt))) allDebts.push(`${pDebt} (Pers.)`);
     const hasAlert = allDebts.length > 0;
+    const radCol = hasAlert ? '#ff4d6d' : '#39ff88';
     host.innerHTML = `
-      <div class="bar-btns" style="gap:0.4rem;flex-wrap:wrap;">
-        <span class="m3-badge-tonal">🌐 Universale: ${scan.universalScan.final}</span>
-        ${profCalc ? `<span class="m3-badge-tonal" style="border-color:rgba(0,240,255,0.4);">👤 Giorno Pers.: ${profCalc.personalDay.value}</span>` : ''}
-        <span class="m3-badge-tonal" style="${hasAlert ? 'border-color:rgba(255,77,109,0.55);color:#ff5c7c;' : 'border-color:rgba(57,255,136,0.45);color:#39ff88;'}">
-          ${hasAlert ? `⚠️ Maestri/Debiti: ${escapeHtml(allDebts.join(', '))}` : '✓ Nessun debito karmico'}
-        </span>
-        <span class="m3-badge-tonal">🕒 ${escapeHtml(scan.tacticalWindows)}</span>
+      <div class="m3-surface-box" style="display:flex;align-items:center;gap:0.75rem;flex-wrap:wrap;padding:0.55rem 0.7rem;">
+        <svg viewBox="0 0 64 64" width="54" height="54" style="flex-shrink:0;" aria-label="Radar Karmico">
+          <circle cx="32" cy="32" r="27" fill="none" stroke="${radCol}44" stroke-width="1.2" stroke-dasharray="4 3" class="anim-spin-cw" style="transform-origin:32px 32px;"/>
+          <polygon points="32,9 52,45 12,45" fill="${radCol}16" stroke="${radCol}" stroke-width="1.4"/>
+          <circle cx="32" cy="9" r="3" fill="${radCol}" class="anim-pulse-core"/>
+          <circle cx="52" cy="45" r="3" fill="${radCol}" class="anim-pulse-core"/>
+          <circle cx="12" cy="45" r="3" fill="${radCol}" class="anim-pulse-core"/>
+          <text x="32" y="36" text-anchor="middle" fill="#ffffff" font-size="11" font-weight="800" font-family="Roboto Mono, monospace">${scan.universalScan.final}</text>
+        </svg>
+        <div class="bar-btns" style="gap:0.4rem;flex-wrap:wrap;flex:1;">
+          <span class="m3-badge-tonal">🌐 Universale: ${scan.universalScan.final}</span>
+          ${profCalc ? `<span class="m3-badge-tonal" style="border-color:rgba(0,240,255,0.4);">👤 Giorno Pers.: ${profCalc.personalDay.value}</span>` : ''}
+          <span class="m3-badge-tonal" style="${hasAlert ? 'border-color:rgba(255,77,109,0.55);color:#ff5c7c;' : 'border-color:rgba(57,255,136,0.45);color:#39ff88;'}">
+            ${hasAlert ? `⚠️ Maestri/Debiti: ${escapeHtml(allDebts.join(', '))}` : '✓ Nessun debito karmico'}
+          </span>
+          <span class="m3-badge-tonal">🕒 ${escapeHtml(scan.tacticalWindows)}</span>
+        </div>
       </div>
     `;
   }
@@ -321,6 +332,51 @@
     return scan;
   }
 
+  function renderDreamMandalaViz(tag) {
+    const host = document.getElementById('dreamMandalaViz');
+    if (!host) return;
+    const t = String(tag || '').toLowerCase();
+    const col = /allarme|tensione/.test(t) ? '#ff4d6d' : /fuga/.test(t) ? '#ffc857' : /blocco|controllo/.test(t) ? '#b8a4ff' : '#00f0ff';
+    host.innerHTML = `
+      <div class="m3-surface-box" style="display:flex;align-items:center;gap:0.8rem;border-left:3px solid ${col};padding:0.55rem 0.75rem;">
+        <svg viewBox="0 0 64 64" width="54" height="54" style="flex-shrink:0;" aria-label="Mandala Onirico">
+          <circle cx="32" cy="32" r="27" fill="none" stroke="${col}55" stroke-width="1.2" stroke-dasharray="5 3" class="anim-spin-cw" style="transform-origin:32px 32px;"/>
+          <circle cx="32" cy="32" r="19" fill="none" stroke="${col}" stroke-width="1.2" stroke-dasharray="3 4" class="anim-spin-ccw" style="transform-origin:32px 32px;"/>
+          <ellipse cx="32" cy="32" rx="14" ry="8" fill="${col}22" stroke="${col}" stroke-width="1.4"/>
+          <circle cx="32" cy="32" r="4" fill="${col}" class="anim-pulse-core"/>
+        </svg>
+        <div class="m3-helper-text" style="margin:0;">
+          <strong style="color:${col};">Tono Onirico: ${escapeHtml(tag)}</strong><br/>
+          Decodifica attiva sui simboli e meccaniche di difesa del risveglio.
+        </div>
+      </div>
+    `;
+  }
+
+  function renderMsgTriageViz(msg, ctx) {
+    const host = document.getElementById('msgTriageViz');
+    if (!host) return;
+    const lower = `${ctx || ''} ${msg || ''}`.toLowerCase();
+    let pressure = 35;
+    if (/(subito|urgente|adesso|entro oggi|aspetti|ancora)/i.test(lower)) pressure += 28;
+    if (/(dopo tutto|sempre io|colpa|delus|pensavo che)/i.test(lower)) pressure += 25;
+    if (/(vediamo|forse|poi ci sentiamo|non so|dipende)/i.test(lower)) pressure += 15;
+    pressure = Math.min(95, pressure);
+    const col = pressure >= 70 ? '#ff4d6d' : pressure >= 50 ? '#ffc857' : '#39ff88';
+    const label = pressure >= 70 ? 'Alta pressione / Manipolazione' : pressure >= 50 ? 'Ambiguità / Test perimetro' : 'Tono lineare';
+    host.innerHTML = `
+      <div class="m3-surface-box" style="border-left:3px solid ${col};padding:0.55rem 0.75rem;">
+        <div style="display:flex;justify-content:space-between;font-size:0.78rem;margin-bottom:0.35rem;">
+          <strong style="color:${col};">Sismografo Sottotesto: ${label}</strong>
+          <span style="font-family:'Roboto Mono',monospace;color:${col};">${pressure}%</span>
+        </div>
+        <svg viewBox="0 0 300 26" style="width:100%;height:26px;">
+          <path d="M 0 13 L 40 13 L 55 ${13 - pressure * 0.1} L 70 ${13 + pressure * 0.1} L 85 13 L 140 13 L 155 ${13 - pressure * 0.12} L 170 ${13 + pressure * 0.12} L 185 13 L 300 13" fill="none" stroke="${col}" stroke-width="1.8" class="ch-draw"/>
+        </svg>
+      </div>
+    `;
+  }
+
   function runDreamOffline() {
     const dream = document.getElementById('inputDreamText')?.value.trim() || '';
     const tag = document.getElementById('selectDreamTone')?.value || 'tensione';
@@ -331,6 +387,7 @@
     const outBox = document.getElementById('dreamOutputPanel');
     const outBody = document.getElementById('dreamNarrative');
     if (outBox) outBox.classList.remove('hidden');
+    renderDreamMandalaViz(tag);
     global.NescBridge?.refreshCard('guerra', dream, 'M18', false, 'Radiografia Onirica attiva');
 
     const lower = dream.toLowerCase();
@@ -371,6 +428,7 @@ Traccia entro 24 ore un confine pratico verificabile sulla questione che hai rim
     const outBox = document.getElementById('msgTriageOutputPanel');
     const outBody = document.getElementById('msgTriageNarrative');
     if (outBox) outBox.classList.remove('hidden');
+    renderMsgTriageViz(msg, ctx);
     global.NescBridge?.refreshCard('guerra', `${ctx} ${msg}`, 'M02', false, 'Autopsia sottotesto messaggio');
 
     const lower = msg.toLowerCase();
@@ -534,6 +592,7 @@ Non giustificarti e non scrivere muri di testo. Usa una di queste due risposte s
         return;
       }
       document.getElementById('dreamOutputPanel')?.classList.remove('hidden');
+      renderDreamMandalaViz(tag);
       global.NescBridge?.refreshCard('guerra', dream, 'M18', false, 'Autopsia Onirica AI');
       const sysPrompt = global.NescSessionPrompts.getPrompt('radiografia_onirica', global.NescBridge?.getProfile?.());
       global.NescBridge?.runCustomAi(
@@ -581,6 +640,7 @@ Non giustificarti e non scrivere muri di testo. Usa una di queste due risposte s
         return;
       }
       document.getElementById('msgTriageOutputPanel')?.classList.remove('hidden');
+      renderMsgTriageViz(msg, ctx);
       global.NescBridge?.refreshCard('guerra', `${ctx} ${msg}`, 'M02', false, 'Autopsia sottotesto messaggio');
       const sysPrompt = global.NescSessionPrompts.getPrompt('triage_messaggi', global.NescBridge?.getProfile?.());
       global.NescBridge?.runCustomAi(

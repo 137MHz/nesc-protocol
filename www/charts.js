@@ -215,24 +215,26 @@
   function votes(container, v, titleOrOpts = 'Votazione del Consiglio') {
     if (!v) return;
     const opts = typeof titleOrOpts === 'string' ? { title: titleOrOpts } : (titleOrOpts || {});
-    const title = opts.title || 'Spaccatura e voti del Consiglio Consultivo';
+    const title = opts.title || 'Voti del Consiglio';
     const total = Math.max(1, (v.yes || 0) + (v.cond || 0) + (v.no || 0));
-    const r = 46, circ = 2 * Math.PI * r;
+    const r = 50, circ = 2 * Math.PI * r;
     let off = 0;
     const seg = [[v.yes || 0, C.gr, 'Favorevoli'], [v.cond || 0, C.g, 'Con condizioni'], [v.no || 0, C.r, 'Contrari']].map(([n, col], i) => {
       const len = (circ * n) / total;
-      const s = `<circle cx="70" cy="70" r="${r}" fill="none" stroke="${col}" stroke-width="14" stroke-dasharray="${len.toFixed(1)} ${circ.toFixed(1)}" stroke-dashoffset="${(-off).toFixed(1)}" transform="rotate(-90 70 70)" class="ch-arc" style="--len:${len.toFixed(1)};--d:${(i * 0.25).toFixed(2)}s"/>`;
+      const s = `<circle cx="70" cy="70" r="${r}" fill="none" stroke="${col}" stroke-width="11" stroke-linecap="butt" stroke-dasharray="${len.toFixed(1)} ${circ.toFixed(1)}" stroke-dashoffset="${(-off).toFixed(1)}" transform="rotate(-90 70 70)" class="ch-arc" style="--len:${len.toFixed(1)};--d:${(i * 0.2).toFixed(2)}s"/>`;
       off += len;
       return s;
     }).join('');
     const barsHtml = [[v.yes || 0, C.gr, 'Favorevoli'], [v.cond || 0, C.g, 'Sì con condizioni'], [v.no || 0, C.r, 'Contrari']].map(([n, col, lab], i) => `
-      <div class="ch-vote-row"><span>${lab}</span><div class="ch-vote-track"><div class="ch-vote-fill" style="--w:${((n / total) * 100).toFixed(0)}%;--d:${(0.2 + i * 0.15).toFixed(2)}s;background:${col}"></div></div><b style="color:${col}">${n}</b></div>`).join('');
+      <div class="ch-vote-row"><span>${lab}</span><div class="ch-vote-track"><div class="ch-vote-fill ${n > 0 ? 'is-live' : ''}" style="--w:${((n / total) * 100).toFixed(0)}%;--d:${(0.15 + i * 0.14).toFixed(2)}s;background:${col};color:${col}"></div></div><b style="color:${col}">${n}</b></div>`).join('');
     const svg = `<div class="ch-votes">
       <svg viewBox="0 0 140 140" class="ch-svg ch-donut">
-        <circle cx="70" cy="70" r="${r}" fill="none" stroke="${C.dim}" stroke-width="14"/>
+        <circle cx="70" cy="70" r="62" fill="none" stroke="rgba(0,240,255,0.22)" stroke-width="1.2" stroke-dasharray="4 4" class="anim-spin-cw" style="transform-origin:70px 70px;"/>
+        <circle cx="70" cy="70" r="${r}" fill="none" stroke="${C.dim}" stroke-width="11"/>
+        <circle cx="70" cy="70" r="39" fill="rgba(0,240,255,0.05)" stroke="rgba(255,255,255,0.12)" stroke-width="1" class="anim-pulse-core" style="transform-origin:70px 70px;"/>
         <g class="ch-glitch-layer">${seg}</g>
-        <text x="70" y="68" text-anchor="middle" class="ch-gauge-num" fill="${C.w}">${total}</text>
-        <text x="70" y="84" text-anchor="middle" class="ch-label">consiglieri</text>
+        <text x="70" y="69" text-anchor="middle" fill="${C.w}" font-size="22" font-weight="800" font-family="Roboto Mono, monospace">${total}</text>
+        <text x="70" y="84" text-anchor="middle" fill="#a2acc0" font-size="8.5" font-weight="700" letter-spacing="1.2" font-family="Roboto Mono, monospace">VOTI</text>
       </svg>
       <div class="ch-vote-bars">${barsHtml}</div>
     </div>`;

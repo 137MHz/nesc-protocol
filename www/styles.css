@@ -953,7 +953,7 @@ h1, h2, h3, .brand-title, .drawer-subject-name, .subject-name {
 }
 .ch-vote-row {
   display: grid;
-  grid-template-columns: 108px 1fr 24px;
+  grid-template-columns: 122px 1fr 22px;
   align-items: center;
   gap: 0.55rem;
   font-family: 'Roboto Mono', monospace;
@@ -971,6 +971,15 @@ h1, h2, h3, .brand-title, .drawer-subject-name, .subject-name {
   width: 0;
   border-radius: 999px;
   animation: chVoteBarFill 0.75s cubic-bezier(0.22, 1, 0.36, 1) var(--d, 0.15s) forwards;
+}
+.ch-vote-fill.is-live {
+  animation:
+    chVoteBarFill 0.75s cubic-bezier(0.22, 1, 0.36, 1) var(--d, 0.15s) forwards,
+    chVoteBarGlow 2.4s ease-in-out 1s infinite;
+}
+@keyframes chVoteBarGlow {
+  0%, 100% { filter: brightness(1); box-shadow: 0 0 0 transparent; }
+  50% { filter: brightness(1.22); box-shadow: 0 0 10px currentColor; }
 }
 @keyframes chVoteBarFill {
   to { width: var(--w, 0%); }

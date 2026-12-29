@@ -7,8 +7,8 @@
 (function () {
   'use strict';
 
-  const APP_DISPLAY_VERSION = '1.137.01F';
-  const CACHE_VERSION = 'nesc-m3-v159';
+  const APP_DISPLAY_VERSION = '1.137.01G';
+  const CACHE_VERSION = 'nesc-m3-v204';
 
   function trackNescScreen(screenName) {
     try {
@@ -2288,8 +2288,50 @@
       badge.style.color = alignment.level === 'green' ? 'var(--md-tertiary)' : alignment.level === 'red' ? '#ff4d6d' : '';
     }
 
-    if ($('moonCardArt') && window.NescTarotArt?.renderMoonCardSvg) {
-      $('moonCardArt').innerHTML = NescTarotArt.renderMoonCardSvg(moon);
+    if ($('moonCardArt')) {
+      const R = 50;
+      const cx = 90, cy = 90;
+      const illum = Math.max(0, Math.min(100, Number(moon.illumination) || 0)) / 100;
+      const rx = Math.max(0.5, Math.abs(1 - 2 * illum) * R);
+      let litPath = '';
+      if (illum <= 0.02) {
+        litPath = '';
+      } else if (illum >= 0.98) {
+        litPath = `<circle cx="${cx}" cy="${cy}" r="${R}" fill="url(#nescMoonLitGrad)" />`;
+      } else if (moon.isWaxing) {
+        const sweep2 = illum >= 0.5 ? 1 : 0;
+        litPath = `<path d="M ${cx} ${cy - R} A ${R} ${R} 0 0 1 ${cx} ${cy + R} A ${rx.toFixed(2)} ${R} 0 0 ${sweep2} ${cx} ${cy - R} Z" fill="url(#nescMoonLitGrad)" />`;
+      } else {
+        const sweep2 = illum >= 0.5 ? 0 : 1;
+        litPath = `<path d="M ${cx} ${cy - R} A ${R} ${R} 0 0 0 ${cx} ${cy + R} A ${rx.toFixed(2)} ${R} 0 0 ${sweep2} ${cx} ${cy - R} Z" fill="url(#nescMoonLitGrad)" />`;
+      }
+      const auraCol = moon.isWaxing ? '#00f0ff' : '#b8a4ff';
+      $('moonCardArt').innerHTML = `
+        <svg viewBox="0 0 180 180" style="width:100%;height:auto;display:block;overflow:visible;" aria-label="Luna animata">
+          <defs>
+            <radialGradient id="nescMoonLitGrad" cx="35%" cy="35%" r="70%">
+              <stop offset="0%" stop-color="#fff8dc"/>
+              <stop offset="55%" stop-color="#ffc857"/>
+              <stop offset="100%" stop-color="${auraCol}"/>
+            </radialGradient>
+            <clipPath id="nescMoonClip">
+              <circle cx="${cx}" cy="${cy}" r="${R}"/>
+            </clipPath>
+          </defs>
+          <circle cx="${cx}" cy="${cy}" r="76" fill="none" stroke="${auraCol}44" stroke-width="1.2" stroke-dasharray="5 4" class="anim-spin-cw" style="transform-origin:${cx}px ${cy}px;"/>
+          <circle cx="${cx}" cy="${cy}" r="64" fill="none" stroke="rgba(255,200,87,0.28)" stroke-width="1" stroke-dasharray="2 6" class="anim-spin-ccw" style="transform-origin:${cx}px ${cy}px;"/>
+          <circle cx="${cx}" cy="${cy}" r="56" fill="${auraCol}14" class="anim-pulse-core" style="transform-origin:${cx}px ${cy}px;"/>
+          <circle cx="${cx}" cy="${cy}" r="${R}" fill="#0d111d" stroke="${auraCol}" stroke-width="1.6"/>
+          <g clip-path="url(#nescMoonClip)">
+            ${litPath}
+            <circle cx="74" cy="74" r="7" fill="rgba(10,14,26,0.18)"/>
+            <circle cx="108" cy="102" r="9" fill="rgba(10,14,26,0.16)"/>
+            <circle cx="84" cy="114" r="4.5" fill="rgba(10,14,26,0.18)"/>
+          </g>
+          <rect x="64" y="152" width="52" height="20" rx="10" fill="var(--md-surface-container)" stroke="${auraCol}" stroke-width="1.2"/>
+          <text x="90" y="165.5" text-anchor="middle" fill="#ffffff" font-size="10.5" font-weight="700" font-family="Roboto Mono, monospace">${moon.illumination}%</text>
+        </svg>
+      `;
     }
     if ($('moonModalArt') && window.NescTarotArt?.renderMoonCardSvg) {
       $('moonModalArt').innerHTML = NescTarotArt.renderMoonCardSvg(moon);
@@ -2761,7 +2803,6 @@
         badge: `${profilesCount} Profili`,
         accent: '#39ff88',
         data: { subtab: 'sys-dati' },
-        quickAction: { action: 'export-backup', label: '💾 Backup .json' },
         chartSvg: T.miniCards(String(profilesCount), '#39ff88'),
         summaryHtml: `Gestisci i <strong>profili salvati</strong>, esportazione e ripristino dati.`
       }),
@@ -5988,9 +6029,27 @@
   }
 
   function renderPanelReviewVisual(res, isAiGenerated = false) {
+    const sigilsHost = $('panelAdvisorsSigilsHost');
+    if (sigilsHost && Array.isArray(res?.cards)) {
+      const itemsHtml = res.cards.map((c) => {
+        const col = c.vote === 'yes' ? '#39ff88' : c.vote === 'no' ? '#ff4d6d' : '#ffc857';
+        const lbl = c.vote === 'yes' ? 'SÌ' : c.vote === 'no' ? 'NO' : 'COND.';
+        return `
+          <div style="display:flex;flex-direction:column;align-items:center;gap:0.25rem;min-width:66px;flex:1;">
+            <svg viewBox="0 0 48 48" width="46" height="46" aria-hidden="true">
+              <circle cx="24" cy="24" r="19" fill="none" stroke="${col}" stroke-width="1.4" stroke-dasharray="5 3" class="anim-spin-cw"/>
+              <circle cx="24" cy="24" r="12" fill="${col}22" stroke="${col}" stroke-width="1.5" class="anim-pulse-core"/>
+              <text x="24" y="27" text-anchor="middle" fill="${col}" font-size="8.5" font-weight="800" font-family="Roboto Mono, monospace">${lbl}</text>
+            </svg>
+            <span style="font-size:0.72rem;text-align:center;line-height:1.15;opacity:0.9;">${escapeHtml(c.advisor?.name || '')}</span>
+          </div>
+        `;
+      }).join('');
+      sigilsHost.innerHTML = `<div class="m3-surface-box" style="display:flex;justify-content:space-between;gap:0.4rem;flex-wrap:wrap;padding:0.6rem;">${itemsHtml}</div>`;
+    }
     if (window.NescCharts && $('inlinePanelVotesChart') && res.votes) {
       NescCharts.votes($('inlinePanelVotesChart'), res.votes, {
-        title: isAiGenerated ? 'Spaccatura & Voti del Consiglio (Nesc AI)' : 'Spaccatura & Voti del Consiglio'
+        title: isAiGenerated ? 'Voti del Consiglio (Nesc AI)' : 'Voti del Consiglio'
       });
     }
     renderPanelReviewVisualInto($('panelReviewOutput'), res, isAiGenerated);
@@ -6415,6 +6474,31 @@
       { label: 'Maturità (2ª Metà)', obj: maturityNum }
     ];
 
+    const sigilHost = $('registroPilastriSigil');
+    if (sigilHost) {
+      sigilHost.innerHTML = `
+        <div class="m3-surface-box" style="display:flex;align-items:center;gap:0.85rem;flex-wrap:wrap;padding:0.65rem 0.85rem;">
+          <svg viewBox="0 0 120 120" width="96" height="96" style="flex-shrink:0;" aria-label="Sigillo 4 Pilastri">
+            <circle cx="60" cy="60" r="52" fill="none" stroke="rgba(0,240,255,0.22)" stroke-width="1.2" stroke-dasharray="4 4" class="anim-spin-cw" style="transform-origin:60px 60px;"/>
+            <polygon points="60,12 108,60 60,108 12,60" fill="rgba(0,240,255,0.06)" stroke="#00f0ff" stroke-width="1.5"/>
+            <line x1="60" y1="12" x2="60" y2="108" stroke="rgba(255,43,214,0.35)" stroke-width="1"/>
+            <line x1="12" y1="60" x2="108" y2="60" stroke="rgba(255,43,214,0.35)" stroke-width="1"/>
+            <circle cx="60" cy="60" r="15" fill="rgba(57,255,136,0.16)" stroke="#39ff88" stroke-width="1.5" class="anim-pulse-core" style="transform-origin:60px 60px;"/>
+            <text x="60" y="64" text-anchor="middle" fill="#ffffff" font-size="11" font-weight="800" font-family="Roboto Mono, monospace">${escapeHtml(profile.lifePath.label)}</text>
+            <text x="60" y="9" text-anchor="middle" fill="#00f0ff" font-size="7.5" font-weight="700">CAM ${escapeHtml(profile.lifePath.label)}</text>
+            <text x="108" y="55" text-anchor="end" fill="#ffc857" font-size="7.5" font-weight="700">ESP ${escapeHtml(profile.nameData.expression.label)}</text>
+            <text x="60" y="117" text-anchor="middle" fill="#ff2bd6" font-size="7.5" font-weight="700">ANI ${escapeHtml(profile.nameData.soul.label)}</text>
+            <text x="12" y="55" text-anchor="start" fill="#b8a4ff" font-size="7.5" font-weight="700">PER ${escapeHtml(profile.nameData.personality.label)}</text>
+          </svg>
+          <div class="m3-helper-text" style="flex:1;margin:0;line-height:1.45;">
+            <strong>Sigillo dei 4 Pilastri</strong><br/>
+            Asse verticale: <strong>Cammino (${escapeHtml(profile.lifePath.label)})</strong> ↔ <strong>Anima (${escapeHtml(profile.nameData.soul.label)})</strong><br/>
+            Asse orizzontale: <strong>Espressione (${escapeHtml(profile.nameData.expression.label)})</strong> ↔ <strong>Personalità (${escapeHtml(profile.nameData.personality.label)})</strong>
+          </div>
+        </div>
+      `;
+    }
+
     $('coreNumbersGrid').innerHTML = cards
       .map((c) => {
         const debt = c.obj.karmicDebt;
@@ -6677,6 +6761,31 @@
     lastDayReading = { dateStr, quickIds, ...res };
     const c = res.calc;
 
+    const ringHost = $('dayEnergyRingHost');
+    if (ringHost) {
+      const ax = NescEngine.scoreDateAxes ? NescEngine.scoreDateAxes(currentProfile, dateStr) : null;
+      const pct = ax ? Math.round(ax.axes.reduce((a, b) => a + b, 0) / 5) : 60;
+      const moon = NescEngine.calculateMoonPhase ? NescEngine.calculateMoonPhase(dateStr) : null;
+      const col = c.personalDay.karmicDebt ? '#ff4d6d' : pct >= 66 ? '#39ff88' : pct < 48 ? '#ff4d6d' : '#00f0ff';
+      const circ = 2 * Math.PI * 36;
+      const offset = circ * (1 - pct / 100);
+      ringHost.innerHTML = `
+        <div class="m3-surface-box" style="display:flex;align-items:center;gap:0.9rem;flex-wrap:wrap;border-left:3px solid ${col};">
+          <svg viewBox="0 0 92 92" width="84" height="84" style="flex-shrink:0;" aria-label="Energia del giorno">
+            <circle cx="46" cy="46" r="42" fill="none" stroke="${col}44" stroke-width="1" stroke-dasharray="4 4" class="anim-spin-cw"/>
+            <circle cx="46" cy="46" r="36" fill="none" stroke="rgba(255,255,255,0.09)" stroke-width="6"/>
+            <circle cx="46" cy="46" r="36" fill="none" stroke="${col}" stroke-width="6" stroke-linecap="round" stroke-dasharray="${circ.toFixed(1)}" stroke-dashoffset="${offset.toFixed(1)}" transform="rotate(-90 46 46)"/>
+            <text x="46" y="49" text-anchor="middle" fill="#ffffff" font-size="16" font-weight="800" font-family="Roboto Mono, monospace">${pct}%</text>
+            <text x="46" y="62" text-anchor="middle" fill="${col}" font-size="7.5" font-weight="700">ENERGIA</text>
+          </svg>
+          <div class="m3-helper-text" style="flex:1;margin:0;line-height:1.5;">
+            <strong style="font-size:0.92rem;color:${col};">${escapeHtml(c.dateIt)} • Giorno Personale ${c.personalDay.value}</strong>${c.personalDay.karmicDebt ? ` <span style="color:#ff4d6d;">(⚠️ Debito ${c.personalDay.karmicDebt})</span>` : ''}<br/>
+            Universale: <strong>${c.universalDay.value}</strong> • Mese Pers.: <strong>${c.personalMonth.value}</strong>${moon ? ` • 🌙 ${escapeHtml(moon.phaseName)} (${moon.illumination}%)` : ''}
+          </div>
+        </div>
+      `;
+    }
+
     if (window.NescCharts) {
       NescCharts.gauges($('dayNumbersStrip'), buildDayGaugeItems(c, currentProfile), `Telemetria Vibrazioni (${c.dateIt})`);
     }
@@ -6724,6 +6833,7 @@
       const pikVal = c.activePhase?.pinnacle?.num?.value ?? '—';
       const sfVal = c.activePhase?.challenge?.value ?? '—';
       const now = new Date();
+      let bdayPct = 100;
       let bdayBarHtml = '';
       if (year === now.getFullYear()) {
         const prevBday = new Date(now.getFullYear(), currentProfile.birth.month - 1, currentProfile.birth.day);
@@ -6731,7 +6841,7 @@
         const nextBday = new Date(prevBday.getFullYear() + 1, prevBday.getMonth(), prevBday.getDate());
         const totalMs = Math.max(1, nextBday - prevBday);
         const elapsedMs = Math.max(0, now - prevBday);
-        const pct = Math.min(100, Math.max(1, Math.round((elapsedMs / totalMs) * 100)));
+        bdayPct = Math.min(100, Math.max(1, Math.round((elapsedMs / totalMs) * 100)));
         const daysLeft = Math.max(0, Math.ceil((nextBday - now) / 86400000));
         bdayBarHtml = `
           <div style="margin-top:0.55rem;padding-top:0.5rem;border-top:1px solid var(--md-outline-variant);">
@@ -6740,21 +6850,33 @@
               <span>Mancano <strong>${daysLeft} giorni</strong> al cambio</span>
             </div>
             <div style="height:5px;border-radius:999px;background:rgba(255,255,255,0.08);overflow:hidden;">
-              <div style="height:100%;width:${pct}%;background:var(--glitch-cyan);"></div>
+              <div style="height:100%;width:${bdayPct}%;background:var(--glitch-cyan);"></div>
             </div>
           </div>
         `;
       }
+      const circY = 2 * Math.PI * 34;
+      const offY = circY * (1 - bdayPct / 100);
       stripHost.innerHTML = `
         <div class="m3-surface-box">
-          <div class="bar-btns" style="gap:0.4rem;flex-wrap:wrap;margin-bottom:0.5rem;">
-            <span class="m3-badge-tonal" style="border-color:rgba(0,240,255,0.45);color:var(--glitch-cyan);">AP ${pyVal}</span>
-            ${pyArcana ? `<button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnYearArcanaCard">🃏 ${escapeHtml(pyArcana)}</button>` : ''}
-            <span class="m3-badge-tonal">Ciclo: ${cycVal}</span>
-            <span class="m3-badge-tonal">Picco: ${pikVal}</span>
-            <span class="m3-badge-tonal">Sfida: ${sfVal}</span>
+          <div style="display:flex;align-items:center;gap:0.85rem;flex-wrap:wrap;margin-bottom:0.55rem;">
+            <svg viewBox="0 0 92 92" width="84" height="84" style="flex-shrink:0;" aria-label="Anello Anno Personale">
+              <circle cx="46" cy="46" r="41" fill="none" stroke="rgba(0,240,255,0.22)" stroke-width="1" stroke-dasharray="4 4" class="anim-spin-cw" style="transform-origin:46px 46px;"/>
+              <circle cx="46" cy="46" r="34" fill="none" stroke="rgba(255,255,255,0.09)" stroke-width="6"/>
+              <circle cx="46" cy="46" r="34" fill="none" stroke="#00f0ff" stroke-width="6" stroke-linecap="round" stroke-dasharray="${circY.toFixed(1)}" stroke-dashoffset="${offY.toFixed(1)}" transform="rotate(-90 46 46)"/>
+              <text x="46" y="49" text-anchor="middle" fill="#ffffff" font-size="18" font-weight="800" font-family="Roboto Mono, monospace">${pyVal}</text>
+              <text x="46" y="61" text-anchor="middle" fill="#00f0ff" font-size="7.5" font-weight="700">AP</text>
+            </svg>
+            <div style="flex:1;">
+              <div class="bar-btns" style="gap:0.4rem;flex-wrap:wrap;margin-bottom:0.45rem;">
+                ${pyArcana ? `<button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnYearArcanaCard">🃏 ${escapeHtml(pyArcana)}</button>` : ''}
+                <span class="m3-badge-tonal">Ciclo: ${cycVal}</span>
+                <span class="m3-badge-tonal">Picco: ${pikVal}</span>
+                <span class="m3-badge-tonal">Sfida: ${sfVal}</span>
+              </div>
+              <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm" id="btnYearToAnno12">📅 Vedi i 12 Mesi del ${year}</button>
+            </div>
           </div>
-          <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm" id="btnYearToAnno12">📅 Vedi i 12 Mesi del ${year}</button>
           ${bdayBarHtml}
         </div>
       `;
@@ -7425,8 +7547,6 @@
               $('btnLameDetailBack')?.addEventListener('click', () => { setLameDeckMode('none'); try { resetCardBoardsOnNavigation(''); } catch (_) {} });
             }
             setTimeout(() => $('btnDrawSibilla')?.click(), 90);
-          } else if (act === 'export-backup') {
-            $('btnExportBackup')?.click();
           }
           return;
         }
@@ -9201,6 +9321,28 @@
       list.map((p) => `<option value="${escapeHtml(p.id)}">${escapeHtml(p.fullName)} (${escapeHtml(p.birthDateStr.split('-').reverse().join('/'))})</option>`).join('');
   }
 
+  function renderSynastryOrbitViz(profA, profB, res) {
+    const host = $('synastryOrbitViz');
+    if (!host || !profA || !profB || !res) return;
+    const score = Number(res.score) || 55;
+    const col = score >= 68 ? '#39ff88' : score < 48 ? '#ff4d6d' : '#ffc857';
+    const sep = Math.round(((100 - score) / 100) * 34) + 12;
+    const cxA = 120 - sep;
+    const cxB = 120 + sep;
+    host.innerHTML = `
+      <div class="m3-surface-box" style="width:100%;display:flex;flex-direction:column;align-items:center;gap:0.35rem;border-color:${col}55;">
+        <svg viewBox="0 0 240 120" width="236" height="118" style="max-width:100%;" aria-label="Sigillo Sinastria">
+          <circle cx="${cxA}" cy="60" r="42" fill="rgba(0,240,255,0.10)" stroke="#00f0ff" stroke-width="1.6" stroke-dasharray="5 3" class="anim-spin-cw" style="transform-origin:${cxA}px 60px;"/>
+          <circle cx="${cxB}" cy="60" r="42" fill="rgba(255,43,214,0.10)" stroke="#ff2bd6" stroke-width="1.6" stroke-dasharray="5 3" class="anim-spin-ccw" style="transform-origin:${cxB}px 60px;"/>
+          <circle cx="120" cy="60" r="19" fill="${col}28" stroke="${col}" stroke-width="1.8" class="anim-pulse-core"/>
+          <text x="120" y="64" text-anchor="middle" fill="#ffffff" font-size="13" font-weight="800" font-family="Roboto Mono, monospace">${score}%</text>
+          <text x="${cxA}" y="114" text-anchor="middle" fill="#00f0ff" font-size="9" font-weight="700">${escapeHtml(profA.callName.slice(0, 12))}</text>
+          <text x="${cxB}" y="114" text-anchor="middle" fill="#ff2bd6" font-size="9" font-weight="700">${escapeHtml(profB.callName.slice(0, 12))}</text>
+        </svg>
+      </div>
+    `;
+  }
+
   function runSynastryLocal() {
     const errEl = $('synastryError');
     if (errEl) errEl.classList.add('hidden');
@@ -9216,6 +9358,7 @@
     try {
       const profB = NescEngine.buildProfile(nameB, dateB, '');
       const res = NescEngine.buildSynastryAnalysis(currentProfile, profB, todayIso());
+      renderSynastryOrbitViz(currentProfile, profB, res);
       renderNescBlocks($('synastryNarrative'), res.blocks);
       $('synastryOutputPanel')?.classList.remove('hidden');
       setActiveCase('Incrocio a Due', `${currentProfile.callName} vs ${profB.callName}`, res.plainText);
@@ -9699,6 +9842,7 @@
       $('synastryError')?.classList.add('hidden');
       $('synastryOutputPanel')?.classList.remove('hidden');
       const baseRes = NescEngine.buildSynastryAnalysis(currentProfile, profB, todayIso());
+      renderSynastryOrbitViz(currentProfile, profB, baseRes);
       triggerAiPanel(
         e.currentTarget,
         $('synastryNarrative'),
@@ -10078,36 +10222,356 @@
       window.NescPitagoricaMap?.refresh?.();
     });
 
-    let olisticaBreathTimer = null;
+    let olisticaBreathRaf = null;
+    let tratakaTimer = null;
+    let burnoutTimer = null;
+
+    const stopOlisticaBreath = (completed = false) => {
+      if (olisticaBreathRaf) {
+        cancelAnimationFrame(olisticaBreathRaf);
+        olisticaBreathRaf = null;
+      }
+      const b = $('btnStartOlisticaBreath');
+      if (b) b.textContent = '▶ Reset 60s';
+      const v = $('olisticaBreathViz');
+      if (v) { v.classList.add('hidden'); v.innerHTML = ''; }
+      const s = $('olisticaBreathStatus');
+      if (s) {
+        s.textContent = completed
+          ? '✓ Reset 60s completato. Sistema nervoso stabilizzato.'
+          : 'Inspira 4s • Trattieni 4s • Espira 4s • Pausa 4s';
+      }
+    };
+
+    const stopOlisticaTrataka = () => {
+      if (tratakaTimer) {
+        clearInterval(tratakaTimer);
+        tratakaTimer = null;
+      }
+      const b = $('btnStartOlisticaTrataka');
+      if (b) b.textContent = '👁️ Punto Fisso 45s';
+      const h = $('olisticaTratakaViz');
+      if (h) { h.classList.add('hidden'); h.innerHTML = ''; }
+    };
+
+    const stopOlisticaBurnout = () => {
+      if (burnoutTimer) {
+        clearInterval(burnoutTimer);
+        burnoutTimer = null;
+      }
+      const b = $('btnStartOlisticaBurnout');
+      if (b) b.textContent = '⚡ Anti-Burnout 3m';
+      const h = $('olisticaBurnoutViz');
+      if (h) { h.classList.add('hidden'); h.innerHTML = ''; }
+    };
+
     $('btnStartOlisticaBreath')?.addEventListener('click', (e) => {
       const btn = e.currentTarget;
       const statusEl = $('olisticaBreathStatus');
-      if (olisticaBreathTimer) {
-        clearInterval(olisticaBreathTimer);
-        olisticaBreathTimer = null;
-        btn.textContent = '▶ Avvia Reset 60s';
-        if (statusEl) statusEl.textContent = 'Inspira 4s • Trattieni 4s • Espira 4s • Pausa 4s';
+      const vizEl = $('olisticaBreathViz');
+      if (olisticaBreathRaf) {
+        stopOlisticaBreath(false);
         return;
       }
-      let secLeft = 60;
-      const phases = ['🌬️ Inspira lento', '⏸️ Trattieni', '😮‍💨 Espira lento', '⏸️ Pausa vuota'];
-      const tick = () => {
-        if (secLeft <= 0) {
-          clearInterval(olisticaBreathTimer);
-          olisticaBreathTimer = null;
-          btn.textContent = '▶ Avvia Reset 60s';
-          if (statusEl) statusEl.textContent = '✓ Reset 60s completato. Sistema nervoso stabilizzato.';
+      stopOlisticaTrataka();
+      stopOlisticaBurnout();
+
+      if (vizEl) {
+        vizEl.classList.remove('hidden');
+        vizEl.innerHTML = `
+          <svg viewBox="0 0 200 200" width="206" height="206" style="max-width:100%;user-select:none;" aria-label="Sigillo respiratorio 4-4-4-4">
+            <rect x="30" y="30" width="140" height="140" rx="12" fill="rgba(6,8,16,0.55)" stroke="rgba(255,255,255,0.16)" stroke-width="1.5" />
+            <text x="100" y="20" text-anchor="middle" fill="#ffc857" font-size="8.5" font-family="Roboto Mono, monospace">TRATTIENI →</text>
+            <text x="100" y="190" text-anchor="middle" fill="#8b95a8" font-size="8.5" font-family="Roboto Mono, monospace">← PAUSA</text>
+            <text x="16" y="100" text-anchor="middle" fill="#00f0ff" font-size="8.5" font-family="Roboto Mono, monospace" transform="rotate(-90 16 100)">INSPIRA →</text>
+            <text x="184" y="100" text-anchor="middle" fill="#ff2bd6" font-size="8.5" font-family="Roboto Mono, monospace" transform="rotate(90 184 100)">ESPIRA →</text>
+            <circle id="breathSigilOuter" cx="100" cy="100" r="24" fill="rgba(0,240,255,0.14)" stroke="#00f0ff" stroke-width="2" />
+            <polygon id="breathSigilDiamond" points="100,76 124,100 100,124 76,100" fill="none" stroke="#00f0ff" stroke-width="1.2" opacity="0.7" />
+            <text id="breathCenterNum" x="100" y="106" text-anchor="middle" fill="#ffffff" font-size="24" font-weight="800" font-family="Roboto Mono, monospace">4</text>
+            <circle id="breathBoxDot" cx="30" cy="170" r="6" fill="#00f0ff" stroke="#ffffff" stroke-width="1.5" />
+          </svg>
+          <div style="width:100%;max-width:240px;">
+            <div style="display:flex;justify-content:space-between;font-size:0.74rem;margin-bottom:0.25rem;">
+              <span id="breathPhaseTitle" style="font-weight:700;color:#00f0ff;">🌬️ INSPIRA</span>
+              <span id="breathTimeLeft" style="font-family:'Roboto Mono',monospace;">60s</span>
+            </div>
+            <div style="height:5px;border-radius:999px;background:rgba(255,255,255,0.08);overflow:hidden;">
+              <div id="breathProgBar" style="height:100%;width:0%;background:#00f0ff;transition:background 0.2s ease;"></div>
+            </div>
+          </div>
+        `;
+      }
+
+      btn.textContent = '⏹ Ferma Reset';
+      const totalMs = 60000;
+      const startTs = performance.now();
+      let lastPhaseIdx = -1;
+      const phaseMeta = [
+        { name: '🌬️ INSPIRA', short: 'Inspira lento', col: '#00f0ff' },
+        { name: '⏸️ TRATTIENI', short: 'Trattieni', col: '#ffc857' },
+        { name: '😮‍💨 ESPIRA', short: 'Espira lento', col: '#ff2bd6' },
+        { name: '⏸️ PAUSA', short: 'Pausa vuota', col: '#8b95a8' }
+      ];
+
+      const frame = (now) => {
+        const elapsedMs = now - startTs;
+        if (elapsedMs >= totalMs) {
+          triggerHapticTap(30);
+          stopOlisticaBreath(true);
           return;
         }
-        const elapsed = 60 - secLeft;
-        const ph = phases[Math.floor((elapsed % 16) / 4)];
-        const phSec = 4 - (elapsed % 4);
-        if (statusEl) statusEl.innerHTML = `<strong style="color:var(--glitch-cyan);">${ph} (${phSec}s)</strong> • Mancano <strong>${secLeft}s</strong>`;
-        secLeft -= 1;
+        const secLeft = Math.ceil((totalMs - elapsedMs) / 1000);
+        const cycleMs = elapsedMs % 16000;
+        const pIdx = Math.floor(cycleMs / 4000);
+        const pFrac = (cycleMs % 4000) / 4000;
+        const pSec = Math.max(1, 4 - Math.floor((cycleMs % 4000) / 1000));
+        const meta = phaseMeta[pIdx];
+
+        if (pIdx !== lastPhaseIdx) {
+          lastPhaseIdx = pIdx;
+          triggerHapticTap(20);
+        }
+
+        // Box dot position along 140x140 square (30..170)
+        let dx = 30, dy = 170;
+        if (pIdx === 0) { dx = 30; dy = 170 - pFrac * 140; }
+        else if (pIdx === 1) { dx = 30 + pFrac * 140; dy = 30; }
+        else if (pIdx === 2) { dx = 170; dy = 30 + pFrac * 140; }
+        else { dx = 170 - pFrac * 140; dy = 170; }
+
+        // Inner sigil radius: 18 (empty) -> 44 (full)
+        let r = 18;
+        if (pIdx === 0) r = 18 + pFrac * 26;
+        else if (pIdx === 1) r = 44;
+        else if (pIdx === 2) r = 44 - pFrac * 26;
+        else r = 18;
+
+        const sigOuter = $('breathSigilOuter');
+        const sigDia = $('breathSigilDiamond');
+        const cNum = $('breathCenterNum');
+        const dot = $('breathBoxDot');
+        const pTitle = $('breathPhaseTitle');
+        const tLeft = $('breathTimeLeft');
+        const pBar = $('breathProgBar');
+
+        if (sigOuter) {
+          sigOuter.setAttribute('r', r.toFixed(1));
+          sigOuter.setAttribute('stroke', meta.col);
+          sigOuter.setAttribute('fill', `${meta.col}24`);
+        }
+        if (sigDia) {
+          const dr = r * 1.12;
+          sigDia.setAttribute('points', `100,${(100 - dr).toFixed(1)} ${(100 + dr).toFixed(1)},100 100,${(100 + dr).toFixed(1)} ${(100 - dr).toFixed(1)},100`);
+          sigDia.setAttribute('stroke', meta.col);
+        }
+        if (cNum) cNum.textContent = String(pSec);
+        if (dot) {
+          dot.setAttribute('cx', dx.toFixed(1));
+          dot.setAttribute('cy', dy.toFixed(1));
+          dot.setAttribute('fill', meta.col);
+        }
+        if (pTitle) {
+          pTitle.textContent = meta.name;
+          pTitle.style.color = meta.col;
+        }
+        if (tLeft) tLeft.textContent = `${secLeft}s`;
+        if (pBar) {
+          pBar.style.width = `${Math.min(100, (elapsedMs / totalMs) * 100).toFixed(1)}%`;
+          pBar.style.background = meta.col;
+        }
+        if (statusEl) {
+          statusEl.innerHTML = `<strong style="color:${meta.col};">${meta.short} (${pSec}s)</strong> • Mancano <strong>${secLeft}s</strong>`;
+        }
+        olisticaBreathRaf = requestAnimationFrame(frame);
       };
-      btn.textContent = '⏹ Ferma Reset';
-      tick();
-      olisticaBreathTimer = setInterval(tick, 1000);
+
+      olisticaBreathRaf = requestAnimationFrame(frame);
+    });
+
+    // 2. Check-in Somatico Live (Diagnosi + Esercizio Consigliato Animato)
+    const updateOlisticaCoreUi = () => {
+      const t = Number($('olisticaTensionSlider')?.value || 5);
+      const c = Number($('olisticaClaritySlider')?.value || 5);
+      if ($('olisticaTensionVal')) $('olisticaTensionVal').textContent = String(t);
+      if ($('olisticaClarityVal')) $('olisticaClarityVal').textContent = String(c);
+
+      let rec;
+      if (t >= 7) {
+        rec = {
+          col: '#ff4d6d',
+          title: '⚠️ Cortisolo Alto / Sovraccarico',
+          desc: 'Scarica subito il sistema nervoso: esegui 60s di Respiro 4-4-4-4 abbinato a 432 Hz.',
+          actionLabel: '▶ Avvia Reset 60s + 432 Hz',
+          actionType: 'breath432',
+          svg: `<svg viewBox="0 0 44 44" width="42" height="42"><circle cx="22" cy="22" r="16" fill="none" stroke="#ff4d6d" stroke-width="1.5" stroke-dasharray="4 3" class="anim-spin-cw"/><circle cx="22" cy="22" r="8" fill="#ff4d6d33" stroke="#ff4d6d" stroke-width="1.5" class="anim-pulse-core"/></svg>`
+        };
+      } else if (c <= 4) {
+        rec = {
+          col: '#ffc857',
+          title: '🌫️ Nebbia Cognitiva / Calo Focus',
+          desc: 'Riattiva la corteccia e stacca gli occhi: fai 45s di Punto Fisso + Binaurale Beta 18 Hz.',
+          actionLabel: '👁️ Avvia Punto Fisso + Beta 18 Hz',
+          actionType: 'tratakaBeta',
+          svg: `<svg viewBox="0 0 44 44" width="42" height="42"><circle cx="22" cy="22" r="16" fill="none" stroke="#ffc857" stroke-width="1.5" class="anim-spin-ccw" stroke-dasharray="6 4"/><circle cx="22" cy="22" r="5" fill="#ffc857" class="anim-pulse-core"/></svg>`
+        };
+      } else if (t <= 4 && c >= 7) {
+        rec = {
+          col: '#39ff88',
+          title: '🟢 Assetto Ottimale / Flusso',
+          desc: 'Sistema pulito e centrato: mantieni il focus profondo con Binaurale Alpha 10 Hz.',
+          actionLabel: '🎧 Avvia Alpha 10 Hz',
+          actionType: 'alpha10',
+          svg: `<svg viewBox="0 0 44 44" width="42" height="42"><polygon points="22,6 36,22 22,38 8,22" fill="none" stroke="#39ff88" stroke-width="1.5" class="anim-spin-cw"/><circle cx="22" cy="22" r="5" fill="#39ff88" class="anim-pulse-core"/></svg>`
+        };
+      } else {
+        rec = {
+          col: '#00f0ff',
+          title: '⚖️ Equilibrio Medio / Prevenzione',
+          desc: 'Sciogli collo, spalle e respiro prima di accumulare fatica: esegui la sequenza Anti-Burnout 3m.',
+          actionLabel: '⚡ Avvia Anti-Burnout 3m',
+          actionType: 'burnout',
+          svg: `<svg viewBox="0 0 44 44" width="42" height="42"><circle cx="22" cy="22" r="15" fill="none" stroke="#00f0ff" stroke-width="1.5" stroke-dasharray="5 3" class="anim-spin-cw"/><path d="M14 22h16M22 14v16" stroke="#00f0ff" stroke-width="1.6" class="anim-pulse-core"/></svg>`
+        };
+      }
+
+      const dot = $('olisticaBioCoreDot');
+      const ring = $('olisticaBioRing');
+      if (dot) {
+        dot.setAttribute('fill', rec.col);
+        dot.setAttribute('r', String(4 + Math.round(t * 0.45)));
+      }
+      if (ring) ring.setAttribute('stroke', rec.col);
+      if ($('olisticaCheckinDelta')) {
+        $('olisticaCheckinDelta').innerHTML = `<strong style="color:${rec.col};">${rec.title}</strong>`;
+      }
+
+      const adviceBox = $('olisticaLiveAdviceBox');
+      if (adviceBox) {
+        adviceBox.style.borderLeft = `3px solid ${rec.col}`;
+        adviceBox.innerHTML = `
+          <div style="display:flex;align-items:center;gap:0.65rem;">
+            <div style="flex-shrink:0;">${rec.svg}</div>
+            <div style="flex:1;">
+              <div style="font-size:0.82rem;line-height:1.4;margin-bottom:0.45rem;">${rec.desc}</div>
+              <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm" id="btnOlisticaRecommendedRun">${rec.actionLabel}</button>
+            </div>
+          </div>
+        `;
+        adviceBox.querySelector('#btnOlisticaRecommendedRun')?.addEventListener('click', () => {
+          const startFreqIfStopped = (modeVal) => {
+            if ($('selectFocusFreqMode')) $('selectFocusFreqMode').value = modeVal;
+            if ($('btnToggleFocusAudio')?.textContent?.includes('Avvia')) $('btnToggleFocusAudio')?.click();
+          };
+          if (rec.actionType === 'breath432') {
+            startFreqIfStopped('432');
+            if (!olisticaBreathRaf) $('btnStartOlisticaBreath')?.click();
+          } else if (rec.actionType === 'tratakaBeta') {
+            startFreqIfStopped('beta18');
+            if (!tratakaTimer) $('btnStartOlisticaTrataka')?.click();
+          } else if (rec.actionType === 'alpha10') {
+            startFreqIfStopped('alpha10');
+          } else {
+            if (!burnoutTimer) $('btnStartOlisticaBurnout')?.click();
+          }
+        });
+      }
+    };
+    $('olisticaTensionSlider')?.addEventListener('input', updateOlisticaCoreUi);
+    $('olisticaClaritySlider')?.addEventListener('input', updateOlisticaCoreUi);
+    updateOlisticaCoreUi();
+
+    // 3. Punto Fisso Visivo (Trataka Digitale 45s)
+    $('btnStartOlisticaTrataka')?.addEventListener('click', (e) => {
+      const btn = e.currentTarget;
+      const host = $('olisticaTratakaViz');
+      if (tratakaTimer) {
+        stopOlisticaTrataka();
+        return;
+      }
+      stopOlisticaBreath(false);
+      stopOlisticaBurnout();
+      if (host) {
+        host.classList.remove('hidden');
+        host.innerHTML = `
+          <svg viewBox="0 0 180 180" width="176" height="176" aria-label="Punto fisso visivo">
+            <circle cx="90" cy="90" r="72" fill="none" stroke="rgba(0,240,255,0.22)" stroke-width="1.2" stroke-dasharray="6 4" class="anim-spin-cw"/>
+            <circle cx="90" cy="90" r="46" fill="none" stroke="rgba(184,164,255,0.3)" stroke-width="1.2" stroke-dasharray="3 4" class="anim-spin-ccw"/>
+            <circle cx="90" cy="90" r="14" fill="rgba(0,240,255,0.18)" stroke="#00f0ff" stroke-width="1.5" class="anim-pulse-core"/>
+            <circle cx="90" cy="90" r="4.5" fill="#ffffff" />
+          </svg>
+          <div id="tratakaTimeTxt" class="m3-helper-text" style="text-align:center;">Fissa il punto bianco al centro senza forzare gli occhi • <strong>45s</strong></div>
+        `;
+      }
+      let sec = 45;
+      btn.textContent = '⏹ Ferma Punto Fisso';
+      tratakaTimer = setInterval(() => {
+        sec -= 1;
+        if (sec <= 0) {
+          stopOlisticaTrataka();
+          triggerHapticTap(25);
+          showToast('Decompressione visiva 45s completata.', 'ok');
+          return;
+        }
+        const txt = $('tratakaTimeTxt');
+        if (txt) txt.innerHTML = `Fissa il punto bianco al centro • <strong>${sec}s</strong>`;
+      }, 1000);
+    });
+
+    // 4. Sequenza Guidata Anti-Burnout 3 Minuti
+    $('btnStartOlisticaBurnout')?.addEventListener('click', (e) => {
+      const btn = e.currentTarget;
+      const host = $('olisticaBurnoutViz');
+      if (burnoutTimer) {
+        stopOlisticaBurnout();
+        return;
+      }
+      stopOlisticaBreath(false);
+      stopOlisticaTrataka();
+      let secLeft = 180;
+      btn.textContent = '⏹ Ferma 3m';
+      const renderStep = () => {
+        if (!host) return;
+        const elapsed = 180 - secLeft;
+        const step = elapsed < 60 ? 1 : elapsed < 120 ? 2 : 3;
+        const stepSec = 60 - (elapsed % 60);
+        const pct = Math.round((elapsed / 180) * 100);
+        const stepInfo = step === 1
+          ? { title: 'Step 1/3 • Respiro 4-4-4-4', desc: 'Inspira 4s • Trattieni 4s • Espira 4s • Pausa 4s per abbassare il cortisolo.', col: '#00f0ff' }
+          : step === 2
+            ? { title: 'Step 2/3 • Sblocco Collo, Spalle & Occhi', desc: elapsed < 80 ? 'Abbassa le spalle lontano dalle orecchie e sciogli la mandibola.' : elapsed < 100 ? 'Ruota lentamente il collo a destra e sinistra (senza forzare).' : 'Guarda un punto lontano oltre lo schermo per 20 secondi.', col: '#ffc857' }
+            : { title: 'Step 3/3 • Centratura 528 Hz', desc: 'Mantieni la postura dritta e lascia decantare il carico mentale con 528 Hz.', col: '#39ff88' };
+        host.classList.remove('hidden');
+        host.innerHTML = `
+          <div class="m3-surface-box" style="border-left:3px solid ${stepInfo.col};">
+            <div style="display:flex;justify-content:space-between;align-items:center;font-size:0.84rem;margin-bottom:0.3rem;">
+              <strong style="color:${stepInfo.col};">${stepInfo.title}</strong>
+              <span style="font-family:'Roboto Mono',monospace;">${stepSec}s • Tot ${secLeft}s</span>
+            </div>
+            <div class="m3-helper-text" style="margin:0 0 0.45rem;">${stepInfo.desc}</div>
+            <div style="height:5px;border-radius:999px;background:rgba(255,255,255,0.08);overflow:hidden;">
+              <div style="height:100%;width:${pct}%;background:${stepInfo.col};transition:width 0.3s ease;"></div>
+            </div>
+          </div>
+        `;
+      };
+      renderStep();
+      burnoutTimer = setInterval(() => {
+        secLeft -= 1;
+        if (secLeft === 60) {
+          if ($('selectFocusFreqMode')) $('selectFocusFreqMode').value = '528';
+          if ($('btnToggleFocusAudio')?.textContent?.includes('Avvia')) $('btnToggleFocusAudio')?.click();
+          triggerHapticTap(25);
+        } else if (secLeft === 120) {
+          triggerHapticTap(25);
+        }
+        if (secLeft <= 0) {
+          stopOlisticaBurnout();
+          triggerHapticTap(35);
+          showToast('Sequenza Anti-Burnout 3 minuti completata!', 'ok');
+          return;
+        }
+        renderStep();
+      }, 1000);
     });
 
     $('btnOpenPitagoricaGuest')?.addEventListener('click', () => {

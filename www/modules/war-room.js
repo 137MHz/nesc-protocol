@@ -18,9 +18,37 @@
 
     const outBox = document.getElementById('energyOutputPanel');
     if (outBox) outBox.classList.remove('hidden');
+    renderDominioLeverageViz(scenario, goal);
     const batCard = battery === '100' ? 'M07' : battery === '60' ? 'M08' : 'M09';
     global.NescBridge?.refreshCard('calendario', rawTasks, batCard, false, `Assetto batteria ${battery}%`);
     return { battery, lines, rawTasks };
+  }
+
+  function renderDominioLeverageViz(scenario, goal) {
+    const host = document.getElementById('dominioLeverageViz');
+    if (!host) return;
+    const txt = `${goal || ''} ${scenario || ''}`.toLowerCase();
+    let pct = 54;
+    if (/(cassa|soldi|pagament|firma|veto|esclusiv|scadenz|alternativ|confine)/i.test(txt)) pct += 16;
+    if (/(urgenz|bisogn|dipend|paura|spieg|scus|ritard|silenz)/i.test(txt)) pct -= 14;
+    pct = Math.max(18, Math.min(88, pct));
+    const col = pct >= 60 ? '#39ff88' : pct <= 42 ? '#ff4d6d' : '#ffc857';
+    const label = pct >= 60 ? 'Vantaggio / Leva tua' : pct <= 42 ? 'Pressione controparte' : 'Equilibrio teso';
+    const xPos = Math.round((pct / 100) * 260) + 20;
+    host.innerHTML = `
+      <div class="m3-surface-box" style="border-left:3px solid ${col};">
+        <div style="display:flex;justify-content:space-between;font-size:0.78rem;margin-bottom:0.35rem;">
+          <span style="color:#ff4d6d;">Controparte</span>
+          <strong style="color:${col};">${label} (${pct}%)</strong>
+          <span style="color:#39ff88;">Tua Leva</span>
+        </div>
+        <svg viewBox="0 0 300 28" style="width:100%;height:28px;">
+          <rect x="20" y="11" width="260" height="6" rx="3" fill="rgba(255,255,255,0.1)"/>
+          <line x1="150" y1="6" x2="150" y2="22" stroke="rgba(255,255,255,0.3)" stroke-width="1.2"/>
+          <circle cx="${xPos}" cy="14" r="7" fill="${col}" stroke="#ffffff" stroke-width="1.5" class="anim-pulse-core"/>
+        </svg>
+      </div>
+    `;
   }
 
   function runDominioOffline() {
@@ -33,6 +61,7 @@
     const outBox = document.getElementById('dominioOutputPanel');
     const outBody = document.getElementById('dominioNarrative');
     if (outBox) outBox.classList.remove('hidden');
+    renderDominioLeverageViz(scenario, goal);
     global.NescBridge?.refreshCard('guerra', `${goal} ${scenario}`, 'M04', false, 'Assetto Dominio & Negoziazione');
 
     const lower = scenario.toLowerCase();
@@ -160,6 +189,7 @@ Script: "Per quanto mi riguarda i termini sono questi: ${goal || 'accordo chiaro
         return;
       }
       document.getElementById('dominioOutputPanel')?.classList.remove('hidden');
+      renderDominioLeverageViz(scenario, goal);
       global.NescBridge?.refreshCard('guerra', `${goal} ${scenario}`, 'M04', false, 'Assetto Dominio & Negoziazione');
       const profile = global.NescBridge?.getProfile?.();
       const userName = global.NescSessionPrompts.getUserCallName(profile);
