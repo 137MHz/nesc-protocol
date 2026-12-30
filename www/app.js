@@ -7,8 +7,8 @@
 (function () {
   'use strict';
 
-  const APP_DISPLAY_VERSION = '1.137.06U';
-  const CACHE_VERSION = 'nesc-m3-v226';
+  const APP_DISPLAY_VERSION = '1.137.06V';
+  const CACHE_VERSION = 'nesc-m3-v227';
 
   function trackNescScreen(screenName) {
     try {
@@ -762,18 +762,48 @@
     }
   }
 
+  function pickBestItalianVoice() {
+    if (!cachedItalianVoices.length) return null;
+    const scoreVoice = (v) => {
+      const id = `${v.name || ''} ${v.voiceURI || ''}`.toLowerCase();
+      let s = 0;
+      if (/neural|natural|wavenet|chirp|enhanced|premium/.test(id)) s += 50;
+      if (/network|online|google/.test(id)) s += 30;
+      if (/it-it-x-it[a-z]-network/.test(id)) s += 25;
+      if (/local|compact/.test(id)) s -= 15;
+      if (/^it-it$/i.test(v.lang || '')) s += 10;
+      return s;
+    };
+    return [...cachedItalianVoices].sort((a, b) => scoreVoice(b) - scoreVoice(a))[0] || null;
+  }
+
   function cleanTextForSpeech(rawText) {
+    const romanMap = {
+      XXI: '21', XX: '20', XIX: '19', XVIII: '18', XVII: '17', XVI: '16', XV: '15',
+      XIV: '14', XIII: '13', XII: '12', XI: '11', X: '10', IX: '9', VIII: '8',
+      VII: '7', VI: '6', V: '5', IV: '4', III: '3', II: '2', I: '1'
+    };
     return String(rawText || '')
       .replace(/\*\*/g, '')
+      .replace(/\bN\.E\.S\.C\.?/gi, 'Nesc')
+      .replace(/\b(XXI|XX|XIX|XVIII|XVII|XVI|XV|XIV|XIII|XII|XI|X|IX|VIII|VII|VI|V|IV|III|II|I)\s*[•·—-]\s*/g, (_, r) => `${romanMap[r] || r}, `)
       .replace(/\b(13|14|16|19)\/(1|4|5|7)\b/g, '$1 su $2')
       .replace(/\b(11|22|33)\/(2|4|6)\b/g, '$1 su $2')
+      .replace(/(\d+)\s*%/g, '$1 per cento')
+      .replace(/(\d+)\s*×\s*(\d+)/g, '$1 per $2')
+      .replace(/\b(\d{1,2})h\b/gi, '$1 ore')
+      .replace(/\b(\d{1,3})\s*[–-]\s*(\d{1,3})\b/g, 'da $1 a $2')
+      .replace(/\s*[•·|→]\s*/g, ', ')
+      .replace(/\s+—\s+/g, ', ')
+      .replace(/:\s+/g, ', ')
       .replace(/[^\p{L}\p{N}\s.,;:!?'"()\-/%]/gu, ' ')
       .replace(/\r?\n+/g, '. ')
-      .replace(/(^|[.,;:!?()])\s*(\d{1,2})\.\s+/g, '$1 $2 ')
-      .replace(/([^\s.,;:!?()])\s+(\d{1,2})\.\s+/g, '$1, $2 ')
+      .replace(/(^|[.,;:!?()])\s*(\d{1,2})\.\s+/g, '$1 $2, ')
+      .replace(/([^\s.,;:!?()])\s+(\d{1,2})\.\s+/g, '$1, $2, ')
       .replace(/\s+/g, ' ')
-      .replace(/,\s*,/g, ',')
-      .replace(/\.\s*\./g, '.')
+      .replace(/,\s*,+/g, ',')
+      .replace(/\.\s*\.+/g, '.')
+      .replace(/,\s*\./g, '.')
       .trim();
   }
 
@@ -784,7 +814,7 @@
     for (const part of rawParts) {
       const trimmed = part.trim();
       if (!trimmed) continue;
-      if (buffer && (buffer.length + trimmed.length + 1) > 220) {
+      if (buffer && (buffer.length + trimmed.length + 1) > 135) {
         chunks.push(buffer);
         buffer = trimmed;
       } else {
@@ -884,7 +914,7 @@
     const explicitVoice =
       ttsPrefs.voiceUri && ttsPrefs.voiceUri !== 'auto'
         ? cachedItalianVoices.find((v) => v.voiceURI === ttsPrefs.voiceUri) || null
-        : null;
+        : pickBestItalianVoice();
     const rateVal = Number(ttsPrefs.rate) || 1.0;
     const pitchVal = Number(ttsPrefs.pitch) || 1.0;
 
@@ -895,8 +925,9 @@
         while (ttsChunkIndex < ttsChunks.length) {
           if (mySession !== ttsSessionId || ttsState !== 'playing') return;
           updateAudioMiniPlayerUi();
+          const curChunk = ttsChunks[ttsChunkIndex];
           const opts = {
-            text: ttsChunks[ttsChunkIndex],
+            text: curChunk,
             lang: 'it-IT',
             rate: rateVal,
             pitch: pitchVal,
@@ -909,6 +940,10 @@
           await nativeTts.speak(opts);
           if (mySession !== ttsSessionId || ttsState !== 'playing') return;
           ttsChunkIndex += 1;
+          if (ttsChunkIndex < ttsChunks.length) {
+            const pauseMs = /[.!?]$/.test(curChunk) ? 140 : 70;
+            await new Promise((r) => setTimeout(r, pauseMs));
+          }
         }
         if (mySession === ttsSessionId) stopSpeech();
       } catch (err) {
@@ -944,8 +979,10 @@
       }
       utter.onend = () => {
         if (mySession !== ttsSessionId || ttsState !== 'playing') return;
+        const doneChunk = ttsChunks[ttsChunkIndex] || '';
         ttsChunkIndex += 1;
-        speakNextWebChunk();
+        const pauseMs = /[.!?]$/.test(doneChunk) ? 140 : 70;
+        setTimeout(speakNextWebChunk, pauseMs);
       };
       utter.onerror = () => {
         if (mySession !== ttsSessionId) return;
