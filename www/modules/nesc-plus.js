@@ -112,7 +112,7 @@
     if (!silent) global.NescBridge?.toast?.('Audio focus interrotto.', 'ok');
   }
 
-  function startFocusAudio() {
+  async function startFocusAudio() {
     const mode = document.getElementById('selectFocusFreqMode')?.value || '432';
     const mins = parseInt(document.getElementById('selectFocusMinutes')?.value || '3', 10) || 3;
     const AudioCtx = global.AudioContext || global.webkitAudioContext;
@@ -122,12 +122,25 @@
     }
     stopFocusAudio(true);
 
-    if (!audioCtx) audioCtx = new AudioCtx();
-    if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+    try {
+      if (!audioCtx || audioCtx.state === 'closed') audioCtx = new AudioCtx();
+      if (audioCtx.state !== 'running') {
+        await audioCtx.resume();
+      }
+    } catch (_) {
+      try {
+        audioCtx = new AudioCtx();
+        await audioCtx.resume();
+      } catch (err) {
+        global.NescBridge?.toast?.('Impossibile avviare audio su questo dispositivo.', 'err');
+        return;
+      }
+    }
 
+    const t0 = audioCtx.currentTime;
     const gain = audioCtx.createGain();
-    gain.gain.setValueAtTime(0.001, audioCtx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.09, audioCtx.currentTime + 0.6);
+    gain.gain.setValueAtTime(0.0001, t0);
+    gain.gain.linearRampToValueAtTime(0.09, t0 + 0.55);
     gain.connect(audioCtx.destination);
     activeGain = gain;
 

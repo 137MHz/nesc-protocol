@@ -1,4 +1,4 @@
-const CACHE_NAME = 'nesc-m3-v219';
+const CACHE_NAME = 'nesc-m3-v220';
 const ASSETS = [
   './',
   './index.html',
@@ -27,7 +27,7 @@ const ASSETS = [
   './modules/sibilla-deck.js?v=132',
   './modules/pitagorica-map.js?v=105',
   './modules/card-export.js?v=104',
-  './modules/nesc-plus.js?v=196',
+  './modules/nesc-plus.js?v=197',
   './modules/nesc-memory.js?v=154',
   './modules/audio-overview.js?v=207',
   './app.js?v=219',
