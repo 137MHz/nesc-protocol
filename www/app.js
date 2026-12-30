@@ -7,8 +7,8 @@
 (function () {
   'use strict';
 
-  const APP_DISPLAY_VERSION = '1.137.06V';
-  const CACHE_VERSION = 'nesc-m3-v227';
+  const APP_DISPLAY_VERSION = '1.137.06X';
+  const CACHE_VERSION = 'nesc-m3-v229';
 
   function trackNescScreen(screenName) {
     try {
@@ -3220,12 +3220,238 @@
         data: { subtab: 'sys-privacy' },
         chartSvg: T.miniRing(100, '#39ff88', 'GDPR'),
         summaryHtml: `Informativa tecnica <strong>local-first, BYOK, telemetria</strong> e diritti utente.`
+      }),
+      T.renderTileCard({
+        overline: 'Telemetria & Codice',
+        title: 'Nerd',
+        badge: `Build ${CACHE_VERSION.match(/v(\d+)/)?.[1] || '229'}`,
+        accent: '#00f0ff',
+        data: { subtab: 'sys-nerd' },
+        chartSvg: T.miniBars(
+          cachedNerdMeta?.languages?.map((l) => Math.max(4, Math.round(l.pct))) || [73, 23, 2, 2],
+          ['#00f0ff', '#ff2bd6', '#ffc857', '#39ff88'],
+          ['JS', 'CSS', 'PY', 'HTM']
+        ),
+        summaryHtml: `<span class="nerd-live-dot"></span><strong>${(cachedNerdMeta?.totalLines || 32979).toLocaleString('it-IT')} righe</strong> • ${cachedNerdMeta?.totalFiles || 42} file • <strong>Hydrogen</strong><br /><span style="opacity:0.82;">OTA: ${escapeHtml(cachedNerdMeta?.ota?.[0]?.dt || 'Live')} • 130 Lame • 35 Temi</span>`
       })
     ];
 
     host.innerHTML = `<div class="nesc-v2-hub">${tiles.join('')}</div>`;
     updateSettingsStorageStats(profilesCount);
     filterSistemaTilesByQuery($('sistemaQuickSearch')?.value || '');
+    if (!cachedNerdMeta) {
+      loadNerdMeta().then((meta) => {
+        if (meta && activeMainMenu === 'impostazioni' && !$('sistemaOverviewTiles')?.classList.contains('hidden')) {
+          renderSistemaOverviewTiles();
+        }
+      });
+    }
+  }
+
+  let cachedNerdMeta = null;
+
+  async function loadNerdMeta() {
+    try {
+      const resp = await fetch(`./nerd-meta.json?t=${Date.now()}`, { cache: 'no-store' });
+      if (resp.ok) {
+        const data = await resp.json();
+        if (data && typeof data === 'object') {
+          cachedNerdMeta = data;
+          return data;
+        }
+      }
+    } catch (_) {}
+    return cachedNerdMeta;
+  }
+
+  const NESC_OTA_CHANGELOG = [
+    {
+      ver: 'V 1.137.06X (Build 229)',
+      dt: '30/12/2026 • 22:20',
+      note: 'Auto-aggiornamento pagina Nerd ad ogni push + tile Nerd con dettagli animati.'
+    },
+    {
+      ver: 'V 1.137.06W (Build 228)',
+      dt: '30/12/2026 • 22:15',
+      note: 'Tile Nerd completa (Hardware, SW, Plugin, Benchmark) e zero micro-lag nei menù Lame.'
+    },
+    {
+      ver: 'V 1.137.06V (Build 227)',
+      dt: '30/12/2026 • 21:22',
+      note: 'Sintesi vocale meno robotica con pause naturali e priorità voci neurali.'
+    }
+  ];
+
+  function renderNerdTelemetryPanel() {
+    const bNum = CACHE_VERSION.match(/v(\d+)/)?.[1] || '228';
+    if ($('nerdBuildBadge')) $('nerdBuildBadge').textContent = `V ${APP_DISPLAY_VERSION} • Build ${bNum}`;
+
+    const mkCards = (items) =>
+      items
+        .map(
+          ([k, v]) =>
+            `<div class="m3-surface-box" style="padding:0.55rem 0.65rem;">
+              <div class="m3-overline" style="font-size:0.62rem;">${escapeHtml(k)}</div>
+              <div style="font-size:0.84rem;font-weight:700;margin-top:0.15rem;word-break:break-word;">${escapeHtml(v)}</div>
+            </div>`
+        )
+        .join('');
+
+    const statsGrid = $('nerdLiveStatsGrid');
+    if (statsGrid) {
+      const phraseStats = window.NescLexicon?.getPhraseStats?.();
+      const dossiers = (window.NescAuthSync?.loadLocalHistory?.() || []).length;
+      const memories = window.NescMemory?.getCount?.() || 0;
+      const lsBytes = (() => {
+        try {
+          let tot = 0;
+          for (let i = 0; i < localStorage.length; i++) {
+            const k = localStorage.key(i) || '';
+            tot += (k.length + (localStorage.getItem(k) || '').length) * 2;
+          }
+          return `${(tot / 1024).toFixed(1)} KB`;
+        } catch (_) { return '—'; }
+      })();
+      const platform = isCapacitorNative() ? 'Android APK (Capacitor)' : 'Web / PWA';
+      const net = navigator.onLine ? 'Online (OTA attivo)' : 'Offline (Locale)';
+      statsGrid.innerHTML = mkCards([
+        ['Varianti Offline', phraseStats ? String(phraseStats.total) : '—'],
+        ['Lame Totali', '130 (78 + 52)'],
+        ['Temi / Glitch', '35 / 20 stili'],
+        ['Icone Pixel', '10 adattive'],
+        ['Pilastri / Viste', '5 / 38'],
+        ['Piattaforma', platform],
+        ['Rete & OTA', net],
+        ['Archivio Locale', `${lsBytes} (${dossiers} dossier, ${memories} ricordi)`]
+      ]);
+    }
+
+    const hwGrid = $('nerdHardwareGrid');
+    if (hwGrid) {
+      const dpr = (window.devicePixelRatio || 1).toFixed(2).replace(/\.00$/, '');
+      const vp = `${window.innerWidth}×${window.innerHeight} • DPR ${dpr}x`;
+      const orient = window.innerHeight >= window.innerWidth ? 'Portrait' : 'Landscape';
+      const cores = navigator.hardwareConcurrency ? `${navigator.hardwareConcurrency} core` : '—';
+      const ram = navigator.deviceMemory ? `${navigator.deviceMemory} GB` : '—';
+      const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+      const netType = conn ? `${String(conn.effectiveType || '—').toUpperCase()}${conn.downlink ? ` (${conn.downlink} Mbps)` : ''}` : '—';
+      const uaMatch = navigator.userAgent.match(/(Chrome|Chromium|Edg|Firefox|Safari)\/([\d.]+)/);
+      const engineStr = uaMatch ? `${uaMatch[1]} ${uaMatch[2].split('.')[0]}` : 'WebView';
+      const tz = (() => {
+        try { return Intl.DateTimeFormat().resolvedOptions().timeZone || '—'; } catch (_) { return '—'; }
+      })();
+      hwGrid.innerHTML = mkCards([
+        ['Schermo & DPR', vp],
+        ['Orientamento', orient],
+        ['CPU / RAM', `${cores} • ${ram}`],
+        ['Connessione', netType],
+        ['Motore WebView', engineStr],
+        ['Lingua / Fuso', `${navigator.language || 'it-IT'} • ${tz}`]
+      ]);
+    }
+
+    const rtGrid = $('nerdRuntimeGrid');
+    if (rtGrid) {
+      const bootMs = typeof performance !== 'undefined' && performance.timing
+        ? Math.max(1, Math.round((performance.timing.domContentLoadedEventEnd || Date.now()) - performance.timing.navigationStart))
+        : Math.round(performance?.now?.() || 0);
+      const aiModeLabel = aiSettings.mode === 'byok' ? `BYOK (${aiSettings.provider})` : aiSettings.mode === 'cloud' ? 'Cloud Server' : 'Offline Integrato';
+      const aiModelLabel = aiSettings.mode === 'offline' ? 'Motore Deterministico' : (aiSettings.model || 'Predefinito');
+      const keyState = aiSettings.apiKey ? 'Configurata (Mascherata)' : 'Non impostata';
+      const renderRt = (swState, cacheCount) => {
+        rtGrid.innerHTML = mkCards([
+          ['Tempo Boot DOM', `${bootMs} ms`],
+          ['Service Worker', swState],
+          ['Cache OTA', `${CACHE_VERSION} (${cacheCount})`],
+          ['Modalità AI', aiModeLabel],
+          ['Modello Attivo', aiModelLabel],
+          ['Chiave API', keyState]
+        ]);
+      };
+      renderRt('Verifica...', '...');
+      Promise.all([
+        'serviceWorker' in navigator
+          ? navigator.serviceWorker.getRegistration().then((r) => (r?.active ? 'Attivo' : r ? 'In attesa' : 'Non registrato')).catch(() => 'N/D')
+          : Promise.resolve('Non supportato'),
+        'caches' in window
+          ? caches.open(CACHE_VERSION).then((c) => c.keys().then((k) => `${k.length} asset`)).catch(() => 'N/D')
+          : Promise.resolve('N/D')
+      ]).then(([swState, cacheCount]) => renderRt(swState, cacheCount));
+    }
+
+    const plGrid = $('nerdPluginsGrid');
+    if (plGrid) {
+      const capPlugins = window.Capacitor?.Plugins || {};
+      const pluginNames = ['App', 'Preferences', 'Filesystem', 'LocalNotifications', 'Haptics', 'Share', 'TextToSpeech', 'NescLauncherIcon'];
+      plGrid.innerHTML = pluginNames
+        .map((name) => {
+          const ok = Boolean(capPlugins[name]);
+          return `<div class="m3-surface-box" style="padding:0.45rem 0.6rem;display:flex;align-items:center;justify-content:space-between;gap:0.4rem;">
+            <span style="font-size:0.78rem;font-weight:600;">${escapeHtml(name)}</span>
+            <span style="font-size:0.72rem;font-weight:700;color:${ok ? '#39ff88' : 'var(--md-on-surface-variant)'};">${ok ? '● Attivo' : '○ Web'}</span>
+          </div>`;
+        })
+        .join('');
+    }
+
+    const applyMetaToNerdDom = (meta) => {
+      if (!meta) return;
+      if ($('nerdLangTotalsBadge') && meta.totalLines) {
+        $('nerdLangTotalsBadge').textContent = `${Number(meta.totalLines).toLocaleString('it-IT')} righe • ${meta.totalFiles || 42} file`;
+      }
+      if ($('nerdLangBars') && Array.isArray(meta.languages) && meta.languages.length) {
+        $('nerdLangBars').innerHTML = meta.languages
+          .map(
+            (l) => `<div>
+              <div style="display:flex;justify-content:space-between;font-size:0.8rem;margin-bottom:0.2rem;">
+                <strong>${escapeHtml(l.label)}</strong>
+                <span>${Number(l.lines || 0).toLocaleString('it-IT')} righe (${l.pct}%)</span>
+              </div>
+              <div style="height:6px;border-radius:99px;background:rgba(255,255,255,0.08);overflow:hidden;">
+                <div style="width:${Math.max(1.5, Number(l.pct) || 1)}%;height:100%;background:${l.color || '#00f0ff'};"></div>
+              </div>
+            </div>`
+          )
+          .join('');
+      }
+      if ($('nerdModuleBars') && Array.isArray(meta.modules) && meta.modules.length) {
+        const maxKb = Math.max(1, ...meta.modules.map((m) => Number(m.kb) || 1));
+        $('nerdModuleBars').innerHTML = meta.modules
+          .map((m) => {
+            const pct = Math.max(4, Math.round(((Number(m.kb) || 1) / maxKb) * 100));
+            return `<div>
+              <div style="display:flex;justify-content:space-between;font-size:0.78rem;margin-bottom:0.18rem;">
+                <strong>${escapeHtml(m.name)} (${escapeHtml(m.label)})</strong>
+                <span>${Number(m.lines || 0).toLocaleString('it-IT')} righe • ${m.kb} KB</span>
+              </div>
+              <div style="height:6px;border-radius:99px;background:rgba(255,255,255,0.08);overflow:hidden;">
+                <div style="width:${pct}%;height:100%;background:${m.color || '#00f0ff'};"></div>
+              </div>
+            </div>`;
+          })
+          .join('');
+      }
+      const otaList = Array.isArray(meta.ota) && meta.ota.length ? meta.ota : NESC_OTA_CHANGELOG;
+      if ($('nerdOtaChangelogList')) {
+        $('nerdOtaChangelogList').innerHTML = otaList
+          .map(
+            (item, idx) =>
+              `<div class="m3-surface-box" style="padding:0.65rem 0.75rem;border-left:3px solid ${idx === 0 ? 'var(--glitch-cyan,#00f0ff)' : 'rgba(255,255,255,0.2)'};">
+                <div style="display:flex;justify-content:space-between;gap:0.5rem;flex-wrap:wrap;margin-bottom:0.2rem;">
+                  <strong style="font-size:0.84rem;">${escapeHtml(item.ver)}</strong>
+                  <span class="m3-badge-tonal" style="font-size:0.7rem;">${escapeHtml(item.dt)}</span>
+                </div>
+                <div class="m3-helper-text" style="margin:0;">${escapeHtml(item.note)}</div>
+              </div>`
+          )
+          .join('');
+      }
+    };
+
+    applyMetaToNerdDom(cachedNerdMeta || { ota: NESC_OTA_CHANGELOG });
+    loadNerdMeta().then((meta) => {
+      if (meta) applyMetaToNerdDom(meta);
+    });
   }
 
   function updateSettingsStorageStats(profilesCount) {
@@ -3252,7 +3478,8 @@
     'sys-memoria': 'memoria locale ricordi fatti obiettivi preferenze on-device',
     'sys-dati': 'dati profili backup json esporta ripristina condividi apk android build versione ota aggiornamento reset pulisci cronologia dossier dizionario',
     'sys-guida': 'manuale app guida istruzioni pilastri identita tempo lame tarocchi sibilla tavolo tattico',
-    'sys-privacy': 'privacy policy gdpr play store telemetria permessi'
+    'sys-privacy': 'privacy policy gdpr play store telemetria permessi',
+    'sys-nerd': 'nerd telemetria codice righe javascript css html python ota update aggiornamenti antigravity hydrogen statistiche'
   };
 
   function filterSistemaTilesByQuery(rawQuery) {
@@ -3723,6 +3950,9 @@
         window.NescMemory?.ensurePanel?.();
         window.NescMemory?.renderPanel?.();
       }
+      if (subTabKey === 'sys-nerd') {
+        renderNerdTelemetryPanel();
+      }
       $('sistemaOverviewTiles')?.classList.add('hidden');
       $('sistemaQuickSearchWrap')?.classList.add('hidden');
       const barHost = $('sistemaDetailBarHost');
@@ -3734,16 +3964,18 @@
           'sys-memoria': 'Memoria Locale Nesc',
           'sys-dati': 'Dati & Profili',
           'sys-guida': 'Manuale App',
-          'sys-privacy': 'Privacy Policy'
+          'sys-privacy': 'Privacy Policy',
+          'sys-nerd': 'Nerd • Telemetria'
         };
         const SYS_GROUPS = {
           'sys-pref': [['sys-pref', 'Preferenze'], ['sys-temi', 'Temi'], ['sys-ai', 'Motore AI'], ['sys-memoria', 'Memoria']],
           'sys-temi': [['sys-pref', 'Preferenze'], ['sys-temi', 'Temi'], ['sys-ai', 'Motore AI'], ['sys-memoria', 'Memoria']],
           'sys-ai': [['sys-pref', 'Preferenze'], ['sys-temi', 'Temi'], ['sys-ai', 'Motore AI'], ['sys-memoria', 'Memoria']],
           'sys-memoria': [['sys-pref', 'Preferenze'], ['sys-temi', 'Temi'], ['sys-ai', 'Motore AI'], ['sys-memoria', 'Memoria']],
-          'sys-dati': [['sys-dati', 'Dati & Profili'], ['sys-guida', 'Manuale'], ['sys-privacy', 'Privacy']],
-          'sys-guida': [['sys-dati', 'Dati & Profili'], ['sys-guida', 'Manuale'], ['sys-privacy', 'Privacy']],
-          'sys-privacy': [['sys-dati', 'Dati & Profili'], ['sys-guida', 'Manuale'], ['sys-privacy', 'Privacy']]
+          'sys-dati': [['sys-dati', 'Dati & Profili'], ['sys-guida', 'Manuale'], ['sys-privacy', 'Privacy'], ['sys-nerd', 'Nerd']],
+          'sys-guida': [['sys-dati', 'Dati & Profili'], ['sys-guida', 'Manuale'], ['sys-privacy', 'Privacy'], ['sys-nerd', 'Nerd']],
+          'sys-privacy': [['sys-dati', 'Dati & Profili'], ['sys-guida', 'Manuale'], ['sys-privacy', 'Privacy'], ['sys-nerd', 'Nerd']],
+          'sys-nerd': [['sys-dati', 'Dati & Profili'], ['sys-guida', 'Manuale'], ['sys-privacy', 'Privacy'], ['sys-nerd', 'Nerd']]
         };
         const sysGroup = SYS_GROUPS[subTabKey];
         const sysPillsHtml = sysGroup
@@ -8945,6 +9177,21 @@
         }
       }
       showToast('Notifiche non supportate o bloccate dal browser.', 'err');
+    });
+
+    $('btnRunNerdBenchmark')?.addEventListener('click', () => {
+      const out = $('nerdBenchmarkResult');
+      if (!window.NescEngine || !out) return;
+      const t0 = performance.now();
+      const runs = 500;
+      for (let i = 0; i < runs; i++) {
+        const p = NescEngine.buildProfile('Mario Rossi', '1990-05-14', 'Uomo');
+        NescEngine.buildTodayOracleForecast(p, '2026-12-30');
+      }
+      const elapsed = Math.max(1, performance.now() - t0);
+      const opsPerSec = Math.round((runs / elapsed) * 1000);
+      out.innerHTML = `<strong>⚡ ${elapsed.toFixed(1)} ms</strong> per ${runs} cicli completi (<strong>${opsPerSec.toLocaleString('it-IT')} calcoli/sec</strong>).`;
+      showToast(`Benchmark completato in ${elapsed.toFixed(1)} ms`, 'ok');
     });
 
     $('btnCheckOtaUpdate')?.addEventListener('click', async () => {

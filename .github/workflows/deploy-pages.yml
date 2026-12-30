@@ -25,6 +25,11 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v5
+        with:
+          fetch-depth: 5
+
+      - name: Aggiorna telemetria Nerd (nerd-meta.json)
+        run: python3 scripts/generate-nerd-meta.py
 
       - name: Setup Pages
         uses: actions/configure-pages@v5

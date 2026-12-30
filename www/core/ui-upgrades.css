@@ -23,18 +23,15 @@
 @keyframes nescCardFlip3D {
   0% {
     opacity: 0.35;
-    transform: rotateY(92deg) scale(0.9);
-    filter: brightness(1.4) drop-shadow(0 0 12px var(--gx-c1, var(--glitch-cyan)));
+    transform: rotateY(88deg) scale(0.92);
   }
-  55% {
+  60% {
     opacity: 1;
-    transform: rotateY(-8deg) scale(1.03);
-    filter: brightness(1.15);
+    transform: rotateY(-6deg) scale(1.02);
   }
   100% {
     opacity: 1;
     transform: rotateY(0deg) scale(1);
-    filter: none;
   }
 }
 
@@ -1237,4 +1234,54 @@ body.nesc-no-glitch .nesc-golden-pill[data-el] {
   .theme-cat-pane:not(.hidden) {
     animation: none !important;
   }
+}
+
+/* ==========================================================================
+   NESC // OTTIMIZZAZIONE PRESTAZIONI CARTE (ZERO MICRO-LAG ANDROID)
+   ========================================================================== */
+.arcana-gallery-item,
+.sibilla-gallery-item {
+  content-visibility: auto;
+  contain-intrinsic-size: 120px 195px;
+  contain: layout style paint;
+}
+
+.cc-slot-cell,
+.sib-table-cell {
+  contain: layout style;
+}
+
+.arcana-gallery-grid .tarot-svg-card,
+.tarot-table-board .tarot-svg-card,
+.sib-table-grid .tarot-svg-card {
+  filter: none !important;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.38);
+}
+
+#menu-tarocchi .m3-card,
+#menu-tarocchi .nesc-v2-tile {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+.nerd-live-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #39ff88;
+  margin-right: 5px;
+  vertical-align: middle;
+  box-shadow: 0 0 8px #39ff88;
+  animation: nescMiniPulse 1.6s ease-in-out infinite;
+}
+
+#sub-sys-nerd.active #nerdLangBars > div > div:last-child > div,
+#sub-sys-nerd.active #nerdModuleBars > div > div:last-child > div {
+  transform-origin: left center;
+  animation: nescNerdBarGrow 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes nescNerdBarGrow {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
 }

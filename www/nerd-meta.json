@@ -1,0 +1,25 @@
+{
+  "version": "1.137.06X",
+  "build": 229,
+  "generatedAt": "30/12/2026 • 22:20",
+  "totalLines": 32979,
+  "totalFiles": 42,
+  "languages": [
+    { "key": "js", "label": "JavaScript (ES6+ / Node)", "lines": 24108, "pct": 73.1, "color": "var(--glitch-cyan,#00f0ff)" },
+    { "key": "css", "label": "CSS3 (M3 + Glitch + Animazioni)", "lines": 7688, "pct": 23.3, "color": "#ff2bd6" },
+    { "key": "cfg", "label": "Python / YAML / JSON (Build & CI)", "lines": 666, "pct": 2.0, "color": "#ffc857" },
+    { "key": "html", "label": "HTML5", "lines": 517, "pct": 1.6, "color": "#39ff88" }
+  ],
+  "modules": [
+    { "name": "app.js", "label": "Controller", "lines": 11913, "kb": 547.4, "color": "var(--glitch-cyan,#00f0ff)" },
+    { "name": "engine.js", "label": "Motore Calcolo", "lines": 3569, "kb": 200.6, "color": "#39ff88" },
+    { "name": "styles.css", "label": "UI & Glitch", "lines": 5111, "kb": 160.1, "color": "#ff2bd6" },
+    { "name": "tarot-art.js", "label": "SVG Lame", "lines": 1109, "kb": 70.6, "color": "#ffc857" },
+    { "name": "lexicon.js", "label": "Dizionario", "lines": 926, "kb": 63.5, "color": "#b8a4ff" }
+  ],
+  "ota": [
+    { "ver": "V 1.137.06X (Build 229)", "dt": "30/12/2026 • 22:20", "note": "Auto-aggiornamento pagina Nerd ad ogni push + tile Nerd con dettagli animati." },
+    { "ver": "V 1.137.06W (Build 228)", "dt": "30/12/2026 • 22:15", "note": "Tile Nerd completa (Hardware, SW, Plugin, Benchmark) e zero micro-lag nei menù Lame." },
+    { "ver": "V 1.137.06V (Build 227)", "dt": "30/12/2026 • 21:22", "note": "Sintesi vocale meno robotica con pause naturali e priorità voci neurali." }
+  ]
+}
