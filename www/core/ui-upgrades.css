@@ -1089,3 +1089,161 @@ body.nesc-no-glitch .nesc-golden-pill[data-el] {
     animation: none !important;
   }
 }
+
+/* ==========================================================================
+   NESC // ANIMAZIONI COMPLETE MENU & SOTTO-MENU (V 1.137.06T)
+   ========================================================================== */
+
+/* A. Global: Dock, Modali, Switch & Toast */
+.pixel-dock-item.active .pixel-dock-pill {
+  animation: nescDockPillPop 0.34s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+.pixel-dock-item.active .dock-android-ico {
+  animation: nescDockIconPop 0.36s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+@keyframes nescDockPillPop {
+  0% { transform: scaleX(0.72) scaleY(0.88); opacity: 0.65; }
+  100% { transform: scaleX(1) scaleY(1); opacity: 1; }
+}
+@keyframes nescDockIconPop {
+  0% { transform: translateY(2px) scale(0.86); }
+  60% { transform: translateY(-2px) scale(1.1); }
+  100% { transform: translateY(0) scale(1); }
+}
+
+.m3-sheet-backdrop:not(.hidden) {
+  animation: nescBackdropFade 0.22s ease-out both;
+}
+@keyframes nescBackdropFade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.nesc-switch-track::after {
+  transition: transform 0.26s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.2s ease;
+}
+
+.nesc-toast {
+  animation: nescToastIn 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes nescToastIn {
+  from { opacity: 0; transform: translate(-50%, 14px) scale(0.95); }
+  to { opacity: 1; transform: translate(-50%, 0) scale(1); }
+}
+
+/* B. Identita (Pilastri, Matrice, Mappa 0-100, Oracolo) */
+#sub-reg-pilastri.active .m3-card,
+#sub-reg-matrice.active .m3-card,
+#sub-reg-mappa.active .m3-card,
+#sub-ora-incrocio.active .m3-card {
+  animation: nescPaneCardRise 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes nescPaneCardRise {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+#sub-reg-pilastri.active .pillar-card:nth-child(1) { animation-delay: 0.03s; }
+#sub-reg-pilastri.active .pillar-card:nth-child(2) { animation-delay: 0.07s; }
+#sub-reg-pilastri.active .pillar-card:nth-child(3) { animation-delay: 0.11s; }
+#sub-reg-pilastri.active .pillar-card:nth-child(4) { animation-delay: 0.15s; }
+#sub-reg-pilastri.active .pillar-card:nth-child(5) { animation-delay: 0.19s; }
+
+/* C. Tempo (Luna, Ore Planetarie, Semaforo, Grafici) */
+#sub-cal-luna.active .moon-phase-icon,
+#sub-cal-luna.active .luna-hero-orb {
+  animation: nescMoonBreath 3.6s ease-in-out infinite;
+}
+@keyframes nescMoonBreath {
+  0%, 100% { transform: scale(1); filter: drop-shadow(0 0 6px rgba(184, 164, 255, 0.25)); }
+  50% { transform: scale(1.045); filter: drop-shadow(0 0 14px rgba(0, 240, 255, 0.45)); }
+}
+
+#sub-cal-ore.active .planetary-hour-now,
+#sub-cal-ore.active .hour-row.is-now {
+  animation: nescLiveHourPulse 2.2s ease-in-out infinite;
+}
+@keyframes nescLiveHourPulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(0, 240, 255, 0.28); }
+  50% { box-shadow: 0 0 14px 2px rgba(0, 240, 255, 0.42); }
+}
+
+#sub-cal-semaforo.active .semaforo-day-cell,
+#sub-cal-semaforo.active .nesc-semaforo-cell {
+  animation: nescSemaforoPop 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes nescSemaforoPop {
+  from { opacity: 0; transform: scale(0.9); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+/* D. Lame (Distribuzione a cascata su Tavolo Reale) */
+.tarot-table-board .cc-slot-cell:nth-child(1),
+.sib-table-grid .sib-table-cell:nth-child(1) { animation-delay: 0.02s; }
+.tarot-table-board .cc-slot-cell:nth-child(2),
+.sib-table-grid .sib-table-cell:nth-child(2) { animation-delay: 0.06s; }
+.tarot-table-board .cc-slot-cell:nth-child(3),
+.sib-table-grid .sib-table-cell:nth-child(3) { animation-delay: 0.10s; }
+.tarot-table-board .cc-slot-cell:nth-child(4),
+.sib-table-grid .sib-table-cell:nth-child(4) { animation-delay: 0.14s; }
+.tarot-table-board .cc-slot-cell:nth-child(5),
+.sib-table-grid .sib-table-cell:nth-child(5) { animation-delay: 0.18s; }
+.tarot-table-board .cc-slot-cell:nth-child(6),
+.sib-table-grid .sib-table-cell:nth-child(6) { animation-delay: 0.22s; }
+.tarot-table-board .cc-slot-cell:nth-child(7),
+.sib-table-grid .sib-table-cell:nth-child(7) { animation-delay: 0.26s; }
+.tarot-table-board .cc-slot-cell:nth-child(8),
+.sib-table-grid .sib-table-cell:nth-child(8) { animation-delay: 0.30s; }
+.tarot-table-board .cc-slot-cell:nth-child(9),
+.sib-table-grid .sib-table-cell:nth-child(9) { animation-delay: 0.34s; }
+.tarot-table-board .cc-slot-cell:nth-child(10),
+.sib-table-grid .sib-table-cell:nth-child(10) { animation-delay: 0.38s; }
+
+/* E. Tavolo Tattico (Consiglieri, Pipeline 3 Livelli & Chat) */
+#sub-pan-review.active .advisor-card:nth-child(1) { animation: nescPaneCardRise 0.28s 0.03s both; }
+#sub-pan-review.active .advisor-card:nth-child(2) { animation: nescPaneCardRise 0.28s 0.08s both; }
+#sub-pan-review.active .advisor-card:nth-child(3) { animation: nescPaneCardRise 0.28s 0.13s both; }
+#sub-pan-review.active .advisor-card:nth-child(4) { animation: nescPaneCardRise 0.28s 0.18s both; }
+#sub-pan-review.active .advisor-card:nth-child(5) { animation: nescPaneCardRise 0.28s 0.23s both; }
+
+#chatMessages .chat-msg {
+  animation: nescChatSlideIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes nescChatSlideIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* F. Sistema (Cambio categoria Temi & Ricerca) */
+.theme-cat-pane:not(.hidden) {
+  animation: nescPaneCardRise 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+#sistemaOverviewTiles .nesc-v2-tile {
+  transition: transform 0.18s ease, opacity 0.18s ease, border-color 0.18s ease;
+}
+
+/* Pausa automatica su schermate non attive & reduced motion */
+.menu-screen:not(.active) * {
+  animation-play-state: paused !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pixel-dock-item.active .pixel-dock-pill,
+  .pixel-dock-item.active .dock-android-ico,
+  .m3-sheet-backdrop:not(.hidden),
+  .nesc-toast,
+  #sub-reg-pilastri.active .m3-card,
+  #sub-reg-matrice.active .m3-card,
+  #sub-reg-mappa.active .m3-card,
+  #sub-ora-incrocio.active .m3-card,
+  #sub-cal-luna.active .moon-phase-icon,
+  #sub-cal-luna.active .luna-hero-orb,
+  #sub-cal-ore.active .planetary-hour-now,
+  #sub-cal-ore.active .hour-row.is-now,
+  #sub-cal-semaforo.active .semaforo-day-cell,
+  #sub-cal-semaforo.active .nesc-semaforo-cell,
+  #sub-pan-review.active .advisor-card,
+  #chatMessages .chat-msg,
+  .theme-cat-pane:not(.hidden) {
+    animation: none !important;
+  }
+}
