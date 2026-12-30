@@ -7,8 +7,8 @@
 (function () {
   'use strict';
 
-  const APP_DISPLAY_VERSION = '1.137.06J';
-  const CACHE_VERSION = 'nesc-m3-v215';
+  const APP_DISPLAY_VERSION = '1.137.06K';
+  const CACHE_VERSION = 'nesc-m3-v216';
 
   function trackNescScreen(screenName) {
     try {
@@ -8804,6 +8804,33 @@
     $('btnTtsOracle')?.addEventListener('click', (e) => speakItalianText($('oracleNarrative')?.innerText || '', e.currentTarget));
     $('btnTtsPanel')?.addEventListener('click', (e) => speakItalianText($('panelReviewOutput')?.innerText || '', e.currentTarget));
     document.addEventListener('click', (e) => {
+      const dlApkBtn = e.target.closest('#btnDownloadApk');
+      if (dlApkBtn) {
+        const apkUrl = new URL('./apk/NESC-Protocollo-Karmico.apk', window.location.href).href;
+        const origTxt = dlApkBtn.textContent;
+        dlApkBtn.textContent = '⏳ Avvio download...';
+        dlApkBtn.style.pointerEvents = 'none';
+        setTimeout(() => {
+          dlApkBtn.textContent = origTxt;
+          dlApkBtn.style.pointerEvents = '';
+        }, 1600);
+        showToast('Avvio download APK Android...', 'ok');
+        if (isCapacitorNative() || window.NescAuthSync?.isCapacitorOrWebView?.()) {
+          e.preventDefault();
+          window.open(apkUrl, '_blank', 'noopener');
+        }
+      }
+      const copyApkBtn = e.target.closest('#btnCopyApkLink');
+      if (copyApkBtn) {
+        const apkUrl = new URL('./apk/NESC-Protocollo-Karmico.apk', window.location.href).href;
+        if (navigator.clipboard?.writeText) {
+          navigator.clipboard.writeText(apkUrl)
+            .then(() => showToast('Link APK copiato negli appunti.', 'ok'))
+            .catch(() => showToast('Impossibile copiare il link.', 'err'));
+        } else {
+          showToast(apkUrl, 'info');
+        }
+      }
       const moonTts = e.target.closest('#btnTtsMoon');
       if (moonTts) {
         const aiBox = $('moonAiOutputBox');
