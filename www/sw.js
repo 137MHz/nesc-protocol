@@ -1,11 +1,11 @@
-const CACHE_NAME = 'nesc-m3-v225';
+const CACHE_NAME = 'nesc-m3-v226';
 const ASSETS = [
   './',
   './index.html',
   './styles.css?v=200',
   './core/perf.css?v=107',
   './core/glitch-fx.css?v=110',
-  './core/ui-upgrades.css?v=133',
+  './core/ui-upgrades.css?v=134',
   './core/ui-v2.css?v=208',
   './core/view-loader.js?v=107',
   './core/launcher-icons.js?v=117',
