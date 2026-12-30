@@ -3335,6 +3335,127 @@ ${b.lines.join('\n')}`).join('\n\n');
     };
   }
 
+  const NUMEROLOGY_PLANETS = {
+    1: { num: 1, key: 'sole', name: 'Sole', glyph: '☉', color: '#ffc857', element: 'Fuoco', elIcon: '🔥', role: 'Iniziativa, comando, visibilità, decisioni centrali', avoid: 'Evita ego rigido o scontri di orgoglio' },
+    2: { num: 2, key: 'luna', name: 'Luna', glyph: '☽', color: '#00f0ff', element: 'Acqua', elIcon: '💧', role: 'Ascolto, intuizione, diplomazia, retroscena', avoid: 'Non decidere d’impulso sotto sbalzi emotivi' },
+    3: { num: 3, key: 'giove', name: 'Giove', glyph: '♃', color: '#39ff88', element: 'Aria', elIcon: '🌬️', role: 'Espansione, accordi, comunicazione, risorse', avoid: 'Evita dispersione o promesse eccessive' },
+    4: { num: 4, key: 'urano', name: 'Urano', glyph: '♅', color: '#38bdf8', element: 'Aria', elIcon: '🌬️', role: 'Svolta, ingegno, cambio schema, metodo nuovo', avoid: 'Non forzare rotture senza un piano B' },
+    5: { num: 5, key: 'mercurio', name: 'Mercurio', glyph: '☿', color: '#a78bfa', element: 'Aria', elIcon: '🌬️', role: 'Contatti, messaggi, movimento, analisi rapida', avoid: 'Evita fretta e accordi lasciati solo a voce' },
+    6: { num: 6, key: 'venere', name: 'Venere', glyph: '♀', color: '#f472b6', element: 'Acqua', elIcon: '💧', role: 'Relazioni, mediazioni, cura, intese pratiche', avoid: 'Non cedere su confini chiari per quieto vivere' },
+    7: { num: 7, key: 'nettuno', name: 'Nettuno', glyph: '♆', color: '#818cf8', element: 'Acqua', elIcon: '💧', role: 'Ricerca profonda, silenzio, lettura sottile, sogni', avoid: 'Attenzione a illusioni, nebbia o rinvii' },
+    8: { num: 8, key: 'saturno', name: 'Saturno', glyph: '♄', color: '#fb923c', element: 'Terra', elIcon: '🪨', role: 'Rigore, tagli netti, bilanci, chiusura pendenze', avoid: 'Evita rigidità estrema o pessimismo' },
+    9: { num: 9, key: 'marte', name: 'Marte', glyph: '♂', color: '#ff4d6d', element: 'Fuoco', elIcon: '🔥', role: 'Azione secca, coraggio, sblocco, difesa confini', avoid: 'Controlla impulsività e scontri frontali' }
+  };
+
+  function getPlanetForNumber(val) {
+    let n = parseInt(val, 10) || 1;
+    while (n > 9) {
+      n = String(n).split('').reduce((a, d) => a + Number(d), 0);
+    }
+    if (n < 1 || n > 9) n = 1;
+    return NUMEROLOGY_PLANETS[n];
+  }
+
+  const PLANET_HARMONY = new Set([
+    'sole:giove', 'giove:sole', 'sole:marte', 'marte:sole',
+    'luna:venere', 'venere:luna', 'luna:nettuno', 'nettuno:luna',
+    'mercurio:urano', 'urano:mercurio', 'mercurio:giove', 'giove:mercurio',
+    'saturno:urano', 'urano:saturno', 'venere:giove', 'giove:venere'
+  ]);
+  const PLANET_FRICTION = new Set([
+    'marte:saturno', 'saturno:marte', 'sole:saturno', 'saturno:sole',
+    'marte:luna', 'luna:marte', 'nettuno:mercurio', 'mercurio:nettuno',
+    'urano:luna', 'luna:urano', 'venere:saturno', 'saturno:venere'
+  ]);
+
+  function buildPlanetMoonSynthesis(profile, isoDate) {
+    const iso = isoDate || `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}-${String(new Date().getDate()).padStart(2, '0')}`;
+    const moon = calculateMoonPhase(iso);
+    const hours = buildPlanetaryHours(profile, iso);
+    const calc = hours.calc || (profile ? calculateDateNumbers(profile, iso) : null);
+    const dayRuler = hours.dayRuler;
+    const lifePlanet = profile ? getPlanetForNumber(profile.lifePath.single || profile.lifePath.value) : null;
+    const dayPersonalPlanet = calc ? getPlanetForNumber(calc.personalDay.single || calc.personalDay.value) : null;
+    const monthPersonalPlanet = calc ? getPlanetForNumber(calc.personalMonth.single || calc.personalMonth.value) : null;
+    const yearPersonalPlanet = calc ? getPlanetForNumber(calc.personalYear.single || calc.personalYear.value) : null;
+
+    let level = 'amber';
+    let label = 'Equilibrio Misto';
+    let summary = '';
+
+    if (dayPersonalPlanet && dayRuler) {
+      const pair = `${dayPersonalPlanet.key}:${dayRuler.key}`;
+      if (dayPersonalPlanet.key === dayRuler.key || PLANET_HARMONY.has(pair)) {
+        level = 'green';
+        label = dayPersonalPlanet.key === dayRuler.key ? 'Risonanza Piena' : 'Risonanza Armonica';
+      } else if (PLANET_FRICTION.has(pair)) {
+        level = 'red';
+        label = 'Attrito Planetario';
+      }
+      const moonTone = moon.isWaxing
+        ? `La Luna ${moon.phaseName} (Crescente, ${moon.illumination}%) amplifica l’avvio e la spinta di ${dayPersonalPlanet.name}.`
+        : `La Luna ${moon.phaseName} (Calante, ${moon.illumination}%) invita a usare ${dayPersonalPlanet.name} per chiudere, rifinire e tagliare il superfluo.`;
+      const actionLine = level === 'red'
+        ? `Frizione tra ${dayPersonalPlanet.name} (tuo GP ${calc.personalDay.value}) e ${dayRuler.name} (giorno): ${dayPersonalPlanet.avoid}.`
+        : `Allineamento tra ${dayPersonalPlanet.name} (tuo GP ${calc.personalDay.value}) e ${dayRuler.name} (giorno): ${dayPersonalPlanet.role}.`;
+      summary = `${actionLine} ${moonTone}`;
+    } else {
+      summary = `Reggente del giorno: ${dayRuler.name} (${dayRuler.glyph}). ${dayRuler.role}.`;
+    }
+
+    const nowH = new Date().getHours();
+    const allSlots = hours.hours || [];
+    const targetKey = dayPersonalPlanet?.key || dayRuler?.key;
+    const matchHour = (slot) => {
+      if (!slot?.planet) return false;
+      if (slot.planet.key === targetKey) return true;
+      return PLANET_HARMONY.has(`${targetKey}:${slot.planet.key}`);
+    };
+    const goldenHour =
+      allSlots.find((s) => s.hour >= nowH && s.planet?.key === targetKey) ||
+      allSlots.find((s) => s.hour >= nowH && matchHour(s)) ||
+      allSlots.find((s) => matchHour(s)) ||
+      hours.currentSlot;
+
+    return {
+      iso,
+      moon,
+      dayRuler,
+      currentHourPlanet: hours.currentSlot?.planet || dayRuler,
+      goldenHour,
+      lifePlanet,
+      dayPersonalPlanet,
+      monthPersonalPlanet,
+      yearPersonalPlanet,
+      calc,
+      resonance: { level, label, summary }
+    };
+  }
+
+  function comparePlanetsForMeeting(planetA, planetB) {
+    if (!planetA || !planetB) return null;
+    const pair = `${planetA.key}:${planetB.key}`;
+    if (planetA.key === planetB.key || PLANET_HARMONY.has(pair)) {
+      return {
+        level: 'green',
+        label: 'Sintonia Operativa',
+        advice: `${planetA.name} (${planetA.glyph}) + ${planetB.name} (${planetB.glyph}): canale aperto per chiamate, accordi o confronti chiari.`
+      };
+    }
+    if (PLANET_FRICTION.has(pair)) {
+      return {
+        level: 'red',
+        label: 'Frizione di Ritmo',
+        advice: `${planetA.name} (${planetA.glyph}) vs ${planetB.name} (${planetB.glyph}): rischi di incomprensione o rigidità. Ascolta prima di chiudere impegni.`
+      };
+    }
+    return {
+      level: 'amber',
+      label: 'Scambio Neutro',
+      advice: `${planetA.name} (${planetA.glyph}) con ${planetB.name} (${planetB.glyph}): tono pratico e lineare; resta sui fatti senza forzare.`
+    };
+  }
+
   global.NescEngine = {
     buildAnnual12Months,
     scoreDateAxes,
@@ -3342,6 +3463,9 @@ ${b.lines.join('\n')}`).join('\n\n');
     buildMonthlyTrafficLight,
     buildPlanetaryHours,
     buildBiorhythms,
+    getPlanetForNumber,
+    buildPlanetMoonSynthesis,
+    comparePlanetsForMeeting,
     calculateMoonPhase,
     findNextMoonPortals,
     buildMoonReading,

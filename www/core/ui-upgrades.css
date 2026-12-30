@@ -843,3 +843,153 @@ body.nesc-kbd-open .pixel-bottom-dock {
 .nesc-draft-clear-btn.hidden {
   display: none;
 }
+
+/* ==========================================================================
+   16. LUNA & PIANETI: GRIGLIA PLANETARIA & ORBITA ANIMATA
+   ========================================================================== */
+
+.nesc-planet-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.45rem;
+  margin-bottom: 0.65rem;
+}
+
+@media (max-width: 520px) {
+  .nesc-planet-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.nesc-planet-pill {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.55rem 0.68rem;
+  border-radius: 14px;
+  border: 1px solid color-mix(in srgb, var(--p-col, var(--glitch-cyan)) 42%, var(--md-outline-variant));
+  background: var(--md-surface-container);
+}
+
+.nesc-planet-orb {
+  flex-shrink: 0;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--p-col, #00f0ff);
+  background: color-mix(in srgb, var(--p-col, #00f0ff) 14%, transparent);
+  border: 1.5px solid color-mix(in srgb, var(--p-col, #00f0ff) 65%, transparent);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--p-col, #00f0ff) 28%, transparent);
+  animation: nescPlanetBreath 2.8s ease-in-out infinite;
+}
+
+@keyframes nescPlanetBreath {
+  0%, 100% { transform: scale(1); box-shadow: 0 0 10px color-mix(in srgb, var(--p-col, #00f0ff) 24%, transparent); }
+  50% { transform: scale(1.06); box-shadow: 0 0 18px color-mix(in srgb, var(--p-col, #00f0ff) 48%, transparent); }
+}
+
+.nesc-planet-meta {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.08rem;
+}
+
+.nesc-planet-kicker {
+  font-family: 'Roboto Mono', monospace;
+  font-size: 0.66rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--md-on-surface-variant);
+}
+
+.nesc-planet-name {
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--md-on-surface);
+}
+
+.nesc-planet-res-box {
+  padding: 0.7rem 0.85rem;
+  border-radius: 14px;
+  background: var(--md-surface-container);
+  border: 1px solid var(--md-outline-variant);
+  border-left: 3px solid var(--res-col, var(--glitch-cyan));
+  font-size: 0.86rem;
+  line-height: 1.6;
+}
+
+body.nesc-no-glitch .nesc-planet-orb {
+  animation: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nesc-planet-orb {
+    animation: none !important;
+  }
+}
+
+/* Extra Luna & Pianeti: Striscia 7 giorni, Ora d'oro, Elemento, Intenzione, Check 2° profilo */
+.nesc-7days-strip {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 0.3rem;
+  width: 100%;
+}
+
+.nesc-day-chip {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.12rem;
+  padding: 0.38rem 0.2rem;
+  border-radius: 10px;
+  border: 1px solid var(--md-outline-variant);
+  background: var(--md-surface-container);
+  color: var(--md-on-surface);
+  font-size: 0.7rem;
+  cursor: pointer;
+  transition: border-color 0.15s ease, transform 0.12s ease;
+}
+
+.nesc-day-chip.is-active {
+  border-color: var(--gx-c1, var(--glitch-cyan));
+  background: color-mix(in srgb, var(--gx-c1, var(--glitch-cyan)) 14%, var(--md-surface-container));
+}
+
+.nesc-day-chip:active {
+  transform: scale(0.95);
+}
+
+.nesc-golden-row {
+  display: flex;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.65rem;
+}
+
+.nesc-golden-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.32rem 0.65rem;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--gx-c1, var(--glitch-cyan)) 42%, var(--md-outline-variant));
+  background: var(--md-surface-container);
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--md-on-surface);
+}
+
+.nesc-moon-extra-card {
+  padding: 0.68rem 0.8rem;
+  border-radius: 12px;
+  border: 1px solid var(--md-outline-variant);
+  background: var(--md-surface-container);
+  margin-top: 0.65rem;
+}

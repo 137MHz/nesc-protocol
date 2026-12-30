@@ -337,6 +337,12 @@ Regole ferree:
     document.getElementById('btnOverviewPanel')?.addEventListener('click', (e) => {
       toggleOverview('panelReviewOutput', 'panelOverviewPlayer', e.currentTarget, 'consiglio');
     });
+    document.addEventListener('click', (e) => {
+      const moonBtn = e.target.closest('#btnOverviewMoon');
+      if (moonBtn) {
+        toggleOverview('moonAudioSource', 'moonOverviewPlayer', moonBtn, 'luna_pianeti');
+      }
+    });
   }
 
   global.NescAudioOverview = {

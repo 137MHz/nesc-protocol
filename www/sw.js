@@ -1,4 +1,4 @@
-const CACHE_NAME = 'nesc-m3-v212';
+const CACHE_NAME = 'nesc-m3-v213';
 const ASSETS = [
   './',
   './index.html',
@@ -11,13 +11,13 @@ const ASSETS = [
   './core/launcher-icons.js?v=117',
   './core/ui-tiles.js?v=162',
   './views/registro.js?v=207',
-  './views/calendario.js?v=199',
+  './views/calendario.js?v=200',
   './views/tarocchi.js?v=207',
   './views/tavolo.js?v=202',
-  './views/impostazioni.js?v=208',
+  './views/impostazioni.js?v=209',
   './auth-sync.js?v=105',
   './lexicon.js?v=104',
-  './engine.js?v=192',
+  './engine.js?v=193',
   './tarot-art.js?v=118',
   './charts.js?v=200',
   './modules/session-prompts.js?v=104',
@@ -30,7 +30,7 @@ const ASSETS = [
   './modules/nesc-plus.js?v=196',
   './modules/nesc-memory.js?v=154',
   './modules/audio-overview.js?v=207',
-  './app.js?v=212',
+  './app.js?v=213',
   './privacy.html',
   './manifest.json',
   './icons/icon-source.png',

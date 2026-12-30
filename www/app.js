@@ -7,8 +7,8 @@
 (function () {
   'use strict';
 
-  const APP_DISPLAY_VERSION = '1.137.06G';
-  const CACHE_VERSION = 'nesc-m3-v212';
+  const APP_DISPLAY_VERSION = '1.137.06H';
+  const CACHE_VERSION = 'nesc-m3-v213';
 
   function trackNescScreen(screenName) {
     try {
@@ -1708,6 +1708,8 @@
     if (!T) return;
 
     const todayCalc = currentProfile && NescEngine.calculateDateNumbers ? NescEngine.calculateDateNumbers(currentProfile, today) : null;
+    const gpVal = todayCalc?.personalDay?.single || todayCalc?.personalDay?.value;
+    const gpPlanet = gpVal && NescEngine.getPlanetForNumber ? NescEngine.getPlanetForNumber(gpVal) : null;
     const statusLabel = score >= 68 ? 'SPINTA' : score < 45 ? 'CAUTELA' : 'REGIME';
     const tiles = [
       T.renderTileCard({
@@ -1760,13 +1762,13 @@
         ]
       }),
       T.renderTileCard({
-        overline: 'Ciclo Lunare',
-        title: 'Fasi Lunari',
-        badge: `🌙 ${moon.illumination}%`,
+        overline: 'Ciclo Lunare & Pianeti',
+        title: 'Luna & Pianeti',
+        badge: `🌙 ${moon.illumination}%${gpPlanet ? ` • ${gpPlanet.glyph}` : ''}`,
         accent: '#ffc857',
         data: { subtab: 'cal-luna' },
         chartSvg: T.miniMoon(moon.illumination, '#ffc857'),
-        summaryHtml: `<strong>${escapeHtml(moon.phaseName || 'Fase attiva')}</strong> (${moon.isWaxing ? 'Crescente' : 'Calante'}).<br/>Allineamento lunare e specchio dell'Arcano.`
+        summaryHtml: `<strong>${escapeHtml(moon.phaseName || 'Fase attiva')}</strong> (${moon.isWaxing ? 'Crescente' : 'Calante'})${gpPlanet ? ` • Pianeta GP: <strong>${escapeHtml(gpPlanet.name)}</strong>` : ''}.`
       }),
       T.renderTileCard({
         overline: 'Confronto & Picchi',
@@ -2440,8 +2442,18 @@
         litPath = `<path d="M ${cx} ${cy - R} A ${R} ${R} 0 0 0 ${cx} ${cy + R} A ${rx.toFixed(2)} ${R} 0 0 ${sweep2} ${cx} ${cy - R} Z" fill="url(#nescMoonLitGrad)" />`;
       }
       const auraCol = moon.isWaxing ? '#00f0ff' : '#b8a4ff';
+      const pm = NescEngine.buildPlanetMoonSynthesis ? NescEngine.buildPlanetMoonSynthesis(currentProfile, targetIso) : null;
+      const pDay = pm?.dayPersonalPlanet || pm?.dayRuler;
+      const pCol = pDay?.color || '#ffc857';
+      const pGlyph = pDay?.glyph || '☉';
+      const orbitNodeSvg = pDay
+        ? `<g class="anim-spin-cw" style="transform-origin:${cx}px ${cy}px;animation-duration:28s;">
+             <circle cx="${cx}" cy="14" r="11" fill="#0d111d" stroke="${pCol}" stroke-width="1.5"/>
+             <text x="${cx}" y="18" text-anchor="middle" fill="${pCol}" font-size="12" font-weight="700">${escapeHtml(pGlyph)}</text>
+           </g>`
+        : '';
       $('moonCardArt').innerHTML = `
-        <svg viewBox="0 0 180 180" style="width:100%;height:auto;display:block;overflow:visible;" aria-label="Luna animata">
+        <svg viewBox="0 0 180 180" style="width:100%;height:auto;display:block;overflow:visible;" aria-label="Luna e Pianeta animati">
           <defs>
             <radialGradient id="nescMoonLitGrad" cx="35%" cy="35%" r="70%">
               <stop offset="0%" stop-color="#fff8dc"/>
@@ -2452,8 +2464,9 @@
               <circle cx="${cx}" cy="${cy}" r="${R}"/>
             </clipPath>
           </defs>
-          <circle cx="${cx}" cy="${cy}" r="76" fill="none" stroke="${auraCol}44" stroke-width="1.2" stroke-dasharray="5 4" class="anim-spin-cw" style="transform-origin:${cx}px ${cy}px;"/>
+          <circle cx="${cx}" cy="${cy}" r="76" fill="none" stroke="${pCol}55" stroke-width="1.3" stroke-dasharray="5 4" class="anim-spin-cw" style="transform-origin:${cx}px ${cy}px;"/>
           <circle cx="${cx}" cy="${cy}" r="64" fill="none" stroke="rgba(255,200,87,0.28)" stroke-width="1" stroke-dasharray="2 6" class="anim-spin-ccw" style="transform-origin:${cx}px ${cy}px;"/>
+          ${orbitNodeSvg}
           <circle cx="${cx}" cy="${cy}" r="56" fill="${auraCol}14" class="anim-pulse-core" style="transform-origin:${cx}px ${cy}px;"/>
           <circle cx="${cx}" cy="${cy}" r="${R}" fill="#0d111d" stroke="${auraCol}" stroke-width="1.6"/>
           <g clip-path="url(#nescMoonClip)">
@@ -2466,6 +2479,98 @@
           <text x="90" y="165.5" text-anchor="middle" fill="#ffffff" font-size="10.5" font-weight="700" font-family="Roboto Mono, monospace">${moon.illumination}%</text>
         </svg>
       `;
+    }
+    const planetHost = $('planetMoonOrbitalBox');
+    if (planetHost && NescEngine.buildPlanetMoonSynthesis) {
+      const pm = NescEngine.buildPlanetMoonSynthesis(currentProfile, targetIso);
+      const resCol = pm.resonance.level === 'green' ? '#39ff88' : pm.resonance.level === 'red' ? '#ff4d6d' : '#ffc857';
+      const pills = [];
+      if (pm.dayPersonalPlanet) {
+        pills.push(`<div class="nesc-planet-pill" style="--p-col:${pm.dayPersonalPlanet.color};"><div class="nesc-planet-orb">${escapeHtml(pm.dayPersonalPlanet.glyph)}</div><div class="nesc-planet-meta"><span class="nesc-planet-kicker">Pianeta GP ${escapeHtml(pm.calc?.personalDay?.value || '')}</span><span class="nesc-planet-name">${escapeHtml(pm.dayPersonalPlanet.name)}</span></div></div>`);
+      }
+      if (pm.dayRuler) {
+        pills.push(`<div class="nesc-planet-pill" style="--p-col:#00f0ff;"><div class="nesc-planet-orb">${escapeHtml(pm.dayRuler.icon || '✦')}</div><div class="nesc-planet-meta"><span class="nesc-planet-kicker">Reggente Giorno</span><span class="nesc-planet-name">${escapeHtml(pm.dayRuler.name)}</span></div></div>`);
+      }
+      if (pm.lifePlanet) {
+        pills.push(`<div class="nesc-planet-pill" style="--p-col:${pm.lifePlanet.color};"><div class="nesc-planet-orb">${escapeHtml(pm.lifePlanet.glyph)}</div><div class="nesc-planet-meta"><span class="nesc-planet-kicker">Pianeta Cammino</span><span class="nesc-planet-name">${escapeHtml(pm.lifePlanet.name)}</span></div></div>`);
+      }
+      planetHost.innerHTML = `
+        <div class="nesc-planet-grid">${pills.join('')}</div>
+        <div class="nesc-golden-row">
+          ${pm.dayPersonalPlanet ? `<span class="nesc-golden-pill">${pm.dayPersonalPlanet.elIcon || '✦'} Clima: ${escapeHtml(pm.dayPersonalPlanet.element || '—')} • ${moon.isWaxing ? 'Crescente' : 'Calante'}</span>` : ''}
+          ${pm.goldenHour ? `<button type="button" class="nesc-golden-pill" id="btnJumpGoldenHour" style="cursor:pointer;" title="Apri quadrante Ore Planetarie">⏰ Ora d'Oro: ${escapeHtml(pm.goldenHour.label)} (${escapeHtml(pm.goldenHour.planet.name)})</button>` : ''}
+        </div>
+        <div class="nesc-planet-res-box" style="--res-col:${resCol};">
+          <strong style="color:${resCol};">${escapeHtml(pm.resonance.label)}:</strong> ${escapeHtml(pm.resonance.summary)}
+        </div>
+      `;
+      $('btnJumpGoldenHour')?.addEventListener('click', () => {
+        const calEl = $('menu-calendario');
+        if (calEl) switchSubTab(calEl, 'cal-ore', true);
+      });
+    }
+
+    // Striscia 7 Giorni Planetari
+    const strip7 = $('moon7DaysStrip');
+    if (strip7) {
+      const baseIso = todayIso();
+      const dayNames = ['Dom', 'Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab'];
+      const chips = [];
+      for (let i = 0; i < 7; i++) {
+        const dIso = addDaysIso(baseIso, i);
+        const dt = new Date(`${dIso}T12:00:00`);
+        const dName = i === 0 ? 'Oggi' : dayNames[dt.getDay()];
+        const mInfo = NescEngine.calculateMoonPhase(dIso);
+        const dCalc = currentProfile ? NescEngine.calculateDateNumbers(currentProfile, dIso) : null;
+        const pInfo = dCalc && NescEngine.getPlanetForNumber
+          ? NescEngine.getPlanetForNumber(dCalc.personalDay.single || dCalc.personalDay.value)
+          : NescEngine.buildPlanetaryHours(null, dIso)?.dayRuler;
+        const g = pInfo?.glyph || pInfo?.icon || '✦';
+        const mIco = mInfo.illumination > 85 ? '🌕' : mInfo.illumination < 15 ? '🌑' : mInfo.isWaxing ? '🌒' : '🌘';
+        chips.push(`<button type="button" class="nesc-day-chip ${dIso === targetIso ? 'is-active' : ''}" data-moon7-iso="${dIso}"><span>${dName}</span><strong>${dIso.slice(8, 10)}</strong><span>${mIco}${escapeHtml(g)}</span></button>`);
+      }
+      strip7.innerHTML = chips.join('');
+      strip7.querySelectorAll('[data-moon7-iso]').forEach((b) => {
+        b.addEventListener('click', () => renderMoonPhaseView(b.dataset.moon7Iso));
+      });
+    }
+
+    // Extra: Check 2° Profilo
+    const extrasHost = $('moonExtrasBox');
+    if (extrasHost) {
+      const allProfiles = (window.NescAuthSync?.loadProfiles?.() || []).filter((p) => p && (!currentProfile || p.id !== currentProfile.id));
+      const profOpts = allProfiles.map((p) => `<option value="${escapeHtml(p.id)}">${escapeHtml(p.callName || p.fullName)}</option>`).join('');
+      extrasHost.innerHTML = allProfiles.length ? `
+          <div class="nesc-moon-extra-card">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;flex-wrap:wrap;margin-bottom:0.4rem;">
+              <strong style="font-size:0.84rem;">🤝 Check prima di un incontro oggi</strong>
+              <select id="selectMoonCompareProfile" class="m3-input" style="max-width:190px;padding:0.3rem 0.5rem;">
+                <option value="">Scegli profilo...</option>
+                ${profOpts}
+              </select>
+            </div>
+            <div id="moonCompareResult" class="m3-helper-text" style="margin:0;">Seleziona un profilo salvato per confrontare i pianeti di oggi.</div>
+          </div>
+        ` : '';
+      $('selectMoonCompareProfile')?.addEventListener('change', (ev) => {
+        const outEl = $('moonCompareResult');
+        const otherId = ev.target.value;
+        const otherProf = allProfiles.find((p) => p.id === otherId);
+        if (!outEl) return;
+        if (!otherProf || !NescEngine.comparePlanetsForMeeting) {
+          outEl.textContent = 'Seleziona un profilo salvato per confrontare i pianeti di oggi.';
+          return;
+        }
+        const otherCalc = NescEngine.calculateDateNumbers(otherProf, targetIso);
+        const pOther = NescEngine.getPlanetForNumber(otherCalc.personalDay.single || otherCalc.personalDay.value);
+        const myCalc = currentProfile ? NescEngine.calculateDateNumbers(currentProfile, targetIso) : null;
+        const pMe = myCalc ? NescEngine.getPlanetForNumber(myCalc.personalDay.single || myCalc.personalDay.value) : null;
+        const cmp = NescEngine.comparePlanetsForMeeting(pMe, pOther);
+        if (cmp) {
+          const cCol = cmp.level === 'green' ? '#39ff88' : cmp.level === 'red' ? '#ff4d6d' : '#ffc857';
+          outEl.innerHTML = `<strong style="color:${cCol};">${escapeHtml(cmp.label)}:</strong> ${escapeHtml(cmp.advice)}`;
+        }
+      });
     }
     if ($('moonModalArt') && window.NescTarotArt?.renderMoonCardSvg) {
       $('moonModalArt').innerHTML = NescTarotArt.renderMoonCardSvg(moon);
@@ -6806,6 +6911,10 @@
     const badges = [];
     badges.push(`<span class="q-badge ${profile.lifePath.isMaster ? 'master' : ''}">Cammino ${profile.lifePath.label}</span>`);
     badges.push(`<span class="q-badge">Anno ${todayCalc.personalYear.value}</span>`);
+    if (NescEngine.getPlanetForNumber) {
+      const lpPlanet = NescEngine.getPlanetForNumber(profile.lifePath.single || profile.lifePath.value);
+      if (lpPlanet) badges.push(`<span class="q-badge">${lpPlanet.glyph} ${lpPlanet.name}</span>`);
+    }
     profile.personalDebts.forEach((d) => {
       badges.push(`<span class="q-badge debt">⚠️ ${d}</span>`);
     });
@@ -8672,6 +8781,10 @@
     $('btnTtsOracleToday')?.addEventListener('click', (e) => speakItalianText($('oracleTodayNarrative')?.innerText || '', e.currentTarget));
     $('btnTtsOracle')?.addEventListener('click', (e) => speakItalianText($('oracleNarrative')?.innerText || '', e.currentTarget));
     $('btnTtsPanel')?.addEventListener('click', (e) => speakItalianText($('panelReviewOutput')?.innerText || '', e.currentTarget));
+    document.addEventListener('click', (e) => {
+      const moonTts = e.target.closest('#btnTtsMoon');
+      if (moonTts) speakItalianText($('moonAudioSource')?.innerText || '', moonTts);
+    });
     $('btnTtsPipe1')?.addEventListener('click', (e) => speakItalianText($('pipelineLevel1Out')?.innerText || '', e.currentTarget));
     $('btnTtsPipe2')?.addEventListener('click', (e) => speakItalianText($('pipelineLevel2Out')?.innerText || '', e.currentTarget));
     $('btnTtsPipe3')?.addEventListener('click', (e) => speakItalianText($('pipelineLevel3Out')?.innerText || '', e.currentTarget));
@@ -9102,40 +9215,6 @@
     $('btnToggleDayMath')?.addEventListener('click', () => $('dayMathBox').classList.toggle('hidden'));
 
     if ($('inputMoonDate') && !$('inputMoonDate').value) $('inputMoonDate').value = todayIso();
-    $('moonCardArt')?.addEventListener('click', () => {
-      $('moonDetailModal')?.classList.remove('hidden');
-    });
-    $('btnCloseMoonModal')?.addEventListener('click', () => {
-      $('moonDetailModal')?.classList.add('hidden');
-    });
-    $('moonDetailModal')?.addEventListener('click', (e) => {
-      if (e.target === $('moonDetailModal')) $('moonDetailModal').classList.add('hidden');
-    });
-    $('btnMoonPrevDay')?.addEventListener('click', () => {
-      const cur = $('inputMoonDate')?.value || todayIso();
-      const iso = addDaysIso(cur, -1);
-      if ($('inputMoonDate')) $('inputMoonDate').value = iso;
-      renderMoonPhaseView(iso);
-    });
-    $('btnMoonNextDay')?.addEventListener('click', () => {
-      const cur = $('inputMoonDate')?.value || todayIso();
-      const iso = addDaysIso(cur, 1);
-      if ($('inputMoonDate')) $('inputMoonDate').value = iso;
-      renderMoonPhaseView(iso);
-    });
-    $('btnMoonToday')?.addEventListener('click', () => {
-      const t = todayIso();
-      if ($('inputMoonDate')) $('inputMoonDate').value = t;
-      renderMoonPhaseView(t);
-    });
-    $('btnMoonRandom')?.addEventListener('click', () => {
-      const base = new Date();
-      const offset = Math.floor(Math.random() * 365) - 90;
-      base.setDate(base.getDate() + offset);
-      const iso = `${base.getFullYear()}-${String(base.getMonth() + 1).padStart(2, '0')}-${String(base.getDate()).padStart(2, '0')}`;
-      if ($('inputMoonDate')) $('inputMoonDate').value = iso;
-      renderMoonPhaseView(iso);
-    });
     $('inputMoonDate')?.addEventListener('change', () => renderMoonPhaseView());
     renderMoonPhaseView();
 
@@ -10484,6 +10563,7 @@
         const todayC = NescEngine.calculateDateNumbers(currentProfile, today);
         const moonNow = NescEngine.calculateMoonPhase ? NescEngine.calculateMoonPhase(today) : null;
         const oreNow = NescEngine.buildPlanetaryHours ? NescEngine.buildPlanetaryHours(currentProfile, today) : null;
+        const pmNow = NescEngine.buildPlanetMoonSynthesis ? NescEngine.buildPlanetMoonSynthesis(currentProfile, today) : null;
         const bioNow = NescEngine.buildBiorhythms ? NescEngine.buildBiorhythms(currentProfile, today, 7) : null;
         const liveMetrics = [
           `Data: ${todayC.dateIt}`,
@@ -10492,6 +10572,7 @@
           `MP ${todayC.personalMonth.value}`,
           `GP ${todayC.personalDay.value}`,
           moonNow ? `Luna: ${moonNow.phaseName} (${moonNow.illumination}%)` : '',
+          pmNow?.dayPersonalPlanet ? `Pianeta GP: ${pmNow.dayPersonalPlanet.name} (${pmNow.resonance.label})` : '',
           oreNow?.currentSlot ? `Ora planetaria attuale: ${oreNow.currentSlot.planet.name} (${oreNow.currentSlot.label})` : '',
           bioNow?.today ? `Bioritmi oggi: Fisico ${bioNow.today.phys}%, Emotivo ${bioNow.today.emot}%, Mentale ${bioNow.today.ment}%` : ''
         ].filter(Boolean).join(' | ');
