@@ -7,8 +7,8 @@
 (function () {
   'use strict';
 
-  const APP_DISPLAY_VERSION = '1.137.06P';
-  const CACHE_VERSION = 'nesc-m3-v221';
+  const APP_DISPLAY_VERSION = '1.137.06Q';
+  const CACHE_VERSION = 'nesc-m3-v222';
 
   function trackNescScreen(screenName) {
     try {
@@ -1833,6 +1833,68 @@
     ];
 
     host.innerHTML = `<div class="nesc-v2-hub">${tiles.join('')}</div>`;
+    updateSettingsStorageStats(profilesCount);
+    filterSistemaTilesByQuery($('sistemaQuickSearch')?.value || '');
+  }
+
+  function updateSettingsStorageStats(profilesCount) {
+    const el = $('settingsStorageStats');
+    if (!el) return;
+    const dossiers = (window.NescAuthSync?.loadLocalHistory?.() || []).length;
+    const memories = window.NescMemory?.getCount?.() || 0;
+    const pCount = typeof profilesCount === 'number'
+      ? profilesCount
+      : (() => {
+          try {
+            const arr = JSON.parse(localStorage.getItem('nesc_saved_profiles_v1') || '[]');
+            return Array.isArray(arr) ? arr.length : 0;
+          } catch (_) { return 0; }
+        })();
+    const net = navigator.onLine ? 'Online (OTA pronto)' : 'Offline (Locale)';
+    el.textContent = `${dossiers} dossier • ${memories} ricordi • ${pCount} profili • Stato: ${net}`;
+  }
+
+  const SISTEMA_SEARCH_KEYWORDS = {
+    'sys-pref': 'preferenze glitch aptico vibrazione densita testo scala dimensione stese tavolo rovesciate orizzonte finestra promemoria notifica briefing voce tts ritmo timbro',
+    'sys-temi': 'aspetto temi palette pixel cyberpunk chiari psychedelic glitch stile icona launcher',
+    'sys-ai': 'motore ai chiave api gemini openai chatgpt claude groq openrouter cloud offline modelli',
+    'sys-memoria': 'memoria locale ricordi fatti obiettivi preferenze on-device',
+    'sys-dati': 'dati profili backup json esporta ripristina condividi apk android build versione ota aggiornamento reset pulisci cronologia dossier dizionario',
+    'sys-guida': 'manuale app guida istruzioni pilastri identita tempo lame tarocchi sibilla tavolo tattico',
+    'sys-privacy': 'privacy policy gdpr play store telemetria permessi'
+  };
+
+  function filterSistemaTilesByQuery(rawQuery) {
+    const host = $('sistemaOverviewTiles');
+    if (!host) return;
+    const q = String(rawQuery || '').trim().toLowerCase();
+    const cards = host.querySelectorAll('.nesc-v2-tile');
+    let visible = 0;
+    cards.forEach((card) => {
+      if (!q) {
+        card.classList.remove('hidden');
+        visible++;
+        return;
+      }
+      const subtab = card.dataset.subtab || '';
+      const haystack = `${card.textContent || ''} ${SISTEMA_SEARCH_KEYWORDS[subtab] || ''}`.toLowerCase();
+      const match = haystack.includes(q);
+      card.classList.toggle('hidden', !match);
+      if (match) visible++;
+    });
+    let emptyEl = $('sistemaSearchEmptyMsg');
+    if (q && visible === 0) {
+      if (!emptyEl) {
+        emptyEl = document.createElement('p');
+        emptyEl.id = 'sistemaSearchEmptyMsg';
+        emptyEl.className = 'm3-helper-text';
+        emptyEl.style.marginTop = '0.5rem';
+        emptyEl.textContent = 'Nessuna sezione trovata in Sistema per questa ricerca.';
+        host.appendChild(emptyEl);
+      }
+    } else if (emptyEl) {
+      emptyEl.remove();
+    }
   }
 
   function renderRegistroOverviewTiles() {
@@ -1940,6 +2002,68 @@
     ];
 
     host.innerHTML = `<div class="nesc-v2-hub">${tiles.join('')}</div>`;
+    updateSettingsStorageStats(profilesCount);
+    filterSistemaTilesByQuery($('sistemaQuickSearch')?.value || '');
+  }
+
+  function updateSettingsStorageStats(profilesCount) {
+    const el = $('settingsStorageStats');
+    if (!el) return;
+    const dossiers = (window.NescAuthSync?.loadLocalHistory?.() || []).length;
+    const memories = window.NescMemory?.getCount?.() || 0;
+    const pCount = typeof profilesCount === 'number'
+      ? profilesCount
+      : (() => {
+          try {
+            const arr = JSON.parse(localStorage.getItem('nesc_saved_profiles_v1') || '[]');
+            return Array.isArray(arr) ? arr.length : 0;
+          } catch (_) { return 0; }
+        })();
+    const net = navigator.onLine ? 'Online (OTA pronto)' : 'Offline (Locale)';
+    el.textContent = `${dossiers} dossier • ${memories} ricordi • ${pCount} profili • Stato: ${net}`;
+  }
+
+  const SISTEMA_SEARCH_KEYWORDS = {
+    'sys-pref': 'preferenze glitch aptico vibrazione densita testo scala dimensione stese tavolo rovesciate orizzonte finestra promemoria notifica briefing voce tts ritmo timbro',
+    'sys-temi': 'aspetto temi palette pixel cyberpunk chiari psychedelic glitch stile icona launcher',
+    'sys-ai': 'motore ai chiave api gemini openai chatgpt claude groq openrouter cloud offline modelli',
+    'sys-memoria': 'memoria locale ricordi fatti obiettivi preferenze on-device',
+    'sys-dati': 'dati profili backup json esporta ripristina condividi apk android build versione ota aggiornamento reset pulisci cronologia dossier dizionario',
+    'sys-guida': 'manuale app guida istruzioni pilastri identita tempo lame tarocchi sibilla tavolo tattico',
+    'sys-privacy': 'privacy policy gdpr play store telemetria permessi'
+  };
+
+  function filterSistemaTilesByQuery(rawQuery) {
+    const host = $('sistemaOverviewTiles');
+    if (!host) return;
+    const q = String(rawQuery || '').trim().toLowerCase();
+    const cards = host.querySelectorAll('.nesc-v2-tile');
+    let visible = 0;
+    cards.forEach((card) => {
+      if (!q) {
+        card.classList.remove('hidden');
+        visible++;
+        return;
+      }
+      const subtab = card.dataset.subtab || '';
+      const haystack = `${card.textContent || ''} ${SISTEMA_SEARCH_KEYWORDS[subtab] || ''}`.toLowerCase();
+      const match = haystack.includes(q);
+      card.classList.toggle('hidden', !match);
+      if (match) visible++;
+    });
+    let emptyEl = $('sistemaSearchEmptyMsg');
+    if (q && visible === 0) {
+      if (!emptyEl) {
+        emptyEl = document.createElement('p');
+        emptyEl.id = 'sistemaSearchEmptyMsg';
+        emptyEl.className = 'm3-helper-text';
+        emptyEl.style.marginTop = '0.5rem';
+        emptyEl.textContent = 'Nessuna sezione trovata in Sistema per questa ricerca.';
+        host.appendChild(emptyEl);
+      }
+    } else if (emptyEl) {
+      emptyEl.remove();
+    }
   }
 
   let semaforoFilter = 'all';
@@ -3103,6 +3227,68 @@
     ];
 
     host.innerHTML = `<div class="nesc-v2-hub">${tiles.join('')}</div>`;
+    updateSettingsStorageStats(profilesCount);
+    filterSistemaTilesByQuery($('sistemaQuickSearch')?.value || '');
+  }
+
+  function updateSettingsStorageStats(profilesCount) {
+    const el = $('settingsStorageStats');
+    if (!el) return;
+    const dossiers = (window.NescAuthSync?.loadLocalHistory?.() || []).length;
+    const memories = window.NescMemory?.getCount?.() || 0;
+    const pCount = typeof profilesCount === 'number'
+      ? profilesCount
+      : (() => {
+          try {
+            const arr = JSON.parse(localStorage.getItem('nesc_saved_profiles_v1') || '[]');
+            return Array.isArray(arr) ? arr.length : 0;
+          } catch (_) { return 0; }
+        })();
+    const net = navigator.onLine ? 'Online (OTA pronto)' : 'Offline (Locale)';
+    el.textContent = `${dossiers} dossier • ${memories} ricordi • ${pCount} profili • Stato: ${net}`;
+  }
+
+  const SISTEMA_SEARCH_KEYWORDS = {
+    'sys-pref': 'preferenze glitch aptico vibrazione densita testo scala dimensione stese tavolo rovesciate orizzonte finestra promemoria notifica briefing voce tts ritmo timbro',
+    'sys-temi': 'aspetto temi palette pixel cyberpunk chiari psychedelic glitch stile icona launcher',
+    'sys-ai': 'motore ai chiave api gemini openai chatgpt claude groq openrouter cloud offline modelli',
+    'sys-memoria': 'memoria locale ricordi fatti obiettivi preferenze on-device',
+    'sys-dati': 'dati profili backup json esporta ripristina condividi apk android build versione ota aggiornamento reset pulisci cronologia dossier dizionario',
+    'sys-guida': 'manuale app guida istruzioni pilastri identita tempo lame tarocchi sibilla tavolo tattico',
+    'sys-privacy': 'privacy policy gdpr play store telemetria permessi'
+  };
+
+  function filterSistemaTilesByQuery(rawQuery) {
+    const host = $('sistemaOverviewTiles');
+    if (!host) return;
+    const q = String(rawQuery || '').trim().toLowerCase();
+    const cards = host.querySelectorAll('.nesc-v2-tile');
+    let visible = 0;
+    cards.forEach((card) => {
+      if (!q) {
+        card.classList.remove('hidden');
+        visible++;
+        return;
+      }
+      const subtab = card.dataset.subtab || '';
+      const haystack = `${card.textContent || ''} ${SISTEMA_SEARCH_KEYWORDS[subtab] || ''}`.toLowerCase();
+      const match = haystack.includes(q);
+      card.classList.toggle('hidden', !match);
+      if (match) visible++;
+    });
+    let emptyEl = $('sistemaSearchEmptyMsg');
+    if (q && visible === 0) {
+      if (!emptyEl) {
+        emptyEl = document.createElement('p');
+        emptyEl.id = 'sistemaSearchEmptyMsg';
+        emptyEl.className = 'm3-helper-text';
+        emptyEl.style.marginTop = '0.5rem';
+        emptyEl.textContent = 'Nessuna sezione trovata in Sistema per questa ricerca.';
+        host.appendChild(emptyEl);
+      }
+    } else if (emptyEl) {
+      emptyEl.remove();
+    }
   }
 
   function renderSistemaOverviewTiles() {
@@ -3187,6 +3373,68 @@
     ];
 
     host.innerHTML = `<div class="nesc-v2-hub">${tiles.join('')}</div>`;
+    updateSettingsStorageStats(profilesCount);
+    filterSistemaTilesByQuery($('sistemaQuickSearch')?.value || '');
+  }
+
+  function updateSettingsStorageStats(profilesCount) {
+    const el = $('settingsStorageStats');
+    if (!el) return;
+    const dossiers = (window.NescAuthSync?.loadLocalHistory?.() || []).length;
+    const memories = window.NescMemory?.getCount?.() || 0;
+    const pCount = typeof profilesCount === 'number'
+      ? profilesCount
+      : (() => {
+          try {
+            const arr = JSON.parse(localStorage.getItem('nesc_saved_profiles_v1') || '[]');
+            return Array.isArray(arr) ? arr.length : 0;
+          } catch (_) { return 0; }
+        })();
+    const net = navigator.onLine ? 'Online (OTA pronto)' : 'Offline (Locale)';
+    el.textContent = `${dossiers} dossier • ${memories} ricordi • ${pCount} profili • Stato: ${net}`;
+  }
+
+  const SISTEMA_SEARCH_KEYWORDS = {
+    'sys-pref': 'preferenze glitch aptico vibrazione densita testo scala dimensione stese tavolo rovesciate orizzonte finestra promemoria notifica briefing voce tts ritmo timbro',
+    'sys-temi': 'aspetto temi palette pixel cyberpunk chiari psychedelic glitch stile icona launcher',
+    'sys-ai': 'motore ai chiave api gemini openai chatgpt claude groq openrouter cloud offline modelli',
+    'sys-memoria': 'memoria locale ricordi fatti obiettivi preferenze on-device',
+    'sys-dati': 'dati profili backup json esporta ripristina condividi apk android build versione ota aggiornamento reset pulisci cronologia dossier dizionario',
+    'sys-guida': 'manuale app guida istruzioni pilastri identita tempo lame tarocchi sibilla tavolo tattico',
+    'sys-privacy': 'privacy policy gdpr play store telemetria permessi'
+  };
+
+  function filterSistemaTilesByQuery(rawQuery) {
+    const host = $('sistemaOverviewTiles');
+    if (!host) return;
+    const q = String(rawQuery || '').trim().toLowerCase();
+    const cards = host.querySelectorAll('.nesc-v2-tile');
+    let visible = 0;
+    cards.forEach((card) => {
+      if (!q) {
+        card.classList.remove('hidden');
+        visible++;
+        return;
+      }
+      const subtab = card.dataset.subtab || '';
+      const haystack = `${card.textContent || ''} ${SISTEMA_SEARCH_KEYWORDS[subtab] || ''}`.toLowerCase();
+      const match = haystack.includes(q);
+      card.classList.toggle('hidden', !match);
+      if (match) visible++;
+    });
+    let emptyEl = $('sistemaSearchEmptyMsg');
+    if (q && visible === 0) {
+      if (!emptyEl) {
+        emptyEl = document.createElement('p');
+        emptyEl.id = 'sistemaSearchEmptyMsg';
+        emptyEl.className = 'm3-helper-text';
+        emptyEl.style.marginTop = '0.5rem';
+        emptyEl.textContent = 'Nessuna sezione trovata in Sistema per questa ricerca.';
+        host.appendChild(emptyEl);
+      }
+    } else if (emptyEl) {
+      emptyEl.remove();
+    }
   }
 
   function renderLameDeckTiles(mode) {
@@ -3625,6 +3873,7 @@
         window.NescMemory?.renderPanel?.();
       }
       $('sistemaOverviewTiles')?.classList.add('hidden');
+      $('sistemaQuickSearchWrap')?.classList.add('hidden');
       const barHost = $('sistemaDetailBarHost');
       if (barHost && window.NescTiles) {
         const SYS_TITLES = {
@@ -3655,6 +3904,7 @@
           menuEl.querySelectorAll('.sub-pane').forEach((p) => { p.classList.add('hidden'); p.classList.remove('active'); });
           barHost.innerHTML = '';
           $('sistemaOverviewTiles')?.classList.remove('hidden');
+          $('sistemaQuickSearchWrap')?.classList.remove('hidden');
           renderSistemaOverviewTiles();
           window.scrollTo({ top: 0, behavior: 'auto' });
         });
@@ -3900,6 +4150,8 @@
       }
       if (menuName === 'impostazioni') {
         if ($('sistemaDetailBarHost')) $('sistemaDetailBarHost').innerHTML = '';
+        if ($('sistemaQuickSearch')) $('sistemaQuickSearch').value = '';
+        $('sistemaQuickSearchWrap')?.classList.remove('hidden');
         $('sistemaOverviewTiles')?.classList.remove('hidden');
         renderSistemaOverviewTiles();
       }
@@ -8798,6 +9050,69 @@
     $('prefReadingTone')?.addEventListener('change', (e) => {
       saveAppPrefs({ readingTone: e.target.value || 'balanced' });
       showToast('Stile risposta Nesc aggiornato.', 'ok');
+    });
+
+    $('sistemaQuickSearch')?.addEventListener('input', (e) => {
+      filterSistemaTilesByQuery(e.target.value);
+    });
+
+    $('btnTestMorningNotification')?.addEventListener('click', async () => {
+      const ln = window.Capacitor?.Plugins?.LocalNotifications;
+      if (ln && typeof ln.schedule === 'function') {
+        try {
+          if (typeof ln.requestPermissions === 'function') {
+            const perm = await ln.requestPermissions();
+            if (perm && perm.display && perm.display !== 'granted') {
+              showToast('Permesso notifiche negato su Android.', 'err');
+              return;
+            }
+          }
+          await ln.schedule({
+            notifications: [
+              {
+                id: 138,
+                title: 'NESC • Test Notifica',
+                body: 'Le notifiche del Briefing del Giorno sono attive su questo dispositivo.',
+                extra: { openBriefing: true },
+                schedule: { at: new Date(Date.now() + 1200) }
+              }
+            ]
+          });
+          showToast('Notifica di prova inviata (arriva tra 1 secondo).', 'ok');
+        } catch (_) {
+          showToast('Impossibile inviare la notifica di prova.', 'err');
+        }
+        return;
+      }
+      if (typeof Notification !== 'undefined') {
+        let perm = Notification.permission;
+        if (perm === 'default') perm = await Notification.requestPermission().catch(() => 'denied');
+        if (perm === 'granted') {
+          new Notification('NESC • Test Notifica', { body: 'Le notifiche browser sono attive.' });
+          showToast('Notifica di prova inviata.', 'ok');
+          return;
+        }
+      }
+      showToast('Notifiche non supportate o bloccate dal browser.', 'err');
+    });
+
+    $('btnCheckOtaUpdate')?.addEventListener('click', async () => {
+      if (!navigator.onLine) {
+        showToast('Sei offline: connettiti per verificare aggiornamenti OTA.', 'err');
+        return;
+      }
+      showToast('Verifica aggiornamento OTA in corso...');
+      try {
+        if ('serviceWorker' in navigator) {
+          const regs = await navigator.serviceWorker.getRegistrations();
+          await Promise.all(regs.map((r) => r.update().catch(() => {})));
+        }
+        if ('caches' in window) {
+          const keys = await caches.keys();
+          await Promise.all(keys.filter((k) => k.startsWith('nesc-')).map((k) => caches.delete(k).catch(() => {})));
+        }
+      } catch (_) {}
+      setTimeout(() => window.location.reload(), 350);
     });
 
     $('chkMorningReminder')?.addEventListener('change', async (e) => {
