@@ -1,4 +1,4 @@
-const CACHE_NAME = 'nesc-m3-v222';
+const CACHE_NAME = 'nesc-m3-v224';
 const ASSETS = [
   './',
   './index.html',
