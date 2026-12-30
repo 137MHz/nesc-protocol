@@ -1,4 +1,4 @@
-const CACHE_NAME = 'nesc-m3-v214';
+const CACHE_NAME = 'nesc-m3-v215';
 const ASSETS = [
   './',
   './index.html',
@@ -30,7 +30,7 @@ const ASSETS = [
   './modules/nesc-plus.js?v=196',
   './modules/nesc-memory.js?v=154',
   './modules/audio-overview.js?v=207',
-  './app.js?v=214',
+  './app.js?v=215',
   './privacy.html',
   './manifest.json',
   './icons/icon-source.png',

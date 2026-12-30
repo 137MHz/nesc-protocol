@@ -7,8 +7,8 @@
 (function () {
   'use strict';
 
-  const APP_DISPLAY_VERSION = '1.137.06I';
-  const CACHE_VERSION = 'nesc-m3-v214';
+  const APP_DISPLAY_VERSION = '1.137.06J';
+  const CACHE_VERSION = 'nesc-m3-v215';
 
   function trackNescScreen(screenName) {
     try {
@@ -2618,11 +2618,12 @@
     }
 
     const aiOutEl = $('moonAiOutputBox');
+    const moonPaneVisible = Boolean($('sub-cal-luna') && !$('sub-cal-luna').classList.contains('hidden'));
     if (isAiModeActive() && currentProfile && aiOutEl) {
       aiOutEl.classList.remove('hidden');
-      if (aiOutEl.dataset.autoRanFor !== targetIso) {
+      if (moonPaneVisible && aiOutEl.dataset.autoRanFor !== targetIso) {
         aiOutEl.dataset.autoRanFor = targetIso;
-        setTimeout(() => triggerDirectAi('btnAiRunMoon'), 30);
+        setTimeout(() => triggerDirectAi('btnAiRunMoon'), 40);
       }
     } else if (aiOutEl) {
       aiOutEl.classList.add('hidden');
@@ -3778,6 +3779,9 @@
       }
       if (subTabKey === 'cal-ore') {
         renderPlanetaryHoursView();
+      }
+      if (subTabKey === 'cal-luna') {
+        renderMoonPhaseView();
       }
       if (subTabKey === 'tar-galleria') {
         if ($('featuredFoolCardContainer') && !$('featuredFoolCardContainer').innerHTML.trim() && window.NescTarotArt) {
@@ -8728,6 +8732,14 @@
           injectChatQuickChips();
           watchOutputPanelsAutoScroll();
           if (typeof syncAiUi === 'function') syncAiUi();
+          if (v === 'calendario') {
+            const md = $('inputMoonDate');
+            if (md && !md.dataset.moonBound) {
+              md.dataset.moonBound = '1';
+              if (!md.value) md.value = todayIso();
+              md.addEventListener('change', () => renderMoonPhaseView());
+            }
+          }
         });
       });
     }
@@ -8815,7 +8827,7 @@
         const uScan = NescEngine.calculateDateNumbers ? NescEngine.calculateDateNumbers(currentProfile, targetIso) : null;
         const dParts = targetIso.split('-').map(Number);
         const univRaw = dParts.reduce((a, b) => a + b, 0);
-        const univRed = NescEngine.reduceNumber ? NescEngine.reduceNumber(univRaw) : (univRaw % 9 || 9);
+        const univRed = uScan?.universalDay?.value || (univRaw % 9 || 9);
         const cardsLine = lastCelticResult?.cards?.length
           ? `Carte recenti sul tavolo: ${lastCelticResult.cards.map((c) => c.displayName).join(', ')}`
           : 'Nessuna carta fornita.';
