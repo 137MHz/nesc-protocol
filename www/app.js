@@ -7,8 +7,8 @@
 (function () {
   'use strict';
 
-  const APP_DISPLAY_VERSION = '1.137.06L';
-  const CACHE_VERSION = 'nesc-m3-v217';
+  const APP_DISPLAY_VERSION = '1.137.06M';
+  const CACHE_VERSION = 'nesc-m3-v218';
 
   function trackNescScreen(screenName) {
     try {

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'nesc-m3-v217';
+const CACHE_NAME = 'nesc-m3-v218';
 const ASSETS = [
   './',
   './index.html',
@@ -14,7 +14,7 @@ const ASSETS = [
   './views/calendario.js?v=201',
   './views/tarocchi.js?v=207',
   './views/tavolo.js?v=202',
-  './views/impostazioni.js?v=210',
+  './views/impostazioni.js?v=211',
   './auth-sync.js?v=105',
   './lexicon.js?v=104',
   './engine.js?v=194',
@@ -30,7 +30,7 @@ const ASSETS = [
   './modules/nesc-plus.js?v=196',
   './modules/nesc-memory.js?v=154',
   './modules/audio-overview.js?v=207',
-  './app.js?v=217',
+  './app.js?v=218',
   './privacy.html',
   './manifest.json',
   './icons/icon-source.png',
