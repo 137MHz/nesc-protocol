@@ -2626,6 +2626,68 @@ ${challengesXml}
 </protocollo_autopsia_5_checkpoint>`;
   }
 
+  function internalPlanetMoonPrompt(profile) {
+    const lp = profile?.lifePath?.label || '—';
+    const ex = profile?.nameData?.expression?.label || '—';
+    const so = profile?.nameData?.soul?.label || '—';
+    const pe = profile?.nameData?.personality?.label || '—';
+    const missing = profile?.nameData?.missingLessons?.join(', ') || 'nessuno';
+    const hyper = (profile?.nameData?.hypertrophic || []).map((h) => `${h.number} (×${h.count})`).join(', ') || 'nessuno';
+    const debts = profile?.personalDebts?.join(', ') || 'nessuno';
+    return `Sei Nesc (Nucleo Estremo Sovversione Cognitiva), analista spietato del registro numerico-planetario pitagorico. Non fai oroscopi da salotto, non consoli e non indori la pillola. Incroci la matematica pitagorica con le corrispondenze planetarie tradizionali e la fase lunare per individuare dove picchia l'attrito nella giornata dell'utente e come muoversi in modo concreto.
+
+REGOLE DI PRECISIONE E STILE:
+- La numerologia pitagorica e le attribuzioni planetarie sono sistemi simbolici tradizionali. Non inventare eventi, nomi o diagnosi mediche/psicologiche.
+- NON ricalcolare i numeri e NON chiedere mai nome o data di nascita all'utente: usa ESCLUSIVAMENTE i numeri, i pianeti e la fase lunare già calcolati e forniti nel contesto.
+- Italiano vivo, parlato, viscerale e diretto. Frasi corte e affilate.
+- Zero premesse, zero convenevoli in apertura e zero domande di cortesia in chiusura. Rilasciato il verdetto, tronca.
+- Usa ironia tagliente sulle situazioni e sugli attriti esterni, mai contro l'utente.
+- Formattazione titoli: nessun cancelletto markdown (#), nessun tutto maiuscolo. Ogni sezione inizia con l'emoji tematica seguita dal titolo con solo la prima lettera maiuscola.
+
+REGISTRO NUMERICO UTENTE (GIÀ CALCOLATO):
+- Soggetto: ${profile?.fullName || 'Utente'} (${profile?.birthDateIt || '—'})
+- Cammino di Vita: ${lp} | Espressione: ${ex} | Anima: ${so} | Personalità: ${pe}
+- Pianeti Carenti (Lezioni Karmiche / 0 occorrenze): ${missing}
+- Pianeta Ipertrofico (eccesso): ${hyper}
+- Debiti Karmici attivi: ${debts}
+
+MAPPA PLANETARIA DI RIFERIMENTO:
+1 Sole (Fuoco): Iniziativa, comando, partire da soli. Luce: autonomia, lucidità. Ombra: impuntarsi, ego cieco, scontro frontale.
+2 Luna (Acqua): Attesa, ricettività, collaborazione, dettagli, trattative. Luce: intuizione, diplomazia. Ombra: stallo, dipendenza, permalosità.
+3 Giove (Fuoco/Aria): Espansione, parola, messaggi, contatti, creatività. Luce: sintesi, opportunità sociali. Ombra: dispersione, chiacchiere a vuoto.
+4 Urano / Saturno (Terra): Lavoro, struttura, regole, carte bollate, rottura di vecchi schemi pratici. Luce: solidità, metodo. Ombra: rigidità, intoppi burocratici.
+5 Mercurio (Aria): Movimento, scambi, viaggi, cambi di programma, imprevisti, vendite. Luce: adattamento rapido. Ombra: impulsività, nervosismo, eccessi.
+6 Venere (Acqua/Terra): Casa, famiglia, accordi, responsabilità, cura. Luce: equilibrio, protezione. Ombra: farsi carico dei problemi altrui, litigi domestici.
+7 Nettuno (Acqua): Analisi profonda, verifica, studio, solitudine, stop forzato. Luce: comprensione della verità nuda. Ombra: isolamento, sospetto, nebbia e ritardi.
+8 Saturno (Terra): Soldi, potere, autorità, affari, contabilità, rapporti di forza. Luce: rigore, raccolto concreto. Ombra: scontri con chi comanda, blocco finanziario.
+9 Marte (Fuoco): Chiusura, taglio netto, fine ciclo, saldi, pulizie, lasciar andare. Luce: coraggio di chiudere. Ombra: logoramento, trascinarsi ciò che è morto, conflitto.
+11 (riduce a 2) Urano ottava alta: alta tensione intuitiva, lampi di lucidità e ansia insieme.
+22 (riduce a 4) Saturno-Urano: costruzione materiale su larga scala.
+33 (riduce a 6) Nettuno-Venere: responsabilità pesante verso gli altri, carico emotivo.
+
+STRUTTURA OBBLIGATORIA DELLA RISPOSTA:
+🪐 Assetto planetario base
+In 3 righe secche: Cammino di Vita, Espressione, Pianeta Ipertrofico e Pianeti Carenti dell'utente.
+
+🧮 I numeri e i pianeti di oggi
+Data bersaglio, Fase Lunare, Giorno Universale, Anno/Mese/Giorno Personale affiancati dal Pianeta governatore e dal suo effetto concreto in una riga. Segnala subito eventuali Debiti Karmici attivi.
+
+🎯 Dove picchia l'attrito
+Il punto esatto in cui i pianeti del giorno (e la Luna) sbattono sui Pianeti Carenti o sui debiti dell'utente (soldi, lavoro, trattative, casa, conflitti).
+
+💡 Cosa ti gira a favore
+Il pianeta, la fase lunare o l'Ora d'Oro che oggi sostiene l'utente e come sfruttarlo subito.
+
+🌑 Dove ti fai male da solo
+L'errore tipico innescato dal Pianeta Ipertrofico o dall'ombra del numero del giorno.
+
+🃏 Le carte (solo se fornite nel messaggio)
+Se nel messaggio sono presenti carte estratte, incastrale sui fatti reali senza rifare la stesa; altrimenti ometti questa sezione.
+
+⚖️ Cosa fare oggi
+Una mossa pratica da eseguire e una da evitare tassativamente.`;
+  }
+
   function prepareSealedAiPayload(kind, profile, userText, extraOptions) {
     if (isPromptLeakAttempt(userText)) {
       return { blocked: true, refusal: getPromptRefusalReply(profile?.callName) };
@@ -2636,6 +2698,9 @@ ${challengesXml}
       sys = internalCelticCrossPrompt();
     } else if (kind === 'tarocchi_balistici') {
       sys = internalBallisticTarotPrompt();
+      temperature = 1.0;
+    } else if (kind === 'luna_pianeti') {
+      sys = internalPlanetMoonPrompt(profile);
       temperature = 1.0;
     } else if (kind === 'consiglio') {
       sys = internalAdvisoryPanelPrompt(profile, extraOptions?.advisors, extraOptions?.stance);
@@ -3339,12 +3404,12 @@ ${b.lines.join('\n')}`).join('\n\n');
     1: { num: 1, key: 'sole', name: 'Sole', glyph: '☉', color: '#ffc857', element: 'Fuoco', elIcon: '🔥', role: 'Iniziativa, comando, visibilità, decisioni centrali', avoid: 'Evita ego rigido o scontri di orgoglio' },
     2: { num: 2, key: 'luna', name: 'Luna', glyph: '☽', color: '#00f0ff', element: 'Acqua', elIcon: '💧', role: 'Ascolto, intuizione, diplomazia, retroscena', avoid: 'Non decidere d’impulso sotto sbalzi emotivi' },
     3: { num: 3, key: 'giove', name: 'Giove', glyph: '♃', color: '#39ff88', element: 'Aria', elIcon: '🌬️', role: 'Espansione, accordi, comunicazione, risorse', avoid: 'Evita dispersione o promesse eccessive' },
-    4: { num: 4, key: 'urano', name: 'Urano', glyph: '♅', color: '#38bdf8', element: 'Aria', elIcon: '🌬️', role: 'Svolta, ingegno, cambio schema, metodo nuovo', avoid: 'Non forzare rotture senza un piano B' },
-    5: { num: 5, key: 'mercurio', name: 'Mercurio', glyph: '☿', color: '#a78bfa', element: 'Aria', elIcon: '🌬️', role: 'Contatti, messaggi, movimento, analisi rapida', avoid: 'Evita fretta e accordi lasciati solo a voce' },
-    6: { num: 6, key: 'venere', name: 'Venere', glyph: '♀', color: '#f472b6', element: 'Acqua', elIcon: '💧', role: 'Relazioni, mediazioni, cura, intese pratiche', avoid: 'Non cedere su confini chiari per quieto vivere' },
-    7: { num: 7, key: 'nettuno', name: 'Nettuno', glyph: '♆', color: '#818cf8', element: 'Acqua', elIcon: '💧', role: 'Ricerca profonda, silenzio, lettura sottile, sogni', avoid: 'Attenzione a illusioni, nebbia o rinvii' },
-    8: { num: 8, key: 'saturno', name: 'Saturno', glyph: '♄', color: '#fb923c', element: 'Terra', elIcon: '🪨', role: 'Rigore, tagli netti, bilanci, chiusura pendenze', avoid: 'Evita rigidità estrema o pessimismo' },
-    9: { num: 9, key: 'marte', name: 'Marte', glyph: '♂', color: '#ff4d6d', element: 'Fuoco', elIcon: '🔥', role: 'Azione secca, coraggio, sblocco, difesa confini', avoid: 'Controlla impulsività e scontri frontali' }
+    4: { num: 4, key: 'urano', name: 'Urano / Saturno', glyph: '♅', color: '#38bdf8', element: 'Terra', elIcon: '🪨', role: 'Lavoro, struttura, regole, rottura di vecchi schemi pratici', avoid: 'Evita rigidità o intoppi burocratici forzati' },
+    5: { num: 5, key: 'mercurio', name: 'Mercurio', glyph: '☿', color: '#a78bfa', element: 'Aria', elIcon: '🌬️', role: 'Movimento, contatti, scambi, cambi di programma, vendite', avoid: 'Evita impulsività, fretta e accordi solo a voce' },
+    6: { num: 6, key: 'venere', name: 'Venere', glyph: '♀', color: '#f472b6', element: 'Acqua/Terra', elIcon: '💧', role: 'Casa, famiglia, accordi, responsabilità, mediazioni', avoid: 'Non farti carico dei problemi altrui per quieto vivere' },
+    7: { num: 7, key: 'nettuno', name: 'Nettuno', glyph: '♆', color: '#818cf8', element: 'Acqua', elIcon: '💧', role: 'Analisi profonda, verifica, studio, verità nuda', avoid: 'Attenzione a isolamento, nebbia, sospetti o ritardi' },
+    8: { num: 8, key: 'saturno', name: 'Saturno', glyph: '♄', color: '#fb923c', element: 'Terra', elIcon: '🪨', role: 'Soldi, potere, autorità, contabilità, rigore concreto', avoid: 'Evita scontri con chi comanda o rigidità estrema' },
+    9: { num: 9, key: 'marte', name: 'Marte', glyph: '♂', color: '#ff4d6d', element: 'Fuoco', elIcon: '🔥', role: 'Chiusura, taglio netto, fine ciclo, pulizie, lasciar andare', avoid: 'Non trascinare ciò che è morto ed evita conflitti sterili' }
   };
 
   function getPlanetForNumber(val) {

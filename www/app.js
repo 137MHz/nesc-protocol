@@ -7,8 +7,8 @@
 (function () {
   'use strict';
 
-  const APP_DISPLAY_VERSION = '1.137.06H';
-  const CACHE_VERSION = 'nesc-m3-v213';
+  const APP_DISPLAY_VERSION = '1.137.06I';
+  const CACHE_VERSION = 'nesc-m3-v214';
 
   function trackNescScreen(screenName) {
     try {
@@ -42,7 +42,7 @@
     'btnAiRunDream',
     'btnAiRunMsgTriage',
     'btnAiRunDominio',
-    'btnAiRunPipeline', 'btnAiRunSynastry', 'btnAiRunQuickCut', 'btnAiRunSibilla', 'btnAiRunOlistica'
+    'btnAiRunPipeline', 'btnAiRunSynastry', 'btnAiRunQuickCut', 'btnAiRunSibilla', 'btnAiRunOlistica', 'btnAiRunMoon'
   ];
 
   const PIXEL_THEMES = [
@@ -1710,6 +1710,8 @@
     const todayCalc = currentProfile && NescEngine.calculateDateNumbers ? NescEngine.calculateDateNumbers(currentProfile, today) : null;
     const gpVal = todayCalc?.personalDay?.single || todayCalc?.personalDay?.value;
     const gpPlanet = gpVal && NescEngine.getPlanetForNumber ? NescEngine.getPlanetForNumber(gpVal) : null;
+    const pmTile = NescEngine.buildPlanetMoonSynthesis ? NescEngine.buildPlanetMoonSynthesis(currentProfile, today) : null;
+    const resDot = pmTile?.resonance?.level === 'green' ? '🟢' : pmTile?.resonance?.level === 'red' ? '🔴' : '🟡';
     const statusLabel = score >= 68 ? 'SPINTA' : score < 45 ? 'CAUTELA' : 'REGIME';
     const tiles = [
       T.renderTileCard({
@@ -1767,8 +1769,12 @@
         badge: `🌙 ${moon.illumination}%${gpPlanet ? ` • ${gpPlanet.glyph}` : ''}`,
         accent: '#ffc857',
         data: { subtab: 'cal-luna' },
-        chartSvg: T.miniMoon(moon.illumination, '#ffc857'),
-        summaryHtml: `<strong>${escapeHtml(moon.phaseName || 'Fase attiva')}</strong> (${moon.isWaxing ? 'Crescente' : 'Calante'})${gpPlanet ? ` • Pianeta GP: <strong>${escapeHtml(gpPlanet.name)}</strong>` : ''}.`
+        chartSvg: T.miniMoon(moon.illumination, '#ffc857', gpPlanet?.glyph || '', gpPlanet?.color || '#00f0ff'),
+        lines: [
+          `<strong>${escapeHtml(moon.phaseName || 'Fase attiva')}</strong> (${moon.isWaxing ? 'Crescente' : 'Calante'})${gpPlanet ? ` • ${gpPlanet.name}` : ''}`,
+          pmTile?.resonance ? `${resDot} ${escapeHtml(pmTile.resonance.label)}${gpPlanet ? ` • ${gpPlanet.elIcon} ${escapeHtml(gpPlanet.element)}` : ''}` : '',
+          pmTile?.goldenHour ? `⏰ Ora d'Oro: <strong>${escapeHtml(pmTile.goldenHour.label)}</strong> (${escapeHtml(pmTile.goldenHour.planet.name)})` : ''
+        ].filter(Boolean)
       }),
       T.renderTileCard({
         overline: 'Confronto & Picchi',
@@ -2452,6 +2458,13 @@
              <text x="${cx}" y="18" text-anchor="middle" fill="${pCol}" font-size="12" font-weight="700">${escapeHtml(pGlyph)}</text>
            </g>`
         : '';
+      const synR = 64;
+      const synCirc = 2 * Math.PI * synR;
+      const synRatio = Math.max(0.03, Math.min(1, (Number(moon.ageDays) || 0) / 29.53));
+      const synOffset = (synCirc * (1 - synRatio)).toFixed(1);
+      const starsSvg = [
+        [22, 34, 1.7], [156, 42, 1.4], [26, 142, 1.5], [154, 136, 1.8], [90, 8, 1.3]
+      ].map(([sx, sy, sr]) => `<circle cx="${sx}" cy="${sy}" r="${sr}" fill="${pCol}" class="nesc-moon-star"/>`).join('');
       $('moonCardArt').innerHTML = `
         <svg viewBox="0 0 180 180" style="width:100%;height:auto;display:block;overflow:visible;" aria-label="Luna e Pianeta animati">
           <defs>
@@ -2464,8 +2477,11 @@
               <circle cx="${cx}" cy="${cy}" r="${R}"/>
             </clipPath>
           </defs>
+          ${starsSvg}
           <circle cx="${cx}" cy="${cy}" r="76" fill="none" stroke="${pCol}55" stroke-width="1.3" stroke-dasharray="5 4" class="anim-spin-cw" style="transform-origin:${cx}px ${cy}px;"/>
-          <circle cx="${cx}" cy="${cy}" r="64" fill="none" stroke="rgba(255,200,87,0.28)" stroke-width="1" stroke-dasharray="2 6" class="anim-spin-ccw" style="transform-origin:${cx}px ${cy}px;"/>
+          <circle cx="${cx}" cy="${cy}" r="${synR}" fill="none" stroke="rgba(255,200,87,0.16)" stroke-width="2" />
+          <circle cx="${cx}" cy="${cy}" r="${synR}" fill="none" stroke="#ffc857" stroke-width="2.2" stroke-linecap="round"
+            stroke-dasharray="${synCirc.toFixed(1)}" stroke-dashoffset="${synOffset}" transform="rotate(-90 ${cx} ${cy})" class="nesc-synodic-arc"/>
           ${orbitNodeSvg}
           <circle cx="${cx}" cy="${cy}" r="56" fill="${auraCol}14" class="anim-pulse-core" style="transform-origin:${cx}px ${cy}px;"/>
           <circle cx="${cx}" cy="${cy}" r="${R}" fill="#0d111d" stroke="${auraCol}" stroke-width="1.6"/>
@@ -2494,14 +2510,21 @@
       if (pm.lifePlanet) {
         pills.push(`<div class="nesc-planet-pill" style="--p-col:${pm.lifePlanet.color};"><div class="nesc-planet-orb">${escapeHtml(pm.lifePlanet.glyph)}</div><div class="nesc-planet-meta"><span class="nesc-planet-kicker">Pianeta Cammino</span><span class="nesc-planet-name">${escapeHtml(pm.lifePlanet.name)}</span></div></div>`);
       }
+      const elMain = String(pm.dayPersonalPlanet?.element || '').split('/')[0];
+      const wavePath = pm.resonance.level === 'red'
+        ? '<path d="M0 13 L25 13 L35 3 L45 23 L55 5 L65 21 L75 13 L125 13 L135 4 L145 22 L155 13 L260 13" fill="none" stroke="' + resCol + '" stroke-width="1.8" stroke-linecap="round" class="nesc-res-wave-path is-friction"/>'
+        : pm.resonance.level === 'green'
+          ? '<path d="M0 13 Q 16 2, 32 13 T 64 13 T 96 13 T 128 13 T 160 13 T 192 13 T 224 13 T 260 13" fill="none" stroke="' + resCol + '" stroke-width="1.8" stroke-linecap="round" class="nesc-res-wave-path"/>'
+          : '<path d="M0 13 Q 22 4, 44 13 T 88 13 T 132 13 T 176 13 T 220 13 T 260 13" fill="none" stroke="' + resCol + '" stroke-width="1.6" class="nesc-res-wave-path"/><path d="M0 13 Q 22 22, 44 13 T 88 13 T 132 13 T 176 13 T 220 13 T 260 13" fill="none" stroke="' + resCol + '" stroke-opacity="0.45" stroke-width="1.3" class="nesc-res-wave-path"/>';
       planetHost.innerHTML = `
         <div class="nesc-planet-grid">${pills.join('')}</div>
         <div class="nesc-golden-row">
-          ${pm.dayPersonalPlanet ? `<span class="nesc-golden-pill">${pm.dayPersonalPlanet.elIcon || '✦'} Clima: ${escapeHtml(pm.dayPersonalPlanet.element || '—')} • ${moon.isWaxing ? 'Crescente' : 'Calante'}</span>` : ''}
+          ${pm.dayPersonalPlanet ? `<span class="nesc-golden-pill" data-el="${escapeHtml(elMain)}">${pm.dayPersonalPlanet.elIcon || '✦'} Clima: ${escapeHtml(pm.dayPersonalPlanet.element || '—')} • ${moon.isWaxing ? 'Crescente' : 'Calante'}</span>` : ''}
           ${pm.goldenHour ? `<button type="button" class="nesc-golden-pill" id="btnJumpGoldenHour" style="cursor:pointer;" title="Apri quadrante Ore Planetarie">⏰ Ora d'Oro: ${escapeHtml(pm.goldenHour.label)} (${escapeHtml(pm.goldenHour.planet.name)})</button>` : ''}
         </div>
         <div class="nesc-planet-res-box" style="--res-col:${resCol};">
           <strong style="color:${resCol};">${escapeHtml(pm.resonance.label)}:</strong> ${escapeHtml(pm.resonance.summary)}
+          <svg viewBox="0 0 260 26" class="nesc-res-wave-svg" aria-hidden="true">${wavePath}</svg>
         </div>
       `;
       $('btnJumpGoldenHour')?.addEventListener('click', () => {
@@ -2594,29 +2617,15 @@
       `;
     }
 
-    if ($('moonNextPortals')) {
-      const toIso = (p) => p?.iso || (p?.dateIt ? p.dateIt.split('/').reverse().join('-') : '');
-      const nwIso = toIso(portals.nextNew);
-      const flIso = toIso(portals.nextFull);
-      const nw = portals.nextNew
-        ? `<button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" data-moon-portal="${escapeHtml(nwIso)}">🌑 Prossima Nuova: ${escapeHtml(portals.nextNew.dateIt)}${portals.nextNew.personalDay ? ` (GP ${escapeHtml(portals.nextNew.personalDay)})` : ''}</button>`
-        : '';
-      const fl = portals.nextFull
-        ? `<button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" data-moon-portal="${escapeHtml(flIso)}">🌕 Prossima Piena: ${escapeHtml(portals.nextFull.dateIt)}${portals.nextFull.personalDay ? ` (GP ${escapeHtml(portals.nextFull.personalDay)})` : ''}</button>`
-        : '';
-      $('moonNextPortals').innerHTML = `<div class="bar-btns" style="gap:0.4rem;flex-wrap:wrap;justify-content:center;">${nw}${fl}</div>`;
-      $('moonNextPortals').querySelectorAll('[data-moon-portal]').forEach((b) => {
-        b.addEventListener('click', () => {
-          const iso = b.getAttribute('data-moon-portal');
-          if (iso) renderMoonPhaseView(iso);
-        });
-      });
-    }
-
-    const mirrorCard = findCardById(moon.mirrorArcanaId || 'M18');
-    if ($('moonMirrorArcana') && mirrorCard) {
-      $('moonMirrorArcana').innerHTML = `<div class="m3-helper-text">🃏 <strong>Arcano Specchio della Fase:</strong> ${escapeHtml(mirrorCard.displayName)} <span style="opacity:0.75;">(tocca per aprire)</span></div>`;
-      $('moonMirrorArcana').onclick = () => openArcanaDetailModal(mirrorCard, false, NescEngine.FULL_TAROT_DECK);
+    const aiOutEl = $('moonAiOutputBox');
+    if (isAiModeActive() && currentProfile && aiOutEl) {
+      aiOutEl.classList.remove('hidden');
+      if (aiOutEl.dataset.autoRanFor !== targetIso) {
+        aiOutEl.dataset.autoRanFor = targetIso;
+        setTimeout(() => triggerDirectAi('btnAiRunMoon'), 30);
+      }
+    } else if (aiOutEl) {
+      aiOutEl.classList.add('hidden');
     }
 
     if ($('moonAdviceOutput')) {
@@ -8718,6 +8727,7 @@
           wireTextDrafts();
           injectChatQuickChips();
           watchOutputPanelsAutoScroll();
+          if (typeof syncAiUi === 'function') syncAiUi();
         });
       });
     }
@@ -8783,7 +8793,47 @@
     $('btnTtsPanel')?.addEventListener('click', (e) => speakItalianText($('panelReviewOutput')?.innerText || '', e.currentTarget));
     document.addEventListener('click', (e) => {
       const moonTts = e.target.closest('#btnTtsMoon');
-      if (moonTts) speakItalianText($('moonAudioSource')?.innerText || '', moonTts);
+      if (moonTts) {
+        const aiBox = $('moonAiOutputBox');
+        const aiTxt = (aiBox && !aiBox.classList.contains('hidden')) ? ($('moonAiNarrative')?.innerText || '').trim() : '';
+        const baseTxt = ($('moonAudioSource')?.innerText || '').trim();
+        speakItalianText(aiTxt ? `${aiTxt}\n\n${baseTxt}` : baseTxt, moonTts);
+      }
+      const moonAiBtn = e.target.closest('#btnAiRunMoon');
+      if (moonAiBtn) {
+        if (!currentProfile) {
+          showToast('Compila prima Identità per l’analisi planetaria.', 'err');
+          return;
+        }
+        if (!isAiModeActive()) {
+          $('moonAiOutputBox')?.classList.add('hidden');
+          renderMoonPhaseView($('inputMoonDate')?.value || todayIso());
+          return;
+        }
+        const targetIso = $('inputMoonDate')?.value || todayIso();
+        const pm = NescEngine.buildPlanetMoonSynthesis ? NescEngine.buildPlanetMoonSynthesis(currentProfile, targetIso) : null;
+        const uScan = NescEngine.calculateDateNumbers ? NescEngine.calculateDateNumbers(currentProfile, targetIso) : null;
+        const dParts = targetIso.split('-').map(Number);
+        const univRaw = dParts.reduce((a, b) => a + b, 0);
+        const univRed = NescEngine.reduceNumber ? NescEngine.reduceNumber(univRaw) : (univRaw % 9 || 9);
+        const cardsLine = lastCelticResult?.cards?.length
+          ? `Carte recenti sul tavolo: ${lastCelticResult.cards.map((c) => c.displayName).join(', ')}`
+          : 'Nessuna carta fornita.';
+        const promptBody = [
+          `Data bersaglio: ${pm?.moon?.dateIt || targetIso}`,
+          `Fase Lunare: ${pm?.moon?.phaseName || '—'} (${pm?.moon?.illumination ?? 0}%, ${pm?.moon?.isWaxing ? 'Crescente' : 'Calante'})`,
+          `Giorno Universale: ${univRed} (${NescEngine.getPlanetForNumber?.(univRed)?.name || '—'})`,
+          `Anno Personale: ${uScan?.personalYear?.value || '—'} (${pm?.yearPersonalPlanet?.name || '—'})`,
+          `Mese Personale: ${uScan?.personalMonth?.value || '—'} (${pm?.monthPersonalPlanet?.name || '—'})`,
+          `Giorno Personale: ${uScan?.personalDay?.value || '—'} (${pm?.dayPersonalPlanet?.name || '—'})`,
+          `Reggente Caldeo del Giorno: ${pm?.dayRuler?.name || '—'} | Ora d'Oro: ${pm?.goldenHour?.label || '—'} (${pm?.goldenHour?.planet?.name || '—'})`,
+          `Risonanza calcolata: ${pm?.resonance?.label || '—'}`,
+          cardsLine
+        ].join('\n');
+
+        $('moonAiOutputBox')?.classList.remove('hidden');
+        triggerAiPanel(moonAiBtn, $('moonAiNarrative'), 'luna_pianeti', () => promptBody);
+      }
     });
     $('btnTtsPipe1')?.addEventListener('click', (e) => speakItalianText($('pipelineLevel1Out')?.innerText || '', e.currentTarget));
     $('btnTtsPipe2')?.addEventListener('click', (e) => speakItalianText($('pipelineLevel2Out')?.innerText || '', e.currentTarget));

@@ -993,3 +993,99 @@ body.nesc-no-glitch .nesc-planet-orb {
   background: var(--md-surface-container);
   margin-top: 0.65rem;
 }
+
+/* Animazioni extra Luna & Pianeti: Onda risonanza, Stelle, Arco sinodico, Clima */
+.nesc-res-wave-svg {
+  display: block;
+  width: 100%;
+  height: 26px;
+  margin-top: 0.45rem;
+}
+
+.nesc-res-wave-path {
+  stroke-dasharray: 24 10;
+  animation: nescResFlow 2.2s linear infinite;
+}
+
+.nesc-res-wave-path.is-friction {
+  stroke-dasharray: 14 6;
+  animation: nescResFlow 1.1s linear infinite;
+}
+
+@keyframes nescResFlow {
+  to { stroke-dashoffset: -68; }
+}
+
+.nesc-moon-star {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: nescStarTwinkle 2.6s ease-in-out infinite;
+}
+
+.nesc-moon-star:nth-of-type(2) { animation-delay: 0.5s; }
+.nesc-moon-star:nth-of-type(3) { animation-delay: 1.1s; }
+.nesc-moon-star:nth-of-type(4) { animation-delay: 1.7s; }
+.nesc-moon-star:nth-of-type(5) { animation-delay: 2.1s; }
+
+@keyframes nescStarTwinkle {
+  0%, 100% { opacity: 0.28; transform: scale(0.8); }
+  50% { opacity: 1; transform: scale(1.25); }
+}
+
+.nesc-synodic-arc {
+  animation: nescSynodicDraw 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes nescSynodicDraw {
+  from { stroke-dashoffset: 402; }
+}
+
+.nesc-golden-pill[data-el="Fuoco"] {
+  border-color: rgba(255, 110, 64, 0.55);
+  animation: nescElFuoco 2.4s ease-in-out infinite;
+}
+.nesc-golden-pill[data-el="Acqua"] {
+  border-color: rgba(0, 240, 255, 0.55);
+  animation: nescElAcqua 3.2s ease-in-out infinite;
+}
+.nesc-golden-pill[data-el="Aria"] {
+  border-color: rgba(167, 139, 250, 0.55);
+  animation: nescElAria 2.8s ease-in-out infinite;
+}
+.nesc-golden-pill[data-el="Terra"] {
+  border-color: rgba(251, 146, 60, 0.55);
+  animation: nescElTerra 3.6s ease-in-out infinite;
+}
+
+@keyframes nescElFuoco {
+  0%, 100% { box-shadow: 0 0 6px rgba(255, 110, 64, 0.18); }
+  50% { box-shadow: 0 0 14px rgba(255, 110, 64, 0.45); }
+}
+@keyframes nescElAcqua {
+  0%, 100% { transform: translateY(0); box-shadow: 0 0 6px rgba(0, 240, 255, 0.18); }
+  50% { transform: translateY(-1.5px); box-shadow: 0 0 13px rgba(0, 240, 255, 0.38); }
+}
+@keyframes nescElAria {
+  0%, 100% { transform: translateX(0); }
+  50% { transform: translateX(2px); }
+}
+@keyframes nescElTerra {
+  0%, 100% { box-shadow: 0 0 5px rgba(251, 146, 60, 0.16); }
+  50% { box-shadow: 0 0 12px rgba(251, 146, 60, 0.36); }
+}
+
+body.nesc-no-glitch .nesc-res-wave-path,
+body.nesc-no-glitch .nesc-moon-star,
+body.nesc-no-glitch .nesc-synodic-arc,
+body.nesc-no-glitch .nesc-golden-pill[data-el] {
+  animation: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nesc-res-wave-path,
+  .nesc-moon-star,
+  .nesc-synodic-arc,
+  .nesc-golden-pill[data-el] {
+    animation: none !important;
+  }
+}

@@ -124,13 +124,24 @@
     </svg>`;
   }
 
-  function miniMoon(illumination = 50, color = '#ffc857') {
+  function miniMoon(illumination = 50, color = '#ffc857', planetGlyph = '', planetColor = '#00f0ff') {
     const pct = Math.max(0, Math.min(100, Number(illumination) || 50));
+    const pCol = esc(planetColor || '#00f0ff');
+    const orbitNode = planetGlyph
+      ? `<g class="nesc-mini-orbit">
+           <circle cx="52" cy="50" r="41" fill="none" stroke="${pCol}" stroke-opacity="0.35" stroke-width="1" stroke-dasharray="3 3"/>
+           <circle cx="52" cy="9" r="7.5" fill="#080a14" stroke="${pCol}" stroke-width="1.3"/>
+           <text x="52" y="12.5" text-anchor="middle" fill="${pCol}" font-size="8.5" font-weight="700">${esc(planetGlyph)}</text>
+         </g>`
+      : `<circle cx="52" cy="50" r="41" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="1" stroke-dasharray="3 3" class="nesc-mini-orbit"/>`;
     return `<svg viewBox="0 0 104 104" aria-hidden="true">
-      <circle cx="52" cy="50" r="41" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="1" stroke-dasharray="3 3"/>
-      <circle cx="52" cy="50" r="32" fill="rgba(255,255,255,0.06)" stroke="${esc(color)}" stroke-width="2"/>
-      <path d="M52 18a32 32 0 0 1 0 64a${Math.max(4, Math.round(32 * Math.abs(pct - 50) / 50))} 32 0 0 ${pct >= 50 ? 1 : 0} 0 -64z" fill="${esc(color)}" fill-opacity="0.72"/>
-      <text x="52" y="98" text-anchor="middle" fill="#eaf6ff" font-size="11" font-weight="700" font-family="Roboto Mono, monospace">${Math.round(pct)}%</text>
+      <circle cx="15" cy="18" r="1.2" fill="${pCol}" class="nesc-moon-star"/>
+      <circle cx="90" cy="24" r="1.4" fill="${esc(color)}" class="nesc-moon-star"/>
+      <circle cx="16" cy="82" r="1.2" fill="${esc(color)}" class="nesc-moon-star"/>
+      ${orbitNode}
+      <circle cx="52" cy="50" r="28" fill="rgba(255,255,255,0.06)" stroke="${esc(color)}" stroke-width="2"/>
+      <path d="M52 22a28 28 0 0 1 0 56a${Math.max(4, Math.round(28 * Math.abs(pct - 50) / 50))} 28 0 0 ${pct >= 50 ? 1 : 0} 0 -56z" fill="${esc(color)}" fill-opacity="0.72"/>
+      <text x="52" y="99" text-anchor="middle" fill="#eaf6ff" font-size="10.5" font-weight="700" font-family="Roboto Mono, monospace">${Math.round(pct)}%</text>
     </svg>`;
   }
 
