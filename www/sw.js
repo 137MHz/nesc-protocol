@@ -1,4 +1,4 @@
-const CACHE_NAME = 'nesc-m3-v216';
+const CACHE_NAME = 'nesc-m3-v217';
 const ASSETS = [
   './',
   './index.html',
@@ -30,7 +30,7 @@ const ASSETS = [
   './modules/nesc-plus.js?v=196',
   './modules/nesc-memory.js?v=154',
   './modules/audio-overview.js?v=207',
-  './app.js?v=216',
+  './app.js?v=217',
   './privacy.html',
   './manifest.json',
   './icons/icon-source.png',
@@ -64,8 +64,8 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Escludi richieste cross-origin ed endpoint dinamici /api/* dal caching del Service Worker
-  if (reqUrl.origin !== self.location.origin || reqUrl.pathname.startsWith('/api/')) {
+  // Escludi richieste cross-origin, endpoint dinamici /api/* e pacchetti .apk dal caching del Service Worker
+  if (reqUrl.origin !== self.location.origin || reqUrl.pathname.startsWith('/api/') || reqUrl.pathname.endsWith('.apk')) {
     return;
   }
 

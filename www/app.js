@@ -7,8 +7,8 @@
 (function () {
   'use strict';
 
-  const APP_DISPLAY_VERSION = '1.137.06K';
-  const CACHE_VERSION = 'nesc-m3-v216';
+  const APP_DISPLAY_VERSION = '1.137.06L';
+  const CACHE_VERSION = 'nesc-m3-v217';
 
   function trackNescScreen(screenName) {
     try {
@@ -8804,25 +8804,35 @@
     $('btnTtsOracle')?.addEventListener('click', (e) => speakItalianText($('oracleNarrative')?.innerText || '', e.currentTarget));
     $('btnTtsPanel')?.addEventListener('click', (e) => speakItalianText($('panelReviewOutput')?.innerText || '', e.currentTarget));
     document.addEventListener('click', (e) => {
+      const getApkDownloadUrl = () => {
+        if ((window.location.protocol === 'http:' || window.location.protocol === 'https:') &&
+            window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1') {
+          return new URL('./apk/NESC-Protocollo-Karmico.apk', window.location.href).href;
+        }
+        return 'https://137mhz.github.io/nesc-protocol/apk/NESC-Protocollo-Karmico.apk';
+      };
       const dlApkBtn = e.target.closest('#btnDownloadApk');
       if (dlApkBtn) {
-        const apkUrl = new URL('./apk/NESC-Protocollo-Karmico.apk', window.location.href).href;
+        const apkUrl = getApkDownloadUrl();
         const origTxt = dlApkBtn.textContent;
-        dlApkBtn.textContent = '⏳ Avvio download...';
-        dlApkBtn.style.pointerEvents = 'none';
+        setTimeout(() => {
+          dlApkBtn.textContent = '⏳ Avvio download...';
+          dlApkBtn.style.pointerEvents = 'none';
+        }, 50);
         setTimeout(() => {
           dlApkBtn.textContent = origTxt;
           dlApkBtn.style.pointerEvents = '';
-        }, 1600);
+        }, 1700);
         showToast('Avvio download APK Android...', 'ok');
         if (isCapacitorNative() || window.NescAuthSync?.isCapacitorOrWebView?.()) {
           e.preventDefault();
-          window.open(apkUrl, '_blank', 'noopener');
+          window.open(apkUrl, '_system');
+          setTimeout(() => window.open(apkUrl, '_blank', 'noopener'), 80);
         }
       }
       const copyApkBtn = e.target.closest('#btnCopyApkLink');
       if (copyApkBtn) {
-        const apkUrl = new URL('./apk/NESC-Protocollo-Karmico.apk', window.location.href).href;
+        const apkUrl = getApkDownloadUrl();
         if (navigator.clipboard?.writeText) {
           navigator.clipboard.writeText(apkUrl)
             .then(() => showToast('Link APK copiato negli appunti.', 'ok'))
