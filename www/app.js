@@ -7,8 +7,8 @@
 (function () {
   'use strict';
 
-  const APP_DISPLAY_VERSION = '1.137.06M';
-  const CACHE_VERSION = 'nesc-m3-v218';
+  const APP_DISPLAY_VERSION = '1.137.06N';
+  const CACHE_VERSION = 'nesc-m3-v219';
 
   function trackNescScreen(screenName) {
     try {
@@ -2621,8 +2621,8 @@
     const moonPaneVisible = Boolean($('sub-cal-luna') && !$('sub-cal-luna').classList.contains('hidden'));
     if (isAiModeActive() && currentProfile && aiOutEl) {
       aiOutEl.classList.remove('hidden');
-      if (moonPaneVisible && aiOutEl.dataset.autoRanFor !== targetIso) {
-        aiOutEl.dataset.autoRanFor = targetIso;
+      if (moonPaneVisible && aiOutEl.dataset.autoRanFor !== targetIso && aiOutEl.dataset.autoRunning !== targetIso) {
+        aiOutEl.dataset.autoRunning = targetIso;
         setTimeout(() => triggerDirectAi('btnAiRunMoon'), 40);
       }
     } else if (aiOutEl) {
@@ -5647,7 +5647,7 @@
     return sel.value || DEFAULT_MODELS[provider] || 'gemini-3.1-flash-lite';
   }
 
-  function fetchWithTimeout(url, options = {}, timeoutMs = 25000) {
+  function fetchWithTimeout(url, options = {}, timeoutMs = 45000) {
     if (typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function') {
       return fetch(url, { ...options, signal: AbortSignal.timeout(timeoutMs) });
     }
@@ -8880,8 +8880,25 @@
           cardsLine
         ].join('\n');
 
-        $('moonAiOutputBox')?.classList.remove('hidden');
-        triggerAiPanel(moonAiBtn, $('moonAiNarrative'), 'luna_pianeti', () => promptBody);
+        const boxEl = $('moonAiOutputBox');
+        if (boxEl) {
+          boxEl.classList.remove('hidden');
+          boxEl.dataset.autoRunning = targetIso;
+        }
+        triggerAiPanel(
+          moonAiBtn,
+          $('moonAiNarrative'),
+          'luna_pianeti',
+          () => promptBody,
+          () => {
+            if (boxEl) {
+              boxEl.dataset.autoRanFor = targetIso;
+              delete boxEl.dataset.autoRunning;
+            }
+          }
+        ).finally(() => {
+          if (boxEl && boxEl.dataset.autoRunning === targetIso) delete boxEl.dataset.autoRunning;
+        });
       }
     });
     $('btnTtsPipe1')?.addEventListener('click', (e) => speakItalianText($('pipelineLevel1Out')?.innerText || '', e.currentTarget));
@@ -9882,6 +9899,13 @@
       } catch (err) {
         if (err.message !== 'OUT_OF_BAND_OFFLINE') {
           showToast(`Avviso Nesc AI: ${err.message}`, 'err');
+          if (targetContainer && targetContainer.querySelector('.nesc-ai-terminal-loader')) {
+            targetContainer.innerHTML = `<div class="m3-surface-box" style="border-left:3px solid #ff4d6d;"><strong>Errore Nesc AI:</strong> ${escapeHtml(err.message || 'Risposta non ricevuta')}<div style="margin-top:0.5rem;"><button type="button" class="m3-btn m3-btn-tonal m3-btn-sm" data-ai-retry="${escapeHtml(buttonEl?.id || '')}">↻ Riprova</button></div></div>`;
+            targetContainer.querySelector('[data-ai-retry]')?.addEventListener('click', (ev) => {
+              const bid = ev.currentTarget.getAttribute('data-ai-retry');
+              if (bid) triggerDirectAi(bid);
+            });
+          }
         }
       } finally {
         const isLive = isAiModeActive();

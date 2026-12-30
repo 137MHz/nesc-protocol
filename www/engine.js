@@ -2701,7 +2701,7 @@ Una mossa pratica da eseguire e una da evitare tassativamente.`;
       temperature = 1.0;
     } else if (kind === 'luna_pianeti') {
       sys = internalPlanetMoonPrompt(profile);
-      temperature = 1.0;
+      temperature = 0.85;
     } else if (kind === 'consiglio') {
       sys = internalAdvisoryPanelPrompt(profile, extraOptions?.advisors, extraOptions?.stance);
     } else if (kind === 'autopsia') {
