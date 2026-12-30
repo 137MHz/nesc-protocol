@@ -7,8 +7,8 @@
 (function () {
   'use strict';
 
-  const APP_DISPLAY_VERSION = '1.137.04G';
-  const CACHE_VERSION = 'nesc-m3-v210';
+  const APP_DISPLAY_VERSION = '1.137.05G';
+  const CACHE_VERSION = 'nesc-m3-v211';
 
   function trackNescScreen(screenName) {
     try {
@@ -3110,12 +3110,13 @@
     $('sibillaSectionHeader')?.classList.toggle('hidden', mode !== 'sibilla');
     $('sibillaMainTabs')?.classList.toggle('hidden', mode !== 'sibilla');
 
+    $('menu-tarocchi')?.querySelectorAll('.sub-pane').forEach((p) => {
+      p.classList.add('hidden');
+      p.classList.remove('active');
+    });
+
     if (isNone) {
       if ($('lameDetailBarHost')) $('lameDetailBarHost').innerHTML = '';
-      $('menu-tarocchi')?.querySelectorAll('.sub-pane').forEach((p) => {
-        p.classList.add('hidden');
-        p.classList.remove('active');
-      });
     } else if ($('lameDetailBarHost') && window.NescTiles) {
       const lbl = mode === 'sibilla' ? 'Vera Sibilla Italiana (52)' : 'Tarocchi RWS (78)';
       $('lameDetailBarHost').innerHTML = window.NescTiles.renderDetailHeader(lbl, 'btnLameHubBack');

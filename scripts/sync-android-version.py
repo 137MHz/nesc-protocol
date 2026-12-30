@@ -6,7 +6,7 @@ from pathlib import Path
 app_js = Path("www/app.js")
 m = re.search(r"CACHE_VERSION\s*=\s*'nesc-m3-v(\d+)'", app_js.read_text(encoding="utf-8")) if app_js.exists() else None
 VERSION_CODE = int(m.group(1)) if m else 118
-VERSION_NAME = "1.137.04G"
+VERSION_NAME = "1.137.05G"
 
 gradle_path = Path("android/app/build.gradle")
 if not gradle_path.exists():
