@@ -4,9 +4,11 @@ import re
 from pathlib import Path
 
 app_js = Path("www/app.js")
-m = re.search(r"CACHE_VERSION\s*=\s*'nesc-m3-v(\d+)'", app_js.read_text(encoding="utf-8")) if app_js.exists() else None
-VERSION_CODE = int(m.group(1)) if m else 118
-VERSION_NAME = "1.137.05G"
+app_text = app_js.read_text(encoding="utf-8") if app_js.exists() else ""
+m = re.search(r"CACHE_VERSION\s*=\s*'nesc-m3-v(\d+)'", app_text)
+mv = re.search(r"APP_DISPLAY_VERSION\s*=\s*'([^']+)'", app_text)
+VERSION_CODE = int(m.group(1)) if m else 221
+VERSION_NAME = mv.group(1) if mv else "1.137.06P"
 
 gradle_path = Path("android/app/build.gradle")
 if not gradle_path.exists():

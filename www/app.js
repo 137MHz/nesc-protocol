@@ -7,8 +7,8 @@
 (function () {
   'use strict';
 
-  const APP_DISPLAY_VERSION = '1.137.06O';
-  const CACHE_VERSION = 'nesc-m3-v220';
+  const APP_DISPLAY_VERSION = '1.137.06P';
+  const CACHE_VERSION = 'nesc-m3-v221';
 
   function trackNescScreen(screenName) {
     try {
@@ -2653,7 +2653,10 @@
     $('oraNeedProfileBanner')?.classList.toggle('hidden', hasProf);
   }
 
+  let nativeCapacitorBackActive = false;
+
   function pushAndroidHistoryGuard(stateTag) {
+    if (nativeCapacitorBackActive) return;
     try {
       if (window.history && typeof window.history.pushState === 'function') {
         window.history.pushState({ nescNav: stateTag, ts: Date.now() }, '');
@@ -3927,6 +3930,11 @@
       pushAndroidHistoryGuard('account-closed');
       return;
     }
+    if ($('briefingModal') && !$('briefingModal').classList.contains('hidden')) {
+      $('briefingModal').classList.add('hidden');
+      pushAndroidHistoryGuard('briefing-closed');
+      return;
+    }
 
     const curMenuEl = $(`menu-${activeMainMenu}`);
     if (curMenuEl) {
@@ -3936,6 +3944,13 @@
         pushAndroidHistoryGuard('hub-reset');
         return;
       }
+    }
+
+    if (activeMainMenu === 'tarocchi' && activeLameDeck !== 'none') {
+      setLameDeckMode('none');
+      try { resetCardBoardsOnNavigation(''); } catch (_) {}
+      pushAndroidHistoryGuard('lame-hub');
+      return;
     }
 
     if (navHistoryStack.length > 1) {
@@ -3966,18 +3981,32 @@
     showToast('Premi di nuovo Indietro entro 2 secondi per uscire da NESC.');
   }
 
-  function setupAndroidBackHandler() {
-    pushAndroidHistoryGuard('init');
-    window.addEventListener('popstate', () => {
-      handleAndroidBackNavigation();
-    });
-
+  function registerCapacitorBackListener() {
+    if (nativeCapacitorBackActive) return true;
     const capApp = window.Capacitor?.Plugins?.App;
     if (capApp && typeof capApp.addListener === 'function') {
+      nativeCapacitorBackActive = true;
       capApp.addListener('backButton', () => {
         handleAndroidBackNavigation();
       });
+      return true;
     }
+    return false;
+  }
+
+  function setupAndroidBackHandler() {
+    if (registerCapacitorBackListener()) {
+      return;
+    }
+
+    pushAndroidHistoryGuard('init');
+    window.addEventListener('popstate', () => {
+      if (nativeCapacitorBackActive) return;
+      handleAndroidBackNavigation();
+    });
+    document.addEventListener('deviceready', () => {
+      registerCapacitorBackListener();
+    }, { once: true });
   }
 
   let cachedCardMatchers = null;
