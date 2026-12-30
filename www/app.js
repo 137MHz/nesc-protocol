@@ -7,8 +7,8 @@
 (function () {
   'use strict';
 
-  const APP_DISPLAY_VERSION = '1.137.05G';
-  const CACHE_VERSION = 'nesc-m3-v211';
+  const APP_DISPLAY_VERSION = '1.137.06G';
+  const CACHE_VERSION = 'nesc-m3-v212';
 
   function trackNescScreen(screenName) {
     try {
@@ -210,6 +210,7 @@
     glitchStyle: 'default',
     launcherIcon: 'default',
     uiDensity: 'standard',
+    textScale: 1,
     hapticEnabled: true,
     defaultSpreadView: 'table',
     defaultReversed: false,
@@ -314,6 +315,12 @@
     document.body.classList.toggle('nesc-no-glitch', appPrefs.glitchEnabled === false);
     document.body.classList.toggle('nesc-density-compact', appPrefs.uiDensity === 'compact');
     if ($('prefUiDensity')) $('prefUiDensity').value = appPrefs.uiDensity === 'compact' ? 'compact' : 'standard';
+    const rawScale = Number(appPrefs.textScale);
+    const textScale = [0.9, 1, 1.12, 1.25].includes(rawScale) ? rawScale : 1;
+    document.documentElement.style.setProperty('--nesc-text-scale', String(textScale));
+    document.querySelectorAll('.nesc-scale-pill[data-text-scale]').forEach((btn) => {
+      btn.classList.toggle('is-active', Number(btn.dataset.textScale) === textScale);
+    });
     const gStyle = appPrefs.glitchStyle || 'default';
     if (gStyle === 'default') delete document.body.dataset.glitchStyle;
     else document.body.dataset.glitchStyle = gStyle;
@@ -473,7 +480,31 @@
   function triggerBoardVisualEffects(boardEl, cardSelector = '.cc-slot-art, .celtic-slot-thumb') {
     if (!boardEl) return;
     triggerGlitchBurst(boardEl);
+    replayAnimClass(boardEl, 'nesc-deck-shuffle');
     boardEl.querySelectorAll(cardSelector).forEach((el) => replayAnimClass(el, 'nesc-card-flip'));
+  }
+
+  function animateCountUp(el, targetVal, prefix = '', suffix = '', duration = 340) {
+    if (!el) return;
+    const num = Number(targetVal);
+    if (!Number.isFinite(num) || (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) {
+      el.textContent = `${prefix}${targetVal}${suffix}`;
+      return;
+    }
+    const start = performance.now();
+    const from = 0;
+    const step = (now) => {
+      const t = Math.min(1, (now - start) / duration);
+      const eased = 1 - Math.pow(1 - t, 3);
+      const cur = Math.round(from + (num - from) * eased);
+      el.textContent = `${prefix}${cur}${suffix}`;
+      if (t < 1) requestAnimationFrame(step);
+      else {
+        el.textContent = `${prefix}${num}${suffix}`;
+        replayAnimClass(el, 'nesc-num-pop');
+      }
+    };
+    requestAnimationFrame(step);
   }
 
   function loadActiveCase() {
@@ -543,18 +574,80 @@
     return `<nesc_dossier fonte="${escapeHtml(source)}" data="${escapeHtml(dateStr || todayIso())}" soggetto="${escapeHtml(who)}">\n  <titolo>${escapeHtml(title)}</titolo>\n  <contenuto>\n${String(bodyText || '').trim()}\n  </contenuto>\n</nesc_dossier>`;
   }
 
-  function showToast(message, type = 'info') {
+  function showToast(message, type = 'info', action = null) {
     const box = $('nescToastContainer');
     if (!box) return;
     const el = document.createElement('div');
     el.className = `nesc-toast ${type === 'err' ? 'is-err' : type === 'ok' ? 'is-ok' : ''}`;
-    el.textContent = String(message || '');
+    if (action && action.label && typeof action.onClick === 'function') {
+      const row = document.createElement('div');
+      row.className = 'nesc-toast-row';
+      const span = document.createElement('span');
+      span.textContent = String(message || '');
+      const actBtn = document.createElement('button');
+      actBtn.type = 'button';
+      actBtn.className = 'nesc-toast-action';
+      actBtn.textContent = action.label;
+      actBtn.addEventListener('click', () => {
+        try { action.onClick(); } catch (_) {}
+        el.classList.remove('show');
+        setTimeout(() => el.remove(), 180);
+      });
+      row.appendChild(span);
+      row.appendChild(actBtn);
+      el.appendChild(row);
+    } else {
+      el.textContent = String(message || '');
+    }
     box.appendChild(el);
     requestAnimationFrame(() => el.classList.add('show'));
+    const ttl = action ? 4500 : 3200;
     setTimeout(() => {
       el.classList.remove('show');
       setTimeout(() => el.remove(), 220);
-    }, 3200);
+    }, ttl);
+  }
+
+  function showConfirmSheet({ title = 'Conferma azione', message = '', confirmLabel = 'Conferma', cancelLabel = 'Annulla', danger = true } = {}) {
+    return new Promise((resolve) => {
+      let bd = $('nescConfirmBackdrop');
+      if (!bd) {
+        bd = document.createElement('section');
+        bd.id = 'nescConfirmBackdrop';
+        bd.className = 'nesc-confirm-backdrop hidden';
+        bd.innerHTML = `
+          <div class="nesc-confirm-sheet">
+            <div class="m3-sheet-handle" aria-hidden="true"><span></span></div>
+            <h3 id="nescConfirmTitle" style="margin:0 0 0.35rem;font-size:1.05rem;"></h3>
+            <p id="nescConfirmMsg" class="m3-helper-text" style="margin:0 0 1rem;"></p>
+            <div style="display:flex;justify-content:flex-end;gap:0.55rem;">
+              <button type="button" class="m3-btn m3-btn-outlined" id="nescConfirmCancel"></button>
+              <button type="button" class="m3-btn m3-btn-filled" id="nescConfirmOk"></button>
+            </div>
+          </div>
+        `;
+        document.body.appendChild(bd);
+      }
+      $('nescConfirmTitle').textContent = title;
+      $('nescConfirmMsg').textContent = message;
+      const okBtn = $('nescConfirmOk');
+      const cancelBtn = $('nescConfirmCancel');
+      cancelBtn.textContent = cancelLabel;
+      okBtn.textContent = confirmLabel;
+      okBtn.classList.toggle('danger-btn', Boolean(danger));
+      bd.classList.remove('hidden');
+
+      const finish = (res) => {
+        bd.classList.add('hidden');
+        okBtn.onclick = null;
+        cancelBtn.onclick = null;
+        bd.onclick = null;
+        resolve(res);
+      };
+      okBtn.onclick = () => finish(true);
+      cancelBtn.onclick = () => finish(false);
+      bd.onclick = (e) => { if (e.target === bd) finish(false); };
+    });
   }
 
   const STORAGE_TTS_PREFS = 'nesc_tts_prefs_v2';
@@ -3651,9 +3744,13 @@
       if ($('tempoDetailBarHost')) $('tempoDetailBarHost').innerHTML = '';
       $('tempoOverviewCharts')?.classList.remove('hidden');
       renderTempoOverviewCharts();
-      if ($('topbarSectionSubtitle')) $('topbarSectionSubtitle').textContent = MENU_SUBTITLES[menuName] || 'Tempo';
+      if ($('topbarSectionSubtitle')) {
+        $('topbarSectionSubtitle').textContent = MENU_SUBTITLES[menuName] || 'Tempo';
+        replayAnimClass($('topbarSectionSubtitle'), 'nesc-sub-swap');
+      }
     } else if ($('topbarSectionSubtitle')) {
       $('topbarSectionSubtitle').textContent = MENU_SUBTITLES[menuName] || 'NESC';
+      replayAnimClass($('topbarSectionSubtitle'), 'nesc-sub-swap');
     }
     window.scrollTo({ top: 0, behavior: 'auto' });
 
@@ -3715,10 +3812,10 @@
 
     const curMenuEl = $(`menu-${activeMainMenu}`);
     if (curMenuEl) {
-      const tabs = Array.from(curMenuEl.querySelectorAll('.m3-seg-btn[data-subtab]'));
-      if (tabs.length > 1 && !tabs[0].classList.contains('active')) {
-        switchSubTab(curMenuEl, tabs[0].dataset.subtab);
-        pushAndroidHistoryGuard('subtab-reset');
+      const openSub = curMenuEl.querySelector('.sub-pane.active:not(.hidden)');
+      if (openSub) {
+        switchMainMenu(activeMainMenu, false, false);
+        pushAndroidHistoryGuard('hub-reset');
         return;
       }
     }
@@ -4166,6 +4263,7 @@
     modalCardIndex = (modalCardIndex + delta + modalCardList.length) % modalCardList.length;
     modalCardReversed = false;
     renderModalCardAtCurrentIndex();
+    replayAnimClass($('arcanaModalArt'), 'nesc-modal-card-enter');
   }
 
   function openArcanaDetailModal(cardObj, isReversed = false, listOverride = null) {
@@ -4175,6 +4273,7 @@
     modalCardIndex = idx >= 0 ? idx : 0;
     modalCardReversed = Boolean(isReversed);
     renderModalCardAtCurrentIndex();
+    replayAnimClass($('arcanaModalArt'), 'nesc-modal-card-enter');
     $('arcanaModal').classList.remove('hidden');
     pushAndroidHistoryGuard('arcana-modal');
   }
@@ -5059,7 +5158,12 @@
     if (!window.NescAuthSync) return;
     const list = NescAuthSync.loadLocalHistory();
     updateDossierTileCounter(list);
-    if ($('historyCountLabel')) $('historyCountLabel').textContent = `${list.length} salvati`;
+    const openDossierCount = list.filter((it) => !it.outcome).length;
+    if ($('historyCountLabel')) {
+      $('historyCountLabel').textContent = openDossierCount > 0
+        ? `${list.length} salvati • ${openDossierCount} da valutare`
+        : `${list.length} salvati`;
+    }
     const accBox = $('historyAccuracySummary');
     if (accBox && NescAuthSync.getHistoryAccuracyStats) {
       const st = NescAuthSync.getHistoryAccuracyStats();
@@ -5124,20 +5228,22 @@
             <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" data-hist-toggle-btn="1" title="Espandi / comprimi">▾</button>
           </div>
           <div class="history-body-collapse" style="margin-top:0.5rem;">
-            ${(item.outputText || item.plainText) ? `<div class="m3-surface-box" style="margin-bottom:0.45rem;padding:0.45rem 0.6rem;font-size:0.8rem;line-height:1.4;opacity:0.92;max-height:84px;overflow:hidden;">${escapeHtml(String(item.outputText || item.plainText).replace(/\s+/g, ' ').slice(0, 220))}${String(item.outputText || item.plainText).length > 220 ? '…' : ''}</div>` : ''}
-            <div class="outcome-rate-row" style="margin-bottom:0.45rem;">
-              <button type="button" class="outcome-chip ${o === 'hit' ? 'active-hit' : ''}" data-hist-rate="${escapeHtml(item.id)}" data-rate="hit">✓ Centrato</button>
-              <button type="button" class="outcome-chip ${o === 'partial' ? 'active-partial' : ''}" data-hist-rate="${escapeHtml(item.id)}" data-rate="partial">~ Parziale</button>
-              <button type="button" class="outcome-chip ${o === 'miss' ? 'active-miss' : ''}" data-hist-rate="${escapeHtml(item.id)}" data-rate="miss">✕ Mancato</button>
-            </div>
-            <div class="bar-btns">
-              <button type="button" class="m3-btn m3-btn-filled m3-btn-sm" data-hist-chat="${escapeHtml(item.id)}">💬 Riprendi in Chat</button>
-              ${item.type === 'tarocchi' ? `<button type="button" class="m3-btn m3-btn-tonal m3-btn-sm" data-hist-oracle="${escapeHtml(item.id)}">Oracolo</button>` : ''}
-              ${item.type === 'oracolo' || item.type === 'tarocchi' ? `<button type="button" class="m3-btn m3-btn-tonal m3-btn-sm" data-hist-panel="${escapeHtml(item.id)}">Consiglio</button>` : ''}
-              <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" data-hist-open="${escapeHtml(item.id)}">Apri</button>
-              <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" data-hist-overview="${escapeHtml(item.id)}" title="Audio Overview">🎙️ Overview</button>
-              <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" data-hist-copy="${escapeHtml(item.id)}" title="Copia testo">📋 Copia</button>
-              <button type="button" class="m3-btn m3-btn-text m3-btn-sm" data-hist-del="${escapeHtml(item.id)}">✕</button>
+            <div class="history-body-inner">
+              ${(item.outputText || item.plainText) ? `<div class="m3-surface-box" style="margin-bottom:0.45rem;padding:0.45rem 0.6rem;font-size:0.8rem;line-height:1.4;opacity:0.92;max-height:84px;overflow:hidden;">${escapeHtml(String(item.outputText || item.plainText).replace(/\s+/g, ' ').slice(0, 220))}${String(item.outputText || item.plainText).length > 220 ? '…' : ''}</div>` : ''}
+              <div class="outcome-rate-row" style="margin-bottom:0.45rem;">
+                <button type="button" class="outcome-chip ${o === 'hit' ? 'active-hit' : ''}" data-hist-rate="${escapeHtml(item.id)}" data-rate="hit">✓ Centrato</button>
+                <button type="button" class="outcome-chip ${o === 'partial' ? 'active-partial' : ''}" data-hist-rate="${escapeHtml(item.id)}" data-rate="partial">~ Parziale</button>
+                <button type="button" class="outcome-chip ${o === 'miss' ? 'active-miss' : ''}" data-hist-rate="${escapeHtml(item.id)}" data-rate="miss">✕ Mancato</button>
+              </div>
+              <div class="bar-btns">
+                <button type="button" class="m3-btn m3-btn-filled m3-btn-sm" data-hist-chat="${escapeHtml(item.id)}">💬 Riprendi in Chat</button>
+                ${item.type === 'tarocchi' ? `<button type="button" class="m3-btn m3-btn-tonal m3-btn-sm" data-hist-oracle="${escapeHtml(item.id)}">Oracolo</button>` : ''}
+                ${item.type === 'oracolo' || item.type === 'tarocchi' ? `<button type="button" class="m3-btn m3-btn-tonal m3-btn-sm" data-hist-panel="${escapeHtml(item.id)}">Consiglio</button>` : ''}
+                <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" data-hist-open="${escapeHtml(item.id)}">Apri</button>
+                <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" data-hist-overview="${escapeHtml(item.id)}" title="Audio Overview">🎙️ Overview</button>
+                <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" data-hist-copy="${escapeHtml(item.id)}" title="Copia testo">📋 Copia</button>
+                <button type="button" class="m3-btn m3-btn-text m3-btn-sm" data-hist-del="${escapeHtml(item.id)}">✕</button>
+              </div>
             </div>
           </div>
         </div>`;
@@ -5151,9 +5257,7 @@
         if (toggleRow) {
           const card = toggleRow.closest('.history-item');
           if (card) {
-            const collapsed = card.classList.toggle('is-collapsed');
-            const btn = card.querySelector('[data-hist-toggle-btn]');
-            if (btn) btn.textContent = collapsed ? '▾' : '▴';
+            card.classList.toggle('is-collapsed');
           }
           return;
         }
@@ -5301,7 +5405,16 @@
           renderActiveCaseBanner();
         }
         renderHistoryList();
-        showToast('Dossier chiuso ed eliminato.', 'ok');
+        if (targetItem) {
+          showToast('Dossier eliminato.', 'info', {
+            label: 'Annulla',
+            onClick: () => {
+              NescAuthSync.addHistoryEntry(targetItem);
+              renderHistoryList();
+              showToast('Dossier ripristinato.', 'ok');
+            }
+          });
+        }
       });
     });
   }
@@ -6718,7 +6831,7 @@
       dash.innerHTML = `
         <button type="button" class="nesc-today-chip" data-dash-jump="cal-giorno">
           <span class="nesc-today-kicker">Giorno Pers.</span>
-          <span class="nesc-today-val">${icoGp}<span>GP ${escapeHtml(todayCalc.personalDay.value)}</span></span>
+          <span class="nesc-today-val">${icoGp}<span id="dashGpVal">GP ${escapeHtml(todayCalc.personalDay.value)}</span></span>
         </button>
         <button type="button" class="nesc-today-chip" data-dash-jump="cal-semaforo">
           <span class="nesc-today-kicker">Semaforo</span>
@@ -6726,7 +6839,7 @@
         </button>
         <button type="button" class="nesc-today-chip" data-dash-jump="cal-luna">
           <span class="nesc-today-kicker">Luna Oggi</span>
-          <span class="nesc-today-val">${icoMoon}<span>${moon ? `${moon.illumination}%` : '—'}</span></span>
+          <span class="nesc-today-val">${icoMoon}<span id="dashMoonVal">${moon ? `${moon.illumination}%` : '—'}</span></span>
         </button>
         <button type="button" class="nesc-today-chip" data-dash-jump="cal-ore">
           <span class="nesc-today-kicker">Ora Attuale</span>
@@ -6734,6 +6847,8 @@
         </button>
       `;
       dash.classList.remove('hidden');
+      animateCountUp($('dashGpVal'), todayCalc.personalDay.value, 'GP ');
+      if (moon) animateCountUp($('dashMoonVal'), moon.illumination, '', '%');
       if (!dash.dataset.delegated) {
         dash.dataset.delegated = '1';
         dash.addEventListener('click', (e) => {
@@ -7591,8 +7706,24 @@
       }
     } else if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.protocol === 'http:')) {
       navigator.serviceWorker
-        .register('./sw.js?v=79')
+        .register('./sw.js?v=80')
         .then((reg) => {
+          reg.addEventListener('updatefound', () => {
+            const nw = reg.installing;
+            if (!nw) return;
+            nw.addEventListener('statechange', () => {
+              if (nw.state === 'installed' && navigator.serviceWorker.controller) {
+                if (!$('nescUpdateBanner')) {
+                  const b = document.createElement('div');
+                  b.id = 'nescUpdateBanner';
+                  b.className = 'nesc-update-banner';
+                  b.innerHTML = '<span>✨ Nuova versione disponibile</span><button type="button" class="nesc-toast-action" id="btnNescReloadApp">Aggiorna</button>';
+                  document.body.appendChild(b);
+                  $('btnNescReloadApp')?.addEventListener('click', () => window.location.reload());
+                }
+              }
+            });
+          });
           reg.update().catch(() => {});
         })
         .catch(() => {});
@@ -7990,6 +8121,8 @@
         step1El.classList.toggle('hidden', curStep !== 1);
         step2El.classList.toggle('hidden', curStep !== 2);
         summaryEl.classList.toggle('hidden', curStep !== 3);
+        const activeStepNode = curStep === 1 ? step1El : curStep === 2 ? step2El : summaryEl;
+        replayAnimClass(activeStepNode, 'nesc-ob-step-enter');
         btnDecode.classList.toggle('hidden', curStep !== 3);
         $('btnObPrev')?.classList.toggle('hidden', curStep === 1);
         $('btnObNext')?.classList.toggle('hidden', curStep === 3);
@@ -8229,6 +8362,256 @@
       saveAppPrefs({ uiDensity: val });
       showToast(val === 'compact' ? 'Densità Compatta attivata.' : 'Densità Standard attivata.', 'ok');
     });
+    document.addEventListener('click', (e) => {
+      const btn = e.target.closest('.nesc-scale-pill[data-text-scale]');
+      if (!btn) return;
+      const nextScale = Number(btn.dataset.textScale) || 1;
+      saveAppPrefs({ textScale: nextScale });
+      const pct = Math.round(nextScale * 100);
+      showToast(nextScale === 1 ? 'Dimensione testo ripristinata (100%).' : `Dimensione testo impostata al ${pct}%.`, 'ok');
+    });
+    window.NescViewLoader?.onMount?.('impostazioni', applyAppPrefs);
+
+    function ensureReadingModeModal() {
+      let backdrop = $('nescReaderBackdrop');
+      if (backdrop) return backdrop;
+      backdrop = document.createElement('section');
+      backdrop.id = 'nescReaderBackdrop';
+      backdrop.className = 'nesc-reader-backdrop hidden';
+      backdrop.setAttribute('aria-label', 'Modalità Lettura');
+      backdrop.innerHTML = `
+        <div class="nesc-reader-sheet">
+          <div class="nesc-reader-head">
+            <h3 class="nesc-reader-title" id="nescReaderTitle">Lettura Responso</h3>
+            <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnReaderClose">✕ Chiudi</button>
+          </div>
+          <div class="nesc-reader-body" id="nescReaderBody"></div>
+          <div class="nesc-reader-toolbar">
+            <div class="bar-btns" style="gap:0.35rem;">
+              <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" data-reader-scale="0.9">A-</button>
+              <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" data-reader-scale="1">100%</button>
+              <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" data-reader-scale="1.12">A+</button>
+              <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" data-reader-scale="1.25">A++</button>
+            </div>
+            <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm" id="btnReaderTts">🔊 Ascolta</button>
+          </div>
+        </div>
+      `;
+      document.body.appendChild(backdrop);
+      const closeReader = () => backdrop.classList.add('hidden');
+      backdrop.querySelector('#btnReaderClose')?.addEventListener('click', closeReader);
+      backdrop.addEventListener('click', (ev) => { if (ev.target === backdrop) closeReader(); });
+      backdrop.querySelectorAll('[data-reader-scale]').forEach((b) => {
+        b.addEventListener('click', () => {
+          const s = Number(b.dataset.readerScale) || 1;
+          saveAppPrefs({ textScale: s });
+        });
+      });
+      backdrop.querySelector('#btnReaderTts')?.addEventListener('click', (ev) => {
+        const txt = ($('nescReaderBody')?.innerText || '').trim();
+        if (txt) speakItalianText(txt, ev.currentTarget);
+      });
+      return backdrop;
+    }
+
+    function openReadingMode(title, sourceEl) {
+      if (!sourceEl) return;
+      const backdrop = ensureReadingModeModal();
+      const titleEl = $('nescReaderTitle');
+      const bodyEl = $('nescReaderBody');
+      if (titleEl) titleEl.textContent = title || 'Lettura Responso';
+      if (bodyEl) {
+        bodyEl.innerHTML = sourceEl.innerHTML;
+        bodyEl.scrollTop = 0;
+      }
+      backdrop.classList.remove('hidden');
+    }
+
+    function injectReadingModeButtons() {
+      document.querySelectorAll('[data-copy-target]').forEach((copyBtn) => {
+        const bar = copyBtn.closest('.bar-btns');
+        const targetId = copyBtn.getAttribute('data-copy-target');
+        if (!bar || !targetId || bar.querySelector(`[data-read-target="${targetId}"]`)) return;
+        const readBtn = document.createElement('button');
+        readBtn.type = 'button';
+        readBtn.className = 'm3-btn m3-btn-outlined m3-btn-sm';
+        readBtn.setAttribute('data-read-target', targetId);
+        readBtn.title = 'Apri in modalità lettura ad alto contrasto';
+        readBtn.textContent = '📖 Lettura';
+        const panel = copyBtn.closest('.m3-card');
+        readBtn.addEventListener('click', () => {
+          const heading = panel?.querySelector('.m3-overline, h2, h3')?.textContent?.trim() || 'Lettura Responso';
+          openReadingMode(heading, $(targetId));
+        });
+        bar.insertBefore(readBtn, copyBtn);
+
+        if (panel && !panel.querySelector('.nesc-next-steps-bar')) {
+          const footerBar = document.createElement('div');
+          footerBar.className = 'nesc-next-steps-bar';
+          footerBar.innerHTML = `
+            <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" data-footer-read="${targetId}">📖 Lettura</button>
+            <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm" data-footer-chat="1">💬 Chiedi in Chat</button>
+          `;
+          footerBar.querySelector(`[data-footer-read="${targetId}"]`)?.addEventListener('click', () => {
+            const h = panel.querySelector('.m3-overline, h2, h3')?.textContent?.trim() || 'Lettura Responso';
+            openReadingMode(h, $(targetId));
+          });
+          footerBar.querySelector('[data-footer-chat]')?.addEventListener('click', () => {
+            const h = panel.querySelector('.m3-overline, h2, h3')?.textContent?.trim() || 'Responso';
+            const txt = ($(targetId)?.innerText || '').trim();
+            if (txt) setActiveCase(h, h, txt);
+            switchMainMenu('tavolo');
+            switchSubTab($('menu-tavolo'), 'tav-dossier', true);
+            setTimeout(() => {
+              const inp = $('chatInput');
+              if (inp) {
+                inp.value = `Approfondiamo "${h.slice(0, 42)}": `;
+                inp.focus();
+                inp.scrollIntoView({ behavior: 'smooth', block: 'center' });
+              }
+              if (txt) showToast('Responso caricato nella Chat Nesc.', 'ok');
+            }, 120);
+          });
+          panel.appendChild(footerBar);
+        }
+      });
+    }
+    injectReadingModeButtons();
+    if (window.NescViewLoader?.onMount) {
+      ['registro', 'calendario', 'tarocchi', 'tavolo'].forEach((v) => {
+        window.NescViewLoader.onMount(v, injectReadingModeButtons);
+      });
+    }
+
+    // Swipe orizzontale su #arcanaModalArt per sfogliare gli arcani su smartphone
+    const modalArtEl = $('arcanaModalArt');
+    if (modalArtEl && !modalArtEl.dataset.swipeBound) {
+      modalArtEl.dataset.swipeBound = '1';
+      let swX = 0;
+      modalArtEl.addEventListener('touchstart', (ev) => { swX = ev.changedTouches?.[0]?.clientX || 0; }, { passive: true });
+      modalArtEl.addEventListener('touchend', (ev) => {
+        const dx = (ev.changedTouches?.[0]?.clientX || 0) - swX;
+        if (Math.abs(dx) > 48) stepArcanaModal(dx < 0 ? 1 : -1);
+      }, { passive: true });
+    }
+
+    // Tap su brand topbar -> scroll dolce in cima
+    document.querySelector('.brand-text-col')?.addEventListener('click', () => {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+
+    // Nascondi bottom dock quando la tastiera virtuale è aperta su mobile
+    if (window.visualViewport) {
+      const baseH = window.visualViewport.height;
+      const syncKbd = () => {
+        const activeTag = document.activeElement?.tagName;
+        const isTyping = activeTag === 'INPUT' || activeTag === 'TEXTAREA';
+        const shrunk = baseH - window.visualViewport.height > 140;
+        document.body.classList.toggle('nesc-kbd-open', Boolean(isTyping && shrunk));
+      };
+      window.visualViewport.addEventListener('resize', syncKbd);
+      document.addEventListener('focusout', () => setTimeout(() => document.body.classList.remove('nesc-kbd-open'), 120));
+    }
+
+    // Auto-salvataggio bozze sui campi lunghi + micro-tasto Pulisci
+    const DRAFT_FIELD_IDS = ['inputDreamText', 'inputMsgTriage', 'inputOracleReadingText', 'inputPanelDecision', 'inputCelticQuestion', 'inputTacticGoal'];
+    const STORAGE_TEXT_DRAFTS = 'nesc_text_drafts_v1';
+    function wireTextDrafts() {
+      let saved = {};
+      try { saved = JSON.parse(localStorage.getItem(STORAGE_TEXT_DRAFTS) || '{}') || {}; } catch (_) {}
+      DRAFT_FIELD_IDS.forEach((id) => {
+        const el = $(id);
+        if (!el || el.dataset.draftWired) return;
+        el.dataset.draftWired = '1';
+        if (!el.value && saved[id]) el.value = saved[id];
+
+        const clrBtn = document.createElement('button');
+        clrBtn.type = 'button';
+        clrBtn.className = `nesc-draft-clear-btn${el.value.trim() ? '' : ' hidden'}`;
+        clrBtn.textContent = '✕ Pulisci';
+        el.insertAdjacentElement('afterend', clrBtn);
+
+        const syncDraft = () => {
+          clrBtn.classList.toggle('hidden', !el.value.trim());
+          try {
+            const cur = JSON.parse(localStorage.getItem(STORAGE_TEXT_DRAFTS) || '{}') || {};
+            cur[id] = el.value;
+            localStorage.setItem(STORAGE_TEXT_DRAFTS, JSON.stringify(cur));
+          } catch (_) {}
+        };
+        clrBtn.addEventListener('click', () => {
+          el.value = '';
+          syncDraft();
+          el.focus();
+        });
+        el.addEventListener('input', syncDraft);
+      });
+    }
+    wireTextDrafts();
+
+    // Chip rapidi sopra la Chat Nesc
+    function injectChatQuickChips() {
+      const form = $('chatForm');
+      if (!form || form.parentElement?.querySelector('.nesc-chat-quick-chips')) return;
+      const bar = document.createElement('div');
+      bar.className = 'nesc-chat-quick-chips';
+      bar.innerHTML = `
+        <button type="button" class="nesc-chat-chip" data-chat-cmd="/oggi" data-auto="1">/oggi</button>
+        <button type="button" class="nesc-chat-chip" data-chat-cmd="/casi" data-auto="1">/casi</button>
+        <button type="button" class="nesc-chat-chip" data-chat-cmd="/taglio " data-auto="0">/taglio</button>
+      `;
+      bar.querySelectorAll('[data-chat-cmd]').forEach((b) => {
+        b.addEventListener('click', () => {
+          const inp = $('chatInput');
+          if (!inp) return;
+          inp.value = b.dataset.chatCmd || '';
+          if (b.dataset.auto === '1') {
+            form.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
+          } else {
+            inp.focus();
+          }
+        });
+      });
+      form.parentElement.insertBefore(bar, form);
+    }
+    injectChatQuickChips();
+
+    // Scroll automatico al pannello di output quando viene mostrato su smartphone
+    const OUTPUT_SCROLL_IDS = [
+      'oracleOutputPanel', 'celticOutputPanel', 'panelOutputCard', 'dayBallisticCardPanel',
+      'pipelineResultsHost', 'karmicRadarOutputPanel', 'dreamOutputPanel', 'msgTriageOutputPanel',
+      'sibillaOutputPanel', 'synastryOutputPanel', 'tacticOutputPanel'
+    ];
+    function watchOutputPanelsAutoScroll() {
+      OUTPUT_SCROLL_IDS.forEach((id) => {
+        const el = $(id);
+        if (!el || el.dataset.autoScrollWatched) return;
+        el.dataset.autoScrollWatched = '1';
+        let wasHidden = el.classList.contains('hidden');
+        const obs = new MutationObserver(() => {
+          const isHidden = el.classList.contains('hidden');
+          if (wasHidden && !isHidden) {
+            const screen = el.closest('.menu-screen');
+            if (!screen || !screen.classList.contains('hidden')) {
+              setTimeout(() => el.scrollIntoView({ behavior: 'smooth', block: 'start' }), 90);
+            }
+          }
+          wasHidden = isHidden;
+        });
+        obs.observe(el, { attributes: true, attributeFilter: ['class'] });
+      });
+    }
+    watchOutputPanelsAutoScroll();
+
+    if (window.NescViewLoader?.onMount) {
+      ['registro', 'calendario', 'tarocchi', 'tavolo'].forEach((v) => {
+        window.NescViewLoader.onMount(v, () => {
+          wireTextDrafts();
+          injectChatQuickChips();
+          watchOutputPanelsAutoScroll();
+        });
+      });
+    }
     $('prefDefaultSpreadView')?.addEventListener('change', (e) => {
       const val = e.target.value === 'list' ? 'list' : 'table';
       saveAppPrefs({ defaultSpreadView: val });
@@ -8575,8 +8958,13 @@
       }
     });
 
-    $('btnResetAllModules')?.addEventListener('click', () => {
-      if (!confirm('Vuoi azzerare TUTTI i campi scritti nei moduli?')) return;
+    $('btnResetAllModules')?.addEventListener('click', async () => {
+      const ok = await showConfirmSheet({
+        title: 'Azzera tutti i moduli',
+        message: 'Vuoi azzerare TUTTI i campi scritti nei moduli?',
+        confirmLabel: 'Azzera tutto'
+      });
+      if (!ok) return;
       if (window.NescAuthSync && NescAuthSync.resetAllModulesData) NescAuthSync.resetAllModulesData();
       celticSlotsState = Array.from({ length: 10 }, () => ({ id: '', reversed: false }));
       syncCelticSlotsToDom();
@@ -8598,15 +8986,26 @@
       showToast('Tutti i moduli scritti sono stati azzerati.', 'ok');
     });
 
-    $('btnResetHistoryOnly')?.addEventListener('click', () => {
-      if (!confirm('Vuoi eliminare definitivamente tutta la cronologia dei Dossier salvati?')) return;
+    $('btnResetHistoryOnly')?.addEventListener('click', async () => {
+      const ok = await showConfirmSheet({
+        title: 'Svuota cronologia Dossier',
+        message: 'Vuoi eliminare definitivamente tutta la cronologia dei Dossier salvati?',
+        confirmLabel: 'Elimina tutto'
+      });
+      if (!ok) return;
       if (window.NescAuthSync && NescAuthSync.clearAllHistory) NescAuthSync.clearAllHistory();
       renderHistoryList();
       showToast('Cronologia dossier svuotata.', 'ok');
     });
 
-    $('btnResetPrefsOnly')?.addEventListener('click', () => {
-      if (!confirm('Vuoi ripristinare tutte le preferenze grafiche e vocali ai valori predefiniti?')) return;
+    $('btnResetPrefsOnly')?.addEventListener('click', async () => {
+      const ok = await showConfirmSheet({
+        title: 'Ripristina preferenze',
+        message: 'Vuoi ripristinare tutte le preferenze grafiche e vocali ai valori predefiniti?',
+        confirmLabel: 'Ripristina',
+        danger: false
+      });
+      if (!ok) return;
       localStorage.removeItem(STORAGE_APP_PREFS);
       if (window.NescAuthSync?.persistRemove) window.NescAuthSync.persistRemove(STORAGE_APP_PREFS);
       loadAppPrefs();
@@ -10070,6 +10469,16 @@
       const btn = $('btnSendChat');
       btn.disabled = true;
       btn.textContent = '...';
+      const chatBox = $('chatMessages');
+      let typingEl = null;
+      if (chatBox) {
+        typingEl = document.createElement('div');
+        typingEl.className = 'nesc-chat-typing';
+        typingEl.setAttribute('aria-label', 'Nesc sta elaborando');
+        typingEl.innerHTML = '<span class="nesc-typing-dot"></span><span class="nesc-typing-dot"></span><span class="nesc-typing-dot"></span>';
+        chatBox.appendChild(typingEl);
+        chatBox.scrollTop = chatBox.scrollHeight;
+      }
       try {
         const today = todayIso();
         const todayC = NescEngine.calculateDateNumbers(currentProfile, today);
@@ -10106,6 +10515,7 @@
       } catch (err) {
         appendChatMessage('nesc', `Errore connessione AI: ${err.message}`);
       } finally {
+        if (typingEl && typingEl.parentNode) typingEl.remove();
         btn.disabled = false;
         btn.textContent = 'Invia';
       }

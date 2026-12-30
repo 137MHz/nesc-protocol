@@ -584,8 +584,17 @@
       }
     }
     buildSibillaBoardUi();
-    global.NescBridge?.triggerGlitch?.(document.getElementById('sibillaRealTableView'));
-    global.NescBridge?.triggerGlitch?.(document.getElementById('sibillaBoardHost'));
+    const sibReal = document.getElementById('sibillaRealTableView');
+    const sibHost = document.getElementById('sibillaBoardHost');
+    [sibReal, sibHost].forEach((b) => {
+      if (!b) return;
+      global.NescBridge?.triggerGlitch?.(b);
+      if (global.NescBridge?.replayAnim) global.NescBridge.replayAnim(b, 'nesc-deck-shuffle');
+      else {
+        b.classList.remove('nesc-deck-shuffle');
+        requestAnimationFrame(() => b.classList.add('nesc-deck-shuffle'));
+      }
+    });
     document.querySelectorAll('#sibillaRealTableView .sib-table-cell .cc-slot-art, #sibillaBoardHost .celtic-slot-thumb').forEach((el) => {
       if (global.NescBridge?.replayAnim) {
         global.NescBridge.replayAnim(el, 'nesc-card-flip');

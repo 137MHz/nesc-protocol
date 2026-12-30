@@ -206,7 +206,7 @@
     const hasAlert = allDebts.length > 0;
     const radCol = hasAlert ? '#ff4d6d' : '#39ff88';
     host.innerHTML = `
-      <div class="m3-surface-box" style="display:flex;align-items:center;gap:0.75rem;flex-wrap:wrap;padding:0.55rem 0.7rem;">
+      <div class="m3-surface-box nesc-viz-reveal" style="display:flex;align-items:center;gap:0.75rem;flex-wrap:wrap;padding:0.55rem 0.7rem;">
         <svg viewBox="0 0 64 64" width="54" height="54" style="flex-shrink:0;" aria-label="Radar Karmico">
           <circle cx="32" cy="32" r="27" fill="none" stroke="${radCol}44" stroke-width="1.2" stroke-dasharray="4 3" class="anim-spin-cw" style="transform-origin:32px 32px;"/>
           <polygon points="32,9 52,45 12,45" fill="${radCol}16" stroke="${radCol}" stroke-width="1.4"/>
@@ -338,7 +338,7 @@
     const t = String(tag || '').toLowerCase();
     const col = /allarme|tensione/.test(t) ? '#ff4d6d' : /fuga/.test(t) ? '#ffc857' : /blocco|controllo/.test(t) ? '#b8a4ff' : '#00f0ff';
     host.innerHTML = `
-      <div class="m3-surface-box" style="display:flex;align-items:center;gap:0.8rem;border-left:3px solid ${col};padding:0.55rem 0.75rem;">
+      <div class="m3-surface-box nesc-viz-reveal" style="display:flex;align-items:center;gap:0.8rem;border-left:3px solid ${col};padding:0.55rem 0.75rem;">
         <svg viewBox="0 0 64 64" width="54" height="54" style="flex-shrink:0;" aria-label="Mandala Onirico">
           <circle cx="32" cy="32" r="27" fill="none" stroke="${col}55" stroke-width="1.2" stroke-dasharray="5 3" class="anim-spin-cw" style="transform-origin:32px 32px;"/>
           <circle cx="32" cy="32" r="19" fill="none" stroke="${col}" stroke-width="1.2" stroke-dasharray="3 4" class="anim-spin-ccw" style="transform-origin:32px 32px;"/>
@@ -365,7 +365,7 @@
     const col = pressure >= 70 ? '#ff4d6d' : pressure >= 50 ? '#ffc857' : '#39ff88';
     const label = pressure >= 70 ? 'Alta pressione / Manipolazione' : pressure >= 50 ? 'Ambiguità / Test perimetro' : 'Tono lineare';
     host.innerHTML = `
-      <div class="m3-surface-box" style="border-left:3px solid ${col};padding:0.55rem 0.75rem;">
+      <div class="m3-surface-box nesc-viz-reveal" style="border-left:3px solid ${col};padding:0.55rem 0.75rem;">
         <div style="display:flex;justify-content:space-between;font-size:0.78rem;margin-bottom:0.35rem;">
           <strong style="color:${col};">Sismografo Sottotesto: ${label}</strong>
           <span style="font-family:'Roboto Mono',monospace;color:${col};">${pressure}%</span>

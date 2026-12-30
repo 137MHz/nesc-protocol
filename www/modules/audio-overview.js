@@ -139,11 +139,12 @@ Regole ferree:
       })
       .join('');
 
+    const eqHtml = `<span class="nesc-eq-bars ${isPaused || !isPlaying ? 'is-paused' : ''}" aria-hidden="true"><span class="nesc-eq-bar"></span><span class="nesc-eq-bar"></span><span class="nesc-eq-bar"></span><span class="nesc-eq-bar"></span><span class="nesc-eq-bar"></span></span>`;
     activeHostEl.classList.remove('hidden');
     activeHostEl.innerHTML = `
       <div style="margin:0.65rem 0 0.85rem;padding:0.75rem 0.9rem;border-radius:14px;border:1px solid var(--md-outline-variant);background:var(--md-surface-container);">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;flex-wrap:wrap;margin-bottom:0.45rem;">
-          <span style="font-size:0.78rem;font-weight:600;color:var(--glitch-cyan);">${speakerLabel} • ${Math.min(currentIdx + 1, currentTurns.length)}/${currentTurns.length}</span>
+          <span style="font-size:0.78rem;font-weight:600;color:var(--glitch-cyan);">${eqHtml}${speakerLabel} • ${Math.min(currentIdx + 1, currentTurns.length)}/${currentTurns.length}</span>
           <div class="bar-btns" style="gap:0.35rem;">
             <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm" id="btnOverviewPauseToggle">${isPaused ? '▶ Riprendi' : '⏸ Pausa'}</button>
             <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnOverviewStop">⏹ Stop</button>

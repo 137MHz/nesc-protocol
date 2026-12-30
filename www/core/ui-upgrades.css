@@ -87,10 +87,56 @@
   line-height: 1.2;
 }
 
-/* 3. Dossier a Fisarmonica */
-.history-item.is-collapsed .history-body-collapse {
-  display: none;
+/* 3. Dossier a Fisarmonica Fluida + Stagger */
+.history-body-collapse {
+  display: grid;
+  grid-template-rows: 1fr;
+  opacity: 1;
+  transition: grid-template-rows 0.26s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease, margin-top 0.24s ease;
 }
+
+.history-body-collapse > .history-body-inner {
+  overflow: hidden;
+  min-height: 0;
+}
+
+.history-item.is-collapsed .history-body-collapse {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  margin-top: 0 !important;
+  pointer-events: none;
+}
+
+.history-item [data-hist-toggle-btn] {
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.history-item:not(.is-collapsed) [data-hist-toggle-btn] {
+  transform: rotate(180deg);
+}
+
+@keyframes nescDossierIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.history-item {
+  animation: nescDossierIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.history-item:nth-child(2) { animation-delay: 0.03s; }
+.history-item:nth-child(3) { animation-delay: 0.06s; }
+.history-item:nth-child(4) { animation-delay: 0.09s; }
+.history-item:nth-child(5) { animation-delay: 0.12s; }
+.history-item:nth-child(6) { animation-delay: 0.15s; }
+.history-item:nth-child(7) { animation-delay: 0.18s; }
+.history-item:nth-child(8) { animation-delay: 0.21s; }
 
 .history-item .history-head-row {
   display: flex;
@@ -192,4 +238,608 @@ body.nesc-density-compact .section-esoteric-header {
 
 .tempo-bar-anim {
   animation: tempoBarFill 0.75s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* 7. Bolle Chat & Indicatore Typing AI */
+@keyframes nescChatInLeft {
+  from { opacity: 0; transform: translate(-10px, 6px) scale(0.98); }
+  to { opacity: 1; transform: translate(0, 0) scale(1); }
+}
+
+@keyframes nescChatInRight {
+  from { opacity: 0; transform: translate(10px, 6px) scale(0.98); }
+  to { opacity: 1; transform: translate(0, 0) scale(1); }
+}
+
+.chat-msg {
+  animation: nescChatInLeft 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.chat-msg.user {
+  animation: nescChatInRight 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.nesc-chat-typing {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.65rem 0.9rem;
+  align-self: flex-start;
+  border-radius: 16px 16px 16px 5px;
+  background: var(--md-surface-container);
+  border: 1px solid color-mix(in srgb, var(--gx-c1, var(--glitch-cyan)) 35%, var(--md-outline-variant));
+  animation: nescChatInLeft 0.2s ease-out both;
+}
+
+.nesc-typing-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--gx-c1, var(--glitch-cyan));
+  animation: nescTypingDot 1.1s infinite ease-in-out;
+}
+
+.nesc-typing-dot:nth-child(2) { animation-delay: 0.16s; }
+.nesc-typing-dot:nth-child(3) { animation-delay: 0.32s; }
+
+@keyframes nescTypingDot {
+  0%, 70%, 100% { transform: translateY(0) scale(0.85); opacity: 0.45; }
+  35% { transform: translateY(-4px) scale(1.15); opacity: 1; }
+}
+
+/* 8. Carte: Mescolamento Pre-Estrazione, Sheen Olografico & Modale Arcano */
+@keyframes nescDeckShuffle {
+  0% { transform: translateX(0) rotate(0deg); }
+  25% { transform: translateX(-6px) rotate(-1.2deg) scale(0.99); }
+  55% { transform: translateX(6px) rotate(1.2deg) scale(1.01); }
+  80% { transform: translateX(-3px) rotate(-0.5deg); }
+  100% { transform: translateX(0) rotate(0deg) scale(1); }
+}
+
+.nesc-deck-shuffle {
+  animation: nescDeckShuffle 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.cc-slot-cell .cc-slot-art,
+.sib-table-cell .cc-slot-art {
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease;
+}
+
+.cc-slot-cell:hover .cc-slot-art,
+.sib-table-cell:hover .cc-slot-art {
+  transform: translateY(-3px) scale(1.02);
+  box-shadow: 0 8px 20px color-mix(in srgb, var(--gx-c1, var(--glitch-cyan)) 24%, transparent);
+}
+
+.cc-slot-cell .cc-slot-art::after,
+.sib-table-cell .cc-slot-art::after {
+  content: '';
+  position: absolute;
+  inset: -40% -60%;
+  background: linear-gradient(115deg, transparent 38%, rgba(255, 255, 255, 0.2) 50%, transparent 62%);
+  transform: translateX(-110%);
+  pointer-events: none;
+}
+
+.cc-slot-cell:hover .cc-slot-art::after,
+.sib-table-cell:hover .cc-slot-art::after {
+  animation: nescHoloSheen 0.65s ease-out;
+}
+
+@keyframes nescHoloSheen {
+  from { transform: translateX(-110%); }
+  to { transform: translateX(110%); }
+}
+
+@keyframes nescModalCardIn {
+  from { opacity: 0; transform: scale(0.9) rotateY(14deg); }
+  to { opacity: 1; transform: scale(1) rotateY(0deg); }
+}
+
+.nesc-modal-card-enter {
+  animation: nescModalCardIn 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* 9. Mappa Pitagorica & Radar/Mandala Reveal */
+@keyframes nescMatrixCellIn {
+  from { opacity: 0; transform: translateY(6px) scale(0.95); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+#pitaInteractiveMatrix .matrix-cell {
+  animation: nescMatrixCellIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+#pitaInteractiveMatrix .matrix-cell:nth-child(2) { animation-delay: 0.03s; }
+#pitaInteractiveMatrix .matrix-cell:nth-child(3) { animation-delay: 0.06s; }
+#pitaInteractiveMatrix .matrix-cell:nth-child(4) { animation-delay: 0.09s; }
+#pitaInteractiveMatrix .matrix-cell:nth-child(5) { animation-delay: 0.12s; }
+#pitaInteractiveMatrix .matrix-cell:nth-child(6) { animation-delay: 0.15s; }
+#pitaInteractiveMatrix .matrix-cell:nth-child(7) { animation-delay: 0.18s; }
+#pitaInteractiveMatrix .matrix-cell:nth-child(8) { animation-delay: 0.21s; }
+#pitaInteractiveMatrix .matrix-cell:nth-child(9) { animation-delay: 0.24s; }
+
+@keyframes nescVizReveal {
+  from { opacity: 0; transform: translateY(6px) scale(0.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.nesc-viz-reveal {
+  animation: nescVizReveal 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* 10. Numeri & Metriche Vive */
+@keyframes nescNumPop {
+  0% { transform: scale(0.92); opacity: 0.65; }
+  60% { transform: scale(1.06); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+.nesc-num-pop {
+  display: inline-block;
+  animation: nescNumPop 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* 11. Navigazione Dock, Topbar, Toast & Onboarding */
+.pixel-dock-item .pixel-dock-pill {
+  transition: transform 0.26s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.2s ease, box-shadow 0.22s ease;
+}
+
+@keyframes nescDockIconPop {
+  0% { transform: scale(0.86); }
+  55% { transform: scale(1.16); }
+  100% { transform: scale(1); }
+}
+
+.pixel-dock-item.active .pixel-dock-pill .eso-ico {
+  animation: nescDockIconPop 0.32s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+@keyframes nescSubSwap {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.nesc-sub-swap {
+  animation: nescSubSwap 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.topbar-scroll-fill {
+  transition: width 0.14s ease-out;
+  box-shadow: 0 0 8px color-mix(in srgb, var(--gx-c1, var(--glitch-cyan)) 55%, transparent);
+}
+
+.nesc-toast {
+  position: relative;
+  overflow: hidden;
+  transform: translateY(14px) scale(0.96);
+  transition: opacity 0.22s cubic-bezier(0.22, 1, 0.36, 1), transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.nesc-toast.show {
+  transform: translateY(0) scale(1);
+}
+
+.nesc-toast::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background: var(--gx-c1, var(--glitch-cyan));
+  transform-origin: left center;
+  transform: scaleX(1);
+}
+
+.nesc-toast.is-ok::after { background: #39ff88; }
+.nesc-toast.is-err::after { background: #ff3b5c; }
+
+.nesc-toast.show::after {
+  animation: nescToastTimer 3.2s linear forwards;
+}
+
+@keyframes nescToastTimer {
+  from { transform: scaleX(1); }
+  to { transform: scaleX(0); }
+}
+
+@keyframes nescObStepEnter {
+  from { opacity: 0; transform: translateX(10px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+.nesc-ob-step-enter {
+  animation: nescObStepEnter 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* 12. Audio Overview Equalizer */
+.nesc-eq-bars {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 14px;
+  vertical-align: middle;
+  margin-right: 0.35rem;
+}
+
+.nesc-eq-bar {
+  width: 2.5px;
+  height: 4px;
+  border-radius: 99px;
+  background: var(--gx-c1, var(--glitch-cyan));
+  animation: nescEqBar 0.85s infinite ease-in-out;
+}
+
+.nesc-eq-bar:nth-child(2) { animation-delay: 0.15s; }
+.nesc-eq-bar:nth-child(3) { animation-delay: 0.32s; }
+.nesc-eq-bar:nth-child(4) { animation-delay: 0.48s; }
+.nesc-eq-bar:nth-child(5) { animation-delay: 0.22s; }
+
+.nesc-eq-bars.is-paused .nesc-eq-bar {
+  animation-play-state: paused;
+  opacity: 0.45;
+}
+
+@keyframes nescEqBar {
+  0%, 100% { height: 4px; opacity: 0.65; }
+  50% { height: 14px; opacity: 1; }
+}
+
+/* 13. Rispetto Preferenze Movimento & No-Glitch */
+body.nesc-no-glitch .nesc-deck-shuffle,
+body.nesc-no-glitch .cc-slot-cell:hover .cc-slot-art::after,
+body.nesc-no-glitch .sib-table-cell:hover .cc-slot-art::after,
+body.nesc-no-glitch .nesc-typing-dot,
+body.nesc-no-glitch .nesc-eq-bar,
+body.nesc-no-glitch .pixel-dock-item.active .pixel-dock-pill .eso-ico {
+  animation: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .history-body-collapse,
+  .history-item [data-hist-toggle-btn],
+  .nesc-toast,
+  .pixel-dock-item .pixel-dock-pill,
+  .cc-slot-cell .cc-slot-art,
+  .sib-table-cell .cc-slot-art,
+  .topbar-scroll-fill {
+    transition: none !important;
+  }
+  .history-item,
+  .chat-msg,
+  .nesc-chat-typing,
+  .nesc-typing-dot,
+  .nesc-deck-shuffle,
+  .nesc-modal-card-enter,
+  #pitaInteractiveMatrix .matrix-cell,
+  .nesc-viz-reveal,
+  .nesc-num-pop,
+  .pixel-dock-item.active .pixel-dock-pill .eso-ico,
+  .nesc-sub-swap,
+  .nesc-toast.show::after,
+  .nesc-ob-step-enter,
+  .nesc-eq-bar {
+    animation: none !important;
+  }
+}
+
+/* ==========================================================================
+   14. SCALA GLOBALE TESTO, LEGGIBILITA' MOBILE & MODALITA' LETTURA
+   ========================================================================== */
+
+html {
+  font-size: calc(16px * var(--nesc-text-scale, 1));
+}
+
+/* Ancora Topbar, Bottom Dock e slot grafici in px per evitare wrap/overflow su 360px al 125% */
+.m3-top-app-bar {
+  font-size: 16px;
+}
+
+.m3-top-app-bar .brand-title {
+  font-size: 16px;
+}
+
+.m3-top-app-bar .brand-sub {
+  font-size: 11.5px;
+}
+
+.pixel-bottom-dock {
+  font-size: 16px;
+}
+
+.pixel-dock-item .pixel-dock-label {
+  font-size: 11px;
+}
+
+.nesc-v2-chart-slot {
+  width: 104px;
+  height: 104px;
+}
+
+/* Miglioramenti lettura nei riquadri su smartphone */
+.nesc-prose,
+.nesc-list-line,
+.chat-body,
+.advisor-take-body {
+  line-height: 1.65;
+  color: var(--md-on-surface);
+  overflow-wrap: anywhere;
+}
+
+.nesc-prose {
+  gap: 0.9rem;
+}
+
+.nesc-prose .nesc-block,
+.m3-surface-box {
+  line-height: 1.6;
+  color: var(--md-on-surface);
+}
+
+.nesc-prose .nesc-section-title {
+  margin-bottom: 0.35rem;
+  letter-spacing: 0.02em;
+}
+
+@media (max-width: 480px) {
+  .m3-card {
+    padding: 0.85rem 0.78rem;
+  }
+  .m3-surface-box {
+    padding: 0.7rem 0.75rem;
+  }
+}
+
+/* Controllo A- / Default / A+ in Sistema -> Preferenze */
+.nesc-text-scale-row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  width: 100%;
+}
+
+.nesc-scale-pills {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.4rem;
+}
+
+.nesc-scale-pill {
+  min-height: 38px;
+  padding: 0.35rem 0.4rem;
+  border-radius: 10px;
+  border: 1px solid var(--md-outline-variant);
+  background: var(--md-surface-container);
+  color: var(--md-on-surface);
+  font-weight: 700;
+  font-size: 13px;
+  cursor: pointer;
+  transition: border-color 0.16s ease, background-color 0.16s ease, transform 0.12s ease;
+}
+
+.nesc-scale-pill:active {
+  transform: scale(0.96);
+}
+
+.nesc-scale-pill.is-active {
+  border-color: var(--gx-c1, var(--glitch-cyan));
+  background: color-mix(in srgb, var(--gx-c1, var(--glitch-cyan)) 16%, var(--md-surface-container));
+  color: var(--gx-c1, var(--glitch-cyan));
+}
+
+.nesc-scale-preview {
+  padding: 0.7rem 0.82rem;
+  border-radius: 12px;
+  border: 1px dashed color-mix(in srgb, var(--gx-c1, var(--glitch-cyan)) 40%, var(--md-outline-variant));
+  background: var(--md-surface-container);
+  font-size: 0.9rem;
+  line-height: 1.64;
+  color: var(--md-on-surface);
+}
+
+/* Modalità Lettura (Focus) a schermo intero */
+.nesc-reader-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 2600;
+  background: rgba(6, 8, 16, 0.88);
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+  padding: env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px);
+}
+
+.nesc-reader-backdrop.hidden {
+  display: none;
+}
+
+.nesc-reader-sheet {
+  width: min(100%, 720px);
+  display: flex;
+  flex-direction: column;
+  background: var(--md-surface, #0d101c);
+  color: var(--md-on-surface, #f1f5f9);
+  border-left: 1px solid var(--md-outline-variant);
+  border-right: 1px solid var(--md-outline-variant);
+}
+
+.nesc-reader-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  padding: 0.85rem 1rem;
+  border-bottom: 1px solid var(--md-outline-variant);
+  background: var(--md-surface-low);
+}
+
+.nesc-reader-title {
+  font-size: 16px;
+  font-weight: 700;
+  margin: 0;
+  line-height: 1.25;
+}
+
+.nesc-reader-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 1.1rem 1rem 1.6rem;
+  font-size: 1.02rem;
+  line-height: 1.72;
+  color: var(--md-on-surface);
+}
+
+.nesc-reader-body .nesc-prose {
+  font-size: inherit;
+  line-height: 1.72;
+  gap: 1rem;
+}
+
+.nesc-reader-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.45rem;
+  padding: 0.7rem 0.9rem;
+  border-top: 1px solid var(--md-outline-variant);
+  background: var(--md-surface-low);
+  flex-wrap: wrap;
+}
+
+/* ==========================================================================
+   15. UX MOBILE: CONFIRM M3, UNDO TOAST, QUICK SEARCH, NEXT STEPS, KBD & UPDATE
+   ========================================================================== */
+
+/* Nasconde bottom dock quando la tastiera virtuale è aperta su smartphone */
+body.nesc-kbd-open .pixel-bottom-dock {
+  transform: translateY(120%) !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+/* Toast con bottone Annulla / Aggiorna */
+.nesc-toast-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+}
+
+.nesc-toast-action {
+  flex-shrink: 0;
+  padding: 0.24rem 0.6rem;
+  border-radius: 8px;
+  border: 1px solid color-mix(in srgb, var(--gx-c1, var(--glitch-cyan)) 55%, transparent);
+  background: color-mix(in srgb, var(--gx-c1, var(--glitch-cyan)) 16%, transparent);
+  color: var(--gx-c1, var(--glitch-cyan));
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* M3 Confirm Bottom Sheet (al posto di confirm() nativo) */
+.nesc-confirm-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 2700;
+  background: rgba(5, 7, 14, 0.74);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 0.75rem;
+}
+
+.nesc-confirm-backdrop.hidden {
+  display: none;
+}
+
+.nesc-confirm-sheet {
+  width: min(100%, 460px);
+  border-radius: 22px;
+  padding: 1.1rem 1.15rem calc(1.1rem + env(safe-area-inset-bottom, 0px));
+  background: var(--md-surface-low, #121626);
+  border: 1px solid var(--md-outline-variant);
+  box-shadow: 0 -10px 36px rgba(0, 0, 0, 0.5);
+  animation: m3BottomSheetUp 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Barra Prossimo Passo in fondo ai responsi */
+.nesc-next-steps-bar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+  margin-top: 0.95rem;
+  padding-top: 0.75rem;
+  border-top: 1px dashed var(--md-outline-variant);
+}
+
+/* Banner aggiornamento PWA */
+.nesc-update-banner {
+  position: fixed;
+  top: calc(env(safe-area-inset-top, 0px) + 58px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 2550;
+  width: min(92vw, 440px);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  padding: 0.6rem 0.85rem;
+  border-radius: 14px;
+  background: rgba(16, 22, 36, 0.96);
+  border: 1px solid var(--gx-c1, var(--glitch-cyan));
+  color: #eaf6ff;
+  font-size: 13px;
+  font-weight: 600;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+}
+
+/* Chip rapidi Chat & Micro-tasto Pulisci bozze */
+.nesc-chat-quick-chips {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.5rem;
+}
+
+.nesc-chat-chip {
+  padding: 0.25rem 0.62rem;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--gx-c1, var(--glitch-cyan)) 40%, var(--md-outline-variant));
+  background: var(--md-surface-container);
+  color: var(--md-on-surface);
+  font-family: 'Roboto Mono', monospace;
+  font-size: 0.74rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.15s ease, transform 0.12s ease;
+}
+
+.nesc-chat-chip:active {
+  transform: scale(0.95);
+}
+
+.nesc-draft-clear-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin-top: 0.3rem;
+  padding: 0.18rem 0.52rem;
+  border-radius: 8px;
+  border: 1px solid var(--md-outline-variant);
+  background: transparent;
+  color: var(--md-on-surface-variant);
+  font-size: 0.72rem;
+  cursor: pointer;
+}
+
+.nesc-draft-clear-btn.hidden {
+  display: none;
 }
