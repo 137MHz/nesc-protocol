@@ -7,8 +7,8 @@
 (function () {
   'use strict';
 
-  const APP_DISPLAY_VERSION = '1.137.07C';
-  const CACHE_VERSION = 'nesc-m3-v234';
+  const APP_DISPLAY_VERSION = '1.137.07D';
+  const CACHE_VERSION = 'nesc-m3-v235';
 
   function trackNescScreen(screenName) {
     try {
@@ -1868,13 +1868,24 @@
         summaryHtml: `Visualizza i <strong>4 Picchi e le 4 Sfide</strong> lungo la tua linea temporale.`
       }),
       T.renderTileCard({
-        overline: 'Cielo & Transiti',
+        overline: 'Volta Celeste 360°',
         title: 'Mappa Stellare',
-        badge: 'Cielo Live',
+        badge: 'Live 360°',
         accent: '#00f0ff',
         data: { subtab: 'cal-cielo' },
-        chartSvg: T.miniClock24(new Date().getHours(), null, '★'),
-        summaryHtml: `<span class="nerd-live-dot"></span><strong>Volta celeste live</strong> con stelle, pianeti e <strong>Costellazione del tuo Nome</strong>.`
+        chartSvg: `<svg viewBox="0 0 104 104" aria-hidden="true">
+          <g class="nesc-mini-orbit" style="transform-origin:52px 52px">
+            <circle cx="52" cy="52" r="40" fill="none" stroke="rgba(0,240,255,0.28)" stroke-width="1.2" stroke-dasharray="4 4"/>
+            <circle cx="52" cy="12" r="3" fill="#ffc857"/>
+            <circle cx="88" cy="68" r="2.5" fill="#ff2bd6"/>
+          </g>
+          <polyline points="26,64 44,44 62,56 76,34" fill="none" stroke="#b8a4ff" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="26" cy="64" r="2.5" fill="#ffffff" class="nesc-mini-pulse"/>
+          <circle cx="44" cy="44" r="3.2" fill="#00f0ff" class="nesc-mini-pulse"/>
+          <circle cx="62" cy="56" r="2.5" fill="#ffffff"/>
+          <circle cx="76" cy="34" r="3.4" fill="#ffc857" class="nesc-mini-pulse"/>
+        </svg>`,
+        summaryHtml: `<span class="nerd-live-dot"></span><strong>93 stelle reali</strong>, 12 segni zodiacali, <strong>satelliti di Giove</strong> &amp; Deep Sky.`
       })
     ];
 
@@ -3275,19 +3286,19 @@
 
   const NESC_OTA_CHANGELOG = [
     {
+      ver: 'V 1.137.07D (Build 235)',
+      dt: '31/12/2026 • 13:10',
+      note: 'Mappa Stellare WebGL 3D a 360° su nero AMOLED, giroscopio 3D, satelliti di Giove e schede Gran Maestro.'
+    },
+    {
+      ver: 'V 1.137.07C (Build 234)',
+      dt: '31/12/2026 • 12:08',
+      note: 'Fix lettura Pilastri e sincronizzazione città in Mappa Stellare.'
+    },
+    {
       ver: 'V 1.137.06Y (Build 230)',
       dt: '31/12/2026 • 11:50',
       note: 'Mappa Stellare Personale in Tempo (GPS, Giroscopio Punta il Cielo, Costellazione 5 Pilastri) + GDPR.'
-    },
-    {
-      ver: 'V 1.137.06X (Build 229)',
-      dt: '30/12/2026 • 22:20',
-      note: 'Auto-aggiornamento pagina Nerd ad ogni push + tile Nerd con dettagli animati.'
-    },
-    {
-      ver: 'V 1.137.06W (Build 228)',
-      dt: '30/12/2026 • 22:15',
-      note: 'Tile Nerd completa (Hardware, SW, Plugin, Benchmark) e zero micro-lag nei menù Lame.'
     }
   ];
 
@@ -4274,6 +4285,11 @@
   }
 
   function handleAndroidBackNavigation() {
+    if ($('starMapStage')?.dataset?.full === '1') {
+      $('btnStarMapFull')?.click();
+      pushAndroidHistoryGuard('starmap-exit-full');
+      return;
+    }
     if ($('arcanaModal') && !$('arcanaModal').classList.contains('hidden')) {
       $('arcanaModal').classList.add('hidden');
       pushAndroidHistoryGuard('modal-closed');
