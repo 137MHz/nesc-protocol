@@ -429,7 +429,18 @@
         if (!el) return;
         const idx = Number(el.dataset.sibBoardIdx);
         const st = sibillaSlots[idx];
-        if (!st?.id) return;
+        if (!st?.id) {
+          if (isSibillaRealView) {
+            document.getElementById('btnToggleSibillaView')?.click();
+          }
+          const sel = document.getElementById(`sibSelect_${idx}`);
+          if (sel) {
+            sel.scrollIntoView({ behavior: 'auto', block: 'center' });
+            sel.focus();
+            try { sel.showPicker?.(); } catch (_) {}
+          }
+          return;
+        }
         const card = getSibillaCard(st.id);
         if (card) {
           const all52 = SIBILLA_CARDS.map((c) => ({ ...c, isSibilla: true }));
@@ -813,16 +824,7 @@ ${proto.protocol}`;
       if (sibFilter) renderSibillaGallery(sibFilter.getAttribute('data-sibilla-filter') || 'all');
     });
 
-    // Sibilla top menu selector (Piramide 10, Piramide 15, Quadrato 9) tramite delegation
-    document.addEventListener('click', (e) => {
-      const btn = e.target.closest('[data-sibilla-nav]');
-      if (!btn) return;
-      const mode = btn.getAttribute('data-sibilla-nav') || 'piramide10';
-      const sibPane = document.getElementById('sub-tar-sibilla');
-      activateSibillaSpreadPane(mode);
-      global.NescBridge?.haptic?.(45);
-      window.scrollTo({ top: 0, behavior: 'auto' });
-    });
+    // Sibilla top menu selector gestito direttamente da app.js tramite NescSibillaAndOlistica.activateSpread(mode)
 
     document.getElementById('btnToggleSibillaView')?.addEventListener('click', (e) => {
       isSibillaRealView = !isSibillaRealView;

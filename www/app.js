@@ -7,8 +7,8 @@
 (function () {
   'use strict';
 
-  const APP_DISPLAY_VERSION = '1.137.15F';
-  const CACHE_VERSION = 'nesc-m3-v245';
+  const APP_DISPLAY_VERSION = '1.137.18F';
+  const CACHE_VERSION = 'nesc-m3-v248';
 
   function trackNescScreen(screenName) {
     try {
@@ -3373,19 +3373,24 @@
 
   const NESC_OTA_CHANGELOG = [
     {
+      ver: 'V 1.137.18F (Build 248)',
+      dt: '31/12/2026 • 21:33',
+      note: 'Fluidità 60fps tra menu e sottomenu: rimosso backdrop-filter su barre fisse, eliminate animazioni glitch su interi pannelli, scroll immediato e reset tavoli solo se attivi.'
+    },
+    {
+      ver: 'V 1.137.17F (Build 247)',
+      dt: '31/12/2026 • 20:37',
+      note: 'Selezione carte immediata dal Tavolo Reale (Sibilla, Croce Celtica, Taglio Secco) con apertura diretta del selettore e fix collegamenti Sibilla.'
+    },
+    {
+      ver: 'V 1.137.16F (Build 246)',
+      dt: '31/12/2026 • 20:30',
+      note: 'UI uniforme (SVG Consiglio, Topbar Briefing, Header Sfogo, allineamento form), menu rapido @ / su tutte le chat, watermark fisso in Nerd e fix collegamenti Sibilla.'
+    },
+    {
       ver: 'V 1.137.15F (Build 245)',
       dt: '31/12/2026 • 18:43',
       note: 'Il Ring vocale: bottone 🎙️ per rispondere a voce durante la simulazione scontro e ascoltare subito la replica.'
-    },
-    {
-      ver: 'V 1.137.14F (Build 244)',
-      dt: '31/12/2026 • 18:40',
-      note: 'Linea Diretta vocale: microfono 🎙️ con risposta a voce immediata sul modulo/caso attivo (esteso anche a Verdetto Lampo, Il Ring, Bunker e Schedario).'
-    },
-    {
-      ver: 'V 1.137.13F (Build 243)',
-      dt: '31/12/2026 • 18:33',
-      note: 'Sfogo Vocale diretto: appena finisci di parlare, Nesc invia in chat e risponde subito a voce in botta e risposta.'
     }
   ];
 
@@ -3880,57 +3885,71 @@
 
   function resetCardBoardsOnNavigation(keepSubTabId = '') {
     if (keepSubTabId !== 'cal-giorno') {
-      ['dayCard1Select', 'dayCard2Select', 'dayCard3Select'].forEach((id) => {
-        if ($(id)) $(id).value = '';
-      });
-      renderDayTriadVisualCards();
-      $('dayBallisticCardPanel')?.classList.add('hidden');
-      if ($('dayBallisticOutput')) $('dayBallisticOutput').innerHTML = '';
-      lastDayBallisticReading = null;
+      const hasDay = ['dayCard1Select', 'dayCard2Select', 'dayCard3Select'].some((id) => $(id)?.value);
+      const dayPanelOpen = $('dayBallisticCardPanel') && !$('dayBallisticCardPanel').classList.contains('hidden');
+      if (hasDay || dayPanelOpen || lastDayBallisticReading) {
+        ['dayCard1Select', 'dayCard2Select', 'dayCard3Select'].forEach((id) => {
+          if ($(id)) $(id).value = '';
+        });
+        renderDayTriadVisualCards();
+        $('dayBallisticCardPanel')?.classList.add('hidden');
+        if ($('dayBallisticOutput')) $('dayBallisticOutput').innerHTML = '';
+        lastDayBallisticReading = null;
+      }
     }
     if (keepSubTabId !== 'cal-tattica') {
-      ['card1Select', 'card2Select', 'card3Select'].forEach((id) => {
-        if ($(id)) $(id).value = '';
-      });
-      renderTriadVisualCards();
-      lastTacticReading = null;
+      const hasTactic = ['card1Select', 'card2Select', 'card3Select'].some((id) => $(id)?.value);
+      if (hasTactic || lastTacticReading) {
+        ['card1Select', 'card2Select', 'card3Select'].forEach((id) => {
+          if ($(id)) $(id).value = '';
+        });
+        renderTriadVisualCards();
+        lastTacticReading = null;
+      }
     }
     if (keepSubTabId !== 'rad-karmic') {
       window.NescRadarTriage?.clearAllCardBoards?.();
     }
     if (appPrefs && appPrefs.autoResetBoards === false) return;
     if (keepSubTabId !== 'tar-celtica') {
-      celticSlotsState = Array.from({ length: 10 }, () => ({ id: '', reversed: false }));
-      for (let i = 0; i < 10; i++) {
-        const sel = $(`celticSelect_${i}`);
-        const box = $(`celticSlot_${i}`);
-        const thumb = $(`celticThumb_${i}`);
-        if (sel) sel.value = '';
-        if (box) box.classList.remove('is-reversed');
-        if (thumb) { thumb.innerHTML = '⟁'; thumb.style.cursor = 'default'; }
+      const hasCeltic = celticSlotsState.some((s) => s.id) || ($('celticOutputPanel') && !$('celticOutputPanel').classList.contains('hidden'));
+      if (hasCeltic) {
+        celticSlotsState = Array.from({ length: 10 }, () => ({ id: '', reversed: false }));
+        for (let i = 0; i < 10; i++) {
+          const sel = $(`celticSelect_${i}`);
+          const box = $(`celticSlot_${i}`);
+          const thumb = $(`celticThumb_${i}`);
+          if (sel) sel.value = '';
+          if (box) box.classList.remove('is-reversed');
+          if (thumb) { thumb.innerHTML = '⟁'; thumb.style.cursor = 'default'; }
+        }
+        renderCelticRealTableAndHud();
+        $('celticOutputPanel')?.classList.add('hidden');
       }
-      renderCelticRealTableAndHud();
-      $('celticOutputPanel')?.classList.add('hidden');
     }
     if (keepSubTabId !== 'tar-albero') {
       window.NescArcanaPro?.clearAllCardBoards?.();
       $('treeOutputPanel')?.classList.add('hidden');
     }
     if (keepSubTabId !== 'tar-taglio') {
-      quickCutSlots = [{ id: '', reversed: false }, { id: '', reversed: false }];
-      for (let i = 0; i < 2; i++) {
-        const sel = $(`qcSelect_${i}`);
-        const box = $(`qcSlot_${i}`);
-        const thumb = $(`qcThumb_${i}`);
-        if (sel) sel.value = '';
-        if (box) box.classList.remove('is-reversed');
-        if (thumb) { thumb.innerHTML = '🗡️'; thumb.style.cursor = 'default'; }
+      const hasQc = quickCutSlots.some((s) => s.id) || ($('quickCutOutputPanel') && !$('quickCutOutputPanel').classList.contains('hidden'));
+      if (hasQc) {
+        quickCutSlots = [{ id: '', reversed: false }, { id: '', reversed: false }];
+        for (let i = 0; i < 2; i++) {
+          const sel = $(`qcSelect_${i}`);
+          const box = $(`qcSlot_${i}`);
+          const thumb = $(`qcThumb_${i}`);
+          if (sel) sel.value = '';
+          if (box) box.classList.remove('is-reversed');
+          if (thumb) { thumb.innerHTML = '🗡️'; thumb.style.cursor = 'default'; }
+        }
+        renderLiveCardsHud('quickCutLiveHud', []);
+        const qChrono = $('quickCutChronoHud');
+        if (qChrono) qChrono.innerHTML = '';
+        $('quickCutOutputPanel')?.classList.add('hidden');
+        if (typeof renderQuickCutRealTable === 'function') renderQuickCutRealTable();
+        else if (typeof window.renderQuickCutRealTable === 'function') window.renderQuickCutRealTable();
       }
-      renderLiveCardsHud('quickCutLiveHud', []);
-      const qChrono = $('quickCutChronoHud');
-      if (qChrono) qChrono.innerHTML = '';
-      $('quickCutOutputPanel')?.classList.add('hidden');
-      renderQuickCutRealTable();
     }
     if (keepSubTabId !== 'tar-sibilla') {
       window.NescSibillaAndOlistica?.clearAllCardBoards?.();
@@ -3939,14 +3958,7 @@
 
   function scrollToOpenedPane(paneEl) {
     if (!paneEl) return;
-    setTimeout(() => {
-      requestAnimationFrame(() => {
-        const topbarH = (document.querySelector('.m3-top-app-bar')?.offsetHeight || 64) + 10;
-        const rect = paneEl.getBoundingClientRect();
-        const targetY = Math.max(0, (window.scrollY || window.pageYOffset || 0) + rect.top - topbarH);
-        window.scrollTo({ top: targetY, behavior: 'smooth' });
-      });
-    }, 35);
+    window.scrollTo({ top: 0, behavior: 'auto' });
   }
 
   function ensureGallerySearchBar(gridId, inputId, placeholder) {
@@ -4213,17 +4225,9 @@
       const match = pane.id === `sub-${subTabKey}`;
       pane.classList.toggle('hidden', !match);
       pane.classList.toggle('active', match);
-      if (match) {
-        const firstCard = pane.querySelector('.m3-card');
-        if (firstCard) triggerGlitchBurst(firstCard);
-      }
     });
-    const activeTile = menuEl.querySelector(`.m3-seg-btn[data-subtab="${subTabKey}"]`);
-    if (activeTile) triggerGlitchBurst(activeTile);
     const header = menuEl.querySelector('.section-esoteric-header');
     if (header) triggerGlitchBurst(header);
-    const activePane = menuEl.querySelector('.sub-pane.active');
-    if (activePane) triggerGlitchBurst(activePane);
     trackNescScreen(`${menuEl.id.replace('menu-', '')}/${subTabKey}`);
 
     try {
@@ -6598,7 +6602,16 @@
         if (!el) return;
         const idx = Number(el.dataset.ccBoardIdx);
         const st = celticSlotsState[idx];
-        if (!st?.id) return;
+        if (!st?.id) {
+          if (isCelticRealView) $('btnToggleCelticView')?.click();
+          const sel = $(`celticSelect_${idx}`) || document.querySelector(`#celticCrossGridA select[data-slot="${idx}"], #celticCrossGridB select[data-slot="${idx}"]`);
+          if (sel) {
+            sel.scrollIntoView({ behavior: 'auto', block: 'center' });
+            sel.focus();
+            try { sel.showPicker?.(); } catch (_) {}
+          }
+          return;
+        }
         openArcanaDetailModal(findCardById(st.id), st.reversed, NescEngine.FULL_TAROT_DECK);
       });
     }
@@ -6794,10 +6807,25 @@
     saveCurrentDraftState();
   }
 
+  function renderAdvisorSvgIcon(id) {
+    const paths = {
+      operator: '<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>',
+      skeptic: '<path d="M12 3L2 20h20L12 3z"/><path d="M12 9v5"/><circle cx="12" cy="17" r="0.8" fill="currentColor" stroke="none"/>',
+      visionary: '<polygon points="12,3 14.8,9.2 21,12 14.8,14.8 12,21 9.2,14.8 3,12 9.2,9.2"/>',
+      customer: '<circle cx="12" cy="8" r="3.6"/><path d="M5 19.5a7 7 0 0 1 14 0"/>',
+      finance: '<polygon points="12,3 20,12 12,21 4,12"/><circle cx="12" cy="12" r="2.2"/>',
+      legal: '<path d="M12 3v18M6 7h12M4 13l2-6 2 6a2.5 2.5 0 0 1-4 0zM16 13l2-6 2 6a2.5 2.5 0 0 1-4 0z"/>',
+      architect: '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 10h16M10 10v10"/>',
+      pragmatist: '<circle cx="12" cy="12" r="8.5"/><polygon points="15.5,8.5 13.5,13.5 8.5,15.5 10.5,10.5"/>'
+    };
+    const p = paths[id] || '<circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.2"/>';
+    return `<svg class="eso-ico eso-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;margin-right:4px;opacity:0.9;" aria-hidden="true">${p}</svg>`;
+  }
+
   function renderAdvisorsCustomizerUi() {
     if ($('activePanelPills')) {
       $('activePanelPills').innerHTML = activeAdvisorsList
-        .map((a) => `<span class="advisor-roster-chip">${escapeHtml(a.icon)} ${escapeHtml(a.name)}</span>`)
+        .map((a) => `<span class="advisor-roster-chip" style="display:inline-flex;align-items:center;">${renderAdvisorSvgIcon(a.id)}<span>${escapeHtml(a.name)}</span></span>`)
         .join('');
     }
 
@@ -6807,7 +6835,7 @@
           (a) => `
           <div class="advisor-manage-row">
             <div>
-              <div class="m3-box-title">${escapeHtml(a.icon)} ${escapeHtml(a.name)}</div>
+              <div class="m3-box-title">${renderAdvisorSvgIcon(a.id)}${escapeHtml(a.name)}</div>
               <div class="m3-box-sub">${escapeHtml(a.role)}</div>
             </div>
             ${activeAdvisorsList.length > 2 ? `<button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" data-remove-adv="${escapeHtml(a.id)}">Rimuovi</button>` : ''}
@@ -6831,7 +6859,7 @@
           return `
             <div class="advisor-manage-row">
               <div>
-                <div class="m3-box-title">${escapeHtml(p.icon)} ${escapeHtml(p.name)}</div>
+                <div class="m3-box-title">${renderAdvisorSvgIcon(p.id)}${escapeHtml(p.name)}</div>
                 <div class="m3-box-sub">${escapeHtml(p.role)}</div>
               </div>
               <button type="button" class="m3-btn ${already ? 'm3-btn-outlined' : 'm3-btn-tonal'} m3-btn-sm" data-add-preset="${escapeHtml(p.id)}" ${already ? 'disabled' : ''}>
@@ -7045,7 +7073,7 @@
         return `
           <article class="advisor-take-card ${isHeavy ? 'is-heavy' : ''}">
             <div class="advisor-take-head">
-              <span class="advisor-take-name">${escapeHtml(t.icon)} ${escapeHtml(t.name)}${isHeavy ? ' ★' : ''}</span>
+              <span class="advisor-take-name">${renderAdvisorSvgIcon(t.id)}${escapeHtml(t.name)}${isHeavy ? ' ★' : ''}</span>
               <span class="advisor-vote-tag ${t.vote}">${escapeHtml(t.voteLabel)}</span>
             </div>
             <p class="advisor-take-body">${formatRichLine(t.body)}</p>
@@ -8632,19 +8660,15 @@
         const sibTileBtn = e.target.closest('[data-sibilla-tile]');
         if (sibNavBtn || sibTileBtn) {
           const mode = (sibNavBtn || sibTileBtn).getAttribute(sibNavBtn ? 'data-sibilla-nav' : 'data-sibilla-tile') || 'piramide10';
-          if (sibTileBtn && !sibNavBtn) {
-            setLameDeckMode('sibilla');
-            const hiddenNav = document.querySelector(`#sibillaMainTabs [data-sibilla-nav="${mode}"]`);
-            if (hiddenNav) hiddenNav.click();
-          }
+          window.NescSibillaAndOlistica?.activateSpread?.(mode);
           $('sibillaMainTabs')?.classList.add('hidden');
           renderSibillaDetailBar(mode);
+          triggerHapticTap(28);
           window.scrollTo({ top: 0, behavior: 'auto' });
           return;
         }
         const subBtn = e.target.closest('[data-subtab]');
         if (subBtn && subBtn.dataset.subtab) {
-          triggerGlitchBurst(subBtn);
           const subKey = subBtn.dataset.subtab;
           window.NescViewLoader?.mountAll?.();
           const targetPane = document.getElementById(`sub-${subKey}`);
@@ -8652,6 +8676,7 @@
           const targetMenu =
             (explicitMenuId ? document.getElementById(explicitMenuId) : null) ||
             targetPane?.closest('.menu-screen') ||
+            (subKey.startsWith('sys-') ? $('menu-impostazioni') : null) ||
             subBtn.closest('.menu-screen');
           if (targetMenu) {
             const targetMenuName = targetMenu.id.replace('menu-', '');
@@ -9170,33 +9195,6 @@
     }
     wireTextDrafts();
 
-    // Chip rapidi sopra la Chat Nesc
-    function injectChatQuickChips() {
-      const form = $('chatForm');
-      if (!form || form.parentElement?.querySelector('.nesc-chat-quick-chips')) return;
-      const bar = document.createElement('div');
-      bar.className = 'nesc-chat-quick-chips';
-      bar.innerHTML = `
-        <button type="button" class="nesc-chat-chip" data-chat-cmd="/oggi" data-auto="1">/oggi</button>
-        <button type="button" class="nesc-chat-chip" data-chat-cmd="/casi" data-auto="1">/casi</button>
-        <button type="button" class="nesc-chat-chip" data-chat-cmd="/taglio " data-auto="0">/taglio</button>
-      `;
-      bar.querySelectorAll('[data-chat-cmd]').forEach((b) => {
-        b.addEventListener('click', () => {
-          const inp = $('chatInput');
-          if (!inp) return;
-          inp.value = b.dataset.chatCmd || '';
-          if (b.dataset.auto === '1') {
-            form.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
-          } else {
-            inp.focus();
-          }
-        });
-      });
-      form.parentElement.insertBefore(bar, form);
-    }
-    injectChatQuickChips();
-
     // Scroll automatico al pannello di output quando viene mostrato su smartphone
     const OUTPUT_SCROLL_IDS = [
       'oracleOutputPanel', 'celticOutputPanel', 'panelOutputCard', 'dayBallisticCardPanel',
@@ -9228,7 +9226,6 @@
       ['registro', 'calendario', 'tarocchi', 'tavolo'].forEach((v) => {
         window.NescViewLoader.onMount(v, () => {
           wireTextDrafts();
-          injectChatQuickChips();
           watchOutputPanelsAutoScroll();
           if (typeof syncAiUi === 'function') syncAiUi();
           if (v === 'calendario') {
@@ -10968,6 +10965,7 @@
       });
     }
     renderLiveCardsHud('quickCutLiveHud', []);
+    window.renderQuickCutRealTable = renderQuickCutRealTable;
     renderQuickCutRealTable();
   }
 
@@ -11002,7 +11000,16 @@
         if (!el) return;
         const idx = Number(el.dataset.qcBoardIdx);
         const st = quickCutSlots[idx];
-        if (!st?.id) return;
+        if (!st?.id) {
+          if (isQuickCutRealView) $('btnToggleQuickCutView')?.click();
+          const sel = $(`qcSelect_${idx}`);
+          if (sel) {
+            sel.scrollIntoView({ behavior: 'auto', block: 'center' });
+            sel.focus();
+            try { sel.showPicker?.(); } catch (_) {}
+          }
+          return;
+        }
         const c = findCardById(st.id);
         if (c) openArcanaDetailModal(c, Boolean(st.reversed), NescEngine.FULL_TAROT_DECK);
       });

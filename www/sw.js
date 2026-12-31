@@ -1,20 +1,20 @@
-const CACHE_NAME = 'nesc-m3-v245';
+const CACHE_NAME = 'nesc-m3-v248';
 const ASSETS = [
   './',
   './index.html',
   './styles.css?v=200',
-  './core/perf.css?v=107',
+  './core/perf.css?v=108',
   './core/glitch-fx.css?v=110',
   './core/ui-upgrades.css?v=136',
-  './core/ui-v2.css?v=208',
+  './core/ui-v2.css?v=247',
   './core/view-loader.js?v=107',
   './core/launcher-icons.js?v=117',
   './core/ui-tiles.js?v=163',
   './views/registro.js?v=207',
   './views/calendario.js?v=237',
   './views/tarocchi.js?v=207',
-  './views/tavolo.js?v=245',
-  './views/impostazioni.js?v=245',
+  './views/tavolo.js?v=246',
+  './views/impostazioni.js?v=246',
   './auth-sync.js?v=105',
   './lexicon.js?v=104',
   './engine.js?v=195',
@@ -24,22 +24,23 @@ const ASSETS = [
   './modules/arcana-pro.js?v=106',
   './modules/radar-triage.js?v=203',
   './modules/war-room.js?v=199',
-  './modules/sibilla-deck.js?v=238',
+  './modules/sibilla-deck.js?v=247',
   './modules/pitagorica-map.js?v=105',
   './modules/card-export.js?v=104',
   './modules/nesc-plus.js?v=197',
   './modules/nesc-memory.js?v=154',
   './modules/audio-overview.js?v=207',
   './modules/star-map.js?v=240',
-  './modules/tavolo-tactics.js?v=245',
-  './app.js?v=245',
+  './modules/tavolo-tactics.js?v=246',
+  './app.js?v=248',
   './privacy.html',
   './manifest.json',
   './nerd-meta.json',
   './icons/icon-source.png',
   './icons/icon-192.png',
   './icons/icon-512.png',
-  './icons/icon.svg'
+  './icons/icon.svg',
+  './icons/nerd-logo.png'
 ];
 
 self.addEventListener('install', (event) => {

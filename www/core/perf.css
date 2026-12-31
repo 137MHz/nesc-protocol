@@ -11,8 +11,6 @@
 
 .m3-card {
   contain: layout style;
-  content-visibility: auto;
-  contain-intrinsic-size: auto 260px;
 }
 
 .history-item {

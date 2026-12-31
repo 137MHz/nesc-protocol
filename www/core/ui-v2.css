@@ -199,9 +199,7 @@
   margin-bottom: 0.9rem;
   padding: 0.5rem 0.65rem;
   border-radius: 16px;
-  background: color-mix(in srgb, var(--md-surface-low) 92%, transparent);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  background: color-mix(in srgb, var(--md-surface-low) 96%, var(--md-bg));
   border: 1px solid var(--md-outline-variant);
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
 }
@@ -363,24 +361,23 @@
 @keyframes nescV2SlideIn {
   from {
     opacity: 0;
-    transform: translateY(8px);
+    transform: translate3d(0, 5px, 0);
   }
   to {
     opacity: 1;
-    transform: translateY(0);
+    transform: translate3d(0, 0, 0);
   }
 }
 
-.nesc-v2-hub,
-.sub-pane.active {
-  animation: nescV2SlideIn 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+.nesc-v2-hub {
+  animation: nescV2SlideIn 0.14s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-/* 5c. Bottom Dock Floating Glassmorphic Pill + Safe Area Android */
+/* 5c. Bottom Dock Floating Pill + Safe Area Android (no backdrop-filter per 60fps) */
 .pixel-bottom-dock {
-  background: color-mix(in srgb, var(--md-surface-low) 82%, transparent) !important;
-  backdrop-filter: blur(16px) !important;
-  -webkit-backdrop-filter: blur(16px) !important;
+  background: color-mix(in srgb, var(--md-surface-low) 96%, var(--md-bg)) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
   box-shadow: 0 10px 28px rgba(0, 0, 0, 0.42) !important;
   padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px)) !important;
 }
@@ -880,37 +877,21 @@ body {
 @keyframes nescTileRevealIn {
   from {
     opacity: 0;
-    transform: translateY(10px) scale(0.985);
+    transform: translate3d(0, 6px, 0);
   }
   to {
     opacity: 1;
-    transform: translateY(0) scale(1);
+    transform: translate3d(0, 0, 0);
   }
 }
 
 .nesc-v2-hub .nesc-v2-tile {
-  animation: nescTileRevealIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-.nesc-v2-hub .nesc-v2-tile:nth-child(2) { animation-delay: 0.04s; }
-.nesc-v2-hub .nesc-v2-tile:nth-child(3) { animation-delay: 0.08s; }
-.nesc-v2-hub .nesc-v2-tile:nth-child(4) { animation-delay: 0.12s; }
-.nesc-v2-hub .nesc-v2-tile:nth-child(5) { animation-delay: 0.16s; }
-.nesc-v2-hub .nesc-v2-tile:nth-child(6) { animation-delay: 0.20s; }
-.nesc-v2-hub .nesc-v2-tile:nth-child(7) { animation-delay: 0.24s; }
-.nesc-v2-hub .nesc-v2-tile:nth-child(8) { animation-delay: 0.28s; }
-
-@keyframes nescActiveTileGlow {
-  0%, 100% {
-    box-shadow: 0 0 14px color-mix(in srgb, var(--tile-accent, var(--glitch-cyan)) 16%, transparent);
-  }
-  50% {
-    box-shadow: 0 0 24px color-mix(in srgb, var(--tile-accent, var(--glitch-cyan)) 32%, transparent);
-  }
+  animation: nescTileRevealIn 0.14s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .nesc-v2-tile.is-active {
-  animation: nescTileRevealIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) both,
-             nescActiveTileGlow 3.2s ease-in-out infinite 0.3s;
+  border-color: var(--tile-accent, var(--glitch-cyan));
+  box-shadow: 0 0 16px color-mix(in srgb, var(--tile-accent, var(--glitch-cyan)) 22%, transparent);
 }
 
 @keyframes nescMiniOrbitSpin {
@@ -988,7 +969,7 @@ body {
 }
 
 .sub-pane.active:not(.hidden) {
-  animation: nescPaneFadeIn 0.2s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: nescPaneFadeIn 0.14s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 @keyframes nescEmptyFloat {
@@ -1038,4 +1019,90 @@ body.nesc-no-glitch .nesc-empty-sigil {
   .nesc-empty-sigil {
     animation: none !important;
   }
+}
+
+/* ==========================================================================
+   12. WATERMARK LOGO FISSO NEL PANNELLO NERD
+   ========================================================================== */
+body:has(#sub-sys-nerd.active:not(.hidden))::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background: url('../icons/nerd-logo.png') center center / min(74vw, 370px) no-repeat;
+  opacity: 0.06;
+  mix-blend-mode: screen;
+  pointer-events: none;
+  z-index: 9;
+}
+
+/* Allineamento uniforme alla base per tutti i form con campi affiancati */
+.field-row:has(.field-group) {
+  align-items: flex-end;
+}
+
+/* ==========================================================================
+   13. MENU COMANDI RAPIDI @ / STILE GEMINI PER TUTTE LE CHAT
+   ========================================================================== */
+.nesc-cmd-anchor {
+  position: relative;
+}
+
+.nesc-cmd-popover {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(100% + 6px);
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px;
+  border-radius: 14px;
+  background: var(--md-surface-container-high, #151926);
+  border: 1px solid color-mix(in srgb, var(--glitch-cyan, #00f0ff) 38%, var(--md-outline-variant));
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55);
+  max-height: 220px;
+  overflow-y: auto;
+}
+
+.nesc-cmd-popover.hidden {
+  display: none !important;
+}
+
+.nesc-cmd-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  width: 100%;
+  text-align: left;
+  padding: 0.5rem 0.65rem;
+  border-radius: 10px;
+  border: none;
+  background: transparent;
+  color: var(--md-on-surface, #e2e8f0);
+  cursor: pointer;
+  font-size: 0.82rem;
+}
+
+.nesc-cmd-item:hover,
+.nesc-cmd-item:focus-visible {
+  background: color-mix(in srgb, var(--glitch-cyan, #00f0ff) 14%, transparent);
+  outline: none;
+}
+
+.nesc-cmd-tag {
+  font-family: 'Roboto Mono', monospace;
+  font-weight: 700;
+  color: var(--glitch-cyan, #00f0ff);
+  white-space: nowrap;
+}
+
+.nesc-cmd-desc {
+  font-size: 0.75rem;
+  color: var(--md-on-surface-variant, #94a3b8);
+  text-align: right;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }

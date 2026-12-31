@@ -574,6 +574,188 @@
     }
   }
 
+  /* ------------------------------------------------------------------------
+     6. MENU COMANDI RAPIDI (@ / /) STILE GEMINI SU TUTTE LE CHAT
+     ------------------------------------------------------------------------ */
+  function attachCommandPalette(inputEl, commands) {
+    if (!inputEl || inputEl.dataset.cmdPaletteBound === '1') return;
+    inputEl.dataset.cmdPaletteBound = '1';
+    const anchor = inputEl.closest('.field-group') || inputEl.parentElement;
+    if (!anchor) return;
+    anchor.classList.add('nesc-cmd-anchor');
+
+    const pop = document.createElement('div');
+    pop.className = 'nesc-cmd-popover hidden';
+    pop.setAttribute('role', 'listbox');
+    anchor.appendChild(pop);
+
+    let currentTrigger = null;
+
+    const closePop = () => {
+      pop.classList.add('hidden');
+      pop.innerHTML = '';
+      currentTrigger = null;
+    };
+
+    const renderPop = (match) => {
+      const prefix = match[1];
+      const q = (match[2] || '').toLowerCase();
+      const filtered = commands.filter((c) => {
+        const tag = c.tag.toLowerCase();
+        if (!q) return tag.startsWith(prefix) || prefix === '@';
+        return tag.includes(q) || c.desc.toLowerCase().includes(q);
+      });
+      if (!filtered.length) {
+        closePop();
+        return;
+      }
+      currentTrigger = match;
+      pop.innerHTML = filtered
+        .map((c, idx) => `<button type="button" class="nesc-cmd-item" data-cmd-idx="${idx}" role="option"><span class="nesc-cmd-tag">${esc(c.tag)}</span><span class="nesc-cmd-desc">${esc(c.desc)}</span></button>`)
+        .join('');
+      pop.classList.remove('hidden');
+
+      pop.querySelectorAll('[data-cmd-idx]').forEach((btn) => {
+        btn.addEventListener('mousedown', (ev) => ev.preventDefault());
+        btn.addEventListener('click', () => {
+          const item = filtered[Number(btn.getAttribute('data-cmd-idx'))];
+          if (!item) return;
+          const val = inputEl.value;
+          const cleaned = val.replace(/(?:^|\s)[@\/][^\s]*$/, '').trim();
+          closePop();
+          if (typeof item.run === 'function') {
+            item.run(cleaned, inputEl);
+          } else {
+            inputEl.value = cleaned ? `${cleaned} ${item.insert || item.tag}` : (item.insert || item.tag);
+            inputEl.focus();
+          }
+        });
+      });
+    };
+
+    inputEl.addEventListener('input', () => {
+      const m = inputEl.value.match(/(?:^|\s)([@\/])([^\s]*)$/);
+      if (m) renderPop(m);
+      else closePop();
+    });
+
+    inputEl.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !pop.classList.contains('hidden')) {
+        e.preventDefault();
+        closePop();
+      }
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!pop.classList.contains('hidden') && !anchor.contains(e.target)) {
+        closePop();
+      }
+    });
+  }
+
+  function initAllChatPalettes() {
+    attachCommandPalette($('chatInput'), [
+      {
+        tag: '/oggi',
+        desc: 'Indice, ora planetaria e numeri di oggi',
+        run: (_, inp) => {
+          inp.value = '/oggi';
+          $('chatForm')?.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
+        }
+      },
+      {
+        tag: '/casi',
+        desc: 'Elenco casi e dossier attivi',
+        run: (_, inp) => {
+          inp.value = '/casi';
+          $('chatForm')?.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
+        }
+      },
+      {
+        tag: '/taglio',
+        desc: 'Estrai 1–2 lame rapide su un quesito',
+        insert: '/taglio '
+      },
+      {
+        tag: '/rispondi',
+        desc: 'Prepara risposta tattica a un messaggio',
+        insert: '/rispondi '
+      },
+      {
+        tag: '@sfogo',
+        desc: 'Passa a Sfogo & Confronto vocale',
+        run: (_, inp) => {
+          inp.value = '';
+          document.querySelector('[data-subtab="tav-sfogo"]')?.click();
+        }
+      },
+      {
+        tag: '@bunker',
+        desc: 'Passa a Bunker (3 risposte fredde)',
+        run: (_, inp) => {
+          inp.value = '';
+          document.querySelector('[data-subtab="war-bunker"]')?.click();
+        }
+      }
+    ]);
+
+    attachCommandPalette($('inputSfogoText'), [
+      {
+        tag: '@distilla',
+        desc: 'Distilla la chat in Fatti, Rischi e Mossa',
+        run: (cleaned, inp) => {
+          inp.value = cleaned;
+          $('btnRunSfogo')?.click();
+        }
+      },
+      {
+        tag: '@salva',
+        desc: 'Salva la scheda distillata nei Dossier',
+        run: (cleaned, inp) => {
+          inp.value = cleaned;
+          $('btnSaveSfogoDossier')?.click();
+        }
+      },
+      {
+        tag: '@pulisci',
+        desc: 'Azzera la chat di Sfogo',
+        run: () => $('btnSfogoClear')?.click()
+      },
+      {
+        tag: '@chat',
+        desc: 'Passa a Linea Diretta (Dossier & Chat)',
+        run: (cleaned, inp) => {
+          inp.value = cleaned;
+          document.querySelector('[data-subtab="tav-dossier"]')?.click();
+        }
+      }
+    ]);
+
+    attachCommandPalette($('inputRingReply'), [
+      {
+        tag: '@nuova',
+        desc: 'Azzera e riapri una nuova sessione Ring',
+        run: () => $('btnRingReset')?.click()
+      },
+      {
+        tag: '@bunker',
+        desc: 'Genera 3 risposte fredde in Bunker',
+        run: (cleaned, inp) => {
+          inp.value = cleaned;
+          document.querySelector('[data-subtab="war-bunker"]')?.click();
+        }
+      },
+      {
+        tag: '@chat',
+        desc: 'Continua in Linea Diretta col caso attivo',
+        run: (cleaned, inp) => {
+          inp.value = cleaned;
+          document.querySelector('[data-subtab="tav-dossier"]')?.click();
+        }
+      }
+    ]);
+  }
+
   function init() {
     $('btnRunAzzardo')?.addEventListener('click', runAzzardo);
     $('btnAzzardoTimer')?.addEventListener('click', toggleAzzardoTimer);
@@ -657,6 +839,8 @@
       });
       global.NescBridge?.toast?.('Scheda salvata nei Dossier!', 'ok');
     });
+
+    initAllChatPalettes();
   }
 
   if (document.readyState === 'loading') {
