@@ -7,8 +7,8 @@
 (function () {
   'use strict';
 
-  const APP_DISPLAY_VERSION = '1.137.10F';
-  const CACHE_VERSION = 'nesc-m3-v240';
+  const APP_DISPLAY_VERSION = '1.137.11F';
+  const CACHE_VERSION = 'nesc-m3-v241';
 
   function trackNescScreen(screenName) {
     try {
@@ -3373,6 +3373,11 @@
 
   const NESC_OTA_CHANGELOG = [
     {
+      ver: 'V 1.137.11F (Build 241)',
+      dt: '31/12/2026 • 17:52',
+      note: 'Tavolo Tattico: aggiunti Verdetto Lampo (10:00), Il Ring, Bunker, Schedario Soggetti e Sfogo Vocale con microfono nativo Android.'
+    },
+    {
       ver: 'V 1.137.10F (Build 240)',
       dt: '31/12/2026 • 15:54',
       note: 'Mappa Stellare: GPS automatico con fallback rete e coordinate live, bussola 3D a quaternioni (AbsoluteOrientationSensor) senza flip di Eulero.'
@@ -3381,26 +3386,6 @@
       ver: 'V 1.137.09F (Build 239)',
       dt: '31/12/2026 • 15:42',
       note: 'Mappa Stellare: fix Nord reale (deviceorientationabsolute + matrice W3C), allineamento WebGL/2D e ottimizzazione anti-lag.'
-    },
-    {
-      ver: 'V 1.137.08F (Build 238)',
-      dt: '31/12/2026 • 15:30',
-      note: 'Navigazione cross-menu tra i 5 pilastri, tile complete in Identità con Incrocio a Due in fondo, sub-pillole Vera Sibilla, Schermata di Avvio e Ripristina Preferenze.'
-    },
-    {
-      ver: 'V 1.137.07F (Build 237)',
-      dt: '31/12/2026 • 13:40',
-      note: 'Zoom iniziale Mappa Stellare a grandangolo fluido (0.65×) con pinch-to-zoom diretto sul cielo.'
-    },
-    {
-      ver: 'V 1.137.07E (Build 236)',
-      dt: '31/12/2026 • 13:32',
-      note: 'Preferenze dedicate per Mappa Stellare, bottoni HUD non sovrapposti, fluidità fuori fullscreen, fix matrice plugin e revalidazione OTA.'
-    },
-    {
-      ver: 'V 1.137.07D (Build 235)',
-      dt: '31/12/2026 • 13:10',
-      note: 'Mappa Stellare WebGL 3D a 360° su nero AMOLED, giroscopio 3D, satelliti di Giove e schede Gran Maestro.'
     }
   ];
 
@@ -4130,21 +4115,31 @@
       if (barHost && window.NescTiles) {
         const TAV_TITLES = {
           'tav-pipeline': 'Protocollo 3 Livelli',
+          'tav-azzardo': 'Verdetto Lampo (Roulette)',
           'pan-review': 'Prospettive',
           'war-dominio': 'Dominio & Negoziazione',
+          'war-ring': 'Il Ring (Scontro)',
           'war-messaggi': 'Specchio Messaggi',
+          'war-bunker': 'Bunker (Risposte)',
           'war-sogni': 'Radiografia Onirica',
           'oli-reset': 'Olistica & Frequenze',
-          'tav-dossier': 'Dossier & Chat'
+          'tav-dossier': 'Dossier & Chat',
+          'tav-rancore': 'Schedario Soggetti',
+          'tav-sfogo': 'Sfogo Vocale → Fatti'
         };
         const TAVOLO_GROUPS = {
-          'tav-pipeline': [['tav-pipeline', '3 Livelli'], ['pan-review', 'Prospettive'], ['tav-dossier', 'Dossier & Chat']],
-          'pan-review': [['tav-pipeline', '3 Livelli'], ['pan-review', 'Prospettive'], ['tav-dossier', 'Dossier & Chat']],
-          'tav-dossier': [['tav-pipeline', '3 Livelli'], ['pan-review', 'Prospettive'], ['tav-dossier', 'Dossier & Chat']],
-          'war-dominio': [['war-dominio', 'Dominio'], ['war-messaggi', 'Messaggi'], ['war-sogni', 'Sogni'], ['oli-reset', 'Olistica']],
-          'war-messaggi': [['war-dominio', 'Dominio'], ['war-messaggi', 'Messaggi'], ['war-sogni', 'Sogni'], ['oli-reset', 'Olistica']],
-          'war-sogni': [['war-dominio', 'Dominio'], ['war-messaggi', 'Messaggi'], ['war-sogni', 'Sogni'], ['oli-reset', 'Olistica']],
-          'oli-reset': [['war-dominio', 'Dominio'], ['war-messaggi', 'Messaggi'], ['war-sogni', 'Sogni'], ['oli-reset', 'Olistica']]
+          'tav-pipeline': [['tav-pipeline', '3 Livelli'], ['tav-azzardo', 'Verdetto Lampo'], ['pan-review', 'Prospettive'], ['tav-dossier', 'Dossier']],
+          'tav-azzardo': [['tav-pipeline', '3 Livelli'], ['tav-azzardo', 'Verdetto Lampo'], ['pan-review', 'Prospettive'], ['tav-dossier', 'Dossier']],
+          'pan-review': [['tav-pipeline', '3 Livelli'], ['tav-azzardo', 'Verdetto Lampo'], ['pan-review', 'Prospettive'], ['tav-dossier', 'Dossier']],
+          'tav-dossier': [['tav-dossier', 'Dossier & Chat'], ['tav-rancore', 'Schedario Soggetti'], ['tav-sfogo', 'Sfogo Vocale']],
+          'tav-rancore': [['tav-dossier', 'Dossier & Chat'], ['tav-rancore', 'Schedario Soggetti'], ['tav-sfogo', 'Sfogo Vocale']],
+          'tav-sfogo': [['tav-dossier', 'Dossier & Chat'], ['tav-rancore', 'Schedario Soggetti'], ['tav-sfogo', 'Sfogo Vocale']],
+          'war-dominio': [['war-dominio', 'Dominio'], ['war-ring', 'Il Ring'], ['war-messaggi', 'Messaggi'], ['war-bunker', 'Bunker'], ['war-sogni', 'Sogni'], ['oli-reset', 'Olistica']],
+          'war-ring': [['war-dominio', 'Dominio'], ['war-ring', 'Il Ring'], ['war-messaggi', 'Messaggi'], ['war-bunker', 'Bunker'], ['war-sogni', 'Sogni'], ['oli-reset', 'Olistica']],
+          'war-messaggi': [['war-dominio', 'Dominio'], ['war-ring', 'Il Ring'], ['war-messaggi', 'Messaggi'], ['war-bunker', 'Bunker'], ['war-sogni', 'Sogni'], ['oli-reset', 'Olistica']],
+          'war-bunker': [['war-dominio', 'Dominio'], ['war-ring', 'Il Ring'], ['war-messaggi', 'Messaggi'], ['war-bunker', 'Bunker'], ['war-sogni', 'Sogni'], ['oli-reset', 'Olistica']],
+          'war-sogni': [['war-dominio', 'Dominio'], ['war-ring', 'Il Ring'], ['war-messaggi', 'Messaggi'], ['war-bunker', 'Bunker'], ['war-sogni', 'Sogni'], ['oli-reset', 'Olistica']],
+          'oli-reset': [['war-dominio', 'Dominio'], ['war-ring', 'Il Ring'], ['war-messaggi', 'Messaggi'], ['war-bunker', 'Bunker'], ['war-sogni', 'Sogni'], ['oli-reset', 'Olistica']]
         };
         const tavGroup = TAVOLO_GROUPS[subTabKey];
         const tavPillsHtml = tavGroup

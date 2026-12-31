@@ -23,6 +23,7 @@ if mf.exists():
         ("android.permission.POST_NOTIFICATIONS", '<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />'),
         ("android.permission.ACCESS_COARSE_LOCATION", '<uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />'),
         ("android.permission.ACCESS_FINE_LOCATION", '<uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />'),
+        ("android.permission.RECORD_AUDIO", '<uses-permission android:name="android.permission.RECORD_AUDIO" />'),
         ("android.hardware.location.gps", '<uses-feature android:name="android.hardware.location.gps" android:required="false" />'),
     ]
     missing = [tag for name, tag in perms if name not in txt]

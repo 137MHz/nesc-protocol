@@ -1,4 +1,4 @@
-# N.E.S.C. // Protocollo Karmico, Tarocchi, Vera Sibilla & Oracolo (`V 1.137.10F` • Build `240`)
+# N.E.S.C. // Protocollo Karmico, Tarocchi, Vera Sibilla & Oracolo (`V 1.137.11F` • Build `241`)
 
 WebApp **UI v2** (GitHub Pages / PWA installabile) e pacchetto **Capacitor Android Offline** (APK & Play Store AAB) strutturati su **5 Pilastri Operativi** con tile telemetriche SVG animate:
 
@@ -13,10 +13,10 @@ WebApp **UI v2** (GitHub Pages / PWA installabile) e pacchetto **Capacitor Andro
    - **Vera Sibilla Italiana (52)**: *Piramide Rovesciata 10* (`4-3-2-1`), *Piramide Rovesciata 15* (`5-4-3-2-1`), *Quadrato 3×3* e galleria completa delle 52 lame.
    - Copia rapida (`📋 Copia`), sintesi vocale (`🔊 Ascolta`) e *Audio Overview* a 2 voci su ogni responso.
 4. **Tavolo Tattico**:
-   - **Protocollo 3 Livelli**: esegue in cascata *Taglio 3 Lame → Filtro Oracolo 14 giorni → Voto del Consiglio*.
+   - **Protocollo 3 Livelli & Verdetto Lampo**: esegue in cascata *Taglio 3 Lame → Filtro Oracolo 14 giorni → Voto del Consiglio*, oppure scelta binaria rapida con timer da 10 minuti.
    - **Prospettive (Consiglio degli Esperti)**: 5 consiglieri personalizzabili con voto collegiale.
-   - **Sala Guerra & Olistica**: *Dominio & Negoziazione*, *Specchio Messaggi*, *Radiografia Onirica* e *Olistica & Frequenze* (`432 / 528 Hz` offline, respirazione 4-4-4-4, check-in somatico).
-   - **Dossier & Chat**: archivio letture con filtri, ricerca, esiti (`✓ Centrato`, `~ Parziale`, `✕ Mancato`) e chat live con Nesc.
+   - **Sala Guerra & Olistica**: *Dominio & Negoziazione*, *Il Ring* (simulatore scontro), *Specchio Messaggi & Bunker* (3 risposte tattiche), *Radiografia Onirica* e *Olistica & Frequenze* (`432 / 528 Hz` offline, respirazione 4-4-4-4, check-in somatico).
+   - **Dossier, Schedario & Sfogo Vocale**: archivio letture con filtri, ricerca, esiti (`✓ Centrato`, `~ Parziale`, `✕ Mancato`), *Schedario Soggetti* (Red Flag), *Sfogo Vocale → Fatti* e chat live con Nesc.
    - **Sistema (`Preferenze, 35 Temi, AI, Memoria, Nerd & Backup`)**:
    - **35 Temi Grafici** (*Pixel*, *Cyberpunk*, *Temi Chiari*, *Psychedelic*), 20 effetti glitch e 10 icone launcher.
    - **Motore Offline + Nesc AI (BYOK)**: funziona 100% offline; collegando una chiave API personale (Google Gemini `gemini-3.1-flash-lite`, ChatGPT, Claude, Groq, OpenRouter o Server Cloud) attiva la generazione AI mantenendo la chiave solo sul dispositivo.

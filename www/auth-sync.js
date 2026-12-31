@@ -28,7 +28,8 @@
     STORAGE_THEME_KEY,
     STORAGE_MORNING_REMINDER,
     STORAGE_AI_KEY,
-    STORAGE_AI_LIVE_MODELS_KEY
+    STORAGE_AI_LIVE_MODELS_KEY,
+    'nesc_subjects_v1'
   ];
 
   function getNativePreferences() {
