@@ -119,13 +119,18 @@
         const userPrompt = `Opzioni:\n${opts.map((o, i) => `${i + 1}) ${o}`).join('\n')}\nLama estratta: ${card.displayName || card.name} (${(card.upright || []).slice(0, 2).join(', ')})`;
         const reply = await global.NescBridge.callAiRaw(sysPrompt, userPrompt, 0.55);
         if (body) body.innerHTML = `<p>${esc(reply).replace(/\n/g, '<br/>')}</p>`;
+        global.NescBridge?.setActiveCase?.('Verdetto Lampo', opts.join(' vs '), `${card.displayName || card.name}: ${reply}`);
       } catch (_) {
+        const fallbackTxt = `Scelta netta: ${chosenOpt}. Lama: ${card.displayName || card.name} su GP ${ctx.gpLabel}.`;
         if (body) {
           body.innerHTML = `<p><strong>Scelta netta:</strong> ${esc(chosenOpt)}</p><p><strong>Lama:</strong> ${esc(card.displayName || card.name)} su GP ${esc(ctx.gpLabel)}. Esegui subito il primo passo concreto entro 10 minuti senza riaprire il dubbio.</p>`;
         }
+        global.NescBridge?.setActiveCase?.('Verdetto Lampo', opts.join(' vs '), fallbackTxt);
       }
     } else if (body) {
+      const fallbackTxt = `Scelta netta: ${chosenOpt}. Lama: ${card.displayName || card.name} su GP ${ctx.gpLabel}.`;
       body.innerHTML = `<p><strong>Scelta netta:</strong> ${esc(chosenOpt)}</p><p><strong>Lama guida:</strong> ${esc(card.displayName || card.name)} incrociata col Giorno Personale <strong>${esc(ctx.gpLabel)}</strong>.<br/><strong>Azione entro 10 minuti:</strong> blocca le alternative e fai la prima mossa operativa su questa scelta.</p>`;
+      global.NescBridge?.setActiveCase?.('Verdetto Lampo', opts.join(' vs '), fallbackTxt);
     }
 
     if (!azzardoTimerId) {
@@ -183,7 +188,7 @@
     return pool[idx] + evalTip;
   }
 
-  async function sendRingTurn(isOpening = false) {
+  async function sendRingTurn(isOpening = false, overrideUserText = '', speakReply = false) {
     const counterpart = ($('inputRingCounterpart')?.value || '').trim() || 'Controparte';
     const context = ($('inputRingContext')?.value || '').trim();
     const style = $('selectRingStyle')?.value || 'aggressive';
@@ -196,9 +201,9 @@
 
     let userText = '';
     if (!isOpening) {
-      userText = ($('inputRingReply')?.value || '').trim();
+      userText = String(overrideUserText || $('inputRingReply')?.value || '').trim();
       if (!userText) return;
-      $('inputRingReply').value = '';
+      if (!overrideUserText && $('inputRingReply')) $('inputRingReply').value = '';
       ringHistory.push({ role: 'user', text: userText });
       renderRingMessages();
     } else {
@@ -220,6 +225,8 @@
         const reply = await global.NescBridge.callAiRaw(sysPrompt, prompt, 0.78);
         ringHistory.push({ role: 'opponent', label: counterpart, text: reply });
         renderRingMessages();
+        global.NescBridge?.setActiveCase?.('Il Ring', counterpart, `${context}\n\n${reply}`);
+        if (speakReply && global.NescBridge?.speak) global.NescBridge.speak(reply);
         return;
       } catch (_) {}
     }
@@ -227,6 +234,8 @@
     const offlineReply = buildOfflineRingReply(counterpart, style, userText);
     ringHistory.push({ role: 'opponent', label: counterpart, text: offlineReply });
     renderRingMessages();
+    global.NescBridge?.setActiveCase?.('Il Ring', counterpart, `${context}\n\n${offlineReply}`);
+    if (speakReply && global.NescBridge?.speak) global.NescBridge.speak(offlineReply);
   }
 
   /* ------------------------------------------------------------------------
@@ -278,6 +287,7 @@
     }
 
     if (listEl) {
+      global.NescBridge?.setActiveCase?.('Bunker', `Attrito ${friction}`, `Messaggio: ${msg.slice(0, 140)}\nRisposte:\n${replies.join('\n')}`);
       listEl.innerHTML = replies.map((txt, idx) => `
         <div class="m3-surface-box" style="display:flex;justify-content:space-between;align-items:flex-start;gap:0.6rem;">
           <div style="font-size:0.86rem;line-height:1.42;flex:1;"><strong>Opzione ${idx + 1}:</strong> ${esc(txt)}</div>
@@ -425,14 +435,13 @@
 
     sfogoChatHistory.push({ role: 'assistant', text: reply });
     renderSfogoChat();
+    global.NescBridge?.setActiveCase?.('Sfogo & Confronto', msg.slice(0, 60), `${msg}\n\nNesc: ${reply}`);
     if ((forceSpeak || $('chkSfogoAutoSpeak')?.checked) && global.NescBridge?.speak) {
       global.NescBridge.speak(reply);
     }
   }
 
-  async function toggleSfogoMic() {
-    const statusEl = $('sfogoMicStatus');
-    const btn = $('btnSfogoMic');
+  async function startVoiceCapture({ btn, statusEl, idleLabel = '🎙️ Parla con Nesc', onResult, focusEl }) {
     const capSpeech = global.Capacitor?.Plugins?.SpeechRecognition;
     if (capSpeech && typeof capSpeech.start === 'function') {
       try {
@@ -444,23 +453,23 @@
           }
         }
         if (statusEl) statusEl.textContent = '🔴 In ascolto';
-        if (btn) btn.textContent = '🎙️ Ascolto Android...';
+        if (btn) btn.textContent = '🎙️...';
         const res = await capSpeech.start({
           language: 'it-IT',
           maxResults: 1,
-          prompt: 'Parla ora per registrare lo sfogo...',
+          prompt: 'Parla ora con Nesc...',
           partialResults: false,
           popup: true
         });
         const spoken = Array.isArray(res?.matches) && res.matches[0] ? String(res.matches[0]).trim() : '';
-        if (spoken) {
-          await sendSfogoChatTurn(spoken, true);
+        if (spoken && typeof onResult === 'function') {
+          await onResult(spoken);
         }
       } catch (err) {
         global.NescBridge?.toast?.(`Microfono Android: ${err?.message || 'annullato o non disponibile'}`, 'err');
       } finally {
         if (statusEl) statusEl.textContent = 'Pronto';
-        if (btn) btn.textContent = '🎙️ Parla con Nesc';
+        if (btn) btn.textContent = idleLabel;
       }
       return;
     }
@@ -469,13 +478,13 @@
       try { speechRec.stop(); } catch (_) {}
       speechRec = null;
       if (statusEl) statusEl.textContent = 'Pronto';
-      if (btn) btn.textContent = '🎙️ Parla con Nesc';
+      if (btn) btn.textContent = idleLabel;
       return;
     }
     const SR = global.SpeechRecognition || global.webkitSpeechRecognition;
     if (!SR) {
       global.NescBridge?.toast?.('Microfono browser non supportato qui: usa la dettatura della tastiera nel box testo.', 'err');
-      $('inputSfogoText')?.focus();
+      focusEl?.focus?.();
       return;
     }
     try {
@@ -492,7 +501,7 @@
       rec.onerror = (ev) => {
         speechRec = null;
         if (statusEl) statusEl.textContent = 'Pronto';
-        if (btn) btn.textContent = '🎙️ Parla con Nesc';
+        if (btn) btn.textContent = idleLabel;
         const code = ev?.error || '';
         const msg = code === 'not-allowed' || code === 'service-not-allowed'
           ? 'Microfono bloccato dal browser (su file:// non è consentito; usa localhost o https).'
@@ -504,20 +513,30 @@
       rec.onend = () => {
         speechRec = null;
         if (statusEl) statusEl.textContent = 'Pronto';
-        if (btn) btn.textContent = '🎙️ Parla con Nesc';
+        if (btn) btn.textContent = idleLabel;
         const cleanSpoken = spokenBrowser.trim();
-        if (cleanSpoken) {
-          sendSfogoChatTurn(cleanSpoken, true);
+        if (cleanSpoken && typeof onResult === 'function') {
+          onResult(cleanSpoken);
         }
       };
       rec.start();
       speechRec = rec;
       if (statusEl) statusEl.textContent = '🔴 Parla ora...';
-      if (btn) btn.textContent = '⏹️ Stop';
+      if (btn) btn.textContent = '⏹️';
     } catch (_) {
       global.NescBridge?.toast?.('Usa il microfono della tastiera nel campo testo.', 'err');
-      $('inputSfogoText')?.focus();
+      focusEl?.focus?.();
     }
+  }
+
+  async function toggleSfogoMic() {
+    await startVoiceCapture({
+      btn: $('btnSfogoMic'),
+      statusEl: $('sfogoMicStatus'),
+      idleLabel: '🎙️ Parla con Nesc',
+      focusEl: $('inputSfogoText'),
+      onResult: (spoken) => sendSfogoChatTurn(spoken, true)
+    });
   }
 
   async function runSfogoDistill() {
@@ -566,6 +585,14 @@
 
     $('btnRingStart')?.addEventListener('click', () => sendRingTurn(true));
     $('btnRingSend')?.addEventListener('click', () => sendRingTurn(false));
+    $('btnRingVoiceMic')?.addEventListener('click', () => {
+      startVoiceCapture({
+        btn: $('btnRingVoiceMic'),
+        idleLabel: '🎙️',
+        focusEl: $('inputRingReply'),
+        onResult: (spoken) => sendRingTurn(false, spoken, true)
+      });
+    });
     $('inputRingReply')?.addEventListener('keydown', (e) => {
       if (e.key === 'Enter') { e.preventDefault(); sendRingTurn(false); }
     });
@@ -594,6 +621,7 @@
         date: new Date().toLocaleDateString('it-IT')
       });
       saveSubjects(list);
+      global.NescBridge?.setActiveCase?.('Schedario Soggetti', name, `${alert}: ${note}`);
       $('inputSubjectName').value = '';
       $('inputSubjectNote').value = '';
       renderSubjectsList($('inputSubjectSearch')?.value || '');
@@ -642,5 +670,5 @@
     init();
   }
 
-  global.NescTavoloTactics = { init, renderSubjectsList };
+  global.NescTavoloTactics = { init, renderSubjectsList, startVoiceCapture };
 })(typeof window !== 'undefined' ? window : globalThis);

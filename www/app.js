@@ -7,8 +7,8 @@
 (function () {
   'use strict';
 
-  const APP_DISPLAY_VERSION = '1.137.13F';
-  const CACHE_VERSION = 'nesc-m3-v243';
+  const APP_DISPLAY_VERSION = '1.137.15F';
+  const CACHE_VERSION = 'nesc-m3-v245';
 
   function trackNescScreen(screenName) {
     try {
@@ -3373,19 +3373,19 @@
 
   const NESC_OTA_CHANGELOG = [
     {
+      ver: 'V 1.137.15F (Build 245)',
+      dt: '31/12/2026 • 18:43',
+      note: 'Il Ring vocale: bottone 🎙️ per rispondere a voce durante la simulazione scontro e ascoltare subito la replica.'
+    },
+    {
+      ver: 'V 1.137.14F (Build 244)',
+      dt: '31/12/2026 • 18:40',
+      note: 'Linea Diretta vocale: microfono 🎙️ con risposta a voce immediata sul modulo/caso attivo (esteso anche a Verdetto Lampo, Il Ring, Bunker e Schedario).'
+    },
+    {
       ver: 'V 1.137.13F (Build 243)',
       dt: '31/12/2026 • 18:33',
       note: 'Sfogo Vocale diretto: appena finisci di parlare, Nesc invia in chat e risponde subito a voce in botta e risposta.'
-    },
-    {
-      ver: 'V 1.137.12F (Build 242)',
-      dt: '31/12/2026 • 18:10',
-      note: 'Sfogo & Confronto: chat botta e risposta con Nesc AI (voce/testo + lettura risposte) e distillazione finale dell’intera sessione in Fatti & Mosse.'
-    },
-    {
-      ver: 'V 1.137.11F (Build 241)',
-      dt: '31/12/2026 • 17:52',
-      note: 'Tavolo Tattico: aggiunti Verdetto Lampo (10:00), Il Ring, Bunker, Schedario Soggetti e Sfogo Vocale con microfono nativo Android.'
     }
   ];
 
@@ -11243,11 +11243,29 @@
     return true;
   }
 
+    let chatVoiceReplyPending = false;
+    $('btnChatVoiceMic')?.addEventListener('click', () => {
+      window.NescTavoloTactics?.startVoiceCapture?.({
+        btn: $('btnChatVoiceMic'),
+        idleLabel: '🎙️',
+        focusEl: $('chatInput'),
+        onResult: (spoken) => {
+          const inp = $('chatInput');
+          if (!inp) return;
+          chatVoiceReplyPending = true;
+          inp.value = spoken;
+          $('chatForm')?.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
+        }
+      });
+    });
+
     $('chatForm')?.addEventListener('submit', async (e) => {
       e.preventDefault();
       const input = $('chatInput');
       const msg = input.value.trim();
       if (!msg) return;
+      const shouldSpeakReply = chatVoiceReplyPending;
+      chatVoiceReplyPending = false;
       input.value = '';
       appendChatMessage('user', msg);
       window.NescMemory?.maybeCaptureFromChat?.(msg);
@@ -11262,7 +11280,9 @@
       }
 
       if (aiSettings.mode === 'offline' || !currentProfile) {
-        appendChatMessage('nesc', localChatFallback(msg), { type: 'oracolo', question: msg });
+        const offlineText = localChatFallback(msg);
+        appendChatMessage('nesc', offlineText, { type: 'oracolo', question: msg });
+        if (shouldSpeakReply) speakItalianText(offlineText);
         return;
       }
 
@@ -11314,6 +11334,7 @@
         const reply = await callSealedAi(isAutopsia ? 'autopsia' : 'chat', enrichedMsg);
         const cleanReply = reply.replace(/^#{1,6}\s*/gm, '');
         appendChatMessage('nesc', cleanReply, { type: isAutopsia ? 'consiglio' : 'oracolo', question: msg });
+        if (shouldSpeakReply) speakItalianText(cleanReply);
       } catch (err) {
         appendChatMessage('nesc', `Errore connessione AI: ${err.message}`);
       } finally {
