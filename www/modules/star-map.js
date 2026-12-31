@@ -493,7 +493,7 @@
 
   function initWebGL(glCanvas) {
     if (glState.gl || glState.failed) return glState.gl;
-    const gl = glCanvas.getContext('webgl', { alpha: false, antialias: true, powerPreference: 'high-performance' })
+    const gl = glCanvas.getContext('webgl', { alpha: false, antialias: false, powerPreference: 'high-performance' })
       || glCanvas.getContext('experimental-webgl');
     if (!gl) { glState.failed = true; return null; }
 
@@ -520,18 +520,17 @@
       precision mediump float;
       varying vec2 vUv;
       uniform vec3 uFwd, uRight, uUp;
-      uniform float uAspect, uZoom, uNight;
+      uniform float uScaleX, uScaleY, uNight;
       void main() {
-        vec2 p = vec2(vUv.x * uAspect, vUv.y) / (1.35 * uZoom);
+        vec2 p = vec2(vUv.x / uScaleX, vUv.y / uScaleY);
         float r2 = dot(p, p);
-        float z = (1.0 - r2) / (1.0 + r2);
-        vec3 dir = normalize(uFwd * z + uRight * (2.0 * p.x / (1.0 + r2)) + uUp * (2.0 * p.y / (1.0 + r2)));
-        float alt = dir.z;
-        // Sfondo nero AMOLED puro con leggerissima fascia Via Lattea
+        float inv = 1.0 / (1.0 + r2);
+        vec3 dir = normalize(uFwd * ((1.0 - r2) * inv) + uRight * (2.0 * p.x * inv) + uUp * (2.0 * p.y * inv));
         vec3 col = uNight > 0.5 ? vec3(0.02, 0.0, 0.004) : vec3(0.0, 0.0, 0.0);
-        float mw = exp(-pow((dir.x * 0.55 + dir.y * 0.45 - dir.z * 0.7) * 3.8, 2.0));
-        vec3 mwCol = uNight > 0.5 ? vec3(0.09, 0.015, 0.02) : vec3(0.035, 0.055, 0.12);
-        col += mwCol * mw * smoothstep(-0.15, 0.35, alt);
+        float band = max(0.0, 1.0 - abs(dir.x * 0.55 + dir.y * 0.45 - dir.z * 0.7) * 3.2);
+        float mw = band * band;
+        vec3 mwCol = uNight > 0.5 ? vec3(0.08, 0.015, 0.02) : vec3(0.032, 0.052, 0.11);
+        col += mwCol * mw * smoothstep(-0.15, 0.35, dir.z);
         gl_FragColor = vec4(col, 1.0);
       }
     `;
@@ -540,7 +539,7 @@
       attribute vec3 aDir;
       attribute vec4 aInfo; // r, g, b, size
       uniform vec3 uFwd, uRight, uUp;
-      uniform float uAspect, uZoom;
+      uniform float uScaleX, uScaleY, uZoom;
       varying vec3 vCol;
       varying float vAlpha;
       void main() {
@@ -549,8 +548,8 @@
         float dotR = dot(aDir, uRight);
         float dotU = dot(aDir, uUp);
         float k = 1.0 / (1.0 + dotF);
-        float sx = (dotR * k * 1.35 * uZoom) / uAspect;
-        float sy = dotU * k * 1.35 * uZoom;
+        float sx = dotR * k * uScaleX;
+        float sy = dotU * k * uScaleY;
         gl_Position = vec4(sx, sy, 0.0, 1.0);
         gl_PointSize = aInfo.w * (0.85 + 0.25 * uZoom);
         vCol = aInfo.rgb;
@@ -606,15 +605,16 @@
       skyFwd: gl.getUniformLocation(glState.skyProg, 'uFwd'),
       skyRight: gl.getUniformLocation(glState.skyProg, 'uRight'),
       skyUp: gl.getUniformLocation(glState.skyProg, 'uUp'),
-      skyAspect: gl.getUniformLocation(glState.skyProg, 'uAspect'),
-      skyZoom: gl.getUniformLocation(glState.skyProg, 'uZoom'),
+      skyScaleX: gl.getUniformLocation(glState.skyProg, 'uScaleX'),
+      skyScaleY: gl.getUniformLocation(glState.skyProg, 'uScaleY'),
       skyNight: gl.getUniformLocation(glState.skyProg, 'uNight'),
       starDir: gl.getAttribLocation(glState.starProg, 'aDir'),
       starInfo: gl.getAttribLocation(glState.starProg, 'aInfo'),
       starFwd: gl.getUniformLocation(glState.starProg, 'uFwd'),
       starRight: gl.getUniformLocation(glState.starProg, 'uRight'),
       starUp: gl.getUniformLocation(glState.starProg, 'uUp'),
-      starAspect: gl.getUniformLocation(glState.starProg, 'uAspect'),
+      starScaleX: gl.getUniformLocation(glState.starProg, 'uScaleX'),
+      starScaleY: gl.getUniformLocation(glState.starProg, 'uScaleY'),
       starZoom: gl.getUniformLocation(glState.starProg, 'uZoom')
     };
     glState.gl = gl;
@@ -631,7 +631,9 @@
       glCanvas.height = ph;
     }
     gl.viewport(0, 0, pw, ph);
-    const aspect = w / Math.max(1, h);
+    const baseScale = Math.min(w, h) * 1.35 * state.zoom;
+    const scaleX = baseScale / Math.max(1, w * 0.5);
+    const scaleY = baseScale / Math.max(1, h * 0.5);
     const { f, r, u } = activeCamBasis;
     const L = glState.loc;
 
@@ -644,8 +646,8 @@
     gl.uniform3fv(L.skyFwd, f);
     gl.uniform3fv(L.skyRight, r);
     gl.uniform3fv(L.skyUp, u);
-    gl.uniform1f(L.skyAspect, aspect);
-    gl.uniform1f(L.skyZoom, state.zoom);
+    gl.uniform1f(L.skyScaleX, scaleX);
+    gl.uniform1f(L.skyScaleY, scaleY);
     gl.uniform1f(L.skyNight, state.nightMode ? 1.0 : 0.0);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
 
@@ -661,7 +663,8 @@
     gl.uniform3fv(L.starFwd, f);
     gl.uniform3fv(L.starRight, r);
     gl.uniform3fv(L.starUp, u);
-    gl.uniform1f(L.starAspect, aspect);
+    gl.uniform1f(L.starScaleX, scaleX);
+    gl.uniform1f(L.starScaleY, scaleY);
     gl.uniform1f(L.starZoom, state.zoom);
     gl.drawArrays(gl.POINTS, 0, glState.starCount);
     return true;
@@ -734,8 +737,9 @@
       return { pKey, meta: PLANET_META[pKey], az: hz.az, alt: hz.alt, moonPhaseRad };
     });
     const pillars = buildPersonalPillarStars(prof, skyDate);
+    const prefs = global.NescBridge?.getAppPrefs?.() || {};
 
-    astroCache = { ts: now, key, data: { skyDate, dDays, ecliptic, stars, deepSky, planets, pillars } };
+    astroCache = { ts: now, key, data: { skyDate, dDays, ecliptic, stars, deepSky, planets, pillars, prefs } };
     return astroCache.data;
   }
 
@@ -748,7 +752,7 @@
     const glCanvas = document.getElementById('starMapGlCanvas');
     if (!canvas) return;
     const rect = canvas.getBoundingClientRect();
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const dpr = Math.min(1.5, window.devicePixelRatio || 1);
     const w = Math.max(280, Math.round(rect.width));
     const h = Math.max(300, Math.round(rect.height));
     cachedCanvasW = w;
@@ -765,6 +769,9 @@
       glCanvas.height = ph;
     }
   }
+
+  let lastHudText = '';
+  let lastNeedleDeg = null;
 
   function drawSky() {
     const canvas = document.getElementById('starMapCanvas');
@@ -795,8 +802,12 @@
     }
     activeCamBasis = buildCameraBasis(state.viewAz, state.viewAlt);
 
-    const needle = document.getElementById('starMapCompassNeedle');
-    if (needle) needle.setAttribute('transform', `rotate(${-state.viewAz} 18 18)`);
+    const needleDeg = Math.round(-state.viewAz);
+    if (needleDeg !== lastNeedleDeg) {
+      lastNeedleDeg = needleDeg;
+      const needle = document.getElementById('starMapCompassNeedle');
+      if (needle) needle.setAttribute('transform', `rotate(${needleDeg} 18 18)`);
+    }
 
     const usedWebGl = glCanvas ? renderWebGLSky(glCanvas, w, h, dpr) : false;
     if (usedWebGl) {
@@ -809,7 +820,7 @@
     const astro = getCachedAstroPositions();
     const skyDate = astro.skyDate;
     const dDays = astro.dDays;
-    const prefs = global.NescBridge?.getAppPrefs?.() || {};
+    const prefs = astro.prefs;
     const showLabels = prefs.starMapLabels !== false;
     const showPillars = prefs.starMapPillars !== false;
 
@@ -893,14 +904,14 @@
 
       ctx.strokeStyle = state.nightMode ? 'rgba(255, 140, 140, 0.34)' : 'rgba(200, 222, 255, 0.36)';
       ctx.lineWidth = 1.05;
+      ctx.beginPath();
       CONSTELLATION_LINES.forEach(([a, b]) => {
         if (starMap[a] && starMap[b]) {
-          ctx.beginPath();
           ctx.moveTo(starMap[a].x, starMap[a].y);
           ctx.lineTo(starMap[b].x, starMap[b].y);
-          ctx.stroke();
         }
       });
+      ctx.stroke();
 
       if (showLabels) {
         ctx.font = '600 10.5px system-ui, sans-serif';
@@ -1134,7 +1145,11 @@
     if (hudEl) {
       const hh = String(skyDate.getHours()).padStart(2, '0');
       const mm = String(skyDate.getMinutes()).padStart(2, '0');
-      hudEl.textContent = `AZ ${Math.round(state.viewAz)}° • ALT ${Math.round(state.viewAlt)}° • ${state.zoom.toFixed(1)}× • ${hh}:${mm}`;
+      const nextHud = `AZ ${Math.round(state.viewAz)}° • ALT ${Math.round(state.viewAlt)}° • ${state.zoom.toFixed(1)}× • ${hh}:${mm}`;
+      if (nextHud !== lastHudText) {
+        lastHudText = nextHud;
+        hudEl.textContent = nextHud;
+      }
     }
 
     state.renderedItems = hitItems;
@@ -1163,7 +1178,7 @@
         Math.abs(state.velAz) > 0.01 ||
         Math.abs(state.velAlt) > 0.01 ||
         Math.abs(state.targetZoom - state.zoom) > 0.002;
-      if (isMoving || (nowTs - lastIdleDrawTs) > 250) {
+      if (isMoving || (nowTs - lastIdleDrawTs) > 1000) {
         lastIdleDrawTs = nowTs;
         drawSky();
       }
@@ -1214,9 +1229,19 @@
     });
   }
 
+  let hasAbsoluteOrientation = false;
+  let gyroNeedsSnap = false;
+
   // Matrice di rotazione 3D W3C (zero gimbal lock puntando in alto)
   function handleOrientation(ev) {
     if (!state.gyroActive) return;
+    const isAbsEvent = ev.type === 'deviceorientationabsolute' || ev.absolute === true || ev.webkitCompassHeading != null;
+    if (isAbsEvent) {
+      hasAbsoluteOrientation = true;
+    } else if (hasAbsoluteOrientation) {
+      // Ignora eventi relativi su Android Chrome quando è attivo il sensore assoluto (Nord reale)
+      return;
+    }
     if (typeof ev.alpha !== 'number' || typeof ev.beta !== 'number' || typeof ev.gamma !== 'number') return;
 
     const a = (ev.webkitCompassHeading != null ? (360 - ev.webkitCompassHeading) : ev.alpha) * RAD;
@@ -1227,20 +1252,28 @@
     const cB = Math.cos(b), sB = Math.sin(b);
     const cG = Math.cos(g), sG = Math.sin(g);
 
-    // Vettore fotocamera posteriore [0, 0, -1] nel sistema mondo [Est, Nord, Zenit]
-    const vx = -(-cA * sG - sA * sB * cG);
-    const vy = -(-sA * sG + cA * sB * cG);
-    const vz = -(cB * cG);
+    // Vettore fotocamera posteriore [0, 0, -1] nel sistema mondo W3C [Est, Nord, Zenit]
+    const vx = -cA * sG - sA * sB * cG;
+    const vy = -sA * sG + cA * sB * cG;
+    const vz = -cB * cG;
 
-    const az = normDeg(Math.atan2(vx, vy) * DEG);
+    const screenAngle = Number(window.screen?.orientation?.angle ?? window.orientation ?? 0) || 0;
+    const az = normDeg(Math.atan2(vx, vy) * DEG + screenAngle);
     const alt = Math.max(-12, Math.min(88, Math.asin(Math.max(-1, Math.min(1, vz))) * DEG));
     state.targetAz = az;
     state.targetAlt = alt;
+    if (gyroNeedsSnap) {
+      gyroNeedsSnap = false;
+      state.viewAz = normDeg(az + state.compassOffset);
+      state.viewAlt = alt;
+    }
   }
 
   async function toggleGyro(btn) {
     if (state.gyroActive) {
       state.gyroActive = false;
+      hasAbsoluteOrientation = false;
+      gyroNeedsSnap = false;
       window.removeEventListener('deviceorientationabsolute', handleOrientation, true);
       window.removeEventListener('deviceorientation', handleOrientation, true);
       if (btn) btn.classList.remove('is-active');
@@ -1253,6 +1286,8 @@
         if (res !== 'granted') return;
       }
     } catch (_) {}
+    hasAbsoluteOrientation = false;
+    gyroNeedsSnap = true;
     state.gyroActive = true;
     window.addEventListener('deviceorientationabsolute', handleOrientation, true);
     window.addEventListener('deviceorientation', handleOrientation, true);

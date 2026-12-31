@@ -7,8 +7,8 @@
 (function () {
   'use strict';
 
-  const APP_DISPLAY_VERSION = '1.137.08F';
-  const CACHE_VERSION = 'nesc-m3-v238';
+  const APP_DISPLAY_VERSION = '1.137.09F';
+  const CACHE_VERSION = 'nesc-m3-v239';
 
   function trackNescScreen(screenName) {
     try {
@@ -3372,6 +3372,11 @@
   }
 
   const NESC_OTA_CHANGELOG = [
+    {
+      ver: 'V 1.137.09F (Build 239)',
+      dt: '31/12/2026 • 15:42',
+      note: 'Mappa Stellare: fix Nord reale (deviceorientationabsolute + matrice W3C), allineamento WebGL/2D e ottimizzazione anti-lag.'
+    },
     {
       ver: 'V 1.137.08F (Build 238)',
       dt: '31/12/2026 • 15:30',
