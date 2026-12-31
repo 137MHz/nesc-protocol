@@ -338,7 +338,14 @@
 
   function updateLocationBadge() {
     const badge = document.getElementById('starMapLocBadge');
-    if (badge) badge.textContent = `${state.cityLabel}`;
+    if (!badge) return;
+    if (state.source === 'gps') {
+      const ns = state.lat >= 0 ? 'N' : 'S';
+      const ew = state.lon >= 0 ? 'E' : 'O';
+      badge.textContent = `📍 ${Math.abs(state.lat).toFixed(2)}°${ns} ${Math.abs(state.lon).toFixed(2)}°${ew}`;
+    } else {
+      badge.textContent = `${state.cityLabel}`;
+    }
   }
 
   function getActiveProfileSafe() {
@@ -1164,9 +1171,7 @@
       if (!pane || !pane.classList.contains('active') || pane.classList.contains('hidden')) {
         state.rafId = null;
         if (state.gyroActive) {
-          state.gyroActive = false;
-          window.removeEventListener('deviceorientationabsolute', handleOrientation, true);
-          window.removeEventListener('deviceorientation', handleOrientation, true);
+          stopGyroSensors();
           document.getElementById('btnStarMapGyro')?.classList.remove('is-active');
           document.getElementById('starMapOffsetWrap')?.classList.add('hidden');
         }
@@ -1231,15 +1236,31 @@
 
   let hasAbsoluteOrientation = false;
   let gyroNeedsSnap = false;
+  let absSensor = null;
+  let gyroModeLabel = '';
 
-  // Matrice di rotazione 3D W3C (zero gimbal lock puntando in alto)
+  function applyGyroTarget(az, alt, modeTag) {
+    state.targetAz = az;
+    state.targetAlt = alt;
+    if (gyroNeedsSnap) {
+      gyroNeedsSnap = false;
+      state.viewAz = normDeg(az + state.compassOffset);
+      state.viewAlt = alt;
+    }
+    if (modeTag && gyroModeLabel !== modeTag) {
+      gyroModeLabel = modeTag;
+      const btn = document.getElementById('btnStarMapGyro');
+      if (btn) btn.title = modeTag;
+    }
+  }
+
+  // Matrice di rotazione 3D W3C (fallback quando AbsoluteOrientationSensor non è disponibile)
   function handleOrientation(ev) {
-    if (!state.gyroActive) return;
+    if (!state.gyroActive || absSensor) return;
     const isAbsEvent = ev.type === 'deviceorientationabsolute' || ev.absolute === true || ev.webkitCompassHeading != null;
     if (isAbsEvent) {
       hasAbsoluteOrientation = true;
     } else if (hasAbsoluteOrientation) {
-      // Ignora eventi relativi su Android Chrome quando è attivo il sensore assoluto (Nord reale)
       return;
     }
     if (typeof ev.alpha !== 'number' || typeof ev.beta !== 'number' || typeof ev.gamma !== 'number') return;
@@ -1260,22 +1281,25 @@
     const screenAngle = Number(window.screen?.orientation?.angle ?? window.orientation ?? 0) || 0;
     const az = normDeg(Math.atan2(vx, vy) * DEG + screenAngle);
     const alt = Math.max(-12, Math.min(88, Math.asin(Math.max(-1, Math.min(1, vz))) * DEG));
-    state.targetAz = az;
-    state.targetAlt = alt;
-    if (gyroNeedsSnap) {
-      gyroNeedsSnap = false;
-      state.viewAz = normDeg(az + state.compassOffset);
-      state.viewAlt = alt;
+    applyGyroTarget(az, alt, isAbsEvent ? 'Nord Reale (Bussola)' : 'Giroscopio Relativo (calibra Nord)');
+  }
+
+  function stopGyroSensors() {
+    state.gyroActive = false;
+    hasAbsoluteOrientation = false;
+    gyroNeedsSnap = false;
+    gyroModeLabel = '';
+    if (absSensor) {
+      try { absSensor.stop(); } catch (_) {}
+      absSensor = null;
     }
+    window.removeEventListener('deviceorientationabsolute', handleOrientation, true);
+    window.removeEventListener('deviceorientation', handleOrientation, true);
   }
 
   async function toggleGyro(btn) {
     if (state.gyroActive) {
-      state.gyroActive = false;
-      hasAbsoluteOrientation = false;
-      gyroNeedsSnap = false;
-      window.removeEventListener('deviceorientationabsolute', handleOrientation, true);
-      window.removeEventListener('deviceorientation', handleOrientation, true);
+      stopGyroSensors();
       if (btn) btn.classList.remove('is-active');
       document.getElementById('starMapOffsetWrap')?.classList.add('hidden');
       return;
@@ -1283,43 +1307,127 @@
     try {
       if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
         const res = await DeviceOrientationEvent.requestPermission();
-        if (res !== 'granted') return;
-      }
-    } catch (_) {}
-    hasAbsoluteOrientation = false;
-    gyroNeedsSnap = true;
-    state.gyroActive = true;
-    window.addEventListener('deviceorientationabsolute', handleOrientation, true);
-    window.addEventListener('deviceorientation', handleOrientation, true);
-    if (btn) btn.classList.add('is-active');
-    document.getElementById('starMapOffsetWrap')?.classList.remove('hidden');
-  }
-
-  async function detectGpsLocation() {
-    const badge = document.getElementById('starMapLocBadge');
-    if (badge) badge.textContent = 'GPS...';
-    const capGeo = global.Capacitor?.Plugins?.Geolocation;
-    try {
-      if (capGeo && typeof capGeo.getCurrentPosition === 'function') {
-        if (typeof capGeo.requestPermissions === 'function') await capGeo.requestPermissions();
-        const pos = await capGeo.getCurrentPosition({ enableHighAccuracy: true, timeout: 9000 });
-        if (pos?.coords) {
-          saveLocation(pos.coords.latitude, pos.coords.longitude, 'GPS Live', 'gps');
+        if (res !== 'granted') {
+          global.NescBridge?.toast?.('Permesso sensori negato.', 'err');
           return;
         }
       }
-      if ('geolocation' in navigator) {
-        await new Promise((resolve, reject) => {
-          navigator.geolocation.getCurrentPosition(
-            (pos) => { saveLocation(pos.coords.latitude, pos.coords.longitude, 'GPS Live', 'gps'); resolve(); },
-            reject,
-            { enableHighAccuracy: true, timeout: 9000 }
-          );
-        });
-        return;
-      }
     } catch (_) {}
+
+    hasAbsoluteOrientation = false;
+    gyroNeedsSnap = true;
+    gyroModeLabel = '';
+    state.gyroActive = true;
+    if (btn) btn.classList.add('is-active');
+    document.getElementById('starMapOffsetWrap')?.classList.remove('hidden');
+
+    // 1. Prova AbsoluteOrientationSensor (quaternione 3D senza flip di Eulero)
+    if (typeof global.AbsoluteOrientationSensor === 'function') {
+      try {
+        const sensor = new global.AbsoluteOrientationSensor({ frequency: 30, referenceFrame: 'device' });
+        let sensorWorked = false;
+        sensor.addEventListener('reading', () => {
+          if (!state.gyroActive || !sensor.quaternion) return;
+          sensorWorked = true;
+          const [qx, qy, qz, qw] = sensor.quaternion;
+          const vx = -2 * (qx * qz + qw * qy);
+          const vy = -2 * (qy * qz - qw * qx);
+          const vz = 2 * (qx * qx + qy * qy) - 1;
+          const screenAngle = Number(window.screen?.orientation?.angle ?? window.orientation ?? 0) || 0;
+          const az = normDeg(Math.atan2(vx, vy) * DEG + screenAngle);
+          const alt = Math.max(-12, Math.min(88, Math.asin(Math.max(-1, Math.min(1, vz))) * DEG));
+          applyGyroTarget(az, alt, 'Nord Reale (Sensore 3D)');
+        });
+        sensor.addEventListener('error', () => {
+          if (absSensor === sensor) {
+            try { sensor.stop(); } catch (_) {}
+            absSensor = null;
+            window.addEventListener('deviceorientationabsolute', handleOrientation, true);
+            window.addEventListener('deviceorientation', handleOrientation, true);
+          }
+        });
+        sensor.start();
+        absSensor = sensor;
+        setTimeout(() => {
+          if (state.gyroActive && absSensor === sensor && !sensorWorked) {
+            try { sensor.stop(); } catch (_) {}
+            absSensor = null;
+            window.addEventListener('deviceorientationabsolute', handleOrientation, true);
+            window.addEventListener('deviceorientation', handleOrientation, true);
+          }
+        }, 1200);
+        global.NescBridge?.toast?.('Bussola 3D attiva (Nord Reale).', 'ok');
+        return;
+      } catch (_) {
+        absSensor = null;
+      }
+    }
+
+    window.addEventListener('deviceorientationabsolute', handleOrientation, true);
+    window.addEventListener('deviceorientation', handleOrientation, true);
+    setTimeout(() => {
+      if (state.gyroActive && !hasAbsoluteOrientation) {
+        global.NescBridge?.toast?.('Sensore magnetico non rilevato: usa il cursore Calibra Nord.', 'ok');
+      }
+    }, 1000);
+  }
+
+  async function detectGpsLocation(silent = false) {
+    const badge = document.getElementById('starMapLocBadge');
+    if (badge) badge.textContent = 'GPS...';
+    const capGeo = global.Capacitor?.Plugins?.Geolocation;
+    const applyCoords = (coords) => {
+      saveLocation(coords.latitude, coords.longitude, 'GPS Live', 'gps');
+      astroCache.ts = 0;
+      drawSky();
+      if (!silent) {
+        global.NescBridge?.toast?.(`GPS acquisito: ${coords.latitude.toFixed(3)}°, ${coords.longitude.toFixed(3)}°`, 'ok');
+      }
+    };
+
+    try {
+      if (capGeo && typeof capGeo.getCurrentPosition === 'function') {
+        if (typeof capGeo.requestPermissions === 'function') await capGeo.requestPermissions();
+        let pos = null;
+        try {
+          pos = await capGeo.getCurrentPosition({ enableHighAccuracy: true, timeout: 6000, maximumAge: 60000 });
+        } catch (_) {
+          pos = await capGeo.getCurrentPosition({ enableHighAccuracy: false, timeout: 8000, maximumAge: 300000 });
+        }
+        if (pos?.coords) {
+          applyCoords(pos.coords);
+          return true;
+        }
+      }
+      if ('geolocation' in navigator) {
+        const getNavPos = (highAcc, timeoutMs, maxAgeMs) => new Promise((resolve, reject) => {
+          navigator.geolocation.getCurrentPosition(resolve, reject, {
+            enableHighAccuracy: highAcc,
+            timeout: timeoutMs,
+            maximumAge: maxAgeMs
+          });
+        });
+        let pos = null;
+        try {
+          pos = await getNavPos(true, 6000, 60000);
+        } catch (_) {
+          pos = await getNavPos(false, 8000, 300000);
+        }
+        if (pos?.coords) {
+          applyCoords(pos.coords);
+          return true;
+        }
+      }
+    } catch (err) {
+      if (!silent) {
+        const msg = err?.code === 1
+          ? 'Permesso GPS negato: seleziona la città manualmente.'
+          : 'GPS non disponibile al chiuso: usa il selettore città.';
+        global.NescBridge?.toast?.(msg, 'err');
+      }
+    }
     updateLocationBadge();
+    return false;
   }
 
   function focusObjectByQuery(query) {
@@ -1461,6 +1569,9 @@
     }
     loadSavedLocation();
     updateLocationBadge();
+    if (state.source === 'preset') {
+      detectGpsLocation(true);
+    }
 
     const citySel = document.getElementById('starMapCitySelect');
     if (citySel) {
@@ -1525,7 +1636,7 @@
       drawSky();
     });
 
-    document.getElementById('btnStarMapGps')?.addEventListener('click', detectGpsLocation);
+    document.getElementById('btnStarMapGps')?.addEventListener('click', () => detectGpsLocation(false));
     document.getElementById('btnStarMapGyro')?.addEventListener('click', (e) => toggleGyro(e.currentTarget));
     document.getElementById('btnStarMapCenter')?.addEventListener('click', () => {
       state.viewAz = 180;

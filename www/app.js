@@ -7,8 +7,8 @@
 (function () {
   'use strict';
 
-  const APP_DISPLAY_VERSION = '1.137.09F';
-  const CACHE_VERSION = 'nesc-m3-v239';
+  const APP_DISPLAY_VERSION = '1.137.10F';
+  const CACHE_VERSION = 'nesc-m3-v240';
 
   function trackNescScreen(screenName) {
     try {
@@ -3372,6 +3372,11 @@
   }
 
   const NESC_OTA_CHANGELOG = [
+    {
+      ver: 'V 1.137.10F (Build 240)',
+      dt: '31/12/2026 • 15:54',
+      note: 'Mappa Stellare: GPS automatico con fallback rete e coordinate live, bussola 3D a quaternioni (AbsoluteOrientationSensor) senza flip di Eulero.'
+    },
     {
       ver: 'V 1.137.09F (Build 239)',
       dt: '31/12/2026 • 15:42',
