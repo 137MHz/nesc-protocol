@@ -1,4 +1,4 @@
-const CACHE_NAME = 'nesc-m3-v235';
+const CACHE_NAME = 'nesc-m3-v236';
 const ASSETS = [
   './',
   './index.html',
@@ -11,10 +11,10 @@ const ASSETS = [
   './core/launcher-icons.js?v=117',
   './core/ui-tiles.js?v=163',
   './views/registro.js?v=207',
-  './views/calendario.js?v=235',
+  './views/calendario.js?v=236',
   './views/tarocchi.js?v=207',
   './views/tavolo.js?v=202',
-  './views/impostazioni.js?v=235',
+  './views/impostazioni.js?v=236',
   './auth-sync.js?v=105',
   './lexicon.js?v=104',
   './engine.js?v=195',
@@ -30,8 +30,8 @@ const ASSETS = [
   './modules/nesc-plus.js?v=197',
   './modules/nesc-memory.js?v=154',
   './modules/audio-overview.js?v=207',
-  './modules/star-map.js?v=235',
-  './app.js?v=235',
+  './modules/star-map.js?v=236',
+  './app.js?v=236',
   './privacy.html',
   './manifest.json',
   './nerd-meta.json',
@@ -71,8 +71,11 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
+  const isDynamicAsset = ['document', 'script', 'style'].includes(event.request.destination) || reqUrl.pathname.endsWith('.json');
+  const fetchReq = isDynamicAsset ? new Request(event.request, { cache: 'no-cache' }) : event.request;
+
   event.respondWith(
-    fetch(event.request)
+    fetch(fetchReq)
       .then((networkRes) => {
         if (networkRes && networkRes.ok && (networkRes.type === 'basic' || networkRes.type === 'cors')) {
           const clone = networkRes.clone();

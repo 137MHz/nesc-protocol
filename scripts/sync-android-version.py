@@ -7,8 +7,8 @@ app_js = Path("www/app.js")
 app_text = app_js.read_text(encoding="utf-8") if app_js.exists() else ""
 m = re.search(r"CACHE_VERSION\s*=\s*'nesc-m3-v(\d+)'", app_text)
 mv = re.search(r"APP_DISPLAY_VERSION\s*=\s*'([^']+)'", app_text)
-VERSION_CODE = int(m.group(1)) if m else 235
-VERSION_NAME = mv.group(1) if mv else "1.137.07D"
+VERSION_CODE = int(m.group(1)) if m else 236
+VERSION_NAME = mv.group(1) if mv else "1.137.07E"
 
 gradle_path = Path("android/app/build.gradle")
 if not gradle_path.exists():

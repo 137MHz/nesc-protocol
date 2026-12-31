@@ -7,8 +7,8 @@
 (function () {
   'use strict';
 
-  const APP_DISPLAY_VERSION = '1.137.07D';
-  const CACHE_VERSION = 'nesc-m3-v235';
+  const APP_DISPLAY_VERSION = '1.137.07E';
+  const CACHE_VERSION = 'nesc-m3-v236';
 
   function trackNescScreen(screenName) {
     try {
@@ -216,7 +216,11 @@
     defaultReversed: false,
     autoResetBoards: true,
     defaultTacticDays: 21,
-    readingTone: 'balanced'
+    readingTone: 'balanced',
+    starMapMode: 'cross',
+    starMapLabels: true,
+    starMapPillars: true,
+    starMapNight: false
   };
   const chatConversationHistory = [];
 
@@ -355,6 +359,10 @@
     if ($('prefAutoResetBoards')) $('prefAutoResetBoards').checked = appPrefs.autoResetBoards !== false;
     if ($('prefDefaultTacticDays')) $('prefDefaultTacticDays').value = String(appPrefs.defaultTacticDays || 21);
     if ($('prefReadingTone')) $('prefReadingTone').value = appPrefs.readingTone || 'balanced';
+    if ($('prefStarMapMode')) $('prefStarMapMode').value = appPrefs.starMapMode || 'cross';
+    if ($('prefStarMapLabels')) $('prefStarMapLabels').checked = appPrefs.starMapLabels !== false;
+    if ($('prefStarMapPillars')) $('prefStarMapPillars').checked = appPrefs.starMapPillars !== false;
+    if ($('prefStarMapNight')) $('prefStarMapNight').checked = Boolean(appPrefs.starMapNight);
 
     if ($('chkAllowReversed') && appPrefs.defaultReversed !== undefined) {
       $('chkAllowReversed').checked = Boolean(appPrefs.defaultReversed);
@@ -3286,6 +3294,11 @@
 
   const NESC_OTA_CHANGELOG = [
     {
+      ver: 'V 1.137.07E (Build 236)',
+      dt: '31/12/2026 • 13:32',
+      note: 'Preferenze dedicate per Mappa Stellare, bottoni HUD non sovrapposti, fluidità fuori fullscreen, fix matrice plugin e revalidazione OTA.'
+    },
+    {
       ver: 'V 1.137.07D (Build 235)',
       dt: '31/12/2026 • 13:10',
       note: 'Mappa Stellare WebGL 3D a 360° su nero AMOLED, giroscopio 3D, satelliti di Giove e schede Gran Maestro.'
@@ -3294,11 +3307,6 @@
       ver: 'V 1.137.07C (Build 234)',
       dt: '31/12/2026 • 12:08',
       note: 'Fix lettura Pilastri e sincronizzazione città in Mappa Stellare.'
-    },
-    {
-      ver: 'V 1.137.06Y (Build 230)',
-      dt: '31/12/2026 • 11:50',
-      note: 'Mappa Stellare Personale in Tempo (GPS, Giroscopio Punta il Cielo, Costellazione 5 Pilastri) + GDPR.'
     }
   ];
 
@@ -3402,13 +3410,13 @@
     const plGrid = $('nerdPluginsGrid');
     if (plGrid) {
       const capPlugins = window.Capacitor?.Plugins || {};
-      const pluginNames = ['App', 'Preferences', 'Filesystem', 'LocalNotifications', 'Haptics', 'Share', 'TextToSpeech', 'NescLauncherIcon'];
+      const pluginNames = ['App', 'Geolocation', 'Preferences', 'Filesystem', 'LocalNotifications', 'Haptics', 'Share', 'TextToSpeech', 'NescLauncherIcon'];
       plGrid.innerHTML = pluginNames
         .map((name) => {
           const ok = Boolean(capPlugins[name]);
-          return `<div class="m3-surface-box" style="padding:0.45rem 0.6rem;display:flex;align-items:center;justify-content:space-between;gap:0.4rem;">
-            <span style="font-size:0.78rem;font-weight:600;">${escapeHtml(name)}</span>
-            <span style="font-size:0.72rem;font-weight:700;color:${ok ? '#39ff88' : 'var(--md-on-surface-variant)'};">${ok ? '● Attivo' : '○ Web'}</span>
+          return `<div class="m3-surface-box" style="padding:0.48rem 0.65rem;display:flex;align-items:center;justify-content:space-between;gap:0.45rem;margin-bottom:0;">
+            <span style="font-size:0.76rem;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(name)}</span>
+            <span style="font-size:0.72rem;font-weight:700;white-space:nowrap;flex-shrink:0;color:${ok ? '#39ff88' : 'var(--md-on-surface-variant)'};">${ok ? '● Attivo' : '○ Web'}</span>
           </div>`;
         })
         .join('');
@@ -3451,17 +3459,20 @@
           })
           .join('');
       }
-      const otaList = Array.isArray(meta.ota) && meta.ota.length ? meta.ota : NESC_OTA_CHANGELOG;
+      const otaList = NESC_OTA_CHANGELOG.map((item, idx) => {
+        const liveCommit = idx === 0 && Array.isArray(meta.ota) && meta.ota[0]?.ver ? ` • ${meta.ota[0].ver}` : '';
+        return { ...item, ver: `${item.ver}${liveCommit}` };
+      });
       if ($('nerdOtaChangelogList')) {
         $('nerdOtaChangelogList').innerHTML = otaList
           .map(
             (item, idx) =>
               `<div class="m3-surface-box" style="padding:0.65rem 0.75rem;border-left:3px solid ${idx === 0 ? 'var(--glitch-cyan,#00f0ff)' : 'rgba(255,255,255,0.2)'};">
-                <div style="display:flex;justify-content:space-between;gap:0.5rem;flex-wrap:wrap;margin-bottom:0.2rem;">
+                <div style="display:flex;justify-content:space-between;gap:0.5rem;flex-wrap:wrap;margin-bottom:0.25rem;">
                   <strong style="font-size:0.84rem;">${escapeHtml(item.ver)}</strong>
                   <span class="m3-badge-tonal" style="font-size:0.7rem;">${escapeHtml(item.dt)}</span>
                 </div>
-                <div class="m3-helper-text" style="margin:0;">${escapeHtml(item.note)}</div>
+                <div style="margin:0;font-size:0.82rem;line-height:1.4;color:var(--md-on-surface,#e2e8f0);opacity:0.9;">${escapeHtml(item.note)}</div>
               </div>`
           )
           .join('');
@@ -3492,7 +3503,7 @@
   }
 
   const SISTEMA_SEARCH_KEYWORDS = {
-    'sys-pref': 'preferenze glitch aptico vibrazione densita testo scala dimensione stese tavolo rovesciate orizzonte finestra promemoria notifica briefing voce tts ritmo timbro',
+    'sys-pref': 'preferenze glitch aptico vibrazione densita testo scala dimensione stese tavolo rovesciate orizzonte finestra promemoria notifica briefing voce tts ritmo timbro mappa stellare cielo costellazioni stelle notturna',
     'sys-temi': 'aspetto temi palette pixel cyberpunk chiari psychedelic glitch stile icona launcher',
     'sys-ai': 'motore ai chiave api gemini openai chatgpt claude groq openrouter cloud offline modelli',
     'sys-memoria': 'memoria locale ricordi fatti obiettivi preferenze on-device',
@@ -9168,6 +9179,22 @@
     $('prefReadingTone')?.addEventListener('change', (e) => {
       saveAppPrefs({ readingTone: e.target.value || 'balanced' });
       showToast('Stile risposta Nesc aggiornato.', 'ok');
+    });
+    $('prefStarMapMode')?.addEventListener('change', (e) => {
+      saveAppPrefs({ starMapMode: e.target.value || 'cross' });
+      showToast('Modalità Mappa Stellare aggiornata.', 'ok');
+    });
+    $('prefStarMapLabels')?.addEventListener('change', (e) => {
+      saveAppPrefs({ starMapLabels: Boolean(e.target.checked) });
+      showToast(e.target.checked ? 'Nomi stelle e costellazioni attivi.' : 'Etichette mappa nascoste.', 'ok');
+    });
+    $('prefStarMapPillars')?.addEventListener('change', (e) => {
+      saveAppPrefs({ starMapPillars: Boolean(e.target.checked) });
+      showToast(e.target.checked ? 'Costellazione 5 Pilastri attiva.' : 'Costellazione 5 Pilastri nascosta.', 'ok');
+    });
+    $('prefStarMapNight')?.addEventListener('change', (e) => {
+      saveAppPrefs({ starMapNight: Boolean(e.target.checked) });
+      showToast(e.target.checked ? 'Visione notturna mappa attiva di default.' : 'Visione notturna default disattivata.', 'ok');
     });
 
     $('sistemaQuickSearch')?.addEventListener('input', (e) => {

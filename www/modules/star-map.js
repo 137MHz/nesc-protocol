@@ -653,6 +653,33 @@
     return true;
   }
 
+  let cachedCanvasW = 340;
+  let cachedCanvasH = 440;
+  let cachedCanvasDpr = 1;
+
+  function syncCanvasSize() {
+    const canvas = document.getElementById('starMapCanvas');
+    const glCanvas = document.getElementById('starMapGlCanvas');
+    if (!canvas) return;
+    const rect = canvas.getBoundingClientRect();
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const w = Math.max(280, Math.round(rect.width));
+    const h = Math.max(300, Math.round(rect.height));
+    cachedCanvasW = w;
+    cachedCanvasH = h;
+    cachedCanvasDpr = dpr;
+    const pw = Math.round(w * dpr);
+    const ph = Math.round(h * dpr);
+    if (canvas.width !== pw || canvas.height !== ph) {
+      canvas.width = pw;
+      canvas.height = ph;
+    }
+    if (glCanvas && (glCanvas.width !== pw || glCanvas.height !== ph)) {
+      glCanvas.width = pw;
+      glCanvas.height = ph;
+    }
+  }
+
   function drawSky() {
     const canvas = document.getElementById('starMapCanvas');
     const glCanvas = document.getElementById('starMapGlCanvas');
@@ -660,14 +687,9 @@
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    const rect = canvas.getBoundingClientRect();
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
-    const w = Math.max(280, Math.round(rect.width));
-    const h = Math.max(300, Math.round(rect.height));
-    if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
-      canvas.width = Math.round(w * dpr);
-      canvas.height = Math.round(h * dpr);
-    }
+    const w = cachedCanvasW;
+    const h = cachedCanvasH;
+    const dpr = cachedCanvasDpr;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
     state.zoom += (state.targetZoom - state.zoom) * 0.22;
@@ -699,6 +721,9 @@
     }
 
     const prof = getActiveProfileSafe();
+    const prefs = global.NescBridge?.getAppPrefs?.() || {};
+    const showLabels = prefs.starMapLabels !== false;
+    const showPillars = prefs.starMapPillars !== false;
     let skyDate = new Date(Date.now() + state.hourOffset * 3600000);
     if (state.mode === 'natal' && prof?.birthDate) {
       const bd = new Date(`${prof.birthDate}T12:00:00Z`);
@@ -800,15 +825,17 @@
         }
       });
 
-      ctx.font = '600 10.5px system-ui, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillStyle = state.nightMode ? 'rgba(255, 170, 170, 0.58)' : 'rgba(226, 238, 255, 0.58)';
-      CONSTELLATION_LABELS.forEach(([title, anchor]) => {
-        const st = starMap[anchor];
-        if (st && st.x > 20 && st.x < w - 20 && st.y > 20 && st.y < h - 20) {
-          ctx.fillText(title, st.x, st.y + 18);
-        }
-      });
+      if (showLabels) {
+        ctx.font = '600 10.5px system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = state.nightMode ? 'rgba(255, 170, 170, 0.58)' : 'rgba(226, 238, 255, 0.58)';
+        CONSTELLATION_LABELS.forEach(([title, anchor]) => {
+          const st = starMap[anchor];
+          if (st && st.x > 20 && st.x < w - 20 && st.y > 20 && st.y < h - 20) {
+            ctx.fillText(title, st.x, st.y + 18);
+          }
+        });
+      }
 
       Object.entries(starMap).forEach(([id, s]) => {
         const r = Math.max(1.2, 3.2 - s.mag * 0.45);
@@ -834,7 +861,7 @@
         ctx.beginPath();
         ctx.arc(s.x, s.y, r, 0, Math.PI * 2);
         ctx.fill();
-        if (s.mag < 1.9 || state.zoom > 1.25) {
+        if (showLabels && (s.mag < 1.9 || state.zoom > 1.25)) {
           ctx.fillStyle = state.nightMode ? 'rgba(255, 195, 195, 0.85)' : 'rgba(226, 232, 240, 0.86)';
           ctx.font = '500 10px system-ui, sans-serif';
           ctx.fillText(s.name, s.x, s.y - r - 6);
@@ -998,7 +1025,7 @@
     }
 
     // 3. Costellazione dei 5 Pilastri
-    if ((state.filter === 'all' || state.filter === 'pillars') && state.mode !== 'today') {
+    if (showPillars && (state.filter === 'all' || state.filter === 'pillars') && state.mode !== 'today') {
       const pStars = buildPersonalPillarStars(prof, skyDate);
       const pts = pStars.map((p) => ({ p, pt: projectToScreen(p.az, p.alt, w, h) }));
 
@@ -1279,26 +1306,26 @@
         </div>
 
         <!-- Floating Compass Offset (solo quando Punta il Cielo attivo) -->
-        <div id="starMapOffsetWrap" class="hidden" style="position:absolute;bottom:56px;left:12px;right:12px;background:rgba(10,14,26,0.84);border-radius:10px;padding:5px 10px;display:flex;align-items:center;gap:8px;">
+        <div id="starMapOffsetWrap" class="hidden" style="position:absolute;bottom:86px;left:10px;right:10px;background:rgba(10,14,26,0.88);border-radius:10px;padding:5px 10px;display:flex;align-items:center;gap:8px;z-index:4;">
           <span style="font-size:0.72rem;white-space:nowrap;">Calibra Nord</span>
           <input type="range" id="starMapCompassOffset" min="-180" max="180" step="1" value="0" style="flex:1;" />
         </div>
 
-        <!-- HUD Bottom Left: Filtri compatti -->
-        <div style="position:absolute;bottom:10px;left:10px;display:flex;gap:4px;flex-wrap:wrap;max-width:60%;pointer-events:auto;">
-          <button type="button" class="nesc-filter-pill active" data-starmap-filter="all" style="font-size:0.7rem;padding:4px 8px;">Tutto</button>
-          <button type="button" class="nesc-filter-pill" data-starmap-filter="pillars" style="font-size:0.7rem;padding:4px 8px;">Numeri</button>
-          <button type="button" class="nesc-filter-pill" data-starmap-filter="planets" style="font-size:0.7rem;padding:4px 8px;">Pianeti</button>
-          <button type="button" class="nesc-filter-pill" data-starmap-filter="zodiac" style="font-size:0.7rem;padding:4px 8px;">Stelle</button>
-        </div>
-
-        <!-- HUD Bottom Right: Azioni rotonde -->
-        <div style="position:absolute;bottom:10px;right:10px;display:flex;gap:5px;pointer-events:auto;">
-          <button type="button" id="btnStarMapSearch" class="m3-icon-btn" title="Trova in cielo" style="width:34px;height:34px;background:rgba(8,12,24,0.8);">🔍</button>
-          <button type="button" id="btnStarMapNight" class="m3-icon-btn" title="Visione notturna" style="width:34px;height:34px;background:rgba(8,12,24,0.8);">🔴</button>
-          <button type="button" id="btnStarMapGps" class="m3-icon-btn" title="GPS" style="width:34px;height:34px;background:rgba(8,12,24,0.8);">📍</button>
-          <button type="button" id="btnStarMapCenter" class="m3-icon-btn" title="Centra" style="width:34px;height:34px;background:rgba(8,12,24,0.8);">⌖</button>
-          <button type="button" id="btnStarMapGyro" class="m3-btn m3-btn-filled m3-btn-sm" title="Punta il Cielo" style="min-height:34px;padding:0 10px;border-radius:17px;">🧭</button>
+        <!-- HUD Bottom: 2 righe pulite senza sovrapposizioni -->
+        <div style="position:absolute;bottom:8px;left:8px;right:8px;display:flex;flex-direction:column;gap:6px;pointer-events:auto;z-index:3;">
+          <div style="display:flex;gap:5px;flex-wrap:wrap;justify-content:center;">
+            <button type="button" class="nesc-filter-pill active" data-starmap-filter="all" style="font-size:0.7rem;padding:4px 9px;">Tutto</button>
+            <button type="button" class="nesc-filter-pill" data-starmap-filter="pillars" style="font-size:0.7rem;padding:4px 9px;">Numeri</button>
+            <button type="button" class="nesc-filter-pill" data-starmap-filter="planets" style="font-size:0.7rem;padding:4px 9px;">Pianeti</button>
+            <button type="button" class="nesc-filter-pill" data-starmap-filter="zodiac" style="font-size:0.7rem;padding:4px 9px;">Stelle</button>
+          </div>
+          <div style="display:flex;gap:5px;justify-content:center;overflow-x:auto;padding-bottom:1px;">
+            <button type="button" id="btnStarMapSearch" class="m3-btn m3-btn-outlined m3-btn-sm" style="min-height:30px;padding:3px 9px;font-size:0.72rem;background:rgba(8,12,24,0.82);white-space:nowrap;">🔍 Cerca</button>
+            <button type="button" id="btnStarMapNight" class="m3-btn m3-btn-outlined m3-btn-sm" style="min-height:30px;padding:3px 9px;font-size:0.72rem;background:rgba(8,12,24,0.82);white-space:nowrap;">🔴 Notte</button>
+            <button type="button" id="btnStarMapGps" class="m3-btn m3-btn-outlined m3-btn-sm" style="min-height:30px;padding:3px 9px;font-size:0.72rem;background:rgba(8,12,24,0.82);white-space:nowrap;">📍 GPS</button>
+            <button type="button" id="btnStarMapCenter" class="m3-btn m3-btn-outlined m3-btn-sm" style="min-height:30px;padding:3px 9px;font-size:0.72rem;background:rgba(8,12,24,0.82);white-space:nowrap;">⌖ Centra</button>
+            <button type="button" id="btnStarMapGyro" class="m3-btn m3-btn-filled m3-btn-sm" style="min-height:30px;padding:3px 10px;font-size:0.72rem;white-space:nowrap;">🧭 Punta</button>
+          </div>
         </div>
       </div>
 
@@ -1310,11 +1337,21 @@
   function init() {
     ensurePane();
     if (state.inited) {
+      syncCanvasSize();
       drawSky();
       startLoop();
       return;
     }
     state.inited = true;
+    const prefs = global.NescBridge?.getAppPrefs?.() || {};
+    if (prefs.starMapMode) {
+      state.mode = prefs.starMapMode;
+      document.querySelectorAll('[data-starmap-mode]').forEach((b) => b.classList.toggle('is-active', b.dataset.starmapMode === state.mode));
+    }
+    if (prefs.starMapNight) {
+      state.nightMode = true;
+      document.getElementById('btnStarMapNight')?.classList.add('is-active');
+    }
     loadSavedLocation();
     updateLocationBadge();
 
@@ -1376,6 +1413,7 @@
         stage.style.borderRadius = '18px';
         if (btn) btn.textContent = '⛶';
       }
+      syncCanvasSize();
       drawSky();
     });
 
@@ -1409,6 +1447,12 @@
 
     const canvas = document.getElementById('starMapCanvas');
     if (canvas) {
+      if (typeof ResizeObserver !== 'undefined') {
+        new ResizeObserver(() => syncCanvasSize()).observe(canvas);
+      }
+      window.addEventListener('resize', syncCanvasSize);
+      canvas.addEventListener('touchstart', (e) => e.preventDefault(), { passive: false });
+      canvas.addEventListener('touchmove', (e) => e.preventDefault(), { passive: false });
       const pointers = new Map();
       let pinchStartDist = 0;
       let pinchStartZoom = 1.0;
@@ -1494,6 +1538,7 @@
     }
 
     showSelectedInfo(null);
+    syncCanvasSize();
     drawSky();
     startLoop();
   }
