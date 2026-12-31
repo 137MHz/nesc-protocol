@@ -7,8 +7,8 @@
 (function () {
   'use strict';
 
-  const APP_DISPLAY_VERSION = '1.137.18F';
-  const CACHE_VERSION = 'nesc-m3-v248';
+  const APP_DISPLAY_VERSION = '1.137.19F';
+  const CACHE_VERSION = 'nesc-m3-v249';
 
   function trackNescScreen(screenName) {
     try {
@@ -3372,6 +3372,11 @@
   }
 
   const NESC_OTA_CHANGELOG = [
+    {
+      ver: 'V 1.137.19F (Build 249)',
+      dt: '31/12/2026 • 21:47',
+      note: 'Mappa Stellare Personale 60fps: sprite cache per pianeti, DPR ottimizzato a 1.2, eliminato setLineDash nel render loop e cache astronomica a 10s.'
+    },
     {
       ver: 'V 1.137.18F (Build 248)',
       dt: '31/12/2026 • 21:33',

@@ -678,6 +678,7 @@
   }
 
   const starSpriteCache = { day: null, night: null };
+  const planetSpriteCache = {};
 
   function getStarSprite(isNight) {
     const key = isNight ? 'night' : 'day';
@@ -711,7 +712,7 @@
     const prof = getActiveProfileSafe();
     const key = `${state.mode}|${state.hourOffset}|${state.lat.toFixed(3)}|${state.lon.toFixed(3)}|${prof?.fullName || ''}|${prof?.birthDate || ''}`;
     const now = Date.now();
-    if (astroCache.data && astroCache.key === key && (now - astroCache.ts) < 2000) {
+    if (astroCache.data && astroCache.key === key && (now - astroCache.ts) < 10000) {
       return astroCache.data;
     }
     let skyDate = new Date(now + state.hourOffset * 3600000);
@@ -759,7 +760,7 @@
     const glCanvas = document.getElementById('starMapGlCanvas');
     if (!canvas) return;
     const rect = canvas.getBoundingClientRect();
-    const dpr = Math.min(1.5, window.devicePixelRatio || 1);
+    const dpr = Math.min(1.2, window.devicePixelRatio || 1);
     const w = Math.max(280, Math.round(rect.width));
     const h = Math.max(300, Math.round(rect.height));
     cachedCanvasW = w;
@@ -810,7 +811,7 @@
     activeCamBasis = buildCameraBasis(state.viewAz, state.viewAlt);
 
     const needleDeg = Math.round(-state.viewAz);
-    if (needleDeg !== lastNeedleDeg) {
+    if (Math.abs(needleDeg - lastNeedleDeg) >= 2) {
       lastNeedleDeg = needleDeg;
       const needle = document.getElementById('starMapCompassNeedle');
       if (needle) needle.setAttribute('transform', `rotate(${needleDeg} 18 18)`);
@@ -831,14 +832,13 @@
     const showLabels = prefs.starMapLabels !== false;
     const showPillars = prefs.starMapPillars !== false;
 
-    // Griglia orizzonte
-    ctx.strokeStyle = state.nightMode ? 'rgba(255, 80, 90, 0.14)' : 'rgba(0, 240, 255, 0.1)';
+    // Griglia orizzonte (senza setLineDash per prestazioni Canvas2D)
+    ctx.strokeStyle = state.nightMode ? 'rgba(255, 80, 90, 0.12)' : 'rgba(0, 240, 255, 0.09)';
     ctx.lineWidth = 1;
-    ctx.setLineDash([4, 5]);
     [0, 30, 60].forEach((altLine) => {
       ctx.beginPath();
       let started = false;
-      for (let a = 0; a <= 360; a += 10) {
+      for (let a = 0; a <= 360; a += 15) {
         const pt = projectToScreen(a, altLine, w, h);
         if (pt) {
           if (!started) { ctx.moveTo(pt.x, pt.y); started = true; }
@@ -847,7 +847,6 @@
       }
       ctx.stroke();
     });
-    ctx.setLineDash([]);
 
     // Punti cardinali
     ctx.font = '700 11px Roboto Mono, monospace';
@@ -861,9 +860,8 @@
     });
 
     // Eclittica dorata (posizioni in cache)
-    ctx.strokeStyle = state.nightMode ? 'rgba(255, 110, 90, 0.28)' : 'rgba(255, 200, 87, 0.32)';
-    ctx.lineWidth = 1.6;
-    ctx.setLineDash([10, 10]);
+    ctx.strokeStyle = state.nightMode ? 'rgba(255, 110, 90, 0.25)' : 'rgba(255, 200, 87, 0.26)';
+    ctx.lineWidth = 1.4;
     ctx.beginPath();
     let ecStart = false;
     astro.ecliptic.forEach((hz) => {
@@ -874,7 +872,6 @@
       } else ecStart = false;
     });
     ctx.stroke();
-    ctx.setLineDash([]);
 
     const hitItems = [];
 
@@ -933,7 +930,8 @@
       }
 
       const sprite = getStarSprite(state.nightMode);
-      Object.entries(starMap).forEach(([id, s]) => {
+      for (const id in starMap) {
+        const s = starMap[id];
         const r = Math.max(1.2, 3.2 - s.mag * 0.45);
         if (s.mag < 2.1) {
           const sz = s.mag < 0.6 ? 28 : 20;
@@ -943,13 +941,13 @@
         ctx.beginPath();
         ctx.arc(s.x, s.y, r, 0, Math.PI * 2);
         ctx.fill();
-        if (showLabels && (s.mag < 1.9 || state.zoom > 1.25)) {
+        if (showLabels && (s.mag < 1.5 || state.zoom > 1.3)) {
           ctx.fillStyle = state.nightMode ? 'rgba(255, 195, 195, 0.85)' : 'rgba(226, 232, 240, 0.86)';
           ctx.font = '500 10px system-ui, sans-serif';
           ctx.fillText(s.name, s.x, s.y - r - 6);
         }
         hitItems.push({ x: s.x, y: s.y, kind: 'star', id, name: s.name, con: s.con, az: s.az, alt: s.alt });
-      });
+      }
 
       // Deep Sky (M42, M45, M31)
       astro.deepSky.forEach((ds) => {
@@ -971,98 +969,115 @@
       });
     }
 
-    // 2. Pianeti, Sole, Luna & Satelliti di Giove
-    const drawPlanetBody = (px, py, pKey, moonPhaseRad) => {
+    // 2. Pianeti, Sole, Luna & Satelliti di Giove (con sprite pre-renderizzati in cache)
+    const getPlanetSprite = (pKey, moonPhaseRad) => {
+      const cacheKey = pKey === 'Moon' ? `Moon_${Math.round((moonPhaseRad || 2.1) * 8)}` : pKey;
+      if (planetSpriteCache[cacheKey]) return planetSpriteCache[cacheKey];
+      const sz = pKey === 'Sun' ? 52 : pKey === 'Saturn' ? 40 : 32;
+      const half = sz * 0.5;
+      const c = document.createElement('canvas');
+      c.width = sz;
+      c.height = sz;
+      const pctx = c.getContext('2d');
+      const cx = half, cy = half;
+      let hitR = 8;
+
       if (pKey === 'Sun') {
-        const cor = ctx.createRadialGradient(px, py, 3, px, py, 24);
+        const cor = pctx.createRadialGradient(cx, cy, 3, cx, cy, 24);
         cor.addColorStop(0, '#fffbe6');
         cor.addColorStop(0.32, '#ffd166');
         cor.addColorStop(0.65, 'rgba(255, 140, 0, 0.35)');
         cor.addColorStop(1, 'rgba(255, 120, 0, 0)');
-        ctx.fillStyle = cor;
-        ctx.beginPath(); ctx.arc(px, py, 24, 0, Math.PI * 2); ctx.fill();
-        const disk = ctx.createRadialGradient(px - 2, py - 2, 1, px, py, 9.5);
+        pctx.fillStyle = cor;
+        pctx.beginPath(); pctx.arc(cx, cy, 24, 0, Math.PI * 2); pctx.fill();
+        const disk = pctx.createRadialGradient(cx - 2, cy - 2, 1, cx, cy, 9.5);
         disk.addColorStop(0, '#ffffff'); disk.addColorStop(0.6, '#ffcf56'); disk.addColorStop(1, '#f97316');
-        ctx.fillStyle = disk;
-        ctx.beginPath(); ctx.arc(px, py, 9.5, 0, Math.PI * 2); ctx.fill();
-        return 12;
-      }
-      if (pKey === 'Moon') {
+        pctx.fillStyle = disk;
+        pctx.beginPath(); pctx.arc(cx, cy, 9.5, 0, Math.PI * 2); pctx.fill();
+        hitR = 12;
+      } else if (pKey === 'Moon') {
         const R = 9.5;
-        ctx.save();
-        ctx.beginPath(); ctx.arc(px, py, R, 0, Math.PI * 2); ctx.clip();
-        ctx.fillStyle = '#1b2234';
-        ctx.fillRect(px - R, py - R, R * 2, R * 2);
-        const litGrad = ctx.createRadialGradient(px - 3, py - 3, 1, px, py, R);
+        pctx.save();
+        pctx.beginPath(); pctx.arc(cx, cy, R, 0, Math.PI * 2); pctx.clip();
+        pctx.fillStyle = '#1b2234';
+        pctx.fillRect(cx - R, cy - R, R * 2, R * 2);
+        const litGrad = pctx.createRadialGradient(cx - 3, cy - 3, 1, cx, cy, R);
         litGrad.addColorStop(0, '#f8fafc'); litGrad.addColorStop(0.75, '#cbd5e1'); litGrad.addColorStop(1, '#64748b');
-        ctx.fillStyle = litGrad;
+        pctx.fillStyle = litGrad;
         const illum = 0.5 * (1 - Math.cos(moonPhaseRad || 2.1));
-        ctx.beginPath();
-        ctx.arc(px, py, R, -Math.PI / 2, Math.PI / 2, false);
-        ctx.ellipse(px, py, Math.abs(R * (2 * illum - 1)), R, 0, Math.PI / 2, -Math.PI / 2, illum > 0.5);
-        ctx.fill();
-        ctx.fillStyle = 'rgba(71, 85, 105, 0.35)';
-        ctx.beginPath(); ctx.arc(px - 2.5, py - 2, 2, 0, Math.PI * 2); ctx.fill();
-        ctx.beginPath(); ctx.arc(px + 3, py + 2.5, 1.5, 0, Math.PI * 2); ctx.fill();
-        ctx.restore();
-        ctx.strokeStyle = 'rgba(226, 232, 240, 0.45)'; ctx.lineWidth = 1;
-        ctx.beginPath(); ctx.arc(px, py, R, 0, Math.PI * 2); ctx.stroke();
-        return 12;
-      }
-      if (pKey === 'Saturn') {
+        pctx.beginPath();
+        pctx.arc(cx, cy, R, -Math.PI / 2, Math.PI / 2, false);
+        pctx.ellipse(cx, cy, Math.abs(R * (2 * illum - 1)), R, 0, Math.PI / 2, -Math.PI / 2, illum > 0.5);
+        pctx.fill();
+        pctx.fillStyle = 'rgba(71, 85, 105, 0.35)';
+        pctx.beginPath(); pctx.arc(cx - 2.5, cy - 2, 2, 0, Math.PI * 2); pctx.fill();
+        pctx.beginPath(); pctx.arc(cx + 3, cy + 2.5, 1.5, 0, Math.PI * 2); pctx.fill();
+        pctx.restore();
+        pctx.strokeStyle = 'rgba(226, 232, 240, 0.45)'; pctx.lineWidth = 1;
+        pctx.beginPath(); pctx.arc(cx, cy, R, 0, Math.PI * 2); pctx.stroke();
+        hitR = 12;
+      } else if (pKey === 'Saturn') {
         const R = 7.5;
-        ctx.save();
-        ctx.translate(px, py);
-        ctx.rotate(-0.34);
-        ctx.strokeStyle = 'rgba(226, 198, 138, 0.72)'; ctx.lineWidth = 2.6;
-        ctx.beginPath(); ctx.ellipse(0, 0, 16, 4.8, 0, Math.PI, Math.PI * 2); ctx.stroke();
-        const sg = ctx.createRadialGradient(-2.5, -2.5, 1, 0, 0, R);
+        pctx.save();
+        pctx.translate(cx, cy);
+        pctx.rotate(-0.34);
+        pctx.strokeStyle = 'rgba(226, 198, 138, 0.72)'; pctx.lineWidth = 2.6;
+        pctx.beginPath(); pctx.ellipse(0, 0, 16, 4.8, 0, Math.PI, Math.PI * 2); pctx.stroke();
+        const sg = pctx.createRadialGradient(-2.5, -2.5, 1, 0, 0, R);
         sg.addColorStop(0, '#fef3c7'); sg.addColorStop(0.65, '#d4a373'); sg.addColorStop(1, '#583101');
-        ctx.fillStyle = sg;
-        ctx.beginPath(); ctx.arc(0, 0, R, 0, Math.PI * 2); ctx.fill();
-        ctx.strokeStyle = 'rgba(245, 222, 179, 0.9)'; ctx.lineWidth = 2.6;
-        ctx.beginPath(); ctx.ellipse(0, 0, 16, 4.8, 0, 0, Math.PI); ctx.stroke();
-        ctx.restore();
-        return 11;
-      }
-      if (pKey === 'Jupiter') {
+        pctx.fillStyle = sg;
+        pctx.beginPath(); pctx.arc(0, 0, R, 0, Math.PI * 2); pctx.fill();
+        pctx.strokeStyle = 'rgba(245, 222, 179, 0.9)'; pctx.lineWidth = 2.6;
+        pctx.beginPath(); pctx.ellipse(0, 0, 16, 4.8, 0, 0, Math.PI); pctx.stroke();
+        pctx.restore();
+        hitR = 11;
+      } else if (pKey === 'Jupiter') {
         const R = 9;
-        ctx.save();
-        ctx.beginPath(); ctx.arc(px, py, R, 0, Math.PI * 2); ctx.clip();
-        const jg = ctx.createRadialGradient(px - 3, py - 3, 1, px, py, R);
+        pctx.save();
+        pctx.beginPath(); pctx.arc(cx, cy, R, 0, Math.PI * 2); pctx.clip();
+        const jg = pctx.createRadialGradient(cx - 3, cy - 3, 1, cx, cy, R);
         jg.addColorStop(0, '#fefae0'); jg.addColorStop(0.6, '#dda15e'); jg.addColorStop(1, '#5c3317');
-        ctx.fillStyle = jg; ctx.fillRect(px - R, py - R, R * 2, R * 2);
-        ctx.fillStyle = 'rgba(188, 108, 37, 0.55)';
-        ctx.fillRect(px - R, py - 3.5, R * 2, 2.2); ctx.fillRect(px - R, py + 1.5, R * 2, 2);
-        ctx.fillStyle = 'rgba(217, 72, 43, 0.85)';
-        ctx.beginPath(); ctx.ellipse(px + 2.5, py + 2.5, 2.3, 1.4, 0, 0, Math.PI * 2); ctx.fill();
-        ctx.restore();
-        return 11;
-      }
-      if (pKey === 'Mars') {
+        pctx.fillStyle = jg; pctx.fillRect(cx - R, cy - R, R * 2, R * 2);
+        pctx.fillStyle = 'rgba(188, 108, 37, 0.55)';
+        pctx.fillRect(cx - R, cy - 3.5, R * 2, 2.2); pctx.fillRect(cx - R, cy + 1.5, R * 2, 2);
+        pctx.fillStyle = 'rgba(217, 72, 43, 0.85)';
+        pctx.beginPath(); pctx.ellipse(cx + 2.5, cy + 2.5, 2.3, 1.4, 0, 0, Math.PI * 2); pctx.fill();
+        pctx.restore();
+        hitR = 11;
+      } else if (pKey === 'Mars') {
         const R = 6.8;
-        const mg = ctx.createRadialGradient(px - 2.2, py - 2.2, 1, px, py, R);
+        const mg = pctx.createRadialGradient(cx - 2.2, cy - 2.2, 1, cx, cy, R);
         mg.addColorStop(0, '#ff9e7d'); mg.addColorStop(0.55, '#dc4c2e'); mg.addColorStop(1, '#59160b');
-        ctx.fillStyle = mg; ctx.beginPath(); ctx.arc(px, py, R, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
-        ctx.beginPath(); ctx.arc(px, py - R + 1.6, 1.8, 0, Math.PI * 2); ctx.fill();
-        return 9;
-      }
-      if (pKey === 'Venus') {
+        pctx.fillStyle = mg; pctx.beginPath(); pctx.arc(cx, cy, R, 0, Math.PI * 2); pctx.fill();
+        pctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
+        pctx.beginPath(); pctx.arc(cx, cy - R + 1.6, 1.8, 0, Math.PI * 2); pctx.fill();
+        hitR = 9;
+      } else if (pKey === 'Venus') {
         const R = 7.4;
-        const halo = ctx.createRadialGradient(px, py, 2, px, py, 14);
+        const halo = pctx.createRadialGradient(cx, cy, 2, cx, cy, 14);
         halo.addColorStop(0, 'rgba(255, 240, 210, 0.45)'); halo.addColorStop(1, 'rgba(255, 240, 210, 0)');
-        ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(px, py, 14, 0, Math.PI * 2); ctx.fill();
-        const vg = ctx.createRadialGradient(px - 2.5, py - 2.5, 1, px, py, R);
+        pctx.fillStyle = halo; pctx.beginPath(); pctx.arc(cx, cy, 14, 0, Math.PI * 2); pctx.fill();
+        const vg = pctx.createRadialGradient(cx - 2.5, cy - 2.5, 1, cx, cy, R);
         vg.addColorStop(0, '#ffffff'); vg.addColorStop(0.6, '#fde68a'); vg.addColorStop(1, '#b45309');
-        ctx.fillStyle = vg; ctx.beginPath(); ctx.arc(px, py, R, 0, Math.PI * 2); ctx.fill();
-        return 10;
+        pctx.fillStyle = vg; pctx.beginPath(); pctx.arc(cx, cy, R, 0, Math.PI * 2); pctx.fill();
+        hitR = 10;
+      } else {
+        const R = 5.5;
+        const mcg = pctx.createRadialGradient(cx - 2, cy - 2, 0.8, cx, cy, R);
+        mcg.addColorStop(0, '#e2e8f0'); mcg.addColorStop(0.6, '#94a3b8'); mcg.addColorStop(1, '#334155');
+        pctx.fillStyle = mcg; pctx.beginPath(); pctx.arc(cx, cy, R, 0, Math.PI * 2); pctx.fill();
+        hitR = 8;
       }
-      const R = 5.5;
-      const mcg = ctx.createRadialGradient(px - 2, py - 2, 0.8, px, py, R);
-      mcg.addColorStop(0, '#e2e8f0'); mcg.addColorStop(0.6, '#94a3b8'); mcg.addColorStop(1, '#334155');
-      ctx.fillStyle = mcg; ctx.beginPath(); ctx.arc(px, py, R, 0, Math.PI * 2); ctx.fill();
-      return 8;
+
+      const entry = { canvas: c, half, hitR };
+      planetSpriteCache[cacheKey] = entry;
+      return entry;
+    };
+
+    const drawPlanetBody = (px, py, pKey, moonPhaseRad) => {
+      const sp = getPlanetSprite(pKey, moonPhaseRad);
+      ctx.drawImage(sp.canvas, px - sp.half, py - sp.half);
+      return sp.hitR;
     };
 
     if (state.filter === 'all' || state.filter === 'planets') {
