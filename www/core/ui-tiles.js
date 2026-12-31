@@ -15,11 +15,18 @@
     const circ = 2 * Math.PI * r;
     const offset = (circ * (1 - val / 100)).toFixed(1);
     const txt = label || `${Math.round(val)}%`;
+    const ang = ((val / 100) * 360 - 90) * (Math.PI / 180);
+    const dx = (52 + Math.cos(ang) * r).toFixed(1);
+    const dy = (52 + Math.sin(ang) * r).toFixed(1);
     return `<svg viewBox="0 0 104 104" aria-hidden="true">
-      <circle cx="52" cy="52" r="32" fill="none" stroke="rgba(255,255,255,0.05)" stroke-width="1" stroke-dasharray="3 3"/>
+      <g class="nesc-mini-orbit" style="transform-origin:52px 52px">
+        <circle cx="52" cy="52" r="32" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="1.2" stroke-dasharray="4 4"/>
+        <circle cx="52" cy="20" r="2.2" fill="${esc(color)}" fill-opacity="0.75"/>
+      </g>
       <circle cx="52" cy="52" r="${r}" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="8.5"/>
       <circle cx="52" cy="52" r="${r}" fill="none" stroke="${esc(color)}" stroke-width="8.5" stroke-linecap="round"
         stroke-dasharray="${circ.toFixed(1)}" stroke-dashoffset="${offset}" transform="rotate(-90 52 52)" class="nesc-mini-ring-arc"/>
+      <circle cx="${dx}" cy="${dy}" r="4.2" fill="${esc(color)}" class="nesc-mini-pulse"/>
       <text x="52" y="57" text-anchor="middle" fill="#eaf6ff" font-size="18.5" font-weight="800" font-family="Roboto Mono, monospace">${esc(txt)}</text>
     </svg>`;
   }
@@ -261,9 +268,8 @@
     </button>`;
   }
 
-  function renderDetailHeader(title, onBackId = 'btnNescV2Back') {
+  function renderDetailHeader(title) {
     return `<div class="nesc-v2-detail-bar">
-      <button type="button" class="nesc-v2-back-btn" id="${esc(onBackId)}">← Indietro</button>
       <div class="nesc-v2-detail-title">${esc(title)}</div>
     </div>`;
   }

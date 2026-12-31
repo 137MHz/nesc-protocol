@@ -1,4 +1,4 @@
-# N.E.S.C. // Protocollo Karmico, Tarocchi, Vera Sibilla & Oracolo (`V 1.137.07F` • Build `237`)
+# N.E.S.C. // Protocollo Karmico, Tarocchi, Vera Sibilla & Oracolo (`V 1.137.08F` • Build `238`)
 
 WebApp **UI v2** (GitHub Pages / PWA installabile) e pacchetto **Capacitor Android Offline** (APK & Play Store AAB) strutturati su **5 Pilastri Operativi** con tile telemetriche SVG animate:
 

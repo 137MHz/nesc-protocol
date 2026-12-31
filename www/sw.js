@@ -1,4 +1,4 @@
-const CACHE_NAME = 'nesc-m3-v237';
+const CACHE_NAME = 'nesc-m3-v238';
 const ASSETS = [
   './',
   './index.html',
@@ -14,7 +14,7 @@ const ASSETS = [
   './views/calendario.js?v=237',
   './views/tarocchi.js?v=207',
   './views/tavolo.js?v=202',
-  './views/impostazioni.js?v=237',
+  './views/impostazioni.js?v=238',
   './auth-sync.js?v=105',
   './lexicon.js?v=104',
   './engine.js?v=195',
@@ -24,14 +24,14 @@ const ASSETS = [
   './modules/arcana-pro.js?v=106',
   './modules/radar-triage.js?v=203',
   './modules/war-room.js?v=199',
-  './modules/sibilla-deck.js?v=132',
+  './modules/sibilla-deck.js?v=238',
   './modules/pitagorica-map.js?v=105',
   './modules/card-export.js?v=104',
   './modules/nesc-plus.js?v=197',
   './modules/nesc-memory.js?v=154',
   './modules/audio-overview.js?v=207',
   './modules/star-map.js?v=237',
-  './app.js?v=237',
+  './app.js?v=238',
   './privacy.html',
   './manifest.json',
   './nerd-meta.json',

@@ -772,6 +772,7 @@ ${proto.protocol}`;
         b.classList.toggle('is-active', b.getAttribute('data-sibilla-nav') === currentSibillaMode);
       });
       document.getElementById('sibillaMainTabs')?.classList.add('hidden');
+      global.NescBridge?.renderSibillaDetailBar?.(currentSibillaMode);
       menuTarocchi.querySelectorAll('.sub-pane').forEach((pane) => {
         const match = pane.id === 'sub-tar-sibilla';
         pane.classList.toggle('hidden', !match);
@@ -820,7 +821,7 @@ ${proto.protocol}`;
       const sibPane = document.getElementById('sub-tar-sibilla');
       activateSibillaSpreadPane(mode);
       global.NescBridge?.haptic?.(45);
-      global.NescBridge?.scrollToPane?.(sibPane);
+      window.scrollTo({ top: 0, behavior: 'auto' });
     });
 
     document.getElementById('btnToggleSibillaView')?.addEventListener('click', (e) => {
@@ -830,6 +831,7 @@ ${proto.protocol}`;
       renderSibillaRealTable();
     });
 
+    applySibillaPrefs(global.NescBridge?.getAppPrefs?.());
     buildSibillaBoardUi();
 
     document.getElementById('btnDrawSibilla')?.addEventListener('click', () => {
@@ -973,6 +975,21 @@ Dettagli / Sintomi concreti: ${notes || 'Nessuna nota aggiuntiva'}`,
     });
   }
 
+  function applySibillaPrefs(prefs) {
+    if (!prefs || typeof prefs !== 'object') return;
+    isSibillaRealView = prefs.defaultSpreadView !== 'list';
+    const toggleBtn = document.getElementById('btnToggleSibillaView');
+    if (toggleBtn) {
+      toggleBtn.textContent = isSibillaRealView ? '☰ Vista Lista Slot' : '⟁ Vista Tavolo Reale';
+    }
+    document.getElementById('sibillaBoardHost')?.classList.toggle('hidden', isSibillaRealView);
+    const chkRev = document.getElementById('chkSibillaReversed');
+    if (chkRev && prefs.defaultReversed !== undefined) {
+      chkRev.checked = Boolean(prefs.defaultReversed);
+    }
+    renderSibillaRealTable();
+  }
+
   global.NescSibillaAndOlistica = {
     init,
     activateSpread: activateSibillaSpreadPane,
@@ -980,6 +997,7 @@ Dettagli / Sintomi concreti: ${notes || 'Nessuna nota aggiuntiva'}`,
     renderSibillaGallery,
     renderBallisticChronometer,
     computeUniversalBallisticMetrics,
-    clearAllCardBoards
+    clearAllCardBoards,
+    applyPrefs: applySibillaPrefs
   };
 })(typeof window !== 'undefined' ? window : globalThis);

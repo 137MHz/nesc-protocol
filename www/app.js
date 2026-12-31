@@ -7,8 +7,8 @@
 (function () {
   'use strict';
 
-  const APP_DISPLAY_VERSION = '1.137.07F';
-  const CACHE_VERSION = 'nesc-m3-v237';
+  const APP_DISPLAY_VERSION = '1.137.08F';
+  const CACHE_VERSION = 'nesc-m3-v238';
 
   function trackNescScreen(screenName) {
     try {
@@ -205,13 +205,14 @@
   let isDayRealView = true;
   let isTacticRealView = true;
   let isQuickCutRealView = true;
-  let appPrefs = {
+  const DEFAULT_APP_PREFS = {
     glitchEnabled: true,
     glitchStyle: 'default',
     launcherIcon: 'default',
     uiDensity: 'standard',
     textScale: 1,
     hapticEnabled: true,
+    startMenu: 'registro',
     defaultSpreadView: 'table',
     defaultReversed: false,
     autoResetBoards: true,
@@ -222,6 +223,7 @@
     starMapPillars: true,
     starMapNight: false
   };
+  let appPrefs = { ...DEFAULT_APP_PREFS };
   const chatConversationHistory = [];
 
   function triggerHapticTap() {
@@ -354,6 +356,7 @@
       });
     }
     if ($('prefHapticEnabled')) $('prefHapticEnabled').closest('.nesc-setting-row')?.remove();
+    if ($('prefStartMenu')) $('prefStartMenu').value = appPrefs.startMenu || 'registro';
     if ($('prefDefaultSpreadView')) $('prefDefaultSpreadView').value = useTable ? 'table' : 'list';
     if ($('prefDefaultReversed')) $('prefDefaultReversed').checked = Boolean(appPrefs.defaultReversed);
     if ($('prefAutoResetBoards')) $('prefAutoResetBoards').checked = appPrefs.autoResetBoards !== false;
@@ -369,6 +372,7 @@
     }
     if ($('chkDayBallisticReversed')) $('chkDayBallisticReversed').checked = Boolean(appPrefs.defaultReversed);
     if ($('chkTacticReversed')) $('chkTacticReversed').checked = Boolean(appPrefs.defaultReversed);
+    window.NescSibillaAndOlistica?.applyPrefs?.(appPrefs);
   }
   let lastDayReading = null;
   let lastDayBallisticReading = null;
@@ -1418,9 +1422,20 @@
     }
 
     if ($('anno12SummaryBox')) {
-      const bestTxt = res.best.map((m) => `🟢 <strong>${m.name}</strong> (${m.score}% • ${escapeHtml(m.label)})`).join(' • ');
-      const worstTxt = res.worst.map((m) => `🔴 <strong>${m.name}</strong> (${m.score}% • ${escapeHtml(m.label)})`).join(' • ');
-      $('anno12SummaryBox').innerHTML = `<div class="m3-helper-text"><strong>Mesi migliori per spingere:</strong> ${bestTxt}<br/><strong>Mesi di difesa/cautela:</strong> ${worstTxt}</div>`;
+      const nowD = new Date();
+      const curM = nowD.getMonth() + 1;
+      const curMObj = res.months.find((m) => m.month === curM);
+      const podium = [...res.months].sort((a, b) => b.score - a.score).slice(0, 3);
+      const podiumTxt = podium.map((m, i) => `${i === 0 ? '🥇' : i === 1 ? '🥈' : '🥉'} <strong>${m.name}</strong> (${m.score}%)`).join(' · ');
+      const worstTxt = res.worst.map((m) => `🔴 <strong>${m.name}</strong> (${m.score}%)`).join(' · ');
+      const curTxt = curMObj ? `📍 <strong>Mese attuale (${curMObj.name}):</strong> ${curMObj.score}% — ${escapeHtml(curMObj.label)}` : '';
+      $('anno12SummaryBox').innerHTML = `
+        <div class="m3-helper-text" style="line-height:1.5;">
+          ${curTxt ? `${curTxt}<br/>` : ''}
+          <strong>Podio Top 3 Mesi:</strong> ${podiumTxt}<br/>
+          <strong>Mese di massima cautela:</strong> ${worstTxt}
+        </div>
+      `;
     }
 
     const listHost = $('anno12MonthsList');
@@ -1663,11 +1678,13 @@
         const isAct = p && pk.from === p.from && pk.to === p.to;
         const col = colors[idx % colors.length];
         const chItem = res.challenges?.[idx];
+        const chInfo = chItem && NescEngine.getMeaningForNumber ? NescEngine.getMeaningForNumber(chItem.value) : null;
         return `<div class="m3-surface-box" style="margin-bottom:0.45rem;${isAct ? `border-color:${col};box-shadow:0 0 12px ${col}26;` : ''}">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;flex-wrap:wrap;">
             <strong style="color:${col};font-size:0.9rem;">Picco ${idx + 1} (${pk.from}–${pk.to >= 100 ? '100+' : pk.to} anni)</strong>
             <span class="m3-badge-tonal" style="${isAct ? `color:${col};border-color:${col}66;` : ''}">${isAct ? 'ATTIVO ORA • ' : ''}N° ${pk.num.value}${chItem ? ` · Sfida ${chItem.value}` : ''}</span>
           </div>
+          ${chInfo?.risk || chInfo?.short ? `<div class="m3-helper-text" style="margin-top:0.25rem;font-size:0.78rem;">⚡ Sfida ${chItem.value}: ${escapeHtml(chInfo.risk || chInfo.short)}</div>` : ''}
         </div>`;
       }).join('');
 
@@ -1839,15 +1856,21 @@
         chartSvg: T.miniCards('3L', '#ff2bd6'),
         summaryHtml: `Verifica i <strong>numeri karmici attivi</strong> sulla data con stesa rapida a 3 Lame.`
       }),
-      T.renderTileCard({
-        overline: 'Ciclo Annuale',
-        title: 'Anno Personale',
-        badge: `AP ${todayCalc?.personalYear?.label || '—'}`,
-        accent: '#00f0ff',
-        data: { subtab: 'cal-anno' },
-        chartSvg: T.miniRing(Math.min(100, (Number(todayCalc?.personalYear?.single) || 5) * 11), '#00f0ff', String(todayCalc?.personalYear?.label || 'AP')),
-        summaryHtml: `Tema portante dell'<strong>Anno Personale</strong> corrente o di un anno futuro.`
-      }),
+      (() => {
+        const nowD = new Date();
+        const startY = new Date(nowD.getFullYear(), 0, 1);
+        const endY = new Date(nowD.getFullYear() + 1, 0, 1);
+        const yearPct = Math.max(1, Math.min(100, Math.round(((nowD - startY) / (endY - startY)) * 100)));
+        return T.renderTileCard({
+          overline: 'Ciclo Annuale',
+          title: 'Anno Personale',
+          badge: `AP ${todayCalc?.personalYear?.label || '—'} • ${yearPct}%`,
+          accent: '#00f0ff',
+          data: { subtab: 'cal-anno' },
+          chartSvg: T.miniRing(yearPct, '#00f0ff', String(todayCalc?.personalYear?.label || 'AP')),
+          summaryHtml: `<strong>${yearPct}% dell'anno</strong> trascorso · Tema portante dell'<strong>Anno Personale</strong>.`
+        });
+      })(),
       T.renderTileCard({
         overline: 'Onde Biologiche',
         title: 'Curva Bioritmi',
@@ -1992,6 +2015,24 @@
         summaryHtml: `Posizione attuale a <strong>${age} anni</strong> (Anno Personale <strong>${escapeHtml(apToday)}</strong>).`
       }),
       T.renderTileCard({
+        overline: 'Diagnostica & Griglie',
+        title: 'Mappa Pitagorica',
+        badge: 'Griglia 3×3',
+        accent: '#b8a4ff',
+        data: { subtab: 'reg-mappa-pitagorica' },
+        chartSvg: T.miniRadar(radarVals, '#b8a4ff'),
+        summaryHtml: `Frecce di forza, <strong>assi mancanti</strong> e vibrazione pitagorica della data.`
+      }),
+      T.renderTileCard({
+        overline: '6 Grafici SVG',
+        title: 'Telemetria & Grafici',
+        badge: 'Live SVG',
+        accent: '#00f0ff',
+        data: { subtab: 'reg-grafici' },
+        chartSvg: T.miniSparkline(cyclePts, '#00f0ff'),
+        summaryHtml: `Curve animate di <strong>precisione, picchi e bilanciamento</strong> energetico.`
+      }),
+      T.renderTileCard({
         overline: 'Sinastria & Compatibilità',
         title: 'Incrocio a Due',
         badge: lastSyn ? 'Ultimo Incrocio' : '2 Profili',
@@ -2024,8 +2065,10 @@
         <strong>${icon} ${escapeHtml(found.dateIt)}</strong> • ${currentProfile ? `Giorno Personale <strong>${escapeHtml(found.pdLabel)}</strong>` : `Giorno Universale <strong>${escapeHtml(found.guLabel)}</strong>`}<br/>
         ${escapeHtml(found.reason)}${doLine}${avoidLine}
       </div>
-      <div style="margin-top:0.5rem;">
-        <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm" id="btnSemaforoToOre" data-ore-iso="${escapeHtml(found.iso)}">🕒 Vedi Ore Planetarie di questo giorno</button>
+      <div class="bar-btns" style="margin-top:0.5rem;gap:0.45rem;flex-wrap:wrap;">
+        <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm" id="btnSemaforoToOre" data-ore-iso="${escapeHtml(found.iso)}">🕒 Ore Planetarie</button>
+        <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" data-subtab="tar-taglio">🃏 Taglio Secco</button>
+        <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" data-subtab="tav-pipeline">🧭 Tavolo 3 Livelli</button>
       </div>
     `;
     box.querySelector('#btnSemaforoToOre')?.addEventListener('click', (e) => {
@@ -2056,21 +2099,29 @@
       const refIso = res.days.some((d) => d.iso === todayStr) ? todayStr : res.days[0]?.iso;
       const nextGreen = res.days.find((d) => d.iso >= refIso && d.level === 'green');
       const nextRed = res.days.find((d) => d.iso >= refIso && d.level === 'red');
-      // Trova blocco 7 giorni con più verdi
-      let bestWeekStart = res.days[0];
-      let bestWeekGreens = -1;
-      for (let i = 0; i <= Math.max(0, res.days.length - 7); i++) {
-        const gCount = res.days.slice(i, i + 7).filter((x) => x.level === 'green').length;
-        if (gCount > bestWeekGreens) {
-          bestWeekGreens = gCount;
-          bestWeekStart = res.days[i];
+      // Trova miglior serie consecutiva di giorni verdi
+      let bestRunLen = 0, bestRunStart = null, bestRunEnd = null;
+      let curRunLen = 0, curRunStart = null;
+      res.days.forEach((d) => {
+        if (d.level === 'green') {
+          if (curRunLen === 0) curRunStart = d;
+          curRunLen += 1;
+          if (curRunLen > bestRunLen) {
+            bestRunLen = curRunLen;
+            bestRunStart = curRunStart;
+            bestRunEnd = d;
+          }
+        } else {
+          curRunLen = 0;
         }
-      }
-      const bestEnd = res.days[Math.min(res.days.length - 1, res.days.indexOf(bestWeekStart) + 6)];
+      });
       stripHost.innerHTML = `<div class="bar-btns" style="gap:0.4rem;flex-wrap:wrap;justify-content:center;">
         ${nextGreen ? `<button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" data-sem-jump="${nextGreen.iso}" style="border-color:rgba(57,255,136,0.45);color:#39ff88;">🟢 Prossimo Verde: ${escapeHtml(nextGreen.dateIt.slice(0, 5))}</button>` : ''}
         ${nextRed ? `<button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" data-sem-jump="${nextRed.iso}" style="border-color:rgba(255,59,92,0.45);color:#ff5c7c;">🔴 Prossimo Rosso: ${escapeHtml(nextRed.dateIt.slice(0, 5))}</button>` : ''}
-        ${bestWeekStart && bestEnd ? `<button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" data-sem-jump="${bestWeekStart.iso}">🏆 Top: ${escapeHtml(bestWeekStart.dateIt.slice(0, 5))}–${escapeHtml(bestEnd.dateIt.slice(0, 5))} (${bestWeekGreens}🟢)</button>` : ''}
+        ${bestRunLen >= 2 && bestRunStart && bestRunEnd ? `<button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" data-sem-jump="${bestRunStart.iso}">🔥 Serie ${bestRunLen}🟢: ${escapeHtml(bestRunStart.dateIt.slice(0, 5))}–${escapeHtml(bestRunEnd.dateIt.slice(0, 5))}</button>` : ''}
+      </div>
+      <div class="m3-helper-text" style="text-align:center;margin-top:0.35rem;font-size:0.78rem;">
+        🟢 ${res.greenCount} Verdi · 🟡 ${Math.max(0, res.days.length - res.greenCount - res.redCount)} Gialli · 🔴 ${res.redCount} Rossi — <em>Nei giorni Rossi evita firme impulsive e usa il tempo per revisione o pulizia.</em>
       </div>`;
       stripHost.querySelectorAll('[data-sem-jump]').forEach((b) => {
         b.addEventListener('click', () => {
@@ -2232,7 +2283,7 @@
       const centerTag = isToday && activeSlot.hour === nowHour ? 'ORA ATTUALE' : 'FASCIA SCELTA';
 
       dialHost.innerHTML = `
-        <div style="display:flex;flex-direction:column;align-items:center;gap:0.35rem;">
+        <div style="display:flex;flex-direction:column;align-items:center;gap:0.35rem;width:100%;">
           <svg viewBox="0 0 240 240" width="236" height="236" style="max-width:100%;user-select:none;" aria-label="Quadrante 24 ore planetarie">
             ${slicesSvg}
             ${markers}
@@ -2282,11 +2333,13 @@
           </div>
         `;
       }
+      const nextUseful = res.hours.find((h) => h.hour > nowHour && matchesGoal(h)) || res.hours.find((h) => matchesGoal(h));
       $('oreCurrentSlotBox').innerHTML = `
         <div class="m3-helper-text">
           ⏱️ <strong>${escapeHtml(c.label)} • ${c.planet.icon} ${escapeHtml(c.planet.name)}</strong>${gpTxt}<br/>
           ✅ ${escapeHtml(c.planet.role)}<br/>
           ⛔ ${escapeHtml(c.planet.avoid)}
+          ${nextUseful && isToday ? `<br/>🌟 <strong>Prossima Ora utile (${escapeHtml(goalDef.label)}):</strong> ${escapeHtml(nextUseful.label)} (${nextUseful.planet.icon} ${escapeHtml(nextUseful.planet.name)})` : ''}
         </div>
         ${countdownHtml}
       `;
@@ -2396,10 +2449,36 @@
     }
 
     if ($('bioSummaryBox')) {
+      const bioState = (v) => {
+        if (Math.abs(v) <= 12) return { lbl: '⚡ Critico', col: '#ff3b5c' };
+        if (v >= 65) return { lbl: '🔥 Picco', col: '#39ff88' };
+        if (v > 0) return { lbl: '📈 In salita', col: '#00f0ff' };
+        return { lbl: '🔋 Recupero', col: '#ffc857' };
+      };
+      const cardsData = [
+        ['Fisico', res.today.phys, '#00f0ff'],
+        ['Emotivo', res.today.emot, '#ff2bd6'],
+        ['Mentale', res.today.ment, '#ffc857']
+      ];
+      const liveCardsHtml = `<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0.5rem;margin-bottom:0.7rem;">
+        ${cardsData.map(([name, val, col]) => {
+          const st = bioState(val);
+          return `<div class="m3-surface-box" style="padding:0.55rem 0.6rem;text-align:center;border-top:2px solid ${col};">
+            <div class="m3-overline" style="font-size:0.62rem;">${name}</div>
+            <div style="font-size:1.15rem;font-weight:800;color:${col};margin:0.15rem 0;">${val}%</div>
+            <div style="font-size:0.7rem;font-weight:700;color:${st.col};">${st.lbl}</div>
+          </div>`;
+        }).join('')}
+      </div>`;
+
+      const nextCrit = res.criticalDays[0];
+      const critAdvice = nextCrit
+        ? `Prossimo giorno critico il <strong>${escapeHtml(nextCrit.dateIt)}</strong> (${escapeHtml(nextCrit.critList.join(', '))}): evita sforzi estremi o scelte impulsive in quella data.`
+        : 'Nessun attraversamento critico vicino: finestra stabile per spingere.';
       const critTxt = res.criticalDays.length
         ? res.criticalDays.slice(0, 5).map((c) => `• <strong>${escapeHtml(c.dateIt)}</strong> (GP ${escapeHtml(c.pd)}): incrocio zero su ${escapeHtml(c.critList.join(', '))}`).join('<br/>')
         : 'Nessun giorno critico nell’intervallo selezionato.';
-      $('bioSummaryBox').innerHTML = `<div class="m3-helper-text"><strong>⚠️ Giorni Critici nei prossimi ${res.daysCount} giorni:</strong><br/>${critTxt}</div>`;
+      $('bioSummaryBox').innerHTML = `${liveCardsHtml}<div class="m3-helper-text" style="margin-bottom:0.45rem;">💡 ${critAdvice}</div><div class="m3-helper-text"><strong>⚠️ Giorni Critici nei prossimi ${res.daysCount} giorni:</strong><br/>${critTxt}</div>`;
     }
   }
 
@@ -3294,6 +3373,11 @@
 
   const NESC_OTA_CHANGELOG = [
     {
+      ver: 'V 1.137.08F (Build 238)',
+      dt: '31/12/2026 • 15:30',
+      note: 'Navigazione cross-menu tra i 5 pilastri, tile complete in Identità con Incrocio a Due in fondo, sub-pillole Vera Sibilla, Schermata di Avvio e Ripristina Preferenze.'
+    },
+    {
       ver: 'V 1.137.07F (Build 237)',
       dt: '31/12/2026 • 13:40',
       note: 'Zoom iniziale Mappa Stellare a grandangolo fluido (0.65×) con pinch-to-zoom diretto sul cielo.'
@@ -3702,6 +3786,24 @@
     }
   }
 
+  function renderSibillaDetailBar(mode) {
+    const barHost = $('lameDetailBarHost');
+    if (!barHost || !window.NescTiles) return;
+    const SIB_TITLES = {
+      piramide10: 'Vera Sibilla • Piramide 10',
+      piramide15: 'Vera Sibilla • Piramide 15',
+      quadrato9: 'Vera Sibilla • Quadrato 3×3'
+    };
+    const sibPills = [['piramide10', 'Piramide 10'], ['piramide15', 'Piramide 15'], ['quadrato9', 'Quadrato 3×3']];
+    const sibPillsHtml = `<div class="nesc-v2-subpills">${sibPills.map(([k, lbl]) => `<button type="button" class="nesc-v2-subpill ${k === mode ? 'is-active' : ''}" data-sibilla-tile="${k}">${lbl}</button>`).join('')}<button type="button" class="nesc-v2-subpill" data-subtab="tar-sibilla-galleria">Archivio 52</button></div>`;
+    barHost.innerHTML = window.NescTiles.renderDetailHeader(SIB_TITLES[mode] || 'Vera Sibilla Italiana', 'btnLameDetailBack') + sibPillsHtml;
+    $('btnLameDetailBack')?.addEventListener('click', () => {
+      setLameDeckMode('sibilla');
+      try { resetCardBoardsOnNavigation(''); } catch (_) {}
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    });
+  }
+
 
   function normalizeCardMatchText(str) {
     return String(str || '')
@@ -3871,31 +3973,6 @@
 
   function switchSubTab(menuEl, subTabKey, scrollToPane = false) {
     if (!menuEl || !subTabKey) return;
-    const currentPane = menuEl.querySelector(`.sub-pane#sub-${subTabKey}`);
-    const isAlreadyActive =
-      scrollToPane &&
-      subTabKey !== 'reg-pilastri' &&
-      currentPane &&
-      currentPane.classList.contains('active') &&
-      !currentPane.classList.contains('hidden');
-
-    if (isAlreadyActive) {
-      try { resetCardBoardsOnNavigation(''); } catch (e) { console.error('resetCardBoards warning:', e); }
-      menuEl.querySelectorAll('.m3-seg-btn[data-subtab], .m3-seg-btn[data-sibilla-nav]').forEach((btn) => {
-        btn.classList.remove('active');
-      });
-      if (subTabKey === 'cal-cielo') {
-      window.NescStarMap?.ensurePane?.();
-    }
-    menuEl.querySelectorAll('.sub-pane').forEach((pane) => {
-        pane.classList.add('hidden');
-        pane.classList.remove('active');
-      });
-      const clickedTile = menuEl.querySelector(`.m3-seg-btn[data-subtab="${subTabKey}"]`);
-      if (clickedTile) triggerGlitchBurst(clickedTile);
-      triggerHapticTap(24);
-      return;
-    }
 
     try { resetCardBoardsOnNavigation(subTabKey); } catch (e) { console.error('resetCardBoards warning:', e); }
     if (menuEl.id === 'menu-registro' && !currentProfile && subTabKey !== 'reg-mappa-pitagorica') {
@@ -3919,6 +3996,10 @@
           'ora-incrocio': 'Oracolo'
         };
         const REG_GROUPS = {
+          'reg-pilastri': [['reg-pilastri', 'Pilastri'], ['reg-mappa', 'Mappa 0–100'], ['reg-sinastria', 'Incrocio a Due'], ['ora-incrocio', 'Oracolo']],
+          'reg-mappa': [['reg-pilastri', 'Pilastri'], ['reg-mappa', 'Mappa 0–100'], ['reg-sinastria', 'Incrocio a Due'], ['ora-incrocio', 'Oracolo']],
+          'reg-sinastria': [['reg-pilastri', 'Pilastri'], ['reg-mappa', 'Mappa 0–100'], ['reg-sinastria', 'Incrocio a Due'], ['ora-incrocio', 'Oracolo']],
+          'ora-incrocio': [['reg-pilastri', 'Pilastri'], ['reg-mappa', 'Mappa 0–100'], ['reg-sinastria', 'Incrocio a Due'], ['ora-incrocio', 'Oracolo']],
           'reg-matrice': [['reg-matrice', 'Matrice 1–9'], ['reg-mappa-pitagorica', 'Diagnostica Pitagorica'], ['reg-grafici', 'Telemetria']],
           'reg-mappa-pitagorica': [['reg-matrice', 'Matrice 1–9'], ['reg-mappa-pitagorica', 'Diagnostica Pitagorica'], ['reg-grafici', 'Telemetria']],
           'reg-grafici': [['reg-matrice', 'Matrice 1–9'], ['reg-mappa-pitagorica', 'Diagnostica Pitagorica'], ['reg-grafici', 'Telemetria']]
@@ -3957,13 +4038,18 @@
           'cal-cielo': 'Mappa Stellare Personale'
         };
         const TEMPO_GROUPS = {
-          'cal-giorno': [['cal-giorno', 'Oggi'], ['cal-bioritmi', 'Curva Bioritmi'], ['cal-anno', 'Anno Personale']],
+          'cal-giorno': [['cal-giorno', 'Oggi'], ['cal-ore', 'Ore 24h'], ['cal-tattica', 'Finestra Tattica'], ['cal-bioritmi', 'Bioritmi']],
+          'cal-ore': [['cal-giorno', 'Oggi'], ['cal-ore', 'Ore 24h'], ['cal-luna', 'Luna & Pianeti'], ['cal-cielo', 'Mappa Stellare']],
+          'cal-tattica': [['cal-giorno', 'Oggi'], ['cal-tattica', 'Finestra Tattica'], ['rad-karmic', 'Karmici & 3 Lame']],
+          'cal-luna': [['cal-luna', 'Luna & Pianeti'], ['cal-ore', 'Ore 24h'], ['cal-cielo', 'Mappa Stellare']],
+          'cal-cielo': [['cal-cielo', 'Mappa Stellare'], ['cal-luna', 'Luna & Pianeti'], ['cal-ore', 'Ore 24h']],
           'cal-bioritmi': [['cal-giorno', 'Oggi'], ['cal-bioritmi', 'Curva Bioritmi'], ['cal-anno', 'Anno Personale']],
           'cal-semaforo': [['cal-semaforo', 'Semaforo'], ['cal-anno12', 'Panorama 12 Mesi'], ['cal-anno', 'Anno Personale']],
           'cal-anno12': [['cal-semaforo', 'Semaforo'], ['cal-anno12', 'Panorama 12 Mesi'], ['cal-anno', 'Anno Personale']],
           'cal-anno': [['cal-semaforo', 'Semaforo'], ['cal-anno12', 'Panorama 12 Mesi'], ['cal-anno', 'Anno Personale']],
-          'cal-radar5': [['cal-radar5', 'Radar 5 Assi'], ['cal-picchi', 'Linea Svolte & Picchi']],
-          'cal-picchi': [['cal-radar5', 'Radar 5 Assi'], ['cal-picchi', 'Linea Svolte & Picchi']]
+          'cal-radar5': [['cal-radar5', 'Radar 5 Assi'], ['cal-picchi', 'Linea Svolte & Picchi'], ['rad-karmic', 'Karmici & 3 Lame']],
+          'cal-picchi': [['cal-radar5', 'Radar 5 Assi'], ['cal-picchi', 'Linea Svolte & Picchi'], ['rad-karmic', 'Karmici & 3 Lame']],
+          'rad-karmic': [['rad-karmic', 'Karmici & 3 Lame'], ['cal-tattica', 'Finestra Tattica'], ['cal-radar5', 'Radar 5 Assi']]
         };
         const tempoGroup = TEMPO_GROUPS[subTabKey];
         const tempoPillsHtml = tempoGroup
@@ -4087,14 +4173,20 @@
           'tar-sibilla-galleria': 'Archivio 52 Sibille'
         };
         const LAME_GROUPS = {
-          'tar-celtica': [['tar-celtica', 'Croce Celtica'], ['tar-albero', 'Albero'], ['tar-taglio', 'Taglio Secco']],
-          'tar-albero': [['tar-celtica', 'Croce Celtica'], ['tar-albero', 'Albero'], ['tar-taglio', 'Taglio Secco']],
-          'tar-taglio': [['tar-celtica', 'Croce Celtica'], ['tar-albero', 'Albero'], ['tar-taglio', 'Taglio Secco']]
+          'tar-celtica': [['tar-celtica', 'Croce Celtica'], ['tar-albero', 'Albero'], ['tar-taglio', 'Taglio Secco'], ['tar-galleria', 'Archivio 78']],
+          'tar-albero': [['tar-celtica', 'Croce Celtica'], ['tar-albero', 'Albero'], ['tar-taglio', 'Taglio Secco'], ['tar-galleria', 'Archivio 78']],
+          'tar-taglio': [['tar-celtica', 'Croce Celtica'], ['tar-albero', 'Albero'], ['tar-taglio', 'Taglio Secco'], ['tar-galleria', 'Archivio 78']],
+          'tar-galleria': [['tar-celtica', 'Croce Celtica'], ['tar-albero', 'Albero'], ['tar-taglio', 'Taglio Secco'], ['tar-galleria', 'Archivio 78']]
         };
         const lameGroup = LAME_GROUPS[subTabKey];
-        const lamePillsHtml = lameGroup
+        let lamePillsHtml = lameGroup
           ? `<div class="nesc-v2-subpills">${lameGroup.map(([k, lbl]) => `<button type="button" class="nesc-v2-subpill ${k === subTabKey ? 'is-active' : ''}" data-subtab="${k}">${lbl}</button>`).join('')}</div>`
           : '';
+        if (isSibSub) {
+          const sibPills = [['piramide10', 'Piramide 10'], ['piramide15', 'Piramide 15'], ['quadrato9', 'Quadrato 3×3']];
+          const isGallery = subTabKey === 'tar-sibilla-galleria';
+          lamePillsHtml = `<div class="nesc-v2-subpills">${sibPills.map(([k, lbl]) => `<button type="button" class="nesc-v2-subpill" data-sibilla-tile="${k}">${lbl}</button>`).join('')}<button type="button" class="nesc-v2-subpill ${isGallery ? 'is-active' : ''}" data-subtab="tar-sibilla-galleria">Archivio 52</button></div>`;
+        }
         barHost.innerHTML = window.NescTiles.renderDetailHeader(LAME_TITLES[subTabKey] || 'Lame', 'btnLameDetailBack') + lamePillsHtml;
         $('btnLameDetailBack')?.addEventListener('click', () => {
           setLameDeckMode(isSibSub ? 'sibilla' : 'tarocchi');
@@ -4292,7 +4384,10 @@
     refreshContextualTarot(menuName);
     trackNescScreen(menuName);
 
-    if (shouldSave) saveCurrentDraftState();
+    if (shouldSave) {
+      saveCurrentDraftState();
+      try { localStorage.setItem('nesc_last_menu_v1', menuName); } catch (_) {}
+    }
   }
 
   function handleAndroidBackNavigation() {
@@ -8521,13 +8616,7 @@
             const mode = sibMap[act] || 'piramide10';
             setLameDeckMode('sibilla');
             document.querySelector(`#sibillaMainTabs [data-sibilla-nav="${mode}"]`)?.click();
-            const barHost = $('lameDetailBarHost');
-            if (barHost && window.NescTiles) {
-              const sibPills = [['piramide10', 'Piramide 10'], ['piramide15', 'Piramide 15'], ['quadrato9', 'Quadrato 3×3']];
-              const sibPillsHtml = `<div class="nesc-v2-subpills">${sibPills.map(([k, lbl]) => `<button type="button" class="nesc-v2-subpill ${k === mode ? 'is-active' : ''}" data-sibilla-tile="${k}">${lbl}</button>`).join('')}</div>`;
-              barHost.innerHTML = window.NescTiles.renderDetailHeader('Vera Sibilla Italiana', 'btnLameDetailBack') + sibPillsHtml;
-              $('btnLameDetailBack')?.addEventListener('click', () => { setLameDeckMode('none'); try { resetCardBoardsOnNavigation(''); } catch (_) {} });
-            }
+            renderSibillaDetailBar(mode);
             setTimeout(() => $('btnDrawSibilla')?.click(), 90);
           }
           return;
@@ -8544,44 +8633,31 @@
             if (hiddenNav) hiddenNav.click();
           }
           $('sibillaMainTabs')?.classList.add('hidden');
-          const barHost = $('lameDetailBarHost');
-          if (barHost && window.NescTiles) {
-            const SIB_TITLES = {
-              piramide10: 'Vera Sibilla • Piramide 10',
-              piramide15: 'Vera Sibilla • Piramide 15',
-              quadrato9: 'Vera Sibilla • Quadrato 3×3'
-            };
-            const sibPills = [['piramide10', 'Piramide 10'], ['piramide15', 'Piramide 15'], ['quadrato9', 'Quadrato 3×3']];
-            const sibPillsHtml = `<div class="nesc-v2-subpills">${sibPills.map(([k, lbl]) => `<button type="button" class="nesc-v2-subpill ${k === mode ? 'is-active' : ''}" data-sibilla-tile="${k}">${lbl}</button>`).join('')}</div>`;
-            barHost.innerHTML = window.NescTiles.renderDetailHeader(SIB_TITLES[mode] || 'Vera Sibilla Italiana', 'btnLameDetailBack') + sibPillsHtml;
-            $('btnLameDetailBack')?.addEventListener('click', () => {
-              setLameDeckMode('sibilla');
-              try { resetCardBoardsOnNavigation(''); } catch (_) {}
-              window.scrollTo({ top: 0, behavior: 'auto' });
-            });
-          }
+          renderSibillaDetailBar(mode);
           window.scrollTo({ top: 0, behavior: 'auto' });
           return;
         }
         const subBtn = e.target.closest('[data-subtab]');
-        if (subBtn) {
+        if (subBtn && subBtn.dataset.subtab) {
           triggerGlitchBurst(subBtn);
-          const parentMenu = subBtn.closest('.menu-screen');
-          if (parentMenu && subBtn.dataset.subtab) {
-            if (parentMenu.id === 'menu-calendario') {
-              const targetPane = $(`sub-${subBtn.dataset.subtab}`);
-              const isAlreadyOpen = subBtn.classList.contains('active') && targetPane && !targetPane.classList.contains('hidden');
-              if (isAlreadyOpen) {
-                parentMenu.querySelectorAll('.m3-seg-btn[data-subtab]').forEach((b) => b.classList.remove('active'));
-                parentMenu.querySelectorAll('.sub-pane').forEach((p) => { p.classList.add('hidden'); p.classList.remove('active'); });
-                $('tempoOverviewCharts')?.classList.remove('hidden');
-                renderTempoOverviewCharts();
-                return;
-              }
+          const subKey = subBtn.dataset.subtab;
+          window.NescViewLoader?.mountAll?.();
+          const targetPane = document.getElementById(`sub-${subKey}`);
+          const explicitMenuId = subBtn.dataset.targetMenu ? `menu-${subBtn.dataset.targetMenu}` : '';
+          const targetMenu =
+            (explicitMenuId ? document.getElementById(explicitMenuId) : null) ||
+            targetPane?.closest('.menu-screen') ||
+            subBtn.closest('.menu-screen');
+          if (targetMenu) {
+            const targetMenuName = targetMenu.id.replace('menu-', '');
+            if (activeMainMenu !== targetMenuName) {
+              switchMainMenu(targetMenuName, true, true);
+            }
+            if (targetMenu.id === 'menu-calendario') {
               $('tempoOverviewCharts')?.classList.add('hidden');
             }
-            switchSubTab(parentMenu, subBtn.dataset.subtab, true);
-            pushAndroidHistoryGuard(subBtn.dataset.subtab);
+            switchSubTab(targetMenu, subKey, true);
+            pushAndroidHistoryGuard(subKey);
           }
           return;
         }
@@ -8841,6 +8917,14 @@
       console.error('NESC boot warning:', bootErr);
     }
     try { restoreWorkspaceDraft(); } catch (e) { console.error('Draft restore warning:', e); }
+    try {
+      const prefStart = appPrefs.startMenu || 'registro';
+      let bootMenu = prefStart === 'last' ? (localStorage.getItem('nesc_last_menu_v1') || 'registro') : prefStart;
+      if (!['registro', 'calendario', 'tarocchi', 'tavolo'].includes(bootMenu)) bootMenu = 'registro';
+      if (bootMenu !== 'registro') {
+        switchMainMenu(bootMenu, false, false);
+      }
+    } catch (_) {}
     try { updateAccountUi(); } catch (e) { console.error('Account UI warning:', e); }
     try { refreshAllContextualTarots(); } catch (e) { console.error('Contextual tarot warning:', e); }
 
@@ -9153,6 +9237,11 @@
         });
       });
     }
+    $('prefStartMenu')?.addEventListener('change', (e) => {
+      const val = ['registro', 'last', 'calendario', 'tarocchi', 'tavolo'].includes(e.target.value) ? e.target.value : 'registro';
+      saveAppPrefs({ startMenu: val });
+      showToast('Schermata di avvio aggiornata.', 'ok');
+    });
     $('prefDefaultSpreadView')?.addEventListener('change', (e) => {
       const val = e.target.value === 'list' ? 'list' : 'table';
       saveAppPrefs({ defaultSpreadView: val });
@@ -9731,7 +9820,7 @@
       showToast('Cronologia dossier svuotata.', 'ok');
     });
 
-    $('btnResetPrefsOnly')?.addEventListener('click', async () => {
+    const handleResetAppPrefs = async () => {
       const ok = await showConfirmSheet({
         title: 'Ripristina preferenze',
         message: 'Vuoi ripristinare tutte le preferenze grafiche e vocali ai valori predefiniti?',
@@ -9739,12 +9828,12 @@
         danger: false
       });
       if (!ok) return;
-      localStorage.removeItem(STORAGE_APP_PREFS);
-      if (window.NescAuthSync?.persistRemove) window.NescAuthSync.persistRemove(STORAGE_APP_PREFS);
-      loadAppPrefs();
-      applyAppPrefs();
+      appPrefs = { ...DEFAULT_APP_PREFS };
+      saveAppPrefs(appPrefs);
       showToast('Preferenze ripristinate ai valori predefiniti.', 'ok');
-    });
+    };
+    $('btnResetPrefsOnly')?.addEventListener('click', handleResetAppPrefs);
+    $('btnResetPrefsInPref')?.addEventListener('click', handleResetAppPrefs);
 
     [
       'inputCelticQuestion',
@@ -11383,6 +11472,7 @@
 
     window.NescBridge = {
       setLameDeckMode,
+      renderSibillaDetailBar,
       triggerGlitch: (el) => triggerGlitchBurst(el),
       replayAnim: (el, cls) => replayAnimClass(el, cls),
       triggerBoardEffects: (boardEl, sel) => triggerBoardVisualEffects(boardEl, sel),

@@ -489,7 +489,7 @@
   }
 
   // --- MOTORE WEBGL 3D (ATMOSFERA, ORIZZONTE, VIA LATTEA & 1.200 STELLE 3D) ---
-  const glState = { gl: null, skyProg: null, starProg: null, quadBuf: null, starBuf: null, starCount: 0, failed: false };
+  const glState = { gl: null, skyProg: null, starProg: null, quadBuf: null, starBuf: null, starCount: 0, loc: null, failed: false };
 
   function initWebGL(glCanvas) {
     if (glState.gl || glState.failed) return glState.gl;
@@ -601,6 +601,22 @@
     gl.bindBuffer(gl.ARRAY_BUFFER, glState.starBuf);
     gl.bufferData(gl.ARRAY_BUFFER, arr, gl.STATIC_DRAW);
     glState.starCount = count;
+    glState.loc = {
+      skyPos: gl.getAttribLocation(glState.skyProg, 'aPos'),
+      skyFwd: gl.getUniformLocation(glState.skyProg, 'uFwd'),
+      skyRight: gl.getUniformLocation(glState.skyProg, 'uRight'),
+      skyUp: gl.getUniformLocation(glState.skyProg, 'uUp'),
+      skyAspect: gl.getUniformLocation(glState.skyProg, 'uAspect'),
+      skyZoom: gl.getUniformLocation(glState.skyProg, 'uZoom'),
+      skyNight: gl.getUniformLocation(glState.skyProg, 'uNight'),
+      starDir: gl.getAttribLocation(glState.starProg, 'aDir'),
+      starInfo: gl.getAttribLocation(glState.starProg, 'aInfo'),
+      starFwd: gl.getUniformLocation(glState.starProg, 'uFwd'),
+      starRight: gl.getUniformLocation(glState.starProg, 'uRight'),
+      starUp: gl.getUniformLocation(glState.starProg, 'uUp'),
+      starAspect: gl.getUniformLocation(glState.starProg, 'uAspect'),
+      starZoom: gl.getUniformLocation(glState.starProg, 'uZoom')
+    };
     glState.gl = gl;
     return gl;
   }
@@ -617,20 +633,20 @@
     gl.viewport(0, 0, pw, ph);
     const aspect = w / Math.max(1, h);
     const { f, r, u } = activeCamBasis;
+    const L = glState.loc;
 
     // 1. Cupola atmosferica 3D + Via Lattea
     gl.disable(gl.BLEND);
     gl.useProgram(glState.skyProg);
     gl.bindBuffer(gl.ARRAY_BUFFER, glState.quadBuf);
-    const aPos = gl.getAttribLocation(glState.skyProg, 'aPos');
-    gl.enableVertexAttribArray(aPos);
-    gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
-    gl.uniform3fv(gl.getUniformLocation(glState.skyProg, 'uFwd'), f);
-    gl.uniform3fv(gl.getUniformLocation(glState.skyProg, 'uRight'), r);
-    gl.uniform3fv(gl.getUniformLocation(glState.skyProg, 'uUp'), u);
-    gl.uniform1f(gl.getUniformLocation(glState.skyProg, 'uAspect'), aspect);
-    gl.uniform1f(gl.getUniformLocation(glState.skyProg, 'uZoom'), state.zoom);
-    gl.uniform1f(gl.getUniformLocation(glState.skyProg, 'uNight'), state.nightMode ? 1.0 : 0.0);
+    gl.enableVertexAttribArray(L.skyPos);
+    gl.vertexAttribPointer(L.skyPos, 2, gl.FLOAT, false, 0, 0);
+    gl.uniform3fv(L.skyFwd, f);
+    gl.uniform3fv(L.skyRight, r);
+    gl.uniform3fv(L.skyUp, u);
+    gl.uniform1f(L.skyAspect, aspect);
+    gl.uniform1f(L.skyZoom, state.zoom);
+    gl.uniform1f(L.skyNight, state.nightMode ? 1.0 : 0.0);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
 
     // 2. 1.200 Stelle 3D
@@ -638,19 +654,89 @@
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
     gl.useProgram(glState.starProg);
     gl.bindBuffer(gl.ARRAY_BUFFER, glState.starBuf);
-    const aDir = gl.getAttribLocation(glState.starProg, 'aDir');
-    const aInfo = gl.getAttribLocation(glState.starProg, 'aInfo');
-    gl.enableVertexAttribArray(aDir);
-    gl.vertexAttribPointer(aDir, 3, gl.FLOAT, false, 28, 0);
-    gl.enableVertexAttribArray(aInfo);
-    gl.vertexAttribPointer(aInfo, 4, gl.FLOAT, false, 28, 12);
-    gl.uniform3fv(gl.getUniformLocation(glState.starProg, 'uFwd'), f);
-    gl.uniform3fv(gl.getUniformLocation(glState.starProg, 'uRight'), r);
-    gl.uniform3fv(gl.getUniformLocation(glState.starProg, 'uUp'), u);
-    gl.uniform1f(gl.getUniformLocation(glState.starProg, 'uAspect'), aspect);
-    gl.uniform1f(gl.getUniformLocation(glState.starProg, 'uZoom'), state.zoom);
+    gl.enableVertexAttribArray(L.starDir);
+    gl.vertexAttribPointer(L.starDir, 3, gl.FLOAT, false, 28, 0);
+    gl.enableVertexAttribArray(L.starInfo);
+    gl.vertexAttribPointer(L.starInfo, 4, gl.FLOAT, false, 28, 12);
+    gl.uniform3fv(L.starFwd, f);
+    gl.uniform3fv(L.starRight, r);
+    gl.uniform3fv(L.starUp, u);
+    gl.uniform1f(L.starAspect, aspect);
+    gl.uniform1f(L.starZoom, state.zoom);
     gl.drawArrays(gl.POINTS, 0, glState.starCount);
     return true;
+  }
+
+  const starSpriteCache = { day: null, night: null };
+
+  function getStarSprite(isNight) {
+    const key = isNight ? 'night' : 'day';
+    if (starSpriteCache[key]) return starSpriteCache[key];
+    const c = document.createElement('canvas');
+    c.width = 36;
+    c.height = 36;
+    const g = c.getContext('2d');
+    const cx = 18, cy = 18;
+    const grad = g.createRadialGradient(cx, cy, 0, cx, cy, 16);
+    grad.addColorStop(0, isNight ? 'rgba(255, 190, 190, 0.95)' : 'rgba(220, 240, 255, 0.95)');
+    grad.addColorStop(0.35, isNight ? 'rgba(255, 90, 90, 0.35)' : 'rgba(165, 215, 255, 0.32)');
+    grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    g.fillStyle = grad;
+    g.beginPath();
+    g.arc(cx, cy, 16, 0, Math.PI * 2);
+    g.fill();
+    g.strokeStyle = isNight ? 'rgba(255, 180, 180, 0.72)' : 'rgba(255, 255, 255, 0.78)';
+    g.lineWidth = 1.1;
+    g.beginPath();
+    g.moveTo(cx - 15, cy); g.lineTo(cx + 15, cy);
+    g.moveTo(cx, cy - 15); g.lineTo(cx, cy + 15);
+    g.stroke();
+    starSpriteCache[key] = c;
+    return c;
+  }
+
+  let astroCache = { ts: 0, key: '', data: null };
+
+  function getCachedAstroPositions() {
+    const prof = getActiveProfileSafe();
+    const key = `${state.mode}|${state.hourOffset}|${state.lat.toFixed(3)}|${state.lon.toFixed(3)}|${prof?.fullName || ''}|${prof?.birthDate || ''}`;
+    const now = Date.now();
+    if (astroCache.data && astroCache.key === key && (now - astroCache.ts) < 2000) {
+      return astroCache.data;
+    }
+    let skyDate = new Date(now + state.hourOffset * 3600000);
+    if (state.mode === 'natal' && prof?.birthDate) {
+      const bd = new Date(`${prof.birthDate}T12:00:00Z`);
+      if (!isNaN(bd.getTime())) skyDate = new Date(bd.getTime() + state.hourOffset * 3600000);
+    }
+    const dDays = toJulianDays(skyDate) - 2451545.0;
+
+    const ecliptic = [];
+    for (let lon = 0; lon <= 360; lon += 10) {
+      const eq = eclipticToEquatorial(lon, 0);
+      const hz = raDecToAltAz(eq.ra, eq.dec, state.lat, state.lon, skyDate);
+      ecliptic.push(hz);
+    }
+    const stars = STARS.map((st) => {
+      const [id, name, ra, dec, mag, con, tint] = st;
+      const hz = raDecToAltAz(ra, dec, state.lat, state.lon, skyDate);
+      return { id, name, mag, con, tint: tint || '#e2e8f0', az: hz.az, alt: hz.alt };
+    });
+    const deepSky = DEEP_SKY.map((ds) => {
+      const hz = raDecToAltAz(ds.ra, ds.dec, state.lat, state.lon, skyDate);
+      return { ...ds, az: hz.az, alt: hz.alt };
+    });
+    const sunEq = computePlanetEquatorial('Sun', dDays);
+    const planets = Object.keys(PLANET_META).map((pKey) => {
+      const eq = pKey === 'Sun' ? sunEq : computePlanetEquatorial(pKey, dDays);
+      const hz = raDecToAltAz(eq.ra, eq.dec, state.lat, state.lon, skyDate);
+      const moonPhaseRad = pKey === 'Moon' ? normDeg(eq.lon - sunEq.lon) * RAD : 0;
+      return { pKey, meta: PLANET_META[pKey], az: hz.az, alt: hz.alt, moonPhaseRad };
+    });
+    const pillars = buildPersonalPillarStars(prof, skyDate);
+
+    astroCache = { ts: now, key, data: { skyDate, dDays, ecliptic, stars, deepSky, planets, pillars } };
+    return astroCache.data;
   }
 
   let cachedCanvasW = 340;
@@ -720,15 +806,12 @@
       ctx.fillRect(0, 0, w, h);
     }
 
-    const prof = getActiveProfileSafe();
+    const astro = getCachedAstroPositions();
+    const skyDate = astro.skyDate;
+    const dDays = astro.dDays;
     const prefs = global.NescBridge?.getAppPrefs?.() || {};
     const showLabels = prefs.starMapLabels !== false;
     const showPillars = prefs.starMapPillars !== false;
-    let skyDate = new Date(Date.now() + state.hourOffset * 3600000);
-    if (state.mode === 'natal' && prof?.birthDate) {
-      const bd = new Date(`${prof.birthDate}T12:00:00Z`);
-      if (!isNaN(bd.getTime())) skyDate = new Date(bd.getTime() + state.hourOffset * 3600000);
-    }
 
     // Griglia orizzonte
     ctx.strokeStyle = state.nightMode ? 'rgba(255, 80, 90, 0.14)' : 'rgba(0, 240, 255, 0.1)';
@@ -759,38 +842,32 @@
       }
     });
 
-    // Eclittica dorata
+    // Eclittica dorata (posizioni in cache)
     ctx.strokeStyle = state.nightMode ? 'rgba(255, 110, 90, 0.28)' : 'rgba(255, 200, 87, 0.32)';
     ctx.lineWidth = 1.6;
     ctx.setLineDash([10, 10]);
     ctx.beginPath();
     let ecStart = false;
-    for (let lon = 0; lon <= 360; lon += 10) {
-      const eq = eclipticToEquatorial(lon, 0);
-      const hz = raDecToAltAz(eq.ra, eq.dec, state.lat, state.lon, skyDate);
+    astro.ecliptic.forEach((hz) => {
       const pt = hz.alt > -8 ? projectToScreen(hz.az, hz.alt, w, h) : null;
       if (pt) {
         if (!ecStart) { ctx.moveTo(pt.x, pt.y); ecStart = true; }
         else ctx.lineTo(pt.x, pt.y);
       } else ecStart = false;
-    }
+    });
     ctx.stroke();
     ctx.setLineDash([]);
 
-    const jd = toJulianDays(skyDate);
-    const dDays = jd - 2451545.0;
     const hitItems = [];
 
     // 1. Stelle, Costellazioni & Deep Sky
     if (state.filter === 'all' || state.filter === 'zodiac') {
       const starMap = {};
-      STARS.forEach((st) => {
-        const [id, name, ra, dec, mag, con, tint] = st;
-        const hz = raDecToAltAz(ra, dec, state.lat, state.lon, skyDate);
-        if (hz.alt < -4) return;
-        const pt = projectToScreen(hz.az, hz.alt, w, h);
+      astro.stars.forEach((st) => {
+        if (st.alt < -4) return;
+        const pt = projectToScreen(st.az, st.alt, w, h);
         if (!pt) return;
-        starMap[id] = { x: pt.x, y: pt.y, name, mag, con, tint: tint || '#e2e8f0', az: hz.az, alt: hz.alt };
+        starMap[st.id] = { x: pt.x, y: pt.y, name: st.name, mag: st.mag, con: st.con, tint: st.tint, az: st.az, alt: st.alt };
       });
 
       const polyGroups = [
@@ -837,25 +914,12 @@
         });
       }
 
+      const sprite = getStarSprite(state.nightMode);
       Object.entries(starMap).forEach(([id, s]) => {
         const r = Math.max(1.2, 3.2 - s.mag * 0.45);
         if (s.mag < 2.1) {
-          const spikeLen = s.mag < 0.6 ? 14 : 9;
-          const glow = ctx.createRadialGradient(s.x, s.y, 0, s.x, s.y, spikeLen);
-          glow.addColorStop(0, state.nightMode ? '#ff9999' : s.tint);
-          glow.addColorStop(0.35, state.nightMode ? 'rgba(255, 100, 100, 0.3)' : 'rgba(186, 230, 253, 0.32)');
-          glow.addColorStop(1, 'rgba(186, 230, 253, 0)');
-          ctx.fillStyle = glow;
-          ctx.beginPath();
-          ctx.arc(s.x, s.y, spikeLen, 0, Math.PI * 2);
-          ctx.fill();
-
-          ctx.strokeStyle = state.nightMode ? 'rgba(255, 180, 180, 0.65)' : 'rgba(255, 255, 255, 0.72)';
-          ctx.lineWidth = 0.85;
-          ctx.beginPath();
-          ctx.moveTo(s.x - spikeLen, s.y); ctx.lineTo(s.x + spikeLen, s.y);
-          ctx.moveTo(s.x, s.y - spikeLen); ctx.lineTo(s.x, s.y + spikeLen);
-          ctx.stroke();
+          const sz = s.mag < 0.6 ? 28 : 20;
+          ctx.drawImage(sprite, s.x - sz * 0.5, s.y - sz * 0.5, sz, sz);
         }
         ctx.fillStyle = state.nightMode ? '#ffd5d5' : '#ffffff';
         ctx.beginPath();
@@ -870,24 +934,22 @@
       });
 
       // Deep Sky (M42, M45, M31)
-      DEEP_SKY.forEach((ds) => {
-        const hz = raDecToAltAz(ds.ra, ds.dec, state.lat, state.lon, skyDate);
-        if (hz.alt < -2) return;
-        const pt = projectToScreen(hz.az, hz.alt, w, h);
+      astro.deepSky.forEach((ds) => {
+        if (ds.alt < -2) return;
+        const pt = projectToScreen(ds.az, ds.alt, w, h);
         if (!pt) return;
-        const g = ctx.createRadialGradient(pt.x, pt.y, 1, pt.x, pt.y, 11);
-        g.addColorStop(0, ds.color);
-        g.addColorStop(1, 'rgba(0,0,0,0)');
-        ctx.fillStyle = g;
+        ctx.fillStyle = ds.color;
+        ctx.globalAlpha = 0.35;
         ctx.beginPath();
-        ctx.arc(pt.x, pt.y, 11, 0, Math.PI * 2);
+        ctx.arc(pt.x, pt.y, 7, 0, Math.PI * 2);
         ctx.fill();
-        if (state.zoom > 1.15) {
+        ctx.globalAlpha = 1;
+        if (showLabels && state.zoom > 1.15) {
           ctx.fillStyle = 'rgba(240, 215, 255, 0.8)';
           ctx.font = '500 9.5px system-ui, sans-serif';
           ctx.fillText(ds.name, pt.x, pt.y - 11);
         }
-        hitItems.push({ x: pt.x, y: pt.y, kind: 'deepsky', id: ds.id, name: ds.name, az: hz.az, alt: hz.alt, desc: ds.desc });
+        hitItems.push({ x: pt.x, y: pt.y, kind: 'deepsky', id: ds.id, name: ds.name, az: ds.az, alt: ds.alt, desc: ds.desc });
       });
     }
 
@@ -986,23 +1048,20 @@
     };
 
     if (state.filter === 'all' || state.filter === 'planets') {
-      const sunEq = computePlanetEquatorial('Sun', dDays);
-      Object.keys(PLANET_META).forEach((pKey) => {
-        const meta = PLANET_META[pKey];
-        const eq = pKey === 'Sun' ? sunEq : computePlanetEquatorial(pKey, dDays);
-        const hz = raDecToAltAz(eq.ra, eq.dec, state.lat, state.lon, skyDate);
-        if (hz.alt < -4) return;
-        const pt = projectToScreen(hz.az, hz.alt, w, h);
+      astro.planets.forEach(({ pKey, meta, az, alt, moonPhaseRad }) => {
+        if (alt < -4) return;
+        const pt = projectToScreen(az, alt, w, h);
         if (!pt) return;
 
-        const moonPhaseRad = pKey === 'Moon' ? normDeg(eq.lon - sunEq.lon) * RAD : 0;
         const labelOffset = drawPlanetBody(pt.x, pt.y, pKey, moonPhaseRad);
 
-        ctx.fillStyle = '#ffffff';
-        ctx.font = '700 11px system-ui, sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText(meta.name, pt.x, pt.y - labelOffset - 4);
-        hitItems.push({ x: pt.x, y: pt.y, kind: 'planet', id: pKey, name: meta.name, az: hz.az, alt: hz.alt });
+        if (showLabels) {
+          ctx.fillStyle = '#ffffff';
+          ctx.font = '700 11px system-ui, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(meta.name, pt.x, pt.y - labelOffset - 4);
+        }
+        hitItems.push({ x: pt.x, y: pt.y, kind: 'planet', id: pKey, name: meta.name, az, alt });
 
         // Satelliti galileiani di Giove quando fai zoom-in
         if (pKey === 'Jupiter' && state.zoom >= 1.4) {
@@ -1015,10 +1074,12 @@
             const my = pt.y + Math.sin(ang) * dist * 0.25;
             ctx.fillStyle = '#e2e8f0';
             ctx.beginPath(); ctx.arc(mx, my, 1.8, 0, Math.PI * 2); ctx.fill();
-            ctx.font = '500 8.5px system-ui, sans-serif';
-            ctx.fillStyle = 'rgba(226, 232, 240, 0.78)';
-            ctx.fillText(mName, mx, my - 5);
-            hitItems.push({ x: mx, y: my, kind: 'moon_sat', id: `sat_${mName}`, name: `${mName} (Giove)`, az: hz.az, alt: hz.alt });
+            if (showLabels) {
+              ctx.font = '500 8.5px system-ui, sans-serif';
+              ctx.fillStyle = 'rgba(226, 232, 240, 0.78)';
+              ctx.fillText(mName, mx, my - 5);
+            }
+            hitItems.push({ x: mx, y: my, kind: 'moon_sat', id: `sat_${mName}`, name: `${mName} (Giove)`, az, alt });
           });
         }
       });
@@ -1026,7 +1087,7 @@
 
     // 3. Costellazione dei 5 Pilastri
     if (showPillars && (state.filter === 'all' || state.filter === 'pillars') && state.mode !== 'today') {
-      const pStars = buildPersonalPillarStars(prof, skyDate);
+      const pStars = astro.pillars;
       const pts = pStars.map((p) => ({ p, pt: projectToScreen(p.az, p.alt, w, h) }));
 
       ctx.strokeStyle = state.nightMode ? 'rgba(255, 90, 90, 0.75)' : '#00f0ff';
@@ -1079,9 +1140,11 @@
     state.renderedItems = hitItems;
   }
 
+  let lastIdleDrawTs = 0;
+
   function startLoop() {
     if (state.rafId) return;
-    const tick = () => {
+    const tick = (nowTs) => {
       const pane = document.getElementById('sub-cal-cielo');
       if (!pane || !pane.classList.contains('active') || pane.classList.contains('hidden')) {
         state.rafId = null;
@@ -1094,7 +1157,16 @@
         }
         return;
       }
-      drawSky();
+      const isMoving =
+        state.isDragging ||
+        state.gyroActive ||
+        Math.abs(state.velAz) > 0.01 ||
+        Math.abs(state.velAlt) > 0.01 ||
+        Math.abs(state.targetZoom - state.zoom) > 0.002;
+      if (isMoving || (nowTs - lastIdleDrawTs) > 250) {
+        lastIdleDrawTs = nowTs;
+        drawSky();
+      }
       state.rafId = requestAnimationFrame(tick);
     };
     state.rafId = requestAnimationFrame(tick);
@@ -1281,7 +1353,7 @@
               <polygon points="18,29 20.5,18 15.5,18" fill="#cbd5e1"/>
             </g>
           </svg>
-          <button type="button" id="starMapLocBadge" class="m3-badge-tonal" style="background:rgba(8,12,24,0.76);backdrop-filter:blur(8px);cursor:pointer;border:1px solid rgba(255,255,255,0.14);">Roma</button>
+          <button type="button" id="starMapLocBadge" class="m3-badge-tonal" style="background:rgba(8,12,24,0.86);cursor:pointer;border:1px solid rgba(255,255,255,0.14);">Roma</button>
         </div>
 
         <!-- HUD Top Right: Modalità + Fullscreen -->
@@ -1362,7 +1434,7 @@
       if (matched) citySel.value = matched.id;
       citySel.addEventListener('change', (e) => {
         const found = CITY_PRESETS.find((c) => c.id === e.target.value);
-        if (found) saveLocation(found.lat, found.lon, found.name, 'preset');
+        if (found) { saveLocation(found.lat, found.lon, found.name, 'preset'); drawSky(); }
       });
     }
 
@@ -1380,9 +1452,10 @@
     document.getElementById('btnStarMapNight')?.addEventListener('click', (e) => {
       state.nightMode = !state.nightMode;
       e.currentTarget.classList.toggle('is-active', state.nightMode);
+      drawSky();
     });
-    document.getElementById('btnStarTimeBack')?.addEventListener('click', () => { state.hourOffset -= 1; });
-    document.getElementById('btnStarTimeFwd')?.addEventListener('click', () => { state.hourOffset += 1; });
+    document.getElementById('btnStarTimeBack')?.addEventListener('click', () => { state.hourOffset -= 1; drawSky(); });
+    document.getElementById('btnStarTimeFwd')?.addEventListener('click', () => { state.hourOffset += 1; drawSky(); });
 
     document.getElementById('btnStarMapFull')?.addEventListener('click', () => {
       const stage = document.getElementById('starMapStage');
@@ -1435,6 +1508,7 @@
       btn.addEventListener('click', () => {
         state.mode = btn.dataset.starmapMode || 'cross';
         document.querySelectorAll('[data-starmap-mode]').forEach((b) => b.classList.toggle('is-active', b === btn));
+        drawSky();
       });
     });
 
@@ -1442,6 +1516,7 @@
       btn.addEventListener('click', () => {
         state.filter = btn.dataset.starmapFilter || 'all';
         document.querySelectorAll('[data-starmap-filter]').forEach((b) => b.classList.toggle('active', b === btn));
+        drawSky();
       });
     });
 
