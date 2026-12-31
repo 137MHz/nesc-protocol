@@ -389,14 +389,14 @@
     listEl.scrollTop = listEl.scrollHeight;
   }
 
-  async function sendSfogoChatTurn() {
+  async function sendSfogoChatTurn(overrideText = '', forceSpeak = false) {
     const inp = $('inputSfogoText');
-    const msg = (inp?.value || '').trim();
+    const msg = String(overrideText || inp?.value || '').trim();
     if (!msg) {
       global.NescBridge?.toast?.('Scrivi o detta prima un messaggio.', 'err');
       return;
     }
-    if (inp) inp.value = '';
+    if (!overrideText && inp) inp.value = '';
     sfogoChatHistory.push({ role: 'user', text: msg });
     renderSfogoChat();
 
@@ -404,25 +404,28 @@
     let reply = '';
     if (global.NescBridge?.isAiActive?.() && global.NescBridge?.callAiRaw) {
       const btnSend = $('btnSfogoSend');
+      const statusEl = $('sfogoMicStatus');
       if (btnSend) { btnSend.disabled = true; btnSend.textContent = 'Nesc...'; }
+      if (statusEl) statusEl.textContent = 'Nesc risponde...';
       try {
-        const sysPrompt = `Sei NESC in modalità Sfogo & Confronto diretto per ${ctx.name} (Cammino ${ctx.lp}, Giorno Personale ${ctx.gpLabel}). Ascolta lo sfogo dell'utente, valida ciò che è concreto senza frasi fatte, rispondi in modo lucido, empatico ma pratico (max 4-5 righe) e fai una domanda mirata per aiutarlo a sbrogliare il nodo.`;
+        const sysPrompt = `Sei NESC in modalità Sfogo & Confronto diretto per ${ctx.name} (Cammino ${ctx.lp}, Giorno Personale ${ctx.gpLabel}). Ascolta lo sfogo dell'utente, valida ciò che è concreto senza frasi fatte, rispondi in modo lucido, empatico ma pratico (max 3-4 righe, adatto anche all'ascolto a voce) e fai una domanda mirata per continuare il botta e risposta.`;
         const transcript = sfogoChatHistory.map((m) => `${m.role === 'user' ? 'UTENTE' : 'NESC'}: ${m.text}`).join('\n');
         reply = await global.NescBridge.callAiRaw(sysPrompt, transcript, 0.7);
       } catch (_) {
         reply = '';
       } finally {
         if (btnSend) { btnSend.disabled = false; btnSend.textContent = '💬 Invia in Chat'; }
+        if (statusEl) statusEl.textContent = 'Pronto';
       }
     }
 
     if (!reply) {
-      reply = `Ricevuto (${ctx.gpLabel} oggi). Hai scaricato un punto importante: qual è il fatto oggettivo più urgente da isolare adesso, prima di reagire? Continua pure qui o premi "Distilla in Fatti & Mosse" quando hai finito.`;
+      reply = `Ricevuto (${ctx.gpLabel} oggi). Qual è il fatto oggettivo più urgente da isolare adesso, prima di reagire?`;
     }
 
     sfogoChatHistory.push({ role: 'assistant', text: reply });
     renderSfogoChat();
-    if ($('chkSfogoAutoSpeak')?.checked && global.NescBridge?.speak) {
+    if ((forceSpeak || $('chkSfogoAutoSpeak')?.checked) && global.NescBridge?.speak) {
       global.NescBridge.speak(reply);
     }
   }
@@ -450,15 +453,14 @@
           popup: true
         });
         const spoken = Array.isArray(res?.matches) && res.matches[0] ? String(res.matches[0]).trim() : '';
-        if (spoken && $('inputSfogoText')) {
-          $('inputSfogoText').value = ($('inputSfogoText').value + ' ' + spoken).trim();
-          global.NescBridge?.toast?.('Trascrizione vocale acquisita.', 'ok');
+        if (spoken) {
+          await sendSfogoChatTurn(spoken, true);
         }
       } catch (err) {
         global.NescBridge?.toast?.(`Microfono Android: ${err?.message || 'annullato o non disponibile'}`, 'err');
       } finally {
         if (statusEl) statusEl.textContent = 'Pronto';
-        if (btn) btn.textContent = '🎙️ Attiva Microfono';
+        if (btn) btn.textContent = '🎙️ Parla con Nesc';
       }
       return;
     }
@@ -467,7 +469,7 @@
       try { speechRec.stop(); } catch (_) {}
       speechRec = null;
       if (statusEl) statusEl.textContent = 'Pronto';
-      if (btn) btn.textContent = '🎙️ Attiva Microfono';
+      if (btn) btn.textContent = '🎙️ Parla con Nesc';
       return;
     }
     const SR = global.SpeechRecognition || global.webkitSpeechRecognition;
@@ -479,21 +481,18 @@
     try {
       const rec = new SR();
       rec.lang = 'it-IT';
-      rec.continuous = true;
+      rec.continuous = false;
       rec.interimResults = false;
+      let spokenBrowser = '';
       rec.onresult = (ev) => {
-        let added = '';
         for (let i = ev.resultIndex; i < ev.results.length; i++) {
-          if (ev.results[i].isFinal) added += ev.results[i][0].transcript + ' ';
-        }
-        if (added && $('inputSfogoText')) {
-          $('inputSfogoText').value = ($('inputSfogoText').value + ' ' + added).trim();
+          if (ev.results[i].isFinal) spokenBrowser += ev.results[i][0].transcript + ' ';
         }
       };
       rec.onerror = (ev) => {
         speechRec = null;
         if (statusEl) statusEl.textContent = 'Pronto';
-        if (btn) btn.textContent = '🎙️ Attiva Microfono';
+        if (btn) btn.textContent = '🎙️ Parla con Nesc';
         const code = ev?.error || '';
         const msg = code === 'not-allowed' || code === 'service-not-allowed'
           ? 'Microfono bloccato dal browser (su file:// non è consentito; usa localhost o https).'
@@ -505,12 +504,16 @@
       rec.onend = () => {
         speechRec = null;
         if (statusEl) statusEl.textContent = 'Pronto';
-        if (btn) btn.textContent = '🎙️ Attiva Microfono';
+        if (btn) btn.textContent = '🎙️ Parla con Nesc';
+        const cleanSpoken = spokenBrowser.trim();
+        if (cleanSpoken) {
+          sendSfogoChatTurn(cleanSpoken, true);
+        }
       };
       rec.start();
       speechRec = rec;
-      if (statusEl) statusEl.textContent = '🔴 In ascolto';
-      if (btn) btn.textContent = '⏹️ Ferma Microfono';
+      if (statusEl) statusEl.textContent = '🔴 Parla ora...';
+      if (btn) btn.textContent = '⏹️ Stop';
     } catch (_) {
       global.NescBridge?.toast?.('Usa il microfono della tastiera nel campo testo.', 'err');
       $('inputSfogoText')?.focus();
@@ -600,7 +603,7 @@
     renderSubjectsList();
 
     $('btnSfogoMic')?.addEventListener('click', toggleSfogoMic);
-    $('btnSfogoSend')?.addEventListener('click', sendSfogoChatTurn);
+    $('btnSfogoSend')?.addEventListener('click', () => sendSfogoChatTurn());
     $('inputSfogoText')?.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' && !e.shiftKey) {
         e.preventDefault();
