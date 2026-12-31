@@ -7,8 +7,8 @@
 (function () {
   'use strict';
 
-  const APP_DISPLAY_VERSION = '1.137.07E';
-  const CACHE_VERSION = 'nesc-m3-v236';
+  const APP_DISPLAY_VERSION = '1.137.07F';
+  const CACHE_VERSION = 'nesc-m3-v237';
 
   function trackNescScreen(screenName) {
     try {
@@ -3294,6 +3294,11 @@
 
   const NESC_OTA_CHANGELOG = [
     {
+      ver: 'V 1.137.07F (Build 237)',
+      dt: '31/12/2026 • 13:40',
+      note: 'Zoom iniziale Mappa Stellare a grandangolo fluido (0.65×) con pinch-to-zoom diretto sul cielo.'
+    },
+    {
       ver: 'V 1.137.07E (Build 236)',
       dt: '31/12/2026 • 13:32',
       note: 'Preferenze dedicate per Mappa Stellare, bottoni HUD non sovrapposti, fluidità fuori fullscreen, fix matrice plugin e revalidazione OTA.'
@@ -3302,11 +3307,6 @@
       ver: 'V 1.137.07D (Build 235)',
       dt: '31/12/2026 • 13:10',
       note: 'Mappa Stellare WebGL 3D a 360° su nero AMOLED, giroscopio 3D, satelliti di Giove e schede Gran Maestro.'
-    },
-    {
-      ver: 'V 1.137.07C (Build 234)',
-      dt: '31/12/2026 • 12:08',
-      note: 'Fix lettura Pilastri e sincronizzazione città in Mappa Stellare.'
     }
   ];
 

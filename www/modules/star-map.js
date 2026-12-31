@@ -291,8 +291,8 @@
     viewAlt: 36,
     velAz: 0,
     velAlt: 0,
-    zoom: 1.0,
-    targetZoom: 1.0,
+    zoom: 0.65,
+    targetZoom: 0.65,
     mode: 'cross',
     filter: 'all',
     hourOffset: 0,
@@ -1424,7 +1424,7 @@
       state.viewAlt = 36;
       state.velAz = 0;
       state.velAlt = 0;
-      state.targetZoom = 1.0;
+      state.targetZoom = 0.65;
       state.hourOffset = 0;
     });
     document.getElementById('starMapCompassOffset')?.addEventListener('input', (e) => {
