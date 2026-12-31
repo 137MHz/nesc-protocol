@@ -7,8 +7,8 @@
 (function () {
   'use strict';
 
-  const APP_DISPLAY_VERSION = '1.137.19F';
-  const CACHE_VERSION = 'nesc-m3-v249';
+  const APP_DISPLAY_VERSION = '1.137.20F';
+  const CACHE_VERSION = 'nesc-m3-v250';
 
   function trackNescScreen(screenName) {
     try {
@@ -3372,6 +3372,11 @@
   }
 
   const NESC_OTA_CHANGELOG = [
+    {
+      ver: 'V 1.137.20F (Build 250)',
+      dt: '31/12/2026 • 21:53',
+      note: 'Mappa Stellare Personale a singolo Canvas2D opaco (rimosso doppio compositing WebGL+2D) per 60fps reali su WebView Android.'
+    },
     {
       ver: 'V 1.137.19F (Build 249)',
       dt: '31/12/2026 • 21:47',

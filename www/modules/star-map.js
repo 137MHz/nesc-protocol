@@ -495,186 +495,62 @@
     return { x, y };
   }
 
-  // --- MOTORE WEBGL 3D (ATMOSFERA, ORIZZONTE, VIA LATTEA & 1.200 STELLE 3D) ---
-  const glState = { gl: null, skyProg: null, starProg: null, quadBuf: null, starBuf: null, starCount: 0, loc: null, failed: false };
-
-  function initWebGL(glCanvas) {
-    if (glState.gl || glState.failed) return glState.gl;
-    const gl = glCanvas.getContext('webgl', { alpha: false, antialias: false, powerPreference: 'high-performance' })
-      || glCanvas.getContext('experimental-webgl');
-    if (!gl) { glState.failed = true; return null; }
-
-    const compile = (type, src) => {
-      const sh = gl.createShader(type);
-      gl.shaderSource(sh, src);
-      gl.compileShader(sh);
-      return sh;
-    };
-    const link = (vs, fs) => {
-      const p = gl.createProgram();
-      gl.attachShader(p, compile(gl.VERTEX_SHADER, vs));
-      gl.attachShader(p, compile(gl.FRAGMENT_SHADER, fs));
-      gl.linkProgram(p);
-      return p;
-    };
-
-    const skyVS = `
-      attribute vec2 aPos;
-      varying vec2 vUv;
-      void main() { vUv = aPos; gl_Position = vec4(aPos, 0.0, 1.0); }
-    `;
-    const skyFS = `
-      precision mediump float;
-      varying vec2 vUv;
-      uniform vec3 uFwd, uRight, uUp;
-      uniform float uScaleX, uScaleY, uNight;
-      void main() {
-        vec2 p = vec2(vUv.x / uScaleX, vUv.y / uScaleY);
-        float r2 = dot(p, p);
-        float inv = 1.0 / (1.0 + r2);
-        vec3 dir = normalize(uFwd * ((1.0 - r2) * inv) + uRight * (2.0 * p.x * inv) + uUp * (2.0 * p.y * inv));
-        vec3 col = uNight > 0.5 ? vec3(0.02, 0.0, 0.004) : vec3(0.0, 0.0, 0.0);
-        float band = max(0.0, 1.0 - abs(dir.x * 0.55 + dir.y * 0.45 - dir.z * 0.7) * 3.2);
-        float mw = band * band;
-        vec3 mwCol = uNight > 0.5 ? vec3(0.08, 0.015, 0.02) : vec3(0.032, 0.052, 0.11);
-        col += mwCol * mw * smoothstep(-0.15, 0.35, dir.z);
-        gl_FragColor = vec4(col, 1.0);
-      }
-    `;
-
-    const starVS = `
-      attribute vec3 aDir;
-      attribute vec4 aInfo; // r, g, b, size
-      uniform vec3 uFwd, uRight, uUp;
-      uniform float uScaleX, uScaleY, uZoom;
-      varying vec3 vCol;
-      varying float vAlpha;
-      void main() {
-        float dotF = dot(aDir, uFwd);
-        if (dotF <= 0.05) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); gl_PointSize = 0.0; vAlpha = 0.0; return; }
-        float dotR = dot(aDir, uRight);
-        float dotU = dot(aDir, uUp);
-        float k = 1.0 / (1.0 + dotF);
-        float sx = dotR * k * uScaleX;
-        float sy = dotU * k * uScaleY;
-        gl_Position = vec4(sx, sy, 0.0, 1.0);
-        gl_PointSize = aInfo.w * (0.85 + 0.25 * uZoom);
-        vCol = aInfo.rgb;
-        vAlpha = smoothstep(-0.08, 0.12, aDir.z) * 0.9 + 0.1;
-      }
-    `;
-    const starFS = `
-      precision mediump float;
-      varying vec3 vCol;
-      varying float vAlpha;
-      void main() {
-        float d = length(gl_PointCoord - vec2(0.5));
-        if (d > 0.5) discard;
-        float core = exp(-d * d * 18.0);
-        gl_FragColor = vec4(vCol, core * vAlpha);
-      }
-    `;
-
-    glState.skyProg = link(skyVS, skyFS);
-    glState.starProg = link(starVS, starFS);
-
-    glState.quadBuf = gl.createBuffer();
-    gl.bindBuffer(gl.ARRAY_BUFFER, glState.quadBuf);
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
-
-    // Genera 1.200 stelle 3D deterministiche con temperature cromatiche reali
-    const count = 1200;
-    const arr = new Float32Array(count * 7);
-    const tints = [
-      [0.75, 0.88, 1.0], [0.95, 0.97, 1.0], [1.0, 0.93, 0.76], [1.0, 0.80, 0.60]
-    ];
-    for (let i = 0; i < count; i++) {
+  // --- MOTORE 2D OPACO AD ALTE PRESTAZIONI (480 STELLE 3D, ZERO OVERHEAD WEBGL) ---
+  const BG_STAR_COUNT = 480;
+  const BG_STARS = (() => {
+    const arr = new Float32Array(BG_STAR_COUNT * 5); // x, y, z, bucket, size
+    for (let i = 0; i < BG_STAR_COUNT; i++) {
       const u = ((i * 0.61803398875) % 1) * 2 - 1;
-      const phi = ((i * 2.39996323) % (Math.PI * 2));
+      const phi = (i * 2.39996323) % (Math.PI * 2);
       const sq = Math.sqrt(Math.max(0, 1 - u * u));
-      const c = tints[i % tints.length];
-      const sz = 1.6 + ((i * 17) % 100) / 34;
-      const base = i * 7;
+      const base = i * 5;
       arr[base] = sq * Math.cos(phi);
       arr[base + 1] = sq * Math.sin(phi);
       arr[base + 2] = u;
-      arr[base + 3] = c[0];
-      arr[base + 4] = c[1];
-      arr[base + 5] = c[2];
-      arr[base + 6] = sz;
+      arr[base + 3] = i % 4;
+      arr[base + 4] = 1.0 + ((i * 17) % 100) / 72;
     }
-    glState.starBuf = gl.createBuffer();
-    gl.bindBuffer(gl.ARRAY_BUFFER, glState.starBuf);
-    gl.bufferData(gl.ARRAY_BUFFER, arr, gl.STATIC_DRAW);
-    glState.starCount = count;
-    glState.loc = {
-      skyPos: gl.getAttribLocation(glState.skyProg, 'aPos'),
-      skyFwd: gl.getUniformLocation(glState.skyProg, 'uFwd'),
-      skyRight: gl.getUniformLocation(glState.skyProg, 'uRight'),
-      skyUp: gl.getUniformLocation(glState.skyProg, 'uUp'),
-      skyScaleX: gl.getUniformLocation(glState.skyProg, 'uScaleX'),
-      skyScaleY: gl.getUniformLocation(glState.skyProg, 'uScaleY'),
-      skyNight: gl.getUniformLocation(glState.skyProg, 'uNight'),
-      starDir: gl.getAttribLocation(glState.starProg, 'aDir'),
-      starInfo: gl.getAttribLocation(glState.starProg, 'aInfo'),
-      starFwd: gl.getUniformLocation(glState.starProg, 'uFwd'),
-      starRight: gl.getUniformLocation(glState.starProg, 'uRight'),
-      starUp: gl.getUniformLocation(glState.starProg, 'uUp'),
-      starScaleX: gl.getUniformLocation(glState.starProg, 'uScaleX'),
-      starScaleY: gl.getUniformLocation(glState.starProg, 'uScaleY'),
-      starZoom: gl.getUniformLocation(glState.starProg, 'uZoom')
-    };
-    glState.gl = gl;
-    return gl;
-  }
+    return arr;
+  })();
 
-  function renderWebGLSky(glCanvas, w, h, dpr) {
-    const gl = initWebGL(glCanvas);
-    if (!gl) return false;
-    const pw = Math.round(w * dpr);
-    const ph = Math.round(h * dpr);
-    if (glCanvas.width !== pw || glCanvas.height !== ph) {
-      glCanvas.width = pw;
-      glCanvas.height = ph;
-    }
-    gl.viewport(0, 0, pw, ph);
-    const baseScale = Math.min(w, h) * 1.35 * state.zoom;
-    const scaleX = baseScale / Math.max(1, w * 0.5);
-    const scaleY = baseScale / Math.max(1, h * 0.5);
+  const BG_TINTS_DAY = ['rgba(191,224,255,0.72)', 'rgba(242,247,255,0.82)', 'rgba(255,237,194,0.76)', 'rgba(255,204,153,0.68)'];
+  const BG_TINTS_NIGHT = ['rgba(255,140,140,0.58)', 'rgba(255,180,180,0.68)', 'rgba(255,120,120,0.52)', 'rgba(235,95,95,0.48)'];
+
+  function drawBackgroundSky2D(ctx, w, h) {
+    ctx.fillStyle = state.nightMode ? '#050102' : '#000000';
+    ctx.fillRect(0, 0, w, h);
+
     const { f, r, u } = activeCamBasis;
-    const L = glState.loc;
+    const fx = f[0], fy = f[1], fz = f[2];
+    const rx = r[0], ry = r[1], rz = r[2];
+    const ux = u[0], uy = u[1], uz = u[2];
+    const scale = Math.min(w, h) * 1.35 * state.zoom;
+    const hw = w * 0.5;
+    const hh = h * 0.5;
 
-    // 1. Cupola atmosferica 3D + Via Lattea
-    gl.disable(gl.BLEND);
-    gl.useProgram(glState.skyProg);
-    gl.bindBuffer(gl.ARRAY_BUFFER, glState.quadBuf);
-    gl.enableVertexAttribArray(L.skyPos);
-    gl.vertexAttribPointer(L.skyPos, 2, gl.FLOAT, false, 0, 0);
-    gl.uniform3fv(L.skyFwd, f);
-    gl.uniform3fv(L.skyRight, r);
-    gl.uniform3fv(L.skyUp, u);
-    gl.uniform1f(L.skyScaleX, scaleX);
-    gl.uniform1f(L.skyScaleY, scaleY);
-    gl.uniform1f(L.skyNight, state.nightMode ? 1.0 : 0.0);
-    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-
-    // 2. 1.200 Stelle 3D
-    gl.enable(gl.BLEND);
-    gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
-    gl.useProgram(glState.starProg);
-    gl.bindBuffer(gl.ARRAY_BUFFER, glState.starBuf);
-    gl.enableVertexAttribArray(L.starDir);
-    gl.vertexAttribPointer(L.starDir, 3, gl.FLOAT, false, 28, 0);
-    gl.enableVertexAttribArray(L.starInfo);
-    gl.vertexAttribPointer(L.starInfo, 4, gl.FLOAT, false, 28, 12);
-    gl.uniform3fv(L.starFwd, f);
-    gl.uniform3fv(L.starRight, r);
-    gl.uniform3fv(L.starUp, u);
-    gl.uniform1f(L.starScaleX, scaleX);
-    gl.uniform1f(L.starScaleY, scaleY);
-    gl.uniform1f(L.starZoom, state.zoom);
-    gl.drawArrays(gl.POINTS, 0, glState.starCount);
-    return true;
+    const buckets = [[], [], [], []];
+    for (let i = 0; i < BG_STAR_COUNT; i++) {
+      const b = i * 5;
+      const sx = BG_STARS[b], sy = BG_STARS[b + 1], sz = BG_STARS[b + 2];
+      if (sz < -0.06) continue;
+      const dotF = sx * fx + sy * fy + sz * fz;
+      if (dotF <= 0.05) continue;
+      const k = scale / (1 + dotF);
+      const px = hw + (sx * rx + sy * ry + sz * rz) * k;
+      const py = hh - (sx * ux + sy * uy + sz * uz) * k;
+      if (px < -4 || px > w + 4 || py < -4 || py > h + 4) continue;
+      buckets[BG_STARS[b + 3]].push(px, py, BG_STARS[b + 4]);
+    }
+    const palette = state.nightMode ? BG_TINTS_NIGHT : BG_TINTS_DAY;
+    for (let bi = 0; bi < 4; bi++) {
+      const pts = buckets[bi];
+      if (!pts.length) continue;
+      ctx.fillStyle = palette[bi];
+      for (let j = 0; j < pts.length; j += 3) {
+        const sz = pts[j + 2];
+        ctx.fillRect(pts[j], pts[j + 1], sz, sz);
+      }
+    }
   }
 
   const starSpriteCache = { day: null, night: null };
@@ -757,10 +633,9 @@
 
   function syncCanvasSize() {
     const canvas = document.getElementById('starMapCanvas');
-    const glCanvas = document.getElementById('starMapGlCanvas');
     if (!canvas) return;
     const rect = canvas.getBoundingClientRect();
-    const dpr = Math.min(1.2, window.devicePixelRatio || 1);
+    const dpr = window.innerWidth <= 900 ? 1 : Math.min(1.25, window.devicePixelRatio || 1);
     const w = Math.max(280, Math.round(rect.width));
     const h = Math.max(300, Math.round(rect.height));
     cachedCanvasW = w;
@@ -772,20 +647,15 @@
       canvas.width = pw;
       canvas.height = ph;
     }
-    if (glCanvas && (glCanvas.width !== pw || glCanvas.height !== ph)) {
-      glCanvas.width = pw;
-      glCanvas.height = ph;
-    }
   }
 
   let lastHudText = '';
-  let lastNeedleDeg = null;
+  let lastNeedleDeg = -999;
 
   function drawSky() {
     const canvas = document.getElementById('starMapCanvas');
-    const glCanvas = document.getElementById('starMapGlCanvas');
     if (!canvas) return;
-    const ctx = canvas.getContext('2d');
+    const ctx = canvas.getContext('2d', { alpha: false });
     if (!ctx) return;
 
     const w = cachedCanvasW;
@@ -817,13 +687,7 @@
       if (needle) needle.setAttribute('transform', `rotate(${needleDeg} 18 18)`);
     }
 
-    const usedWebGl = glCanvas ? renderWebGLSky(glCanvas, w, h, dpr) : false;
-    if (usedWebGl) {
-      ctx.clearRect(0, 0, w, h);
-    } else {
-      ctx.fillStyle = state.nightMode ? '#050102' : '#000000';
-      ctx.fillRect(0, 0, w, h);
-    }
+    drawBackgroundSky2D(ctx, w, h);
 
     const astro = getCachedAstroPositions();
     const skyDate = astro.skyDate;
@@ -1498,8 +1362,7 @@
     target.dataset.hudBuilt = '1';
     target.innerHTML = `
       <div id="starMapStage" style="position:relative;width:100%;height:min(70vh,560px);min-height:440px;border-radius:18px;overflow:hidden;border:1px solid rgba(0,240,255,0.28);background:#000000;touch-action:none;">
-        <canvas id="starMapGlCanvas" style="position:absolute;inset:0;display:block;width:100%;height:100%;pointer-events:none;"></canvas>
-        <canvas id="starMapCanvas" style="position:relative;display:block;width:100%;height:100%;cursor:grab;background:transparent;"></canvas>
+        <canvas id="starMapCanvas" style="position:relative;display:block;width:100%;height:100%;cursor:grab;background:#000000;"></canvas>
 
         <!-- HUD Top Left: Bussola + Città -->
         <div style="position:absolute;top:10px;left:10px;display:flex;align-items:center;gap:6px;pointer-events:auto;">
