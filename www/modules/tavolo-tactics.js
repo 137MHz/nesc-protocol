@@ -351,10 +351,81 @@
   }
 
   /* ------------------------------------------------------------------------
-     5. SFOGO VOCALE -> DISTILLAZIONE FATTI & MOSSE
+     5. SFOGO VOCALE -> CHAT BOTTA E RISPOSTA + DISTILLAZIONE FINALE
      ------------------------------------------------------------------------ */
   let speechRec = null;
   let lastSfogoDistilled = '';
+  const sfogoChatHistory = [];
+
+  function renderSfogoChat() {
+    const boxWrap = $('sfogoChatBox');
+    const listEl = $('sfogoChatMessages');
+    if (!boxWrap || !listEl) return;
+    if (!sfogoChatHistory.length) {
+      boxWrap.classList.add('hidden');
+      listEl.innerHTML = '';
+      return;
+    }
+    boxWrap.classList.remove('hidden');
+    listEl.innerHTML = sfogoChatHistory.map((m, idx) => {
+      const isUser = m.role === 'user';
+      return `<div style="padding:0.55rem 0.7rem;border-radius:10px;background:${isUser ? 'rgba(0,240,255,0.12)' : 'rgba(57,255,136,0.09)'};border-left:3px solid ${isUser ? '#00f0ff' : '#39ff88'};">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.2rem;">
+          <span style="font-size:0.68rem;font-weight:700;opacity:0.78;">${isUser ? 'TU' : 'NESC'}</span>
+          ${!isUser ? `<button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" data-sfogo-speak="${idx}" style="min-height:24px;padding:1px 7px;font-size:0.68rem;">🔊</button>` : ''}
+        </div>
+        <div style="font-size:0.86rem;line-height:1.42;">${esc(m.text).replace(/\n/g, '<br/>')}</div>
+      </div>`;
+    }).join('');
+    listEl.querySelectorAll('[data-sfogo-speak]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const i = Number(btn.getAttribute('data-sfogo-speak'));
+        const item = sfogoChatHistory[i];
+        if (item?.text && global.NescBridge?.speak) {
+          global.NescBridge.speak(item.text, btn);
+        }
+      });
+    });
+    listEl.scrollTop = listEl.scrollHeight;
+  }
+
+  async function sendSfogoChatTurn() {
+    const inp = $('inputSfogoText');
+    const msg = (inp?.value || '').trim();
+    if (!msg) {
+      global.NescBridge?.toast?.('Scrivi o detta prima un messaggio.', 'err');
+      return;
+    }
+    if (inp) inp.value = '';
+    sfogoChatHistory.push({ role: 'user', text: msg });
+    renderSfogoChat();
+
+    const ctx = getUserCtx();
+    let reply = '';
+    if (global.NescBridge?.isAiActive?.() && global.NescBridge?.callAiRaw) {
+      const btnSend = $('btnSfogoSend');
+      if (btnSend) { btnSend.disabled = true; btnSend.textContent = 'Nesc...'; }
+      try {
+        const sysPrompt = `Sei NESC in modalità Sfogo & Confronto diretto per ${ctx.name} (Cammino ${ctx.lp}, Giorno Personale ${ctx.gpLabel}). Ascolta lo sfogo dell'utente, valida ciò che è concreto senza frasi fatte, rispondi in modo lucido, empatico ma pratico (max 4-5 righe) e fai una domanda mirata per aiutarlo a sbrogliare il nodo.`;
+        const transcript = sfogoChatHistory.map((m) => `${m.role === 'user' ? 'UTENTE' : 'NESC'}: ${m.text}`).join('\n');
+        reply = await global.NescBridge.callAiRaw(sysPrompt, transcript, 0.7);
+      } catch (_) {
+        reply = '';
+      } finally {
+        if (btnSend) { btnSend.disabled = false; btnSend.textContent = '💬 Invia in Chat'; }
+      }
+    }
+
+    if (!reply) {
+      reply = `Ricevuto (${ctx.gpLabel} oggi). Hai scaricato un punto importante: qual è il fatto oggettivo più urgente da isolare adesso, prima di reagire? Continua pure qui o premi "Distilla in Fatti & Mosse" quando hai finito.`;
+    }
+
+    sfogoChatHistory.push({ role: 'assistant', text: reply });
+    renderSfogoChat();
+    if ($('chkSfogoAutoSpeak')?.checked && global.NescBridge?.speak) {
+      global.NescBridge.speak(reply);
+    }
+  }
 
   async function toggleSfogoMic() {
     const statusEl = $('sfogoMicStatus');
@@ -447,9 +518,11 @@
   }
 
   async function runSfogoDistill() {
-    const raw = ($('inputSfogoText')?.value || '').trim();
+    const draft = ($('inputSfogoText')?.value || '').trim();
+    const chatText = sfogoChatHistory.map((m) => `${m.role === 'user' ? 'UTENTE' : 'NESC'}: ${m.text}`).join('\n');
+    const raw = [chatText, draft ? `UTENTE: ${draft}` : ''].filter(Boolean).join('\n');
     if (!raw) {
-      global.NescBridge?.toast?.('Scrivi o detta prima lo sfogo.', 'err');
+      global.NescBridge?.toast?.('Fai prima uno sfogo in chat o scrivi nel box.', 'err');
       return;
     }
     const outCard = $('sfogoOutputCard');
@@ -457,9 +530,9 @@
     outCard?.classList.remove('hidden');
 
     if (global.NescBridge?.isAiActive?.() && global.NescBridge?.callAiRaw) {
-      if (bodyEl) bodyEl.innerHTML = '<p class="m3-helper-text">Distillazione in corso...</p>';
+      if (bodyEl) bodyEl.innerHTML = '<p class="m3-helper-text">Distillazione della sessione in corso...</p>';
       const ctx = getUserCtx();
-      const sysPrompt = `Sei il distillatore tattico di NESC per ${ctx.name}. Ripulisci lo sfogo emotivo dell'utente e restituisci SOLO 3 blocchi brevi e concreti:\n1) FATTI OGGETTIVI\n2) RISCHI / TRACCE\n3) PROSSIMA MOSSA CONCRETA`;
+      const sysPrompt = `Sei il distillatore tattico di NESC per ${ctx.name}. Leggi l'intera conversazione/sfogo dell'utente, ripulisci l'emotività e restituisci SOLO 3 blocchi brevi e concreti:\n1) FATTI OGGETTIVI\n2) RISCHI / TRACCE\n3) PROSSIMA MOSSA CONCRETA`;
       try {
         const reply = await global.NescBridge.callAiRaw(sysPrompt, raw, 0.45);
         lastSfogoDistilled = reply;
@@ -468,9 +541,12 @@
       } catch (_) {}
     }
 
-    const sentences = raw.split(/[.!?;\n]+/).map((s) => s.trim()).filter((s) => s.length > 4);
-    const facts = sentences.slice(0, 3).map((s) => `• ${esc(s)}`).join('<br/>') || `• ${esc(raw)}`;
-    lastSfogoDistilled = `FATTI OGGETTIVI:\n${sentences.slice(0, 3).map((s) => `- ${s}`).join('\n')}\n\nRISCHI / TRACCE:\n- Reazione a caldo: attendi prima di inviare risposte impulsive.\n\nPROSSIMA MOSSA CONCRETA:\n- Trasforma i fatti sopra in 1 azione verificabile (o usa Bunker per rispondere freddo).`;
+    const userLines = sfogoChatHistory.filter((m) => m.role === 'user').map((m) => m.text);
+    if (draft) userLines.push(draft);
+    const sourceTxt = userLines.join('. ') || raw;
+    const sentences = sourceTxt.split(/[.!?;\n]+/).map((s) => s.trim()).filter((s) => s.length > 4);
+    const facts = sentences.slice(0, 4).map((s) => `• ${esc(s)}`).join('<br/>') || `• ${esc(sourceTxt)}`;
+    lastSfogoDistilled = `FATTI OGGETTIVI:\n${sentences.slice(0, 4).map((s) => `- ${s}`).join('\n')}\n\nRISCHI / TRACCE:\n- Reazione a caldo: attendi prima di inviare risposte impulsive.\n\nPROSSIMA MOSSA CONCRETA:\n- Trasforma i fatti sopra in 1 azione verificabile (o usa Bunker per rispondere freddo).`;
     if (bodyEl) {
       bodyEl.innerHTML = `<p><strong>1) Fatti oggettivi:</strong><br/>${facts}</p><p><strong>2) Rischi:</strong><br/>• Reazione a caldo: evita decisioni o messaggi impulsivi nelle prossime ore.</p><p><strong>3) Prossima mossa:</strong><br/>• Isola 1 punto verificabile e usa <em>Bunker</em> o <em>Protocollo 3 Livelli</em>.</p>`;
     }
@@ -524,8 +600,17 @@
     renderSubjectsList();
 
     $('btnSfogoMic')?.addEventListener('click', toggleSfogoMic);
+    $('btnSfogoSend')?.addEventListener('click', sendSfogoChatTurn);
+    $('inputSfogoText')?.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        sendSfogoChatTurn();
+      }
+    });
     $('btnSfogoClear')?.addEventListener('click', () => {
       if ($('inputSfogoText')) $('inputSfogoText').value = '';
+      sfogoChatHistory.length = 0;
+      renderSfogoChat();
       $('sfogoOutputCard')?.classList.add('hidden');
       lastSfogoDistilled = '';
     });

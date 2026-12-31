@@ -7,8 +7,8 @@
 (function () {
   'use strict';
 
-  const APP_DISPLAY_VERSION = '1.137.11F';
-  const CACHE_VERSION = 'nesc-m3-v241';
+  const APP_DISPLAY_VERSION = '1.137.12F';
+  const CACHE_VERSION = 'nesc-m3-v242';
 
   function trackNescScreen(screenName) {
     try {
@@ -3373,6 +3373,11 @@
 
   const NESC_OTA_CHANGELOG = [
     {
+      ver: 'V 1.137.12F (Build 242)',
+      dt: '31/12/2026 • 18:10',
+      note: 'Sfogo & Confronto: chat botta e risposta con Nesc AI (voce/testo + lettura risposte) e distillazione finale dell’intera sessione in Fatti & Mosse.'
+    },
+    {
       ver: 'V 1.137.11F (Build 241)',
       dt: '31/12/2026 • 17:52',
       note: 'Tavolo Tattico: aggiunti Verdetto Lampo (10:00), Il Ring, Bunker, Schedario Soggetti e Sfogo Vocale con microfono nativo Android.'
@@ -3381,11 +3386,6 @@
       ver: 'V 1.137.10F (Build 240)',
       dt: '31/12/2026 • 15:54',
       note: 'Mappa Stellare: GPS automatico con fallback rete e coordinate live, bussola 3D a quaternioni (AbsoluteOrientationSensor) senza flip di Eulero.'
-    },
-    {
-      ver: 'V 1.137.09F (Build 239)',
-      dt: '31/12/2026 • 15:42',
-      note: 'Mappa Stellare: fix Nord reale (deviceorientationabsolute + matrice W3C), allineamento WebGL/2D e ottimizzazione anti-lag.'
     }
   ];
 
