@@ -1,4 +1,4 @@
-# N.E.S.C. // Protocollo Karmico, Tarocchi, Vera Sibilla & Oracolo (`V 1.137.05G` • Build `211`)
+# N.E.S.C. // Protocollo Karmico, Tarocchi, Vera Sibilla & Oracolo (`V 1.137.06Y` • Build `230`)
 
 WebApp **UI v2** (GitHub Pages / PWA installabile) e pacchetto **Capacitor Android Offline** (APK & Play Store AAB) strutturati su **5 Pilastri Operativi** con tile telemetriche SVG animate:
 
@@ -7,7 +7,7 @@ WebApp **UI v2** (GitHub Pages / PWA installabile) e pacchetto **Capacitor Andro
    - **6 Grafici SVG animati** + **Tabella Telemetrica** a card con salto diretto ai grafici.
    - **Oracolo**: previsione sincronica giornaliera e incrocio temporale su qualsiasi lettura.
 2. **Tempo (`Finestre, Quadrante & Energia`)**:
-   - *Indice Operativo di Oggi*, *Quadrante 24h & Ore Planetarie*, *Onda & Finestra Tattica*, *Semaforo Mensile*, *Fasi Lunari*, *Radar 5 Assi & Svolte*, *Karmici & 3 Lame*, *Anno Personale*, *Curva Bioritmi*, *Panorama 12 Mesi* e *Linea Svolte & Picchi*.
+   - *Indice Operativo di Oggi*, *Quadrante 24h & Ore Planetarie*, *Onda & Finestra Tattica*, *Semaforo Mensile*, *Fasi Lunari*, *Radar 5 Assi & Svolte*, *Karmici & 3 Lame*, *Anno Personale*, *Curva Bioritmi*, *Panorama 12 Mesi*, *Linea Svolte & Picchi* e **Mappa Stellare Personale** (GPS, giroscopio *Punta il Cielo* e Costellazione dei 5 Pilastri).
 3. **Lame (`78 Tarocchi RWS & 52 Vera Sibilla Italiana`)**:
    - **Tarocchi RWS (78)**: *Croce Celtica a 10 Carte*, *Albero della Vita* (10 Sephiroth), *Taglio Secco* (1–2 lame) e galleria completa delle 78 carte con filtri e navigazione.
    - **Vera Sibilla Italiana (52)**: *Piramide Rovesciata 10* (`4-3-2-1`), *Piramide Rovesciata 15* (`5-4-3-2-1`), *Quadrato 3×3* e galleria completa delle 52 lame.
@@ -17,7 +17,7 @@ WebApp **UI v2** (GitHub Pages / PWA installabile) e pacchetto **Capacitor Andro
    - **Prospettive (Consiglio degli Esperti)**: 5 consiglieri personalizzabili con voto collegiale.
    - **Sala Guerra & Olistica**: *Dominio & Negoziazione*, *Specchio Messaggi*, *Radiografia Onirica* e *Olistica & Frequenze* (`432 / 528 Hz` offline, respirazione 4-4-4-4, check-in somatico).
    - **Dossier & Chat**: archivio letture con filtri, ricerca, esiti (`✓ Centrato`, `~ Parziale`, `✕ Mancato`) e chat live con Nesc.
-5. **Sistema (`Preferenze, 35 Temi, AI, Memoria & Backup`)**:
+   - **Sistema (`Preferenze, 35 Temi, AI, Memoria, Nerd & Backup`)**:
    - **35 Temi Grafici** (*Pixel*, *Cyberpunk*, *Temi Chiari*, *Psychedelic*), 20 effetti glitch e 10 icone launcher.
    - **Motore Offline + Nesc AI (BYOK)**: funziona 100% offline; collegando una chiave API personale (Google Gemini `gemini-3.1-flash-lite`, ChatGPT, Claude, Groq, OpenRouter o Server Cloud) attiva la generazione AI mantenendo la chiave solo sul dispositivo.
    - **Memoria Locale automatica**: apprende automaticamente obiettivi, vincoli e spunti dai dossier salvati e dalla chat.

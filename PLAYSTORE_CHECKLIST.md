@@ -16,11 +16,11 @@ Quando fai push su `main`, il workflow `.github/workflows/build-apk.yml` imposta
 - **Descrizione breve (max 80 car.)**: `Numerologia pitagorica, Tarocchi RWS, Vera Sibilla e analisi tattica offline.`
 - **Categoria**: `Stile di vita` (o `Intrattenimento`)
 - **Prezzo**: App a pagamento (nessun acquisto in-app richiesto se venduta direttamente al download)
-- **URL Privacy Policy**: pubblica `www/privacy.html` (es. `https://137mhz.github.io/nesc-protocol/www/privacy.html` o su Vercel `https://nesc-protocol.vercel.app/privacy.html`)
+- **URL Privacy Policy**: pubblica `www/privacy.html` (es. `https://137mhz.github.io/nesc-protocol/privacy.html`)
 
 ## 3. Sicurezza dei Dati (Data Safety)
 - **Raccolta dati**: Solo analisi anonima aggregata delle schermate (GA4 Measurement Protocol, nessun nome/data/testo personale inviato).
-- **Dati archiviati sul dispositivo**: Profili, dossier, preferenze e chiavi AI restano sul dispositivo.
+- **Dati archiviati sul dispositivo**: Profili, dossier, preferenze, posizione GPS opzionale (calcolata solo in locale per *Mappa Stellare*, mai inviata a server) e chiavi AI restano sul dispositivo.
 - **Crittografia in transito**: Sì (HTTPS per eventuali chiamate AI BYOK / aggiornamento dizionario / GA4).
 
 ## 4. Asset grafici richiesti da Play Console

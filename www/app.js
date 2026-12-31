@@ -7,8 +7,8 @@
 (function () {
   'use strict';
 
-  const APP_DISPLAY_VERSION = '1.137.06X';
-  const CACHE_VERSION = 'nesc-m3-v229';
+  const APP_DISPLAY_VERSION = '1.137.07C';
+  const CACHE_VERSION = 'nesc-m3-v234';
 
   function trackNescScreen(screenName) {
     try {
@@ -1866,6 +1866,15 @@
         data: { subtab: 'cal-picchi' },
         chartSvg: T.miniSparkline([45, 72, 60, 88, 78, 92], '#39ff88'),
         summaryHtml: `Visualizza i <strong>4 Picchi e le 4 Sfide</strong> lungo la tua linea temporale.`
+      }),
+      T.renderTileCard({
+        overline: 'Cielo & Transiti',
+        title: 'Mappa Stellare',
+        badge: 'Cielo Live',
+        accent: '#00f0ff',
+        data: { subtab: 'cal-cielo' },
+        chartSvg: T.miniClock24(new Date().getHours(), null, '★'),
+        summaryHtml: `<span class="nerd-live-dot"></span><strong>Volta celeste live</strong> con stelle, pianeti e <strong>Costellazione del tuo Nome</strong>.`
       })
     ];
 
@@ -3266,6 +3275,11 @@
 
   const NESC_OTA_CHANGELOG = [
     {
+      ver: 'V 1.137.06Y (Build 230)',
+      dt: '31/12/2026 • 11:50',
+      note: 'Mappa Stellare Personale in Tempo (GPS, Giroscopio Punta il Cielo, Costellazione 5 Pilastri) + GDPR.'
+    },
+    {
       ver: 'V 1.137.06X (Build 229)',
       dt: '30/12/2026 • 22:20',
       note: 'Auto-aggiornamento pagina Nerd ad ogni push + tile Nerd con dettagli animati.'
@@ -3274,11 +3288,6 @@
       ver: 'V 1.137.06W (Build 228)',
       dt: '30/12/2026 • 22:15',
       note: 'Tile Nerd completa (Hardware, SW, Plugin, Benchmark) e zero micro-lag nei menù Lame.'
-    },
-    {
-      ver: 'V 1.137.06V (Build 227)',
-      dt: '30/12/2026 • 21:22',
-      note: 'Sintesi vocale meno robotica con pause naturali e priorità voci neurali.'
     }
   ];
 
@@ -3853,7 +3862,10 @@
       menuEl.querySelectorAll('.m3-seg-btn[data-subtab], .m3-seg-btn[data-sibilla-nav]').forEach((btn) => {
         btn.classList.remove('active');
       });
-      menuEl.querySelectorAll('.sub-pane').forEach((pane) => {
+      if (subTabKey === 'cal-cielo') {
+      window.NescStarMap?.ensurePane?.();
+    }
+    menuEl.querySelectorAll('.sub-pane').forEach((pane) => {
         pane.classList.add('hidden');
         pane.classList.remove('active');
       });
@@ -3919,7 +3931,8 @@
           'cal-anno': 'Anno Personale',
           'cal-bioritmi': 'Curva Bioritmi',
           'cal-anno12': 'Panorama 12 Mesi',
-          'cal-picchi': 'Linea Svolte & Picchi'
+          'cal-picchi': 'Linea Svolte & Picchi',
+          'cal-cielo': 'Mappa Stellare Personale'
         };
         const TEMPO_GROUPS = {
           'cal-giorno': [['cal-giorno', 'Oggi'], ['cal-bioritmi', 'Curva Bioritmi'], ['cal-anno', 'Anno Personale']],
@@ -4074,6 +4087,9 @@
     menuEl.querySelectorAll('.m3-seg-btn[data-sibilla-nav]').forEach((btn) => {
       btn.classList.remove('active');
     });
+    if (subTabKey === 'cal-cielo') {
+      window.NescStarMap?.ensurePane?.();
+    }
     menuEl.querySelectorAll('.sub-pane').forEach((pane) => {
       const match = pane.id === `sub-${subTabKey}`;
       pane.classList.toggle('hidden', !match);
@@ -4118,6 +4134,9 @@
       }
       if (subTabKey === 'cal-luna') {
         renderMoonPhaseView();
+      }
+      if (subTabKey === 'cal-cielo') {
+        window.NescStarMap?.init?.();
       }
       if (subTabKey === 'tar-galleria') {
         if ($('featuredFoolCardContainer') && !$('featuredFoolCardContainer').innerHTML.trim() && window.NescTarotArt) {
