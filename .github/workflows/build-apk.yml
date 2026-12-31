@@ -7,6 +7,9 @@ on:
       - master
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build-apk:
     runs-on: ubuntu-latest
@@ -77,7 +80,9 @@ jobs:
             cd nesc-protocol
           fi
           APP_VER=$(node -e "const fs=require('fs');const m=fs.readFileSync('www/app.js','utf8').match(/CACHE_VERSION\s*=\s*'nesc-m3-v(\d+)'/);console.log(m?m[1]:'81')")
+          APP_DISPLAY_VER=$(node -e "const fs=require('fs');const m=fs.readFileSync('www/app.js','utf8').match(/APP_DISPLAY_VERSION\s*=\s*'([^']+)'/);console.log(m?m[1]:'1.137.12F')")
           echo "APP_VER=$APP_VER" >> "$GITHUB_ENV"
+          echo "APP_DISPLAY_VER=$APP_DISPLAY_VER" >> "$GITHUB_ENV"
           python3 scripts/sync-android-version.py
           python3 scripts/generate-nerd-meta.py
           python3 -m pip install --quiet pillow
@@ -131,3 +136,12 @@ jobs:
             NESC-Protocollo-Karmico.apk
             NESC-Protocollo-Karmico-PlayStore.aab
           if-no-files-found: warn
+
+      - name: Pubblica APK su GitHub Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ env.APP_DISPLAY_VER }}
+          name: NESC V ${{ env.APP_DISPLAY_VER }} (Build ${{ env.APP_VER }})
+          generate_release_notes: false
+          files: |
+            NESC-Protocollo-Karmico.apk
