@@ -7,8 +7,8 @@
 (function () {
   'use strict';
 
-  const APP_DISPLAY_VERSION = '1.137.27F';
-  const CACHE_VERSION = 'nesc-m3-v257';
+  const APP_DISPLAY_VERSION = '1.137.28F';
+  const CACHE_VERSION = 'nesc-m3-v258';
 
   function trackNescScreen(screenName) {
     try {
@@ -525,15 +525,16 @@
 
   function loadActiveCase() {
     try {
-      const raw = localStorage.getItem(STORAGE_ACTIVE_CASE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (parsed && parsed.text) {
-          activeSessionCase = parsed;
-          renderActiveCaseBanner();
-        }
+      if (window.NescAuthSync?.loadActiveCaseForProfile) {
+        activeSessionCase = NescAuthSync.loadActiveCaseForProfile();
+      } else {
+        const raw = localStorage.getItem(STORAGE_ACTIVE_CASE_KEY);
+        activeSessionCase = raw ? JSON.parse(raw) : null;
       }
-    } catch (_) {}
+      renderActiveCaseBanner();
+    } catch (_) {
+      activeSessionCase = null;
+    }
   }
 
   let externalCaseSeq = 0;
@@ -553,7 +554,22 @@
       lastExternalCase = { ...activeSessionCase, seq: externalCaseSeq };
     }
     try {
-      localStorage.setItem(STORAGE_ACTIVE_CASE_KEY, JSON.stringify(activeSessionCase));
+      if (window.NescAuthSync?.saveActiveCaseForProfile) {
+        NescAuthSync.saveActiveCaseForProfile(activeSessionCase);
+      } else {
+        localStorage.setItem(STORAGE_ACTIVE_CASE_KEY, JSON.stringify(activeSessionCase));
+      }
+    } catch (_) {}
+    renderActiveCaseBanner();
+  }
+
+  function clearActiveCase() {
+    activeSessionCase = null;
+    try {
+      if (window.NescAuthSync?.clearActiveCaseForProfile) {
+        NescAuthSync.clearActiveCaseForProfile();
+      }
+      localStorage.removeItem(STORAGE_ACTIVE_CASE_KEY);
     } catch (_) {}
     renderActiveCaseBanner();
   }
@@ -3406,6 +3422,11 @@
 
   const NESC_OTA_CHANGELOG = [
     {
+      ver: 'V 1.137.28F (Build 258)',
+      dt: '01/01/2027 • 17:05',
+      note: 'Architettura & Prestazioni: isolamento per profilo di Dossier, Chat e Caso Attivo (coerenti con Memoria v2), client AI unificato con retry automatico (core/ai-client.js), caricamento on-demand dei moduli pesanti (Mappa Stellare, Pitagorica, War Room via core/module-loader.js) e UI retry unificata.'
+    },
+    {
       ver: 'V 1.137.27F (Build 257)',
       dt: '01/01/2027 • 16:40',
       note: 'Memoria Personale v2 stile LLM: separata per ogni profilo Identità, aggiornamento silenzioso automatico in chat via AI (ADD/UPDATE/DELETE) e motore interno pulito offline, zero inquinamento da dossier/carte nelle letture singole, reset automatico della vecchia memoria v1 al primo avvio.'
@@ -4323,7 +4344,30 @@
       btn.classList.remove('active');
     });
     if (subTabKey === 'cal-cielo') {
-      window.NescStarMap?.ensurePane?.();
+      if (window.NescStarMap) {
+        window.NescStarMap.ensurePane?.();
+      } else if (window.NescModuleLoader) {
+        window.NescModuleLoader.ensure('star-map')
+          .then((mod) => {
+            if (!mod) return;
+            mod.ensurePane?.();
+            const pane = document.getElementById('sub-cal-cielo');
+            if (pane) {
+              pane.classList.remove('hidden');
+              pane.classList.add('active');
+            }
+            mod.init?.();
+          })
+          .catch((err) => console.error('Lazy load star-map error:', err));
+      }
+    }
+    if (subTabKey === 'reg-mappa-pitagorica' && !window.NescPitagoricaMap && window.NescModuleLoader) {
+      window.NescModuleLoader.ensure('pitagorica-map')
+        .then((mod) => mod?.refresh?.())
+        .catch((err) => console.error('Lazy load pitagorica-map error:', err));
+    }
+    if ((subTabKey === 'tav-dominio' || subTabKey === 'tav-energia') && !window.NescWarRoom && window.NescModuleLoader) {
+      window.NescModuleLoader.ensure('war-room').catch((err) => console.error('Lazy load war-room error:', err));
     }
     menuEl.querySelectorAll('.sub-pane').forEach((pane) => {
       const match = pane.id === `sub-${subTabKey}`;
@@ -6056,9 +6100,7 @@
         const nextRate = curItem && curItem.outcome === rate ? null : rate;
         NescAuthSync.updateHistoryOutcome(id, nextRate);
         if (nextRate && curItem && activeSessionCase && curItem.title && activeSessionCase.title.includes(curItem.title.slice(0, 24))) {
-          activeSessionCase = null;
-          try { localStorage.removeItem(STORAGE_ACTIVE_CASE_KEY); } catch (_) {}
-          renderActiveCaseBanner();
+          clearActiveCase();
         }
         renderHistoryList();
         renderTodayOraclePanel();
@@ -6135,9 +6177,7 @@
         const targetItem = NescAuthSync.loadLocalHistory().find((x) => x.id === delId);
         NescAuthSync.deleteHistoryEntry(delId);
         if (targetItem && activeSessionCase && targetItem.title && activeSessionCase.title.includes(targetItem.title.slice(0, 24))) {
-          activeSessionCase = null;
-          try { localStorage.removeItem(STORAGE_ACTIVE_CASE_KEY); } catch (_) {}
-          renderActiveCaseBanner();
+          clearActiveCase();
         }
         renderHistoryList();
         if (targetItem) {
@@ -6394,130 +6434,27 @@
   }
 
   async function executeDirectProviderCall(provider, key, customModel, systemPrompt, userPrompt, maxTokens = 4096, temperature = 0.72) {
-    if (!key) throw new Error('API Key mancante.');
-    const safeMaxTokens = Math.max(512, Number(maxTokens) || 4096);
-
-    if (provider === 'gemini') {
-      const cleanKey = cleanApiKeyString(key);
-      const primaryModel = (customModel || '').trim() || DEFAULT_MODELS.gemini;
-      const fallbackChain = [
-        primaryModel,
-        'gemini-3.1-flash-lite-preview',
-        'gemini-2.5-flash',
-        'gemini-2.0-flash',
-        'gemini-1.5-flash'
-      ].filter((m, idx, arr) => m && arr.indexOf(m) === idx);
-
-      let lastErr = null;
-      for (let i = 0; i < fallbackChain.length; i++) {
-        const model = fallbackChain[i];
-        const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(cleanKey)}`;
-        const res = await fetchWithTimeout(url, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            system_instruction: { parts: [{ text: systemPrompt }] },
-            contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
-            safetySettings: [
-              { category: 'HARM_CATEGORY_HARASSMENT', threshold: 'BLOCK_NONE' },
-              { category: 'HARM_CATEGORY_HATE_SPEECH', threshold: 'BLOCK_NONE' },
-              { category: 'HARM_CATEGORY_SEXUALLY_EXPLICIT', threshold: 'BLOCK_NONE' },
-              { category: 'HARM_CATEGORY_DANGEROUS_CONTENT', threshold: 'BLOCK_NONE' }
-            ],
-            generationConfig: {
-              temperature: typeof temperature === 'number' ? temperature : 0.72,
-              maxOutputTokens: safeMaxTokens
-            }
-          })
-        });
-
-        let data = {};
-        try {
-          data = await res.json();
-        } catch (_) {}
-
-        if (!res.ok) {
-          const apiMsg = data.error?.message || `Errore HTTP ${res.status} sul modello ${model}.`;
-          lastErr = new Error(`${apiMsg} (Modello: ${model})`);
-          const isModelMissing = res.status === 404 || /not\s+found|not\s+supported/i.test(apiMsg);
-          if (isModelMissing && i < fallbackChain.length - 1) {
-            continue;
+    if (window.NescAiClient?.executeDirectProviderCall) {
+      return window.NescAiClient.executeDirectProviderCall({
+        provider,
+        apiKey: key,
+        customModel,
+        systemPrompt,
+        userPrompt,
+        maxTokens,
+        temperature,
+        defaultModels: DEFAULT_MODELS,
+        providerLabels: PROVIDER_LABELS,
+        onModelFallback: (fallbackModel) => {
+          if (aiSettings.provider === 'gemini') {
+            aiSettings.customModel = fallbackModel;
+            persistAiSettingsToStorage();
+            syncAiUi();
           }
-          throw lastErr;
         }
-
-        if (data.promptFeedback?.blockReason) {
-          throw new Error(`Richiesta filtrata dal provider (${data.promptFeedback.blockReason}).`);
-        }
-
-        if (model !== primaryModel && aiSettings.provider === 'gemini') {
-          aiSettings.customModel = model;
-          persistAiSettingsToStorage();
-          syncAiUi();
-        }
-
-        const cand = data.candidates?.[0];
-        const parts = cand?.content?.parts || [];
-        const visibleParts = parts.filter((p) => !p.thought && typeof p.text === 'string');
-        const joined = (visibleParts.length ? visibleParts : parts).map((p) => p.text || '').join('\n').trim();
-        return joined || 'OK';
-      }
-      throw lastErr || new Error('Nessun modello Gemini disponibile sulla chiave.');
-    }
-
-    if (provider === 'claude') {
-      const model = (customModel || '').trim() || DEFAULT_MODELS.claude;
-      const res = await fetchWithTimeout('https://api.anthropic.com/v1/messages', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-api-key': key,
-          'anthropic-version': '2023-06-01',
-          'anthropic-dangerous-direct-browser-access': 'true'
-        },
-        body: JSON.stringify({
-          model,
-          max_tokens: safeMaxTokens,
-          temperature: typeof temperature === 'number' ? temperature : 0.72,
-          system: systemPrompt,
-          messages: [{ role: 'user', content: userPrompt }]
-        })
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error?.message || 'Errore API Claude.');
-      return data.content?.map((b) => b.text || '').join('\n') || '';
     }
-
-    let endpoint = 'https://api.openai.com/v1/chat/completions';
-    let defaultModel = DEFAULT_MODELS.openai;
-    if (provider === 'groq') {
-      endpoint = 'https://api.groq.com/openai/v1/chat/completions';
-      defaultModel = DEFAULT_MODELS.groq;
-    } else if (provider === 'openrouter') {
-      endpoint = 'https://openrouter.ai/api/v1/chat/completions';
-      defaultModel = DEFAULT_MODELS.openrouter;
-    }
-
-    const model = (customModel || '').trim() || defaultModel;
-    const res = await fetchWithTimeout(endpoint, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${key}`
-      },
-      body: JSON.stringify({
-        model,
-        max_tokens: safeMaxTokens,
-        temperature: typeof temperature === 'number' ? temperature : 0.72,
-        messages: [
-          { role: 'system', content: systemPrompt },
-          { role: 'user', content: userPrompt }
-        ]
-      })
-    });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.error?.message || `Errore API ${PROVIDER_LABELS[provider] || provider}.`);
-    return data.choices?.[0]?.message?.content || '';
+    throw new Error('Client AI non disponibile.');
   }
 
   async function callSealedAi(kind, userPrompt, extraOptions) {
@@ -6531,25 +6468,18 @@
     }
 
     if (aiSettings.mode === 'cloud') {
-      const targetUrl = aiSettings.cloudUrl || '/api/nesc';
-      const cloudHeaders = { 'Content-Type': 'application/json' };
-      if (aiSettings.cloudToken && aiSettings.cloudToken.trim()) {
-        cloudHeaders['x-nesc-token'] = aiSettings.cloudToken.trim();
-      }
-      const res = await fetchWithTimeout(targetUrl, {
-        method: 'POST',
-        headers: cloudHeaders,
-        body: JSON.stringify({
+      const reply = await window.NescAiClient.executeCloudCall({
+        cloudUrl: aiSettings.cloudUrl,
+        cloudToken: aiSettings.cloudToken,
+        payload: {
           kind,
           profileSummary: kind === 'tarocchi' || kind === 'tarocchi_balistici' ? null : buildCompactProfileSummary(currentProfile),
           panelOptions: kind === 'consiglio' ? extraOptions : undefined,
           activeCasesSummary: kind === 'chat' ? (buildActiveCasesContextDigest(userPrompt) || undefined) : undefined,
           userPrompt
-        })
+        }
       });
-      if (!res.ok) throw new Error(`Server Cloud non raggiungibile (${res.status}).`);
-      const data = await res.json();
-      return sanitizeAiOutput(data.reply);
+      return sanitizeAiOutput(reply);
     }
 
     const text = await executeDirectProviderCall(
@@ -7535,7 +7465,10 @@
 
   function renderProfileWorkspace(profile) {
     currentProfile = profile;
+    loadActiveCase();
+    restoreProfileChatUi();
     updateProfileDependentViews();
+    window.NescTileCache?.invalidateAll?.();
     if (document.getElementById('memoryItemsList')) {
       window.NescMemory?.renderPanel?.();
     }
@@ -8394,11 +8327,14 @@
     return `${currentProfile.callName} (${currentProfile.fullName}), sul tuo Cammino ${lp} con Espressione ${ex} e Anima ${so}, oggi sei in Giorno Personale ${todayC.personalDay.value} (Mese ${todayC.personalMonth.value}).${debts !== 'nessuno' ? ` Occhio ai tuoi debiti (${debts}): non farti fregare dalla fretta.` : ''}\n${digest ? `Tengo presente anche i tuoi dossier aperti.\n` : ''}Per un'analisi libera ancora più profonda attiva una chiave AI in Sistema, oppure scrivimi una data ("oggi", "domani"), "/casi", "/taglio [domanda]" o "/rispondi [messaggio]".`;
   }
 
-  function appendChatMessage(role, text, chatMeta = null) {
+  function appendChatMessage(role, text, chatMeta = null, skipPersist = false) {
     const box = $('chatMessages');
     if (!box) return;
     chatConversationHistory.push({ role, text: String(text || '').slice(0, 600) });
-    if (chatConversationHistory.length > 10) chatConversationHistory.shift();
+    if (chatConversationHistory.length > 20) chatConversationHistory.shift();
+    if (!skipPersist) {
+      window.NescAuthSync?.saveProfileChatHistory?.(chatConversationHistory);
+    }
 
     const div = document.createElement('div');
     div.className = `chat-msg ${role}`;
@@ -8436,6 +8372,21 @@
     }
     box.appendChild(div);
     box.scrollTop = box.scrollHeight;
+  }
+
+  function restoreProfileChatUi() {
+    const box = $('chatMessages');
+    chatConversationHistory.length = 0;
+    const saved = window.NescAuthSync?.loadProfileChatHistory?.() || [];
+    if (!box) {
+      saved.forEach((m) => chatConversationHistory.push(m));
+      return;
+    }
+    const callName = currentProfile?.callName || 'te';
+    box.innerHTML = `<div class="chat-msg nesc"><div class="chat-sender">Nesc</div><div class="chat-body">Linea diretta attiva per ${escapeHtml(callName)}. Scrivimi una data ("oggi", "domani"), fammi una domanda diretta o attiva Autopsia 5 Checkpoint.</div></div>`;
+    saved.forEach((m) => {
+      if (m && m.text) appendChatMessage(m.role === 'user' ? 'user' : 'nesc', m.text, null, true);
+    });
   }
 
   function runDecodingSequence(profile) {
@@ -9882,9 +9833,7 @@
       ['celticOutputPanel', 'oracleOutputPanel', 'panelOutputCard', 'dayBallisticCardPanel', 'pipelineResultsHost'].forEach((id) => {
         $(id)?.classList.add('hidden');
       });
-      activeSessionCase = null;
-      localStorage.removeItem(STORAGE_ACTIVE_CASE_KEY);
-      renderActiveCaseBanner();
+      clearActiveCase();
       saveCurrentDraftState();
       showToast('Tutti i moduli scritti sono stati azzerati.', 'ok');
     });
@@ -11687,22 +11636,17 @@
       callAiRaw: async (sysPrompt, userPrompt, temp = 0.72) => {
         if (!isAiModeActive()) throw new Error('AI offline');
         if (aiSettings.mode === 'cloud') {
-          const res = await fetch(aiSettings.cloudUrl || '/api/nesc', {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              ...(aiSettings.cloudToken ? { 'x-nesc-token': aiSettings.cloudToken.trim() } : {})
-            },
-            body: JSON.stringify({
+          const reply = await window.NescAiClient.executeCloudCall({
+            cloudUrl: aiSettings.cloudUrl,
+            cloudToken: aiSettings.cloudToken,
+            payload: {
               kind: 'custom_module',
               customSystemPrompt: sysPrompt,
               userPrompt,
               temperature: temp
-            })
+            }
           });
-          if (!res.ok) throw new Error(`Server Cloud (${res.status})`);
-          const data = await res.json();
-          return sanitizeAiOutput(data.reply);
+          return sanitizeAiOutput(reply);
         }
         return sanitizeAiOutput(
           await executeDirectProviderCall(
@@ -11753,22 +11697,17 @@
         const effSysPrompt = customSysPrompt;
         const execCall = async (promptStr) => {
           if (aiSettings.mode === 'cloud') {
-            const res = await fetch(aiSettings.cloudUrl || '/api/nesc', {
-              method: 'POST',
-              headers: {
-                'Content-Type': 'application/json',
-                ...(aiSettings.cloudToken ? { 'x-nesc-token': aiSettings.cloudToken.trim() } : {})
-              },
-              body: JSON.stringify({
+            const reply = await window.NescAiClient.executeCloudCall({
+              cloudUrl: aiSettings.cloudUrl,
+              cloudToken: aiSettings.cloudToken,
+              payload: {
                 kind: 'custom_module',
                 customSystemPrompt: customSysPrompt,
                 userPrompt: promptStr,
                 temperature: temp
-              })
+              }
             });
-            if (!res.ok) throw new Error(`Server Cloud (${res.status})`);
-            const data = await res.json();
-            return sanitizeAiOutput(data.reply);
+            return sanitizeAiOutput(reply);
           }
           return sanitizeAiOutput(
             await executeDirectProviderCall(
@@ -11801,6 +11740,12 @@
           if (typeof onComplete === 'function') onComplete(reply);
         } catch (err) {
           showToast(`Errore Nesc AI: ${err.message}`, 'err');
+          if (targetEl && !rawCode && targetEl.querySelector('.nesc-ai-terminal-loader')) {
+            targetEl.innerHTML = `<div class="m3-surface-box" style="border-left:3px solid #ff4d6d;"><strong>Errore Nesc AI:</strong> ${escapeHtml(err.message || 'Risposta non ricevuta')}<div style="margin-top:0.5rem;"><button type="button" class="m3-btn m3-btn-tonal m3-btn-sm" data-custom-ai-retry="1">↻ Riprova</button></div></div>`;
+            targetEl.querySelector('[data-custom-ai-retry]')?.addEventListener('click', () => {
+              btnEl?.click?.();
+            });
+          }
         } finally {
           const isLive = isAiModeActive();
           btnEl.textContent = isLive ? 'Nesc AI ✓' : orig;
@@ -11811,9 +11756,7 @@
 
     window.NescArcanaPro?.init();
     window.NescRadarTriage?.init();
-    window.NescWarRoom?.init();
     window.NescSibillaAndOlistica?.init();
-    window.NescPitagoricaMap?.init();
     window.NescAudioOverview?.init();
 
     let chatSessionMode = 'chat';
@@ -11842,6 +11785,7 @@
     });
     $('btnClearChat')?.addEventListener('click', () => {
       chatConversationHistory.length = 0;
+      window.NescAuthSync?.clearProfileChatHistory?.();
       const box = $('chatMessages');
       if (box) {
         box.innerHTML = `<div class="chat-msg nesc"><div class="chat-sender">Nesc</div><div class="chat-body">Nuova sessione pronta. Scrivimi una data ("oggi", "domani"), fammi una domanda diretta sui tuoi numeri o attiva Autopsia 5 Checkpoint.</div></div>`;

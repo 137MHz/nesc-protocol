@@ -9,7 +9,10 @@
 
   const STORAGE_ACTIVE_PROFILE = 'nesc_active_profile_v1';
   const STORAGE_WORKSPACE_STATE = 'nesc_workspace_state_v2';
-  const STORAGE_HISTORY_LIST = 'nesc_readings_history_v1';
+  const STORAGE_HISTORY_LEGACY = 'nesc_readings_history_v1';
+  const STORAGE_HISTORY_V2 = 'nesc_readings_history_v2';
+  const STORAGE_CHAT_V1 = 'nesc_chat_history_v1';
+  const STORAGE_ACTIVE_CASE_V2 = 'nesc_active_case_v2';
   const STORAGE_SAVED_PROFILES = 'nesc_saved_profiles_v1';
   const STORAGE_LAST_BACKUP = 'nesc_last_drive_backup_at';
   const STORAGE_PANEL_KEY = 'nesc_advisory_panel_v1';
@@ -21,7 +24,9 @@
   const NATIVE_KEYS = [
     STORAGE_ACTIVE_PROFILE,
     STORAGE_WORKSPACE_STATE,
-    STORAGE_HISTORY_LIST,
+    STORAGE_HISTORY_V2,
+    STORAGE_CHAT_V1,
+    STORAGE_ACTIVE_CASE_V2,
     STORAGE_SAVED_PROFILES,
     STORAGE_LAST_BACKUP,
     STORAGE_PANEL_KEY,
@@ -29,6 +34,7 @@
     STORAGE_MORNING_REMINDER,
     STORAGE_AI_KEY,
     STORAGE_AI_LIVE_MODELS_KEY,
+    'nesc_user_memory_v2',
     'nesc_subjects_v1'
   ];
 
@@ -47,10 +53,21 @@
   }
 
   // Dual-write: localStorage (sincrono) + Android SharedPreferences (persistenza blindata)
+  let quotaWarnedAt = 0;
   function persistSet(key, valueStr) {
     try {
       localStorage.setItem(key, valueStr);
-    } catch (_) {}
+    } catch (err) {
+      if (err && (err.name === 'QuotaExceededError' || err.code === 22)) {
+        const now = Date.now();
+        if (now - quotaWarnedAt > 15000) {
+          quotaWarnedAt = now;
+          try {
+            global.NescBridge?.toast?.('Spazio locale quasi pieno: esporta un backup o elimina vecchi Dossier.', 'err');
+          } catch (_) {}
+        }
+      }
+    }
     const prefs = getNativePreferences();
     if (prefs && typeof prefs.set === 'function') {
       prefs.set({ key, value: String(valueStr) }).catch(() => {});
@@ -184,44 +201,139 @@
   }
 
   /* ==========================================================================
-     CRONOLOGIA / DOSSIER & DIARIO ACCURATEZZA
+     CRONOLOGIA / DOSSIER, CHAT E CASO ATTIVO — ISOLATI PER PROFILO
      ========================================================================== */
+  function getActiveProfileKey() {
+    try {
+      const live = global.NescBridge?.getProfile?.();
+      if (live && live.fullName) {
+        const name = String(live.fullName).trim().toLowerCase();
+        const dob = String(live.birthDateStr || live.birthDateIt || '').trim();
+        if (name) return `${name}_${dob}`;
+      }
+    } catch (_) {}
+    const saved = loadActiveProfileData();
+    if (saved && saved.fullName) {
+      const name = String(saved.fullName).trim().toLowerCase();
+      const dob = String(saved.birthDateStr || '').trim();
+      if (name) return `${name}_${dob}`;
+    }
+    return '__default__';
+  }
+
+  function loadHistoryStoreV2() {
+    const existing = safeReadJson(STORAGE_HISTORY_V2, null);
+    if (existing && typeof existing === 'object' && existing.version === 2 && existing.profiles) {
+      return existing;
+    }
+    const store = { version: 2, profiles: {} };
+    // Migrazione una tantum dei vecchi dossier v1 nel profilo attivo
+    const legacy = safeReadJson(STORAGE_HISTORY_LEGACY, null);
+    if (Array.isArray(legacy) && legacy.length) {
+      store.profiles[getActiveProfileKey()] = legacy.slice(0, 50);
+      persistSet(STORAGE_HISTORY_V2, JSON.stringify(store));
+      persistRemove(STORAGE_HISTORY_LEGACY);
+    }
+    return store;
+  }
+
   function loadLocalHistory() {
-    const arr = safeReadJson(STORAGE_HISTORY_LIST, []);
+    const store = loadHistoryStoreV2();
+    const arr = store.profiles[getActiveProfileKey()];
     return Array.isArray(arr) ? arr : [];
   }
 
   function addHistoryEntry(entry) {
-    const list = loadLocalHistory();
+    const store = loadHistoryStoreV2();
+    const key = getActiveProfileKey();
+    const list = Array.isArray(store.profiles[key]) ? store.profiles[key] : [];
     const item = {
       id: `h_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
       createdAt: new Date().toISOString(),
       ...entry
     };
     const updated = [item, ...list].slice(0, 50);
-    persistSet(STORAGE_HISTORY_LIST, JSON.stringify(updated));
+    store.profiles[key] = updated;
+    persistSet(STORAGE_HISTORY_V2, JSON.stringify(store));
     return updated;
   }
 
   function deleteHistoryEntry(id) {
-    const updated = loadLocalHistory().filter((x) => x.id !== id);
-    persistSet(STORAGE_HISTORY_LIST, JSON.stringify(updated));
+    const store = loadHistoryStoreV2();
+    const key = getActiveProfileKey();
+    const list = Array.isArray(store.profiles[key]) ? store.profiles[key] : [];
+    const updated = list.filter((x) => x.id !== id);
+    store.profiles[key] = updated;
+    persistSet(STORAGE_HISTORY_V2, JSON.stringify(store));
     return updated;
   }
 
   function clearAllHistory() {
-    persistRemove(STORAGE_HISTORY_LIST);
+    const store = loadHistoryStoreV2();
+    store.profiles[getActiveProfileKey()] = [];
+    persistSet(STORAGE_HISTORY_V2, JSON.stringify(store));
     return [];
   }
 
   function updateHistoryOutcome(id, outcome) {
     const valid = ['hit', 'partial', 'miss'].includes(outcome) ? outcome : null;
-    const list = loadLocalHistory();
+    const store = loadHistoryStoreV2();
+    const key = getActiveProfileKey();
+    const list = Array.isArray(store.profiles[key]) ? store.profiles[key] : [];
     const updated = list.map((item) =>
       item.id === id ? { ...item, outcome: valid, outcomeAt: valid ? new Date().toISOString() : null } : item
     );
-    persistSet(STORAGE_HISTORY_LIST, JSON.stringify(updated));
+    store.profiles[key] = updated;
+    persistSet(STORAGE_HISTORY_V2, JSON.stringify(store));
     return updated;
+  }
+
+  function loadProfileChatHistory() {
+    const store = safeReadJson(STORAGE_CHAT_V1, null);
+    if (!store || typeof store !== 'object' || !store.profiles) return [];
+    const arr = store.profiles[getActiveProfileKey()];
+    return Array.isArray(arr) ? arr : [];
+  }
+
+  function saveProfileChatHistory(messages) {
+    const store = safeReadJson(STORAGE_CHAT_V1, null) || { version: 1, profiles: {} };
+    if (!store.profiles || typeof store.profiles !== 'object') store.profiles = {};
+    const clean = (Array.isArray(messages) ? messages : [])
+      .slice(-20)
+      .map((m) => ({
+        role: m.role === 'user' ? 'user' : 'nesc',
+        text: String(m.text || '').slice(0, 1200)
+      }));
+    store.profiles[getActiveProfileKey()] = clean;
+    persistSet(STORAGE_CHAT_V1, JSON.stringify(store));
+    return clean;
+  }
+
+  function clearProfileChatHistory() {
+    return saveProfileChatHistory([]);
+  }
+
+  function loadActiveCaseForProfile() {
+    const store = safeReadJson(STORAGE_ACTIVE_CASE_V2, null);
+    if (!store || typeof store !== 'object' || !store.profiles) return null;
+    const c = store.profiles[getActiveProfileKey()];
+    return c && typeof c === 'object' && c.text ? c : null;
+  }
+
+  function saveActiveCaseForProfile(caseObj) {
+    const store = safeReadJson(STORAGE_ACTIVE_CASE_V2, null) || { version: 2, profiles: {} };
+    if (!store.profiles || typeof store.profiles !== 'object') store.profiles = {};
+    const key = getActiveProfileKey();
+    if (!caseObj || !caseObj.text) {
+      delete store.profiles[key];
+    } else {
+      store.profiles[key] = caseObj;
+    }
+    persistSet(STORAGE_ACTIVE_CASE_V2, JSON.stringify(store));
+  }
+
+  function clearActiveCaseForProfile() {
+    saveActiveCaseForProfile(null);
   }
 
   function getHistoryAccuracyStats() {
@@ -275,7 +387,9 @@
         profile: loadActiveProfileData(),
         savedProfiles: loadSavedProfiles(),
         workspace: loadLocalWorkspaceState(),
-        history: loadLocalHistory(),
+        historyV2: loadHistoryStoreV2(),
+        chatV1: safeReadJson(STORAGE_CHAT_V1, null),
+        activeCaseV2: safeReadJson(STORAGE_ACTIVE_CASE_V2, null),
         advisors: safeReadJson(STORAGE_PANEL_KEY, null),
         theme: localStorage.getItem(STORAGE_THEME_KEY) || 'dark',
         morningReminder: safeReadJson(STORAGE_MORNING_REMINDER, null),
@@ -431,8 +545,18 @@
     if (data.workspace && typeof data.workspace === 'object') {
       persistSet(STORAGE_WORKSPACE_STATE, JSON.stringify(data.workspace));
     }
-    if (Array.isArray(data.history)) {
-      persistSet(STORAGE_HISTORY_LIST, JSON.stringify(data.history));
+    if (data.historyV2 && typeof data.historyV2 === 'object' && data.historyV2.version === 2) {
+      persistSet(STORAGE_HISTORY_V2, JSON.stringify(data.historyV2));
+    } else if (Array.isArray(data.history)) {
+      const store = loadHistoryStoreV2();
+      store.profiles[getActiveProfileKey()] = data.history.slice(0, 50);
+      persistSet(STORAGE_HISTORY_V2, JSON.stringify(store));
+    }
+    if (data.chatV1 && typeof data.chatV1 === 'object' && data.chatV1.profiles) {
+      persistSet(STORAGE_CHAT_V1, JSON.stringify(data.chatV1));
+    }
+    if (data.activeCaseV2 && typeof data.activeCaseV2 === 'object' && data.activeCaseV2.profiles) {
+      persistSet(STORAGE_ACTIVE_CASE_V2, JSON.stringify(data.activeCaseV2));
     }
     if (Array.isArray(data.advisors) && data.advisors.length > 0) {
       persistSet(STORAGE_PANEL_KEY, JSON.stringify(data.advisors));
@@ -471,12 +595,19 @@
     loadLocalWorkspaceState,
     saveWorkspaceState,
     resetAllModulesData,
+    getActiveProfileKey,
     loadLocalHistory,
     addHistoryEntry,
     deleteHistoryEntry,
     clearAllHistory,
     updateHistoryOutcome,
     getHistoryAccuracyStats,
+    loadProfileChatHistory,
+    saveProfileChatHistory,
+    clearProfileChatHistory,
+    loadActiveCaseForProfile,
+    saveActiveCaseForProfile,
+    clearActiveCaseForProfile,
     recordBackupTimestamp,
     getLastBackupInfo,
     exportFullBackupJson,
