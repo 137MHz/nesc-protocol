@@ -7,8 +7,8 @@
 (function () {
   'use strict';
 
-  const APP_DISPLAY_VERSION = '1.137.28F';
-  const CACHE_VERSION = 'nesc-m3-v258';
+  const APP_DISPLAY_VERSION = '1.137.31F';
+  const CACHE_VERSION = 'nesc-m3-v261';
 
   function trackNescScreen(screenName) {
     try {
@@ -2234,197 +2234,8 @@
     if (selItem) renderSemaforoDayDetail(selItem);
   }
 
-  let oreSelectedHour = null;
-  let oreGoalFilter = 'all';
-  let oreCountdownTimer = null;
-
-  const ORE_PLANET_COLORS = {
-    sole: '#ffc857',
-    giove: '#39ff88',
-    mercurio: '#00f0ff',
-    venere: '#ff7ae5',
-    marte: '#ff4d6d',
-    saturno: '#8b95a8',
-    luna: '#b8a4ff'
-  };
-
-  const ORE_GOALS = [
-    { id: 'all', label: 'Tutte (24h)', keys: null },
-    { id: 'money', label: '💼 Soldi & Firme', keys: ['giove', 'sole'] },
-    { id: 'talk', label: '💬 Messaggi & Accordi', keys: ['mercurio', 'venere'] },
-    { id: 'action', label: '⚔️ Azione & Sblocco', keys: ['marte'] },
-    { id: 'close', label: '🧱 Limiti & Chiusure', keys: ['saturno', 'luna'] }
-  ];
-
   function renderPlanetaryHoursView(explicitIso) {
-    if (!NescEngine?.buildPlanetaryHours) return;
-    const inp = $('inputOreDate');
-    const targetIso = explicitIso || (inp?.value ? inp.value : todayIso());
-    if (inp && !inp.value) inp.value = targetIso;
-
-    const res = NescEngine.buildPlanetaryHours(currentProfile, targetIso);
-    const isToday = targetIso === todayIso();
-    const nowHour = new Date().getHours();
-    const activeHour = oreSelectedHour !== null ? oreSelectedHour : (isToday ? nowHour : res.currentSlot.hour);
-    const activeSlot = res.hours[activeHour] || res.currentSlot;
-    const goalDef = ORE_GOALS.find((g) => g.id === oreGoalFilter) || ORE_GOALS[0];
-    const matchesGoal = (h) => !goalDef.keys || goalDef.keys.includes(h.planet.key);
-
-    if ($('oreDayRulerBadge')) $('oreDayRulerBadge').textContent = `${res.dayRuler.icon} Giorno di ${res.dayRuler.name}`;
-
-    // 1. Quadrante Circolare 24h Interattivo
-    const dialHost = $('oreDialHost');
-    if (dialHost) {
-      const cx = 120;
-      const cy = 120;
-      const rOuter = 104;
-      const rInner = 58;
-      const slicesSvg = res.hours.map((h) => {
-        const a0 = ((h.hour - 6) * 15 - 7.5) * (Math.PI / 180);
-        const a1 = ((h.hour - 6) * 15 + 7.5) * (Math.PI / 180);
-        const x1 = cx + rOuter * Math.cos(a0);
-        const y1 = cy + rOuter * Math.sin(a0);
-        const x2 = cx + rOuter * Math.cos(a1);
-        const y2 = cy + rOuter * Math.sin(a1);
-        const x3 = cx + rInner * Math.cos(a1);
-        const y3 = cy + rInner * Math.sin(a1);
-        const x4 = cx + rInner * Math.cos(a0);
-        const y4 = cy + rInner * Math.sin(a0);
-        const col = ORE_PLANET_COLORS[h.planet.key] || '#00f0ff';
-        const isSel = h.hour === activeSlot.hour;
-        const isNow = isToday && h.hour === nowHour;
-        const dimmed = !matchesGoal(h);
-        const op = dimmed ? 0.16 : isSel ? 0.95 : 0.62;
-        const stroke = isSel ? '#ffffff' : isNow ? '#00f0ff' : '#0a0e17';
-        const sw = isSel ? 2.2 : isNow ? 1.8 : 1;
-        return `<path d="M ${x1.toFixed(1)} ${y1.toFixed(1)} A ${rOuter} ${rOuter} 0 0 1 ${x2.toFixed(1)} ${y2.toFixed(1)} L ${x3.toFixed(1)} ${y3.toFixed(1)} A ${rInner} ${rInner} 0 0 0 ${x4.toFixed(1)} ${y4.toFixed(1)} Z" fill="${col}" fill-opacity="${op}" stroke="${stroke}" stroke-width="${sw}" data-ore-slice="${h.hour}" style="cursor:pointer;transition:fill-opacity 0.18s ease;" />`;
-      }).join('');
-
-      const markers = [
-        { h: 0, lbl: '00' },
-        { h: 6, lbl: '06' },
-        { h: 12, lbl: '12' },
-        { h: 18, lbl: '18' }
-      ].map((m) => {
-        const ang = ((m.h - 6) * 15) * (Math.PI / 180);
-        const tx = cx + 114 * Math.cos(ang);
-        const ty = cy + 114 * Math.sin(ang) + 3.5;
-        return `<text x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" text-anchor="middle" fill="var(--md-on-surface-variant)" font-size="9" font-family="Roboto Mono, monospace">${m.lbl}</text>`;
-      }).join('');
-
-      const centerCol = ORE_PLANET_COLORS[activeSlot.planet.key] || '#00f0ff';
-      const centerTag = isToday && activeSlot.hour === nowHour ? 'ORA ATTUALE' : 'FASCIA SCELTA';
-
-      dialHost.innerHTML = `
-        <div style="display:flex;flex-direction:column;align-items:center;gap:0.35rem;width:100%;">
-          <svg viewBox="0 0 240 240" width="236" height="236" style="max-width:100%;user-select:none;" aria-label="Quadrante 24 ore planetarie">
-            ${slicesSvg}
-            ${markers}
-            <circle cx="${cx}" cy="${cy}" r="53" fill="var(--md-surface-container)" stroke="${centerCol}" stroke-width="1.6" />
-            <text x="${cx}" y="${cy - 18}" text-anchor="middle" fill="${centerCol}" font-size="8.5" font-weight="700" letter-spacing="0.06em">${centerTag}</text>
-            <text x="${cx}" y="${cy + 4}" text-anchor="middle" fill="var(--md-on-surface)" font-size="20" font-weight="700">${activeSlot.planet.icon} ${escapeHtml(activeSlot.planet.name)}</text>
-            <text x="${cx}" y="${cy + 22}" text-anchor="middle" fill="var(--md-on-surface-variant)" font-size="10.5" font-family="Roboto Mono, monospace">${escapeHtml(activeSlot.label)}</text>
-          </svg>
-          <div style="font-size:0.74rem;color:var(--md-on-surface-variant);display:flex;align-items:center;gap:0.5rem;">
-            <span>Tocca uno spicchio per ispezionare l'ora</span>
-            ${oreSelectedHour !== null && (!isToday || oreSelectedHour !== nowHour) ? `<button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnOreResetNow" style="min-height:26px;padding:0.15rem 0.55rem;font-size:0.72rem;">Torna a ORA</button>` : ''}
-          </div>
-        </div>
-      `;
-
-      dialHost.querySelectorAll('[data-ore-slice]').forEach((el) => {
-        el.addEventListener('click', () => {
-          oreSelectedHour = Number(el.getAttribute('data-ore-slice'));
-          renderPlanetaryHoursView(targetIso);
-        });
-      });
-      dialHost.querySelector('#btnOreResetNow')?.addEventListener('click', () => {
-        oreSelectedHour = null;
-        renderPlanetaryHoursView(targetIso);
-      });
-    }
-
-    // 2. Box Fascia Attuale / Selezionata + Countdown Live
-    if ($('oreCurrentSlotBox')) {
-      const c = activeSlot;
-      const gpTxt = res.calc ? ` • Giorno Pers. <strong>${escapeHtml(res.calc.personalDay.value)}</strong>` : '';
-      let countdownHtml = '';
-      if (isToday && c.hour === nowHour) {
-        const now = new Date();
-        const minsLeft = Math.max(1, 60 - now.getMinutes());
-        const pct = Math.round((now.getMinutes() / 60) * 100);
-        const nextSlot = res.hours[(nowHour + 1) % 24];
-        countdownHtml = `
-          <div style="margin-top:0.55rem;padding-top:0.5rem;border-top:1px solid var(--md-outline-variant);">
-            <div style="display:flex;justify-content:space-between;font-size:0.76rem;margin-bottom:0.3rem;gap:0.4rem;flex-wrap:wrap;">
-              <span>⏳ Mancano <strong>${minsLeft} min</strong> alla prossima ora</span>
-              <span style="color:var(--glitch-cyan);">Prossima: ${nextSlot.planet.icon} ${escapeHtml(nextSlot.planet.name)} (${escapeHtml(nextSlot.label.slice(0, 5))})</span>
-            </div>
-            <div style="height:5px;border-radius:999px;background:rgba(255,255,255,0.08);overflow:hidden;">
-              <div style="height:100%;width:${pct}%;background:var(--glitch-cyan);transition:width 0.3s ease;"></div>
-            </div>
-          </div>
-        `;
-      }
-      const nextUseful = res.hours.find((h) => h.hour > nowHour && matchesGoal(h)) || res.hours.find((h) => matchesGoal(h));
-      $('oreCurrentSlotBox').innerHTML = `
-        <div class="m3-helper-text">
-          ⏱️ <strong>${escapeHtml(c.label)} • ${c.planet.icon} ${escapeHtml(c.planet.name)}</strong>${gpTxt}<br/>
-          ✅ ${escapeHtml(c.planet.role)}<br/>
-          ⛔ ${escapeHtml(c.planet.avoid)}
-          ${nextUseful && isToday ? `<br/>🌟 <strong>Prossima Ora utile (${escapeHtml(goalDef.label)}):</strong> ${escapeHtml(nextUseful.label)} (${nextUseful.planet.icon} ${escapeHtml(nextUseful.planet.name)})` : ''}
-        </div>
-        ${countdownHtml}
-      `;
-    }
-
-    // 3. Chip Filtro Rapido "Cosa devo fare?"
-    const chipsHost = $('oreGoalChips');
-    if (chipsHost) {
-      chipsHost.innerHTML = ORE_GOALS.map((g) => `
-        <button type="button" class="m3-btn ${g.id === oreGoalFilter ? 'm3-btn-tonal' : 'm3-btn-outlined'} m3-btn-sm" data-ore-goal="${g.id}">${g.label}</button>
-      `).join('');
-      chipsHost.querySelectorAll('[data-ore-goal]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          oreGoalFilter = btn.getAttribute('data-ore-goal') || 'all';
-          renderPlanetaryHoursView(targetIso);
-        });
-      });
-    }
-
-    if ($('oreHoursList')) {
-      const visibleHours = res.hours.filter(matchesGoal);
-      $('oreHoursList').innerHTML = visibleHours.map((h) => {
-        const isNow = isToday && h.hour === nowHour;
-        const isSel = h.hour === activeSlot.hour;
-        const col = ORE_PLANET_COLORS[h.planet.key] || 'var(--glitch-cyan)';
-        return `
-          <div class="history-item" data-ore-row="${h.hour}" ${isNow ? 'data-ore-current="1"' : ''} style="cursor:pointer;padding:0.5rem 0.65rem;border-left:3px solid ${col};${isSel ? 'border-color:var(--glitch-cyan);box-shadow:0 0 10px rgba(0,240,255,0.2);' : ''}">
-            <div class="history-meta">
-              <span class="history-title">${h.planet.icon} ${escapeHtml(h.label)} — ${escapeHtml(h.planet.name)} ${isNow ? '• ORA' : ''}</span>
-              <span class="history-date">${h.isDay ? '☀️ Diurna' : '🌙 Notturna'}</span>
-            </div>
-            <div class="m3-helper-text" style="margin-top:0.2rem;">${escapeHtml(h.planet.role)}</div>
-          </div>
-        `;
-      }).join('');
-      $('oreHoursList').querySelectorAll('[data-ore-row]').forEach((row) => {
-        row.addEventListener('click', () => {
-          oreSelectedHour = Number(row.getAttribute('data-ore-row'));
-          renderPlanetaryHoursView(targetIso);
-          scrollToOpenedPane($('oreDialHost'));
-        });
-      });
-    }
-
-    if (!oreCountdownTimer) {
-      oreCountdownTimer = setInterval(() => {
-        const pane = $('sub-cal-ore');
-        if (pane && !pane.classList.contains('hidden')) {
-          renderPlanetaryHoursView();
-        }
-      }, 30000);
-    }
+    window.NescPlanetaryHours?.render?.(explicitIso);
   }
 
   function renderBiorhythmsView() {
@@ -3421,6 +3232,21 @@
   }
 
   const NESC_OTA_CHANGELOG = [
+    {
+      ver: 'V 1.137.31F (Build 261)',
+      dt: '01/01/2027 • 17:58',
+      note: 'Ore Planetarie 24h: rimossa la X ridondante dalla tendina (si chiude toccando la fascia) e grafica unificata tra Motore Interno e Nesc AI (stessi riquadri strutturati In pratica / Cosa fare / Cosa evitare).'
+    },
+    {
+      ver: 'V 1.137.30F (Build 260)',
+      dt: '01/01/2027 • 17:44',
+      note: 'Ore Planetarie 24h: ordine cronologico naturale 00:00→23:00 con posizionamento automatico iniziale sull’ora attuale (ore passate scorrendo a sinistra, prossime ore scorrendo a destra).'
+    },
+    {
+      ver: 'V 1.137.29F (Build 259)',
+      dt: '01/01/2027 • 17:38',
+      note: 'Quadrante 24h & Ore Planetarie (modules/planetary-hours.js): striscia orizzontale scrollabile con l’ora attuale sempre in prima posizione (poi prossime e passate) e tendina espandibile con spiegazione pratica (cosa fare / cosa evitare) immediata in locale e arricchimento AI automatico con cache giornaliera.'
+    },
     {
       ver: 'V 1.137.28F (Build 258)',
       dt: '01/01/2027 • 17:05',
