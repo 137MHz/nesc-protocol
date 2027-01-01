@@ -592,7 +592,7 @@
     const prof = getActiveProfileSafe();
     const key = `${state.mode}|${state.hourOffset}|${state.lat.toFixed(3)}|${state.lon.toFixed(3)}|${prof?.fullName || ''}|${prof?.birthDate || ''}`;
     const now = Date.now();
-    if (astroCache.data && astroCache.key === key && (now - astroCache.ts) < 10000) {
+    if (astroCache.data && astroCache.key === key && (now - astroCache.ts) < 60000) {
       return astroCache.data;
     }
     let skyDate = new Date(now + state.hourOffset * 3600000);
@@ -681,9 +681,9 @@
     } else if (state.gyroActive) {
       const diffAz = ((state.targetAz + state.compassOffset - state.viewAz + 540) % 360) - 180;
       const diffAlt = state.targetAlt - state.viewAlt;
-      if (Math.abs(diffAz) > 0.05 || Math.abs(diffAlt) > 0.05) {
-        state.viewAz = normDeg(state.viewAz + diffAz * 0.24);
-        state.viewAlt = state.viewAlt + diffAlt * 0.24;
+      if (Math.abs(diffAz) > 0.12 || Math.abs(diffAlt) > 0.12) {
+        state.viewAz = normDeg(state.viewAz + diffAz * 0.36);
+        state.viewAlt = state.viewAlt + diffAlt * 0.36;
       }
     }
     activeCamBasis = buildCameraBasis(state.viewAz, state.viewAlt);
@@ -819,6 +819,7 @@
       }
 
       const sprite = getStarSprite(state.nightMode);
+      ctx.font = '500 10px system-ui, sans-serif';
       for (const id in starMap) {
         const s = starMap[id];
         const r = Math.max(1.2, 3.2 - s.mag * 0.45);
@@ -833,7 +834,6 @@
         if (showLabels && (s.mag < 1.5 || state.zoom > 1.3)) {
           if (s.y > 40 && s.y < h - 75 && tryPlaceLabel(s.name, s.x, s.y - r - 6)) {
             ctx.fillStyle = state.nightMode ? 'rgba(255, 195, 195, 0.85)' : 'rgba(226, 232, 240, 0.86)';
-            ctx.font = '500 10px system-ui, sans-serif';
             ctx.fillText(s.name, s.x, s.y - r - 6);
           }
         }
@@ -1095,8 +1095,8 @@
       }
       const gyroMoved =
         state.gyroActive &&
-        (Math.abs(((state.targetAz + state.compassOffset - state.viewAz + 540) % 360) - 180) > 0.08 ||
-          Math.abs(state.targetAlt - state.viewAlt) > 0.08);
+        (Math.abs(((state.targetAz + state.compassOffset - state.viewAz + 540) % 360) - 180) > 0.15 ||
+          Math.abs(state.targetAlt - state.viewAlt) > 0.15);
       const isMoving =
         state.needsRedraw ||
         gyroMoved ||
@@ -1258,7 +1258,7 @@
     // 1. Prova AbsoluteOrientationSensor (quaternione 3D senza flip di Eulero)
     if (typeof global.AbsoluteOrientationSensor === 'function') {
       try {
-        const sensor = new global.AbsoluteOrientationSensor({ frequency: 30, referenceFrame: 'device' });
+        const sensor = new global.AbsoluteOrientationSensor({ frequency: 60, referenceFrame: 'device' });
         let sensorWorked = false;
         sensor.addEventListener('reading', () => {
           if (!state.gyroActive || !sensor.quaternion) return;

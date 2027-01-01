@@ -1183,11 +1183,12 @@
      ========================================================================== */
   function buildCelticCrossReading(questionContext, spreadSelections) {
     const q = (questionContext || '').trim();
-    if (q.length < 5) {
+    if (q.length < 2) {
       throw new Error('Scrivi prima la Domanda e il contesto concreto della situazione: senza ancoraggio reale non si leggono le 10 carte.');
     }
     if (!Array.isArray(spreadSelections) || spreadSelections.length < 10 || spreadSelections.some((s) => !s || !s.id)) {
-      throw new Error('Seleziona o estrai tutte le 10 carte della Croce Celtica prima di avviare la lettura.');
+      const missing = Array.isArray(spreadSelections) ? spreadSelections.filter((s) => !s || !s.id).length : 10;
+      throw new Error(`Seleziona o estrai tutte le 10 carte della Croce Celtica prima di avviare la lettura (ne mancano ${missing}).`);
     }
 
     const cards = spreadSelections.map((sel, idx) => {
@@ -1257,6 +1258,7 @@
       { c3: c3.boldLabel, o3: c3.activeOpen, c4: c4.boldLabel, r4: c4.activeResult }
     );
     const b1 = [
+      `Quesito: "${q}"`,
       `${heartLine} ${crossLine}`,
       rootLine,
       `Lo scarto da sorvegliare sta tra quello che la testa proietta in alto con ${c5.boldLabel} — ${c5.activeOpen} — e la prima forza reale che sta per entrare in scena a breve con ${c6.boldLabel}, che porta ${c6.activeOpen}. ${majorCount >= 5 ? `Con ${majorCount} Arcani Maggiori su 10 in campo, non siamo davanti a un piccolo intoppo tattico ma a forze strutturali che non si lasciano aggirare con mezze misure.` : `La prevalenza di lame operative e di ${domElem[0]} (${elemFlavor[domElem[0]]}) dice che la partita si gioca sulle scelte pratiche di tutti i giorni, mentre la scarsità di ${weakElem[0]} segnala dove manca copertura.`}`

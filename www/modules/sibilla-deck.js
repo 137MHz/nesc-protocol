@@ -435,9 +435,11 @@
           }
           const sel = document.getElementById(`sibSelect_${idx}`);
           if (sel) {
-            sel.scrollIntoView({ behavior: 'auto', block: 'center' });
-            sel.focus();
-            try { sel.showPicker?.(); } catch (_) {}
+            requestAnimationFrame(() => {
+              sel.scrollIntoView({ behavior: 'auto', block: 'center' });
+              sel.focus();
+              try { sel.showPicker?.(); } catch (_) {}
+            });
           }
           return;
         }
@@ -659,6 +661,7 @@
       global.NescBridge?.renderText(outBody, report);
       global.NescBridge?.renderLockedCardsBanner?.(outBody, active, 'Lame Vera Sibilla');
     }
+    if (outBox) global.NescBridge?.scrollToPane?.(outBox);
     global.NescBridge?.setActiveCase?.(`Vera Sibilla (${cfg.label})`, q, report);
     global.NescBridge?.saveDossier?.({
       type: 'sibilla',
@@ -723,7 +726,10 @@ ${proto.protocol}`;
 
     const outBox = document.getElementById('olisticaOutputPanel');
     const outBody = document.getElementById('olisticaNarrative');
-    if (outBox) outBox.classList.remove('hidden');
+    if (outBox) {
+      outBox.classList.remove('hidden');
+      global.NescBridge?.scrollToPane?.(outBox);
+    }
     if (outBody) global.NescBridge?.renderText(outBody, report);
     global.NescBridge?.refreshCard('calendario', notes || proto.label, 'M14', false, 'Assetto biologico Olistica');
     global.NescBridge?.setActiveCase?.('Olistica • Mente-Corpo', proto.label, report);
@@ -773,7 +779,13 @@ ${proto.protocol}`;
   }
 
   function activateSibillaSpreadPane(modeKey) {
-    currentSibillaMode = SIBILLA_SPREADS[modeKey] ? modeKey : currentSibillaMode || 'piramide10';
+    const nextMode = SIBILLA_SPREADS[modeKey] ? modeKey : currentSibillaMode || 'piramide10';
+    const prefs = global.NescBridge?.getAppPrefs?.();
+    if (nextMode !== currentSibillaMode && prefs?.autoResetBoards !== false) {
+      const qEl = document.getElementById('inputSibillaQuestion');
+      if (qEl) qEl.value = '';
+    }
+    currentSibillaMode = nextMode;
     sibillaSlots = Array.from({ length: 15 }, () => ({ id: '', reversed: false }));
     global.NescBridge?.setLameDeckMode?.('sibilla');
     const menuTarocchi = document.getElementById('menu-tarocchi');

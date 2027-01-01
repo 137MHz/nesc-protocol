@@ -699,11 +699,23 @@
   max-width: 80px;
 }
 
-/* Fix sovrapposizione didascalie centro Croce Celtica anche su desktop */
+/* Fix sovrapposizione didascalie e click centro Croce Celtica (Carta 1 vs Carta 2) */
 .cc-center-stack {
   padding-bottom: 2.6rem;
 }
+.cc-center-stack [data-cc-board-idx="0"] .cc-slot-art {
+  align-items: flex-start;
+  padding-top: 0.35rem;
+}
+.cc-center-stack .cc-card-crossing {
+  pointer-events: none;
+}
+.cc-center-stack .cc-card-crossing .cc-slot-art,
+.cc-center-stack .cc-card-crossing .cc-slot-caption {
+  pointer-events: auto;
+}
 .cc-center-stack .cc-card-crossing .cc-slot-art {
+  transform: translateY(18px) rotate(90deg) scale(0.76);
   margin-bottom: 2.75rem;
 }
 
@@ -1022,15 +1034,14 @@ body.nesc-no-glitch .nesc-empty-sigil {
 }
 
 /* ==========================================================================
-   12. WATERMARK LOGO FISSO NEL PANNELLO NERD
+   12. WATERMARK LOGO FISSO NEL PANNELLO NERD (SOLO QUANDO NERD E SISTEMA SONO ATTIVI)
    ========================================================================== */
-body:has(#sub-sys-nerd.active:not(.hidden))::after {
+body:has(#menu-impostazioni:not(.hidden) #sub-sys-nerd.active:not(.hidden))::after {
   content: '';
   position: fixed;
   inset: 0;
   background: url('../icons/nerd-logo.png') center center / min(74vw, 370px) no-repeat;
   opacity: 0.06;
-  mix-blend-mode: screen;
   pointer-events: none;
   z-index: 9;
 }

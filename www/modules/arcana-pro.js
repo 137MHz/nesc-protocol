@@ -162,7 +162,20 @@
         if (!el) return;
         const idx = Number(el.dataset.treeBoardIdx);
         const st = treeSlots[idx];
-        if (!st?.id) return;
+        if (!st?.id) {
+          if (isTreeRealView) {
+            document.getElementById('btnToggleTreeView')?.click();
+          }
+          const sel = document.getElementById(`treeSelect_${idx}`);
+          if (sel) {
+            requestAnimationFrame(() => {
+              sel.scrollIntoView({ behavior: 'auto', block: 'center' });
+              sel.focus();
+              try { sel.showPicker?.(); } catch (_) {}
+            });
+          }
+          return;
+        }
         const card = getDeckCard(st.id);
         if (card) global.NescBridge?.openCardModal?.(card, st.reversed, global.NescEngine.FULL_TAROT_DECK);
       });

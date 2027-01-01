@@ -7,8 +7,8 @@
 (function () {
   'use strict';
 
-  const APP_DISPLAY_VERSION = '1.137.22F';
-  const CACHE_VERSION = 'nesc-m3-v252';
+  const APP_DISPLAY_VERSION = '1.137.24F';
+  const CACHE_VERSION = 'nesc-m3-v254';
 
   function trackNescScreen(screenName) {
     try {
@@ -335,6 +335,10 @@
     isDayRealView = useTable;
     isTacticRealView = useTable;
     isQuickCutRealView = useTable;
+    if ($('btnToggleCelticView')) $('btnToggleCelticView').textContent = isCelticRealView ? '☰ Vista Lista Slot' : '⟁ Vista Tavolo Reale';
+    $('celticCrossGridA')?.parentElement?.parentElement?.classList.toggle('hidden', isCelticRealView);
+    if ($('btnToggleQuickCutView')) $('btnToggleQuickCutView').textContent = isQuickCutRealView ? '☰ Vista Lista Slot' : '⟁ Vista Tavolo Reale';
+    $('quickCutSlotsHost')?.classList.toggle('hidden', isQuickCutRealView);
 
     if ($('prefGlitchEnabled')) $('prefGlitchEnabled').checked = appPrefs.glitchEnabled !== false;
     if ($('prefGlitchStyle')) $('prefGlitchStyle').value = gStyle;
@@ -3373,6 +3377,16 @@
 
   const NESC_OTA_CHANGELOG = [
     {
+      ver: 'V 1.137.24F (Build 254)',
+      dt: '01/01/2027 • 14:38',
+      note: 'Fix selezione Carta 1 sul Tavolo Reale della Croce Celtica, validazione separata domanda/carte mancanti, selezione dal tavolo su Albero della Vita, reset domande al cambio scheda (inclusa Identità e cambi stesa Sibilla) e sync cache SW.'
+    },
+    {
+      ver: 'V 1.137.23F (Build 253)',
+      dt: '01/01/2027 • 14:02',
+      note: 'Reset automatico delle domande alle carte tra sessioni e cambi scheda; fix visualizzazione quesito in Croce Celtica, scroll pannelli sotto topbar e watermark Nerd isolato.'
+    },
+    {
       ver: 'V 1.137.22F (Build 252)',
       dt: '01/01/2027 • 12:47',
       note: 'Mappa Stellare: isolamento GPU dei tastini HUD (zero lag con GPS + Punta), fix orientamento bussola/azimut senza offset schermo e calibrazione Nord salvata.'
@@ -3563,7 +3577,7 @@
           })
           .join('');
       }
-      const otaList = NESC_OTA_CHANGELOG.map((item, idx) => {
+      const otaList = NESC_OTA_CHANGELOG.slice(0, 3).map((item, idx) => {
         const liveCommit = idx === 0 && Array.isArray(meta.ota) && meta.ota[0]?.ver ? ` • ${meta.ota[0].ver}` : '';
         return { ...item, ver: `${item.ver}${liveCommit}` };
       });
@@ -3794,6 +3808,7 @@
       $('lameDetailBarHost').innerHTML = window.NescTiles.renderDetailHeader(lbl, 'btnLameHubBack');
       $('btnLameHubBack')?.addEventListener('click', () => {
         setLameDeckMode('none');
+        try { resetCardBoardsOnNavigation(''); } catch (_) {}
       });
     }
 
@@ -3905,6 +3920,7 @@
 
   function resetCardBoardsOnNavigation(keepSubTabId = '') {
     if (keepSubTabId !== 'cal-giorno') {
+      if ($('dayCardsQuestion')) $('dayCardsQuestion').value = '';
       const hasDay = ['dayCard1Select', 'dayCard2Select', 'dayCard3Select'].some((id) => $(id)?.value);
       const dayPanelOpen = $('dayBallisticCardPanel') && !$('dayBallisticCardPanel').classList.contains('hidden');
       if (hasDay || dayPanelOpen || lastDayBallisticReading) {
@@ -3932,6 +3948,7 @@
     }
     if (appPrefs && appPrefs.autoResetBoards === false) return;
     if (keepSubTabId !== 'tar-celtica') {
+      if ($('inputCelticQuestion')) $('inputCelticQuestion').value = '';
       const hasCeltic = celticSlotsState.some((s) => s.id) || ($('celticOutputPanel') && !$('celticOutputPanel').classList.contains('hidden'));
       if (hasCeltic) {
         celticSlotsState = Array.from({ length: 10 }, () => ({ id: '', reversed: false }));
@@ -3939,19 +3956,24 @@
           const sel = $(`celticSelect_${i}`);
           const box = $(`celticSlot_${i}`);
           const thumb = $(`celticThumb_${i}`);
+          const revBtn = box?.querySelector('[data-rev-idx]');
           if (sel) sel.value = '';
           if (box) box.classList.remove('is-reversed');
+          if (revBtn) revBtn.textContent = '▲ Dritta';
           if (thumb) { thumb.innerHTML = '⟁'; thumb.style.cursor = 'default'; }
         }
         renderCelticRealTableAndHud();
         $('celticOutputPanel')?.classList.add('hidden');
       }
+      $('celticError')?.classList.add('hidden');
     }
     if (keepSubTabId !== 'tar-albero') {
+      if ($('inputTreeQuestion')) $('inputTreeQuestion').value = '';
       window.NescArcanaPro?.clearAllCardBoards?.();
       $('treeOutputPanel')?.classList.add('hidden');
     }
     if (keepSubTabId !== 'tar-taglio') {
+      if ($('inputQuickCutQuestion')) $('inputQuickCutQuestion').value = '';
       const hasQc = quickCutSlots.some((s) => s.id) || ($('quickCutOutputPanel') && !$('quickCutOutputPanel').classList.contains('hidden'));
       if (hasQc) {
         quickCutSlots = [{ id: '', reversed: false }, { id: '', reversed: false }];
@@ -3972,6 +3994,7 @@
       }
     }
     if (keepSubTabId !== 'tar-sibilla') {
+      if ($('inputSibillaQuestion')) $('inputSibillaQuestion').value = '';
       window.NescSibillaAndOlistica?.clearAllCardBoards?.();
     }
   }
@@ -3982,9 +4005,12 @@
       window.scrollTo({ top: 0, behavior: 'auto' });
       return;
     }
-    const topOffset = 72;
-    const y = Math.max(0, paneEl.getBoundingClientRect().top + window.scrollY - topOffset);
-    window.scrollTo({ top: y, behavior: 'smooth' });
+    requestAnimationFrame(() => {
+      const topbarH = document.querySelector('.topbar')?.getBoundingClientRect?.().height || 58;
+      const topOffset = Math.ceil(topbarH) + 16;
+      const y = Math.max(0, paneEl.getBoundingClientRect().top + window.scrollY - topOffset);
+      window.scrollTo({ top: y, behavior: 'smooth' });
+    });
   }
 
   function ensureGallerySearchBar(gridId, inputId, placeholder) {
@@ -4382,6 +4408,7 @@
     if (targetSubTab) {
       switchSubTab($(`menu-${menuName}`), targetSubTab);
     } else if (menuName === 'registro') {
+      try { resetCardBoardsOnNavigation(''); } catch (e) { console.error('resetCardBoards warning:', e); }
       const regEl = $('menu-registro');
       regEl?.querySelectorAll('.m3-seg-btn[data-subtab]').forEach((b) => b.classList.remove('active'));
       regEl?.querySelectorAll('.sub-pane').forEach((p) => { p.classList.add('hidden'); p.classList.remove('active'); });
@@ -5723,7 +5750,6 @@
     if (!window.NescAuthSync) return;
     NescAuthSync.saveWorkspaceState({
       activeMenu: activeMainMenu,
-      celticQuestion: $('inputCelticQuestion')?.value || '',
       celticSlots: celticSlotsState,
       allowReversed: $('chkAllowReversed')?.checked ?? false,
       lastCelticPlain: lastCelticResult?.plainText || '',
@@ -5742,8 +5768,7 @@
         $('dayCard2Select')?.value || '',
         $('dayCard3Select')?.value || ''
       ],
-      dayCardsDomain: $('dayCardsDomain')?.value || 'lavoro',
-      dayCardsQuestion: $('dayCardsQuestion')?.value || ''
+      dayCardsDomain: $('dayCardsDomain')?.value || 'lavoro'
     });
   }
 
@@ -5762,7 +5787,9 @@
       return;
     }
 
-    if (ws.celticQuestion !== undefined && $('inputCelticQuestion')) $('inputCelticQuestion').value = ws.celticQuestion;
+    ['inputCelticQuestion', 'inputTreeQuestion', 'inputQuickCutQuestion', 'inputSibillaQuestion', 'dayCardsQuestion'].forEach((id) => {
+      if ($(id)) $(id).value = '';
+    });
     if (typeof ws.allowReversed === 'boolean' && $('chkAllowReversed')) $('chkAllowReversed').checked = ws.allowReversed;
 
     if (Array.isArray(ws.celticSlots) && ws.celticSlots.length === 10) {
@@ -6003,6 +6030,7 @@
           }
           renderPlainAiText($('celticNarrative'), found.outputText || found.plainText || '');
           $('celticOutputPanel').classList.remove('hidden');
+      scrollToOpenedPane($('celticOutputPanel'));
           lastCelticResult = { plainText: found.plainText || found.outputText || '' };
           switchMainMenu('tarocchi');
           switchSubTab($('menu-tarocchi'), 'tar-celtica');
@@ -6633,9 +6661,11 @@
           if (isCelticRealView) $('btnToggleCelticView')?.click();
           const sel = $(`celticSelect_${idx}`) || document.querySelector(`#celticCrossGridA select[data-slot="${idx}"], #celticCrossGridB select[data-slot="${idx}"]`);
           if (sel) {
-            sel.scrollIntoView({ behavior: 'auto', block: 'center' });
-            sel.focus();
-            try { sel.showPicker?.(); } catch (_) {}
+            requestAnimationFrame(() => {
+              sel.scrollIntoView({ behavior: 'auto', block: 'center' });
+              sel.focus();
+              try { sel.showPicker?.(); } catch (_) {}
+            });
           }
           return;
         }
@@ -6685,6 +6715,7 @@
       reversed: allowRev ? Math.random() < 0.3 : false
     }));
     syncCelticSlotsToDom();
+    $('celticError')?.classList.add('hidden');
     triggerBoardVisualEffects($('celticRealTableView'), '.cc-slot-cell .cc-slot-art');
     triggerBoardVisualEffects($('celticCrossGridA'), '.celtic-slot-thumb');
     refreshContextualTarot('tarocchi');
@@ -6727,6 +6758,7 @@
       }));
       renderLockedCardsBanner($('celticNarrative'), expected, 'Lame Croce Celtica');
       $('celticOutputPanel').classList.remove('hidden');
+      scrollToOpenedPane($('celticOutputPanel'));
       refreshContextualTarot('tarocchi');
       setActiveCase('Croce Celtica', question.trim(), res.plainText);
 
@@ -9186,12 +9218,18 @@
       document.addEventListener('focusout', () => setTimeout(() => document.body.classList.remove('nesc-kbd-open'), 120));
     }
 
-    // Auto-salvataggio bozze sui campi lunghi + micro-tasto Pulisci
-    const DRAFT_FIELD_IDS = ['inputDreamText', 'inputMsgTriage', 'inputOracleReadingText', 'inputPanelDecision', 'inputCelticQuestion', 'inputTacticGoal'];
+    // Auto-salvataggio bozze sui campi lunghi + micro-tasto Pulisci (escluse le domande alle carte, che restano sempre pulite)
+    const DRAFT_FIELD_IDS = ['inputDreamText', 'inputMsgTriage', 'inputOracleReadingText', 'inputPanelDecision', 'inputTacticGoal'];
     const STORAGE_TEXT_DRAFTS = 'nesc_text_drafts_v1';
     function wireTextDrafts() {
       let saved = {};
-      try { saved = JSON.parse(localStorage.getItem(STORAGE_TEXT_DRAFTS) || '{}') || {}; } catch (_) {}
+      try {
+        saved = JSON.parse(localStorage.getItem(STORAGE_TEXT_DRAFTS) || '{}') || {};
+        if ('inputCelticQuestion' in saved) {
+          delete saved.inputCelticQuestion;
+          localStorage.setItem(STORAGE_TEXT_DRAFTS, JSON.stringify(saved));
+        }
+      } catch (_) {}
       DRAFT_FIELD_IDS.forEach((id) => {
         const el = $(id);
         if (!el || el.dataset.draftWired) return;
@@ -9239,7 +9277,7 @@
           if (wasHidden && !isHidden) {
             const screen = el.closest('.menu-screen');
             if (!screen || !screen.classList.contains('hidden')) {
-              setTimeout(() => el.scrollIntoView({ behavior: 'smooth', block: 'start' }), 90);
+              setTimeout(() => scrollToOpenedPane(el), 90);
             }
           }
           wasHidden = isHidden;
@@ -10191,6 +10229,7 @@
       celticSlotsState = Array.from({ length: 10 }, () => ({ id: '', reversed: false }));
       syncCelticSlotsToDom();
       $('celticOutputPanel').classList.add('hidden');
+      $('celticError')?.classList.add('hidden');
       refreshContextualTarot('tarocchi');
       saveCurrentDraftState();
     });
@@ -10666,13 +10705,24 @@
     $('btnAiRunCeltic')?.addEventListener('click', (e) => {
       syncCelticSlotsFromDom();
       const q = $('inputCelticQuestion').value.trim();
-      if (q.length < 5 || celticSlotsState.some((s) => !s.id)) {
-        $('celticError').textContent = 'Inserisci Domanda/Contesto e seleziona tutte le 10 carte.';
+      if (q.length < 2) {
+        const msg = 'Scrivi prima la Domanda o il contesto della situazione.';
+        $('celticError').textContent = msg;
         $('celticError').classList.remove('hidden');
+        showToast(msg, 'err');
+        return;
+      }
+      if (celticSlotsState.some((s) => !s.id)) {
+        const missingCount = celticSlotsState.filter((s) => !s.id).length;
+        const msg = `Seleziona o estrai tutte le 10 carte della Croce Celtica (ne mancano ${missingCount}).`;
+        $('celticError').textContent = msg;
+        $('celticError').classList.remove('hidden');
+        showToast(msg, 'err');
         return;
       }
       $('celticError').classList.add('hidden');
       $('celticOutputPanel').classList.remove('hidden');
+      scrollToOpenedPane($('celticOutputPanel'));
 
       const cardsListText = celticSlotsState
         .map((s, idx) => {
@@ -11032,9 +11082,11 @@
           if (isQuickCutRealView) $('btnToggleQuickCutView')?.click();
           const sel = $(`qcSelect_${idx}`);
           if (sel) {
-            sel.scrollIntoView({ behavior: 'auto', block: 'center' });
-            sel.focus();
-            try { sel.showPicker?.(); } catch (_) {}
+            requestAnimationFrame(() => {
+              sel.scrollIntoView({ behavior: 'auto', block: 'center' });
+              sel.focus();
+              try { sel.showPicker?.(); } catch (_) {}
+            });
           }
           return;
         }
