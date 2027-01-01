@@ -5109,3 +5109,14 @@ body.nesc-no-glitch .sib-table-cell,
 body.nesc-no-glitch .nesc-ripple-wave {
   animation: none !important;
 }
+
+/* Isolamento GPU HUD Mappa Stellare: zero repaint dei tastini durante gyro/pan a 60fps */
+#starMapStage .nesc-filter-pill,
+#starMapStage .m3-btn,
+#starMapStage .m3-icon-btn,
+#starMapStage .m3-badge-tonal {
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  transition: none !important;
+}

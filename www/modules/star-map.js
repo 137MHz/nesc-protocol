@@ -7,6 +7,7 @@
   'use strict';
 
   const STORAGE_LOC_KEY = 'nesc_starmap_loc_v1';
+  const STORAGE_COMPASS_OFFSET_KEY = 'nesc_starmap_compass_offset_v1';
   const RAD = Math.PI / 180;
   const DEG = 180 / Math.PI;
 
@@ -314,6 +315,8 @@
 
   function loadSavedLocation() {
     try {
+      const savedOff = parseInt(localStorage.getItem(STORAGE_COMPASS_OFFSET_KEY) || '0', 10);
+      if (!Number.isNaN(savedOff)) state.compassOffset = savedOff;
       const raw = JSON.parse(localStorage.getItem(STORAGE_LOC_KEY) || 'null');
       if (raw && typeof raw.lat === 'number' && typeof raw.lon === 'number') {
         state.lat = raw.lat;
@@ -651,6 +654,7 @@
   }
 
   let lastHudText = '';
+  let lastHudUpdateTs = 0;
   let lastNeedleDeg = -999;
 
   function drawSky() {
@@ -676,8 +680,11 @@
       if (Math.abs(state.velAlt) < 0.01) state.velAlt = 0;
     } else if (state.gyroActive) {
       const diffAz = ((state.targetAz + state.compassOffset - state.viewAz + 540) % 360) - 180;
-      state.viewAz = normDeg(state.viewAz + diffAz * 0.14);
-      state.viewAlt = state.viewAlt + (state.targetAlt - state.viewAlt) * 0.14;
+      const diffAlt = state.targetAlt - state.viewAlt;
+      if (Math.abs(diffAz) > 0.05 || Math.abs(diffAlt) > 0.05) {
+        state.viewAz = normDeg(state.viewAz + diffAz * 0.24);
+        state.viewAlt = state.viewAlt + diffAlt * 0.24;
+      }
     }
     activeCamBasis = buildCameraBasis(state.viewAz, state.viewAlt);
 
@@ -1055,7 +1062,9 @@
     }
 
     const hudEl = document.getElementById('starMapHudCoords');
-    if (hudEl) {
+    const nowHudTs = performance.now();
+    if (hudEl && (nowHudTs - lastHudUpdateTs > 140 || !lastHudText)) {
+      lastHudUpdateTs = nowHudTs;
       const hh = String(skyDate.getHours()).padStart(2, '0');
       const mm = String(skyDate.getMinutes()).padStart(2, '0');
       const nextHud = `AZ ${Math.round(state.viewAz)}° • ALT ${Math.round(state.viewAlt)}° • ${state.zoom.toFixed(1)}× • ${hh}:${mm}`;
@@ -1084,9 +1093,13 @@
         }
         return;
       }
+      const gyroMoved =
+        state.gyroActive &&
+        (Math.abs(((state.targetAz + state.compassOffset - state.viewAz + 540) % 360) - 180) > 0.08 ||
+          Math.abs(state.targetAlt - state.viewAlt) > 0.08);
       const isMoving =
         state.needsRedraw ||
-        state.gyroActive ||
+        gyroMoved ||
         Math.abs(state.velAz) > 0.01 ||
         Math.abs(state.velAlt) > 0.01 ||
         Math.abs(state.targetZoom - state.zoom) > 0.002;
@@ -1165,11 +1178,14 @@
       gyroNeedsSnap = false;
       state.viewAz = normDeg(az + state.compassOffset);
       state.viewAlt = alt;
+      state.needsRedraw = true;
     }
     if (modeTag && gyroModeLabel !== modeTag) {
       gyroModeLabel = modeTag;
       const btn = document.getElementById('btnStarMapGyro');
       if (btn) btn.title = modeTag;
+      const statusEl = document.getElementById('starMapGyroModeTag');
+      if (statusEl) statusEl.textContent = modeTag;
     }
   }
 
@@ -1197,9 +1213,8 @@
     const vy = -sA * sG + cA * sB * cG;
     const vz = -cB * cG;
 
-    const screenAngle = Number(window.screen?.orientation?.angle ?? window.orientation ?? 0) || 0;
-    const az = normDeg(Math.atan2(vx, vy) * DEG + screenAngle);
-    const alt = Math.max(-12, Math.min(88, Math.asin(Math.max(-1, Math.min(1, vz))) * DEG));
+    const az = normDeg(Math.atan2(vx, vy) * DEG);
+    const alt = Math.max(-25, Math.min(88, Math.asin(Math.max(-1, Math.min(1, vz))) * DEG));
     applyGyroTarget(az, alt, isAbsEvent ? 'Nord Reale (Bussola)' : 'Giroscopio Relativo (calibra Nord)');
   }
 
@@ -1247,14 +1262,16 @@
         let sensorWorked = false;
         sensor.addEventListener('reading', () => {
           if (!state.gyroActive || !sensor.quaternion) return;
-          sensorWorked = true;
+          if (!sensorWorked) {
+            sensorWorked = true;
+            global.NescBridge?.toast?.('Bussola 3D attiva (Nord Reale).', 'ok');
+          }
           const [qx, qy, qz, qw] = sensor.quaternion;
           const vx = -2 * (qx * qz + qw * qy);
           const vy = -2 * (qy * qz - qw * qx);
           const vz = 2 * (qx * qx + qy * qy) - 1;
-          const screenAngle = Number(window.screen?.orientation?.angle ?? window.orientation ?? 0) || 0;
-          const az = normDeg(Math.atan2(vx, vy) * DEG + screenAngle);
-          const alt = Math.max(-12, Math.min(88, Math.asin(Math.max(-1, Math.min(1, vz))) * DEG));
+          const az = normDeg(Math.atan2(vx, vy) * DEG);
+          const alt = Math.max(-25, Math.min(88, Math.asin(Math.max(-1, Math.min(1, vz))) * DEG));
           applyGyroTarget(az, alt, 'Nord Reale (Sensore 3D)');
         });
         sensor.addEventListener('error', () => {
@@ -1275,7 +1292,6 @@
             window.addEventListener('deviceorientation', handleOrientation, true);
           }
         }, 1200);
-        global.NescBridge?.toast?.('Bussola 3D attiva (Nord Reale).', 'ok');
         return;
       } catch (_) {
         absSensor = null;
@@ -1446,9 +1462,9 @@
         </div>
 
         <!-- HUD Coords & Time-Travel -->
-        <div style="position:absolute;top:48px;right:10px;display:flex;align-items:center;gap:4px;pointer-events:auto;">
+        <div style="position:absolute;top:48px;right:10px;display:flex;align-items:center;gap:4px;pointer-events:auto;transform:translateZ(0);contain:layout style;">
           <button type="button" id="btnStarTimeBack" style="background:rgba(8,12,24,0.82);border:1px solid rgba(255,255,255,0.14);color:#e2e8f0;border-radius:8px;padding:2px 7px;font-size:0.7rem;cursor:pointer;">-1h</button>
-          <span id="starMapHudCoords" style="font:600 10px Roboto Mono,monospace;color:rgba(234,246,255,0.85);background:rgba(8,12,24,0.78);padding:3px 7px;border-radius:8px;"></span>
+          <span id="starMapHudCoords" style="font:600 10px Roboto Mono,monospace;font-variant-numeric:tabular-nums;min-width:152px;text-align:center;color:rgba(234,246,255,0.85);background:rgba(8,12,24,0.78);padding:3px 7px;border-radius:8px;"></span>
           <button type="button" id="btnStarTimeFwd" style="background:rgba(8,12,24,0.82);border:1px solid rgba(255,255,255,0.14);color:#e2e8f0;border-radius:8px;padding:2px 7px;font-size:0.7rem;cursor:pointer;">+1h</button>
         </div>
 
@@ -1459,13 +1475,19 @@
         </div>
 
         <!-- Floating Compass Offset (solo quando Punta il Cielo attivo) -->
-        <div id="starMapOffsetWrap" class="hidden" style="position:absolute;bottom:86px;left:10px;right:10px;background:rgba(10,14,26,0.92);border-radius:10px;padding:5px 10px;display:flex;align-items:center;gap:8px;z-index:4;">
-          <span style="font-size:0.72rem;white-space:nowrap;">Calibra Nord</span>
-          <input type="range" id="starMapCompassOffset" min="-180" max="180" step="1" value="0" style="flex:1;" />
+        <div id="starMapOffsetWrap" class="hidden" style="position:absolute;bottom:86px;left:10px;right:10px;background:rgba(10,14,26,0.92);border:1px solid rgba(0,240,255,0.22);border-radius:10px;padding:6px 10px;display:flex;flex-direction:column;gap:4px;z-index:4;transform:translateZ(0);">
+          <div style="display:flex;justify-content:space-between;align-items:center;font-size:0.68rem;opacity:0.86;">
+            <span id="starMapGyroModeTag">In attesa sensori...</span>
+            <span id="starMapOffsetVal" style="font-family:Roboto Mono,monospace;color:var(--glitch-cyan,#00f0ff);">+0°</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <span style="font-size:0.72rem;white-space:nowrap;">Calibra Nord</span>
+            <input type="range" id="starMapCompassOffset" min="-180" max="180" step="1" value="0" style="flex:1;" />
+          </div>
         </div>
 
         <!-- HUD Bottom: 2 righe pulite senza sovrapposizioni -->
-        <div style="position:absolute;bottom:8px;left:8px;right:8px;display:flex;flex-direction:column;gap:6px;pointer-events:auto;z-index:3;">
+        <div style="position:absolute;bottom:8px;left:8px;right:8px;display:flex;flex-direction:column;gap:6px;pointer-events:auto;z-index:3;transform:translateZ(0);contain:layout style;">
           <div style="display:flex;gap:5px;flex-wrap:wrap;justify-content:center;">
             <button type="button" class="nesc-filter-pill active" data-starmap-filter="all" style="font-size:0.7rem;padding:4px 9px;backdrop-filter:none;">Tutto</button>
             <button type="button" class="nesc-filter-pill" data-starmap-filter="pillars" style="font-size:0.7rem;padding:4px 9px;backdrop-filter:none;">Numeri</button>
@@ -1586,9 +1608,18 @@
       state.needsRedraw = true;
       drawSky();
     });
-    document.getElementById('starMapCompassOffset')?.addEventListener('input', (e) => {
-      state.compassOffset = parseInt(e.target.value, 10) || 0;
-    });
+    const offsetInp = document.getElementById('starMapCompassOffset');
+    const offsetVal = document.getElementById('starMapOffsetVal');
+    if (offsetInp) {
+      offsetInp.value = String(state.compassOffset || 0);
+      if (offsetVal) offsetVal.textContent = `${state.compassOffset >= 0 ? '+' : ''}${state.compassOffset}°`;
+      offsetInp.addEventListener('input', (e) => {
+        state.compassOffset = parseInt(e.target.value, 10) || 0;
+        if (offsetVal) offsetVal.textContent = `${state.compassOffset >= 0 ? '+' : ''}${state.compassOffset}°`;
+        try { localStorage.setItem(STORAGE_COMPASS_OFFSET_KEY, String(state.compassOffset)); } catch (_) {}
+        state.needsRedraw = true;
+      });
+    }
 
     document.querySelectorAll('[data-starmap-mode]').forEach((btn) => {
       btn.addEventListener('click', () => {

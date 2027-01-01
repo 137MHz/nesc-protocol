@@ -7,8 +7,8 @@
 (function () {
   'use strict';
 
-  const APP_DISPLAY_VERSION = '1.137.21F';
-  const CACHE_VERSION = 'nesc-m3-v251';
+  const APP_DISPLAY_VERSION = '1.137.22F';
+  const CACHE_VERSION = 'nesc-m3-v252';
 
   function trackNescScreen(screenName) {
     try {
@@ -3372,6 +3372,11 @@
   }
 
   const NESC_OTA_CHANGELOG = [
+    {
+      ver: 'V 1.137.22F (Build 252)',
+      dt: '01/01/2027 • 12:47',
+      note: 'Mappa Stellare: isolamento GPU dei tastini HUD (zero lag con GPS + Punta), fix orientamento bussola/azimut senza offset schermo e calibrazione Nord salvata.'
+    },
     {
       ver: 'V 1.137.21F (Build 251)',
       dt: '01/01/2027 • 12:17',
