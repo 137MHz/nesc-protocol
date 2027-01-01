@@ -738,8 +738,8 @@
 }
 
 @keyframes nescMiniPulse {
-  0%, 100% { r: 4; opacity: 1; }
-  50% { r: 6.2; opacity: 0.55; }
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.38); opacity: 0.55; }
 }
 
 .nesc-mini-ring-arc {
@@ -758,6 +758,8 @@
 }
 
 .nesc-mini-pulse {
+  transform-box: fill-box;
+  transform-origin: center;
   animation: nescMiniPulse 1.8s infinite ease-in-out;
 }
 

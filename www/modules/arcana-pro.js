@@ -665,11 +665,14 @@ ${gateObj.price} Se resti fermo a metà del guado, paghi il logorio del blocco s
   }
 
   function clearAllCardBoards() {
+    const qEl = document.getElementById('inputTreeQuestion');
+    if (qEl) qEl.value = '';
     treeSlots = Array.from({ length: 10 }, () => ({ id: '', reversed: false }));
     for (let i = 0; i < 10; i++) syncTreeSlotVisual(i, true);
     renderTreeRealTableAndHud();
     document.getElementById('treeOutputPanel')?.classList.add('hidden');
   }
+  global.NescBoardRegistry?.register?.('tar-albero', clearAllCardBoards, { respectAutoResetPref: true });
 
   global.NescArcanaPro = { init, clearAllCardBoards };
 })(typeof window !== 'undefined' ? window : globalThis);

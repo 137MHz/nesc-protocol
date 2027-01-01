@@ -7,8 +7,8 @@
 (function () {
   'use strict';
 
-  const APP_DISPLAY_VERSION = '1.137.24F';
-  const CACHE_VERSION = 'nesc-m3-v254';
+  const APP_DISPLAY_VERSION = '1.137.26F';
+  const CACHE_VERSION = 'nesc-m3-v256';
 
   function trackNescScreen(screenName) {
     try {
@@ -1710,6 +1710,10 @@
     const host = $('tempoOverviewCharts');
     if (!host || !window.NescEngine) return;
     const today = todayIso();
+    const curHour = new Date().getHours();
+    const tc = window.NescTileCache;
+    const tempoCacheKey = tc ? `tempo|${tc.getProfileSig(currentProfile)}|${today}|${curHour}` : '';
+    if (tc?.shouldSkip(host, tempoCacheKey)) return;
     const sem = NescEngine.buildMonthlyTrafficLight(currentProfile, Number(today.slice(0, 4)), Number(today.slice(5, 7)));
     const semToday = sem?.days?.find((d) => d.iso === today);
     const moon = NescEngine.calculateMoonPhase(today);
@@ -1925,6 +1929,7 @@
     ];
 
     host.innerHTML = `<div class="nesc-v2-hub">${tiles.join('')}</div>`;
+    if (tc && tempoCacheKey) tc.mark(host, tempoCacheKey);
   }
 
   function renderRegistroOverviewTiles() {
@@ -1933,8 +1938,12 @@
     if (!host || !T) return;
     if (!currentProfile) {
       host.innerHTML = '';
+      delete host.dataset.nescTileKey;
       return;
     }
+    const tc = window.NescTileCache;
+    const regCacheKey = tc ? `reg|${tc.getProfileSig(currentProfile)}|${todayIso()}|${tc.getHistorySig()}` : '';
+    if (tc?.shouldSkip(host, regCacheKey)) return;
 
     const lp = currentProfile.lifePath;
     const exp = currentProfile.nameData.expression;
@@ -2050,6 +2059,7 @@
     ];
 
     host.innerHTML = `<div class="nesc-v2-hub">${tiles.join('')}</div>`;
+    if (tc && regCacheKey) tc.mark(host, regCacheKey);
   }
 
   let semaforoFilter = 'all';
@@ -2819,6 +2829,9 @@
   function renderLameOverviewCharts() {
     const host = $('lameOverviewCharts');
     if (!host || !window.NescAuthSync) return;
+    const tc = window.NescTileCache;
+    const lameCacheKey = tc ? `lame|${tc.getProfileSig(currentProfile)}|${todayIso()}|${tc.getHistorySig()}` : '';
+    if (tc?.shouldSkip(host, lameCacheKey)) return;
     const list = NescAuthSync.loadLocalHistory() || [];
 
     const elems = { Fuoco: 0, Aria: 0, Acqua: 0, Terra: 0 };
@@ -3158,12 +3171,17 @@
         triggerGlitchBurst(box);
       });
     }, 15000);
+    if (tc && lameCacheKey) tc.mark(host, lameCacheKey);
   }
 
   function renderTavoloOverviewTiles() {
     const host = $('tavoloOverviewTiles');
     const T = window.NescTiles;
     if (!host || !T) return;
+    const tc = window.NescTileCache;
+    const pvSig = lastPanelResult?.votes ? `${lastPanelResult.votes.yes}:${lastPanelResult.votes.cond}:${lastPanelResult.votes.no}` : '0';
+    const tavCacheKey = tc ? `tav|${tc.getProfileSig(currentProfile)}|${todayIso()}|${tc.getHistorySig()}|${pvSig}` : '';
+    if (tc?.shouldSkip(host, tavCacheKey)) return;
 
     const dossierList = window.NescAuthSync?.loadLocalHistory?.() || [];
     const dossierCount = Array.isArray(dossierList) ? dossierList.length : 0;
@@ -3251,6 +3269,7 @@
     ];
 
     host.innerHTML = `<div class="nesc-v2-hub">${tiles.join('')}</div>`;
+    if (tc && tavCacheKey) tc.mark(host, tavCacheKey);
   }
 
   function renderSistemaOverviewTiles() {
@@ -3259,6 +3278,12 @@
     if (!host || !T) return;
 
     const themeName = document.documentElement.getAttribute('data-theme') || 'dark';
+    const tc = window.NescTileCache;
+    const sysCacheKey = tc ? `sys|${themeName}|${aiSettings?.mode || ''}|${appPrefs?.glitchStyle || ''}|${appPrefs?.uiDensity || ''}|${appPrefs?.textScale || 1}|${cachedNerdMeta ? 1 : 0}|${tc.getProfilesSig()}` : '';
+    if (tc?.shouldSkip(host, sysCacheKey)) {
+      filterSistemaTilesByQuery($('sistemaQuickSearch')?.value || '');
+      return;
+    }
     const profilesCount = (() => {
       try {
         const arr = JSON.parse(localStorage.getItem('nesc_saved_profiles_v1') || '[]');
@@ -3348,6 +3373,7 @@
     ];
 
     host.innerHTML = `<div class="nesc-v2-hub">${tiles.join('')}</div>`;
+    if (tc && sysCacheKey) tc.mark(host, sysCacheKey);
     updateSettingsStorageStats(profilesCount);
     filterSistemaTilesByQuery($('sistemaQuickSearch')?.value || '');
     if (!cachedNerdMeta) {
@@ -3376,6 +3402,16 @@
   }
 
   const NESC_OTA_CHANGELOG = [
+    {
+      ver: 'V 1.137.26F (Build 256)',
+      dt: '01/01/2027 • 15:18',
+      note: 'Fluidità UI 60fps: introdotta cache intelligente delle tile hub (tile-cache.js) per cambio scheda istantaneo senza ricalcoli inutili, isolamento layout CSS sulle tile, animazione pulse SVG su GPU e rimozione APK obsoleto.'
+    },
+    {
+      ver: 'V 1.137.25F (Build 255)',
+      dt: '01/01/2027 • 14:52',
+      note: 'Mappa Stellare Personale: eliminato il lag in modalità Punta su smartphone (vettori 3D precalcolati, stelle in batch, damping fluido 30Hz); introdotto registro centrale reset schede (router-reset.js) e script di allineamento versioni.'
+    },
     {
       ver: 'V 1.137.24F (Build 254)',
       dt: '01/01/2027 • 14:38',
@@ -3918,8 +3954,13 @@
     return replyText;
   }
 
-  function resetCardBoardsOnNavigation(keepSubTabId = '') {
-    if (keepSubTabId !== 'cal-giorno') {
+  let coreBoardsRegistered = false;
+  function ensureCoreBoardsRegistered() {
+    if (coreBoardsRegistered || !window.NescBoardRegistry) return;
+    coreBoardsRegistered = true;
+    const R = window.NescBoardRegistry;
+
+    R.register('cal-giorno', () => {
       if ($('dayCardsQuestion')) $('dayCardsQuestion').value = '';
       const hasDay = ['dayCard1Select', 'dayCard2Select', 'dayCard3Select'].some((id) => $(id)?.value);
       const dayPanelOpen = $('dayBallisticCardPanel') && !$('dayBallisticCardPanel').classList.contains('hidden');
@@ -3932,8 +3973,9 @@
         if ($('dayBallisticOutput')) $('dayBallisticOutput').innerHTML = '';
         lastDayBallisticReading = null;
       }
-    }
-    if (keepSubTabId !== 'cal-tattica') {
+    }, { respectAutoResetPref: false });
+
+    R.register('cal-tattica', () => {
       const hasTactic = ['card1Select', 'card2Select', 'card3Select'].some((id) => $(id)?.value);
       if (hasTactic || lastTacticReading) {
         ['card1Select', 'card2Select', 'card3Select'].forEach((id) => {
@@ -3942,12 +3984,13 @@
         renderTriadVisualCards();
         lastTacticReading = null;
       }
-    }
-    if (keepSubTabId !== 'rad-karmic') {
+    }, { respectAutoResetPref: false });
+
+    R.register('rad-karmic', () => {
       window.NescRadarTriage?.clearAllCardBoards?.();
-    }
-    if (appPrefs && appPrefs.autoResetBoards === false) return;
-    if (keepSubTabId !== 'tar-celtica') {
+    }, { respectAutoResetPref: false });
+
+    R.register('tar-celtica', () => {
       if ($('inputCelticQuestion')) $('inputCelticQuestion').value = '';
       const hasCeltic = celticSlotsState.some((s) => s.id) || ($('celticOutputPanel') && !$('celticOutputPanel').classList.contains('hidden'));
       if (hasCeltic) {
@@ -3966,13 +4009,9 @@
         $('celticOutputPanel')?.classList.add('hidden');
       }
       $('celticError')?.classList.add('hidden');
-    }
-    if (keepSubTabId !== 'tar-albero') {
-      if ($('inputTreeQuestion')) $('inputTreeQuestion').value = '';
-      window.NescArcanaPro?.clearAllCardBoards?.();
-      $('treeOutputPanel')?.classList.add('hidden');
-    }
-    if (keepSubTabId !== 'tar-taglio') {
+    }, { respectAutoResetPref: true });
+
+    R.register('tar-taglio', () => {
       if ($('inputQuickCutQuestion')) $('inputQuickCutQuestion').value = '';
       const hasQc = quickCutSlots.some((s) => s.id) || ($('quickCutOutputPanel') && !$('quickCutOutputPanel').classList.contains('hidden'));
       if (hasQc) {
@@ -3981,8 +4020,10 @@
           const sel = $(`qcSelect_${i}`);
           const box = $(`qcSlot_${i}`);
           const thumb = $(`qcThumb_${i}`);
+          const revBtn = box?.querySelector('[data-qc-rev]');
           if (sel) sel.value = '';
           if (box) box.classList.remove('is-reversed');
+          if (revBtn) revBtn.textContent = '▲ Dritta';
           if (thumb) { thumb.innerHTML = '🗡️'; thumb.style.cursor = 'default'; }
         }
         renderLiveCardsHud('quickCutLiveHud', []);
@@ -3992,10 +4033,13 @@
         if (typeof renderQuickCutRealTable === 'function') renderQuickCutRealTable();
         else if (typeof window.renderQuickCutRealTable === 'function') window.renderQuickCutRealTable();
       }
-    }
-    if (keepSubTabId !== 'tar-sibilla') {
-      if ($('inputSibillaQuestion')) $('inputSibillaQuestion').value = '';
-      window.NescSibillaAndOlistica?.clearAllCardBoards?.();
+    }, { respectAutoResetPref: true });
+  }
+
+  function resetCardBoardsOnNavigation(keepSubTabId = '') {
+    ensureCoreBoardsRegistered();
+    if (window.NescBoardRegistry) {
+      window.NescBoardRegistry.resetAllExcept(keepSubTabId, !(appPrefs && appPrefs.autoResetBoards === false));
     }
   }
 
@@ -4438,9 +4482,6 @@
         if ($('tavoloDetailBarHost')) $('tavoloDetailBarHost').innerHTML = '';
         $('tavoloOverviewTiles')?.classList.remove('hidden');
         renderTavoloOverviewTiles();
-        renderTodayOraclePanel();
-        autoFillOracleFromActiveCase();
-        autoFillPanelFromActiveCase();
       }
     }
 
@@ -9464,43 +9505,6 @@
     $('btnTtsOracle')?.addEventListener('click', (e) => speakItalianText($('oracleNarrative')?.innerText || '', e.currentTarget));
     $('btnTtsPanel')?.addEventListener('click', (e) => speakItalianText($('panelReviewOutput')?.innerText || '', e.currentTarget));
     document.addEventListener('click', (e) => {
-      const getApkDownloadUrl = () => {
-        if ((window.location.protocol === 'http:' || window.location.protocol === 'https:') &&
-            window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1') {
-          return new URL('./apk/NESC-Protocollo-Karmico.apk', window.location.href).href;
-        }
-        return 'https://137mhz.github.io/nesc-protocol/apk/NESC-Protocollo-Karmico.apk';
-      };
-      const dlApkBtn = e.target.closest('#btnDownloadApk');
-      if (dlApkBtn) {
-        const apkUrl = getApkDownloadUrl();
-        const origTxt = dlApkBtn.textContent;
-        setTimeout(() => {
-          dlApkBtn.textContent = '⏳ Avvio download...';
-          dlApkBtn.style.pointerEvents = 'none';
-        }, 50);
-        setTimeout(() => {
-          dlApkBtn.textContent = origTxt;
-          dlApkBtn.style.pointerEvents = '';
-        }, 1700);
-        showToast('Avvio download APK Android...', 'ok');
-        if (isCapacitorNative() || window.NescAuthSync?.isCapacitorOrWebView?.()) {
-          e.preventDefault();
-          window.open(apkUrl, '_system');
-          setTimeout(() => window.open(apkUrl, '_blank', 'noopener'), 80);
-        }
-      }
-      const copyApkBtn = e.target.closest('#btnCopyApkLink');
-      if (copyApkBtn) {
-        const apkUrl = getApkDownloadUrl();
-        if (navigator.clipboard?.writeText) {
-          navigator.clipboard.writeText(apkUrl)
-            .then(() => showToast('Link APK copiato negli appunti.', 'ok'))
-            .catch(() => showToast('Impossibile copiare il link.', 'err'));
-        } else {
-          showToast(apkUrl, 'info');
-        }
-      }
       const moonTts = e.target.closest('#btnTtsMoon');
       if (moonTts) {
         const aiBox = $('moonAiOutputBox');

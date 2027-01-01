@@ -818,10 +818,13 @@ ${proto.protocol}`;
   }
 
   function clearAllCardBoards() {
+    const qEl = document.getElementById('inputSibillaQuestion');
+    if (qEl) qEl.value = '';
     sibillaSlots = Array.from({ length: 15 }, () => ({ id: '', reversed: false }));
     buildSibillaBoardUi();
     document.getElementById('sibillaOutputPanel')?.classList.add('hidden');
   }
+  global.NescBoardRegistry?.register?.('tar-sibilla', clearAllCardBoards, { respectAutoResetPref: true });
   function init() {
     renderSibillaDailyCard();
     document.getElementById('btnSibillaDailyCard')?.addEventListener('click', () => {

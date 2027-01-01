@@ -13,6 +13,14 @@
   contain: layout style;
 }
 
+.nesc-v2-hub {
+  contain: layout style;
+}
+
+.nesc-v2-tile {
+  contain: layout style;
+}
+
 .history-item {
   content-visibility: auto;
   contain-intrinsic-size: auto 120px;
