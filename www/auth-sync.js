@@ -200,7 +200,6 @@
     };
     const updated = [item, ...list].slice(0, 50);
     persistSet(STORAGE_HISTORY_LIST, JSON.stringify(updated));
-    try { global.NescMemory?.learnFromEntry?.(item); } catch (_) {}
     return updated;
   }
 
@@ -280,7 +279,7 @@
         advisors: safeReadJson(STORAGE_PANEL_KEY, null),
         theme: localStorage.getItem(STORAGE_THEME_KEY) || 'dark',
         morningReminder: safeReadJson(STORAGE_MORNING_REMINDER, null),
-        memory: safeReadJson('nesc_user_memory_v1', null),
+        memoryV2: safeReadJson('nesc_user_memory_v2', null),
         appPrefs: safeReadJson('nesc_app_prefs_v1', null),
         pitaLogs: safeReadJson('nesc_pita_logs_v1', null)
       },
@@ -444,8 +443,8 @@
     if (data.morningReminder && typeof data.morningReminder === 'object') {
       persistSet(STORAGE_MORNING_REMINDER, JSON.stringify(data.morningReminder));
     }
-    if (data.memory && typeof data.memory === 'object') {
-      persistSet('nesc_user_memory_v1', JSON.stringify(data.memory));
+    if (data.memoryV2 && typeof data.memoryV2 === 'object' && data.memoryV2.version === 2) {
+      persistSet('nesc_user_memory_v2', JSON.stringify(data.memoryV2));
     }
     if (data.appPrefs && typeof data.appPrefs === 'object') {
       persistSet('nesc_app_prefs_v1', JSON.stringify(data.appPrefs));

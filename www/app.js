@@ -7,8 +7,8 @@
 (function () {
   'use strict';
 
-  const APP_DISPLAY_VERSION = '1.137.26F';
-  const CACHE_VERSION = 'nesc-m3-v256';
+  const APP_DISPLAY_VERSION = '1.137.27F';
+  const CACHE_VERSION = 'nesc-m3-v257';
 
   function trackNescScreen(screenName) {
     try {
@@ -562,27 +562,30 @@
     // Banner rapido disattivato in UI: i casi attivi vengono letti automaticamente da Nesc in Chat e in Dossier.
   }
 
-  function buildActiveCasesContextDigest() {
+  function buildActiveCasesContextDigest(queryText = '') {
     const items = [];
-    const memBlock = window.NescMemory?.buildPromptBlock?.() || '';
+    const memBlock = window.NescMemory?.buildPromptBlock?.(queryText) || '';
     if (memBlock) {
-      items.push(`[MEMORIA LOCALE UTENTE]\n${memBlock}`);
+      items.push(`[MEMORIA PERSONALE DEL PROFILO]\n${memBlock}`);
     }
+    const dossierLines = [];
     if (activeSessionCase && activeSessionCase.text) {
-      items.push(
-        `• [CASO ATTIVO CORRENTE - ${activeSessionCase.source}] ${activeSessionCase.title}: ${activeSessionCase.text.slice(0, 440).replace(/\s+/g, ' ')}`
+      dossierLines.push(
+        `• [ULTIMA LETTURA - ${activeSessionCase.source}] ${activeSessionCase.title}: ${activeSessionCase.text.slice(0, 360).replace(/\s+/g, ' ')}`
       );
     }
     if (window.NescAuthSync && typeof NescAuthSync.loadLocalHistory === 'function') {
-      const openDossiers = NescAuthSync.loadLocalHistory()
-        .filter((d) => !d.outcome)
-        .slice(0, 8);
-      openDossiers.forEach((d) => {
-        const snippet = String(d.outputText || d.plainText || '').slice(0, 320).replace(/\s+/g, ' ');
-        items.push(`• [DOSSIER APERTO - ${(d.type || 'lettura').toUpperCase()}] ${d.title || 'Senza titolo'}: ${snippet}`);
+      const recentDossiers = NescAuthSync.loadLocalHistory().slice(0, 8);
+      recentDossiers.forEach((d) => {
+        const snippet = String(d.outputText || d.plainText || '').slice(0, 260).replace(/\s+/g, ' ');
+        const tag = d.outcome ? `${(d.type || 'lettura').toUpperCase()} · esito:${d.outcome}` : (d.type || 'lettura').toUpperCase();
+        dossierLines.push(`• [${tag}] ${d.title || 'Senza titolo'}: ${snippet}`);
       });
     }
-    return items.join('\n');
+    if (dossierLines.length) {
+      items.push(`[ARCHIVIO LETTURE E DOSSIER RECENTI — USA SOLO SE PERTINENTE O RICHIESTO]\n${dossierLines.join('\n')}`);
+    }
+    return items.join('\n\n');
   }
 
   function formatDossierAsXml(source, title, bodyText, dateStr) {
@@ -3403,6 +3406,11 @@
 
   const NESC_OTA_CHANGELOG = [
     {
+      ver: 'V 1.137.27F (Build 257)',
+      dt: '01/01/2027 • 16:40',
+      note: 'Memoria Personale v2 stile LLM: separata per ogni profilo Identità, aggiornamento silenzioso automatico in chat via AI (ADD/UPDATE/DELETE) e motore interno pulito offline, zero inquinamento da dossier/carte nelle letture singole, reset automatico della vecchia memoria v1 al primo avvio.'
+    },
+    {
       ver: 'V 1.137.26F (Build 256)',
       dt: '01/01/2027 • 15:18',
       note: 'Fluidità UI 60fps: introdotta cache intelligente delle tile hub (tile-cache.js) per cambio scheda istantaneo senza ricalcoli inutili, isolamento layout CSS sulle tile, animazione pulse SVG su GPU e rimozione APK obsoleto.'
@@ -6047,7 +6055,6 @@
         const curItem = NescAuthSync.loadLocalHistory().find((x) => x.id === id);
         const nextRate = curItem && curItem.outcome === rate ? null : rate;
         NescAuthSync.updateHistoryOutcome(id, nextRate);
-        window.NescMemory?.learnFromOutcome?.(curItem, nextRate);
         if (nextRate && curItem && activeSessionCase && curItem.title && activeSessionCase.title.includes(curItem.title.slice(0, 24))) {
           activeSessionCase = null;
           try { localStorage.removeItem(STORAGE_ACTIVE_CASE_KEY); } catch (_) {}
@@ -6536,7 +6543,7 @@
           kind,
           profileSummary: kind === 'tarocchi' || kind === 'tarocchi_balistici' ? null : buildCompactProfileSummary(currentProfile),
           panelOptions: kind === 'consiglio' ? extraOptions : undefined,
-          activeCasesSummary: buildActiveCasesContextDigest() || undefined,
+          activeCasesSummary: kind === 'chat' ? (buildActiveCasesContextDigest(userPrompt) || undefined) : undefined,
           userPrompt
         })
       });
@@ -7529,6 +7536,9 @@
   function renderProfileWorkspace(profile) {
     currentProfile = profile;
     updateProfileDependentViews();
+    if (document.getElementById('memoryItemsList')) {
+      window.NescMemory?.renderPanel?.();
+    }
 
     const today = todayIso();
     const todayCalc = NescEngine.calculateDateNumbers(profile, today);
@@ -10264,7 +10274,6 @@
         });
         if (list?.[0]?.id && NescAuthSync.updateHistoryOutcome) {
           NescAuthSync.updateHistoryOutcome(list[0].id, rate);
-          window.NescMemory?.learnFromOutcome?.(list[0], rate);
         }
         document.querySelectorAll('[data-today-checkin]').forEach((b) => {
           b.classList.remove('active-hit', 'active-partial', 'active-miss');
@@ -11359,7 +11368,6 @@
       chatVoiceReplyPending = false;
       input.value = '';
       appendChatMessage('user', msg);
-      window.NescMemory?.maybeCaptureFromChat?.(msg);
 
       if (NescEngine.isPromptLeakAttempt(msg)) {
         appendChatMessage('nesc', NescEngine.getPromptRefusalReply(currentProfile?.callName));
@@ -11373,6 +11381,7 @@
       if (aiSettings.mode === 'offline' || !currentProfile) {
         const offlineText = localChatFallback(msg);
         appendChatMessage('nesc', offlineText, { type: 'oracolo', question: msg });
+        window.NescMemory?.extractFromChatTurn?.(msg, offlineText, chatConversationHistory);
         if (shouldSpeakReply) speakItalianText(offlineText);
         return;
       }
@@ -11409,9 +11418,9 @@
           bioNow?.today ? `Bioritmi oggi: Fisico ${bioNow.today.phys}%, Emotivo ${bioNow.today.emot}%, Mentale ${bioNow.today.ment}%` : ''
         ].filter(Boolean).join(' | ');
 
-        const casesDigest = buildActiveCasesContextDigest();
+        const casesDigest = buildActiveCasesContextDigest(msg);
         const casesBlock = casesDigest
-          ? `\n\n[CASI ATTIVI, MEMORIA E DOSSIER APERTI DELL'UTENTE — USA QUESTE INFORMAZIONI SE PERTINENTI]\n${casesDigest}\n[FINE CASI ATTIVI]`
+          ? `\n\n[CONTESTO CHAT UTENTE — MEMORIA PERSONALE E ARCHIVIO LETTURE]\n${casesDigest}\n[FINE CONTESTO CHAT]`
           : '';
         const recentHistory = chatConversationHistory
           .slice(-7, -1)
@@ -11425,6 +11434,7 @@
         const reply = await callSealedAi(isAutopsia ? 'autopsia' : 'chat', enrichedMsg);
         const cleanReply = reply.replace(/^#{1,6}\s*/gm, '');
         appendChatMessage('nesc', cleanReply, { type: isAutopsia ? 'consiglio' : 'oracolo', question: msg });
+        window.NescMemory?.extractFromChatTurn?.(msg, cleanReply, chatConversationHistory);
         if (shouldSpeakReply) speakItalianText(cleanReply);
       } catch (err) {
         appendChatMessage('nesc', `Errore connessione AI: ${err.message}`);
@@ -11740,8 +11750,7 @@
         btnEl.disabled = true;
         btnEl.textContent = 'Nesc AI...';
         if (targetEl && !rawCode) renderAiLoadingState(targetEl);
-        const casesDigest = buildActiveCasesContextDigest();
-        const effSysPrompt = `${customSysPrompt}${casesDigest ? `\n\n[DOSSIER APERTI E CASI ATTIVI DELL'UTENTE — TIENINE CONTO SE PERTINENTE]\n${casesDigest}` : ''}`;
+        const effSysPrompt = customSysPrompt;
         const execCall = async (promptStr) => {
           if (aiSettings.mode === 'cloud') {
             const res = await fetch(aiSettings.cloudUrl || '/api/nesc', {
@@ -11753,7 +11762,6 @@
               body: JSON.stringify({
                 kind: 'custom_module',
                 customSystemPrompt: customSysPrompt,
-                activeCasesSummary: casesDigest || undefined,
                 userPrompt: promptStr,
                 temperature: temp
               })
