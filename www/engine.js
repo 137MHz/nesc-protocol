@@ -3458,8 +3458,8 @@ ${b.lines.join('\n')}`).join('\n\n');
         label = 'Attrito Planetario';
       }
       const moonTone = moon.isWaxing
-        ? `La Luna ${moon.phaseName} (Crescente, ${moon.illumination}%) amplifica l’avvio e la spinta di ${dayPersonalPlanet.name}.`
-        : `La Luna ${moon.phaseName} (Calante, ${moon.illumination}%) invita a usare ${dayPersonalPlanet.name} per chiudere, rifinire e tagliare il superfluo.`;
+        ? `La ${moon.phaseName} (Crescente, ${moon.illumination}%) amplifica l’avvio e la spinta di ${dayPersonalPlanet.name}.`
+        : `La ${moon.phaseName} (Calante, ${moon.illumination}%) invita a usare ${dayPersonalPlanet.name} per chiudere, rifinire e tagliare il superfluo.`;
       const actionLine = level === 'red'
         ? `Frizione tra ${dayPersonalPlanet.name} (tuo GP ${calc.personalDay.value}) e ${dayRuler.name} (giorno): ${dayPersonalPlanet.avoid}.`
         : `Allineamento tra ${dayPersonalPlanet.name} (tuo GP ${calc.personalDay.value}) e ${dayRuler.name} (giorno): ${dayPersonalPlanet.role}.`;

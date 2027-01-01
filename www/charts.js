@@ -68,7 +68,7 @@
     const desc = opts.desc || 'Cosa rappresenta: mappa polare dei 4 numeri fissi di nascita (Cammino dalla data, Espressione dal nome completo, Anima dalle vocali, Personalità dalle consonanti). Più il vertice è esterno (scala 1–9), più la frequenza espande verso la chiusura o la visione globale; i punti rossi indicano un Debito Karmico attivo.';
     const debtItems = items.filter((it) => it.debt);
     const defaultTakeaway = debtItems.length
-      ? `<b>Lettura rapida:</b> Rilevato debito karmico su <b>${debtItems.map((d) => `${esc(d.label)} (${esc(d.debt)})`).join(', ')}</b> — punto di massima vigilanza strutturale.`
+      ? `<b>Lettura rapida:</b> Rilevato debito karmico su <b>${debtItems.map((d) => `${esc(d.label)} (${esc(typeof d.debt === 'string' ? d.debt : (d.display ?? d.value))})`).join(', ')}</b> — punto di massima vigilanza strutturale.`
       : `<b>Lettura rapida:</b> Assi bilanciati senza debiti karmici primari (${items.map((i) => `${esc(i.label)} ${esc(i.display ?? i.value)}`).join(' · ')}).`;
     const legend = `<span><i style="background:${C.c}"></i>Frequenza attiva</span><span><i style="background:${C.g}"></i>Valore pilastro</span><span><i style="background:${C.r}"></i>Debito karmico</span>`;
     mount(container, svg, title, legend, desc, opts.takeaway !== undefined ? opts.takeaway : defaultTakeaway);

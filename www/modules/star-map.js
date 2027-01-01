@@ -308,6 +308,7 @@
     lastY: 0,
     dragMoved: false,
     renderedItems: [],
+    needsRedraw: true,
     inited: false
   };
 
@@ -422,7 +423,7 @@
       return {
         kicker: `${m.arcano || 'Astro'} • ${m.title || 'Transito Planetario'}`,
         body: `${m.grandMaster || ''} ${personalTag}: osserva dove questo archetipo tocca le tue scelte di oggi e agisci con precisione invece che per automatismo.`,
-        advice: `Mossa del Gran Maestro: usa l'energia di ${m.name} (${Math.round(item.alt)}° sopra l'orizzonte) nelle decisioni che richiedono ${item.id === 'Mars' ? 'taglio netto' : item.id === 'Venus' ? 'diplomazia' : item.id === 'Saturn' ? 'rigore' : 'lucidità'}.`
+        advice: `Mossa del Gran Maestro: usa l'energia di ${m.name} (${Math.abs(Math.round(item.alt))}° ${item.alt >= 0 ? "sopra" : "sotto"} l'orizzonte) nelle decisioni che richiedono ${item.id === 'Mars' ? 'taglio netto' : item.id === 'Venus' ? 'diplomazia' : item.id === 'Saturn' ? 'rigore' : 'lucidità'}.`
       };
     }
     if (item.kind === 'moon_sat') {
@@ -449,7 +450,7 @@
     }
     return {
       kicker: `Stella Fissa • ${item.con || 'Volta Celeste'}`,
-      body: `${item.name} brilla a ${Math.round(item.alt)}° sopra l'orizzonte (Azimut ${Math.round(item.az)}°). Le stelle fisse fungono da ancore d'orientamento nella navigazione simbolica: segnano punti fermi in mezzo al moto dei pianeti.`,
+      body: `${item.name} brilla a ${Math.abs(Math.round(item.alt))}° ${item.alt >= 0 ? "sopra" : "sotto"} l'orizzonte (Azimut ${Math.round(item.az)}°). Le stelle fisse fungono da ancore d'orientamento nella navigazione simbolica: segnano punti fermi in mezzo al moto dei pianeti.`,
       advice: `Mossa del Gran Maestro: ${personalTag}, usa questo punto cardinale come riferimento di stabilità.`
     };
   }
@@ -684,7 +685,7 @@
     if (Math.abs(needleDeg - lastNeedleDeg) >= 2) {
       lastNeedleDeg = needleDeg;
       const needle = document.getElementById('starMapCompassNeedle');
-      if (needle) needle.setAttribute('transform', `rotate(${needleDeg} 18 18)`);
+      if (needle) needle.style.transform = `rotate(${needleDeg}deg)`;
     }
 
     drawBackgroundSky2D(ctx, w, h);
@@ -738,6 +739,21 @@
     ctx.stroke();
 
     const hitItems = [];
+    const placedLabels = [];
+    const tryPlaceLabel = (text, x, y, padX = 4, padY = 2) => {
+      const tw = Math.max(24, text.length * 6.2) + padX * 2;
+      const th = 12 + padY * 2;
+      const x1 = x - tw * 0.5;
+      const y1 = y - th * 0.8;
+      const x2 = x1 + tw;
+      const y2 = y1 + th;
+      for (let i = 0; i < placedLabels.length; i++) {
+        const b = placedLabels[i];
+        if (x1 < b.x2 && x2 > b.x1 && y1 < b.y2 && y2 > b.y1) return false;
+      }
+      placedLabels.push({ x1, y1, x2, y2 });
+      return true;
+    };
 
     // 1. Stelle, Costellazioni & Deep Sky
     if (state.filter === 'all' || state.filter === 'zodiac') {
@@ -787,8 +803,10 @@
         ctx.fillStyle = state.nightMode ? 'rgba(255, 170, 170, 0.58)' : 'rgba(226, 238, 255, 0.58)';
         CONSTELLATION_LABELS.forEach(([title, anchor]) => {
           const st = starMap[anchor];
-          if (st && st.x > 20 && st.x < w - 20 && st.y > 20 && st.y < h - 20) {
-            ctx.fillText(title, st.x, st.y + 18);
+          if (st && st.x > 24 && st.x < w - 24 && st.y > 40 && st.y < h - 75) {
+            if (tryPlaceLabel(title, st.x, st.y + 18, 6, 3)) {
+              ctx.fillText(title, st.x, st.y + 18);
+            }
           }
         });
       }
@@ -806,9 +824,11 @@
         ctx.arc(s.x, s.y, r, 0, Math.PI * 2);
         ctx.fill();
         if (showLabels && (s.mag < 1.5 || state.zoom > 1.3)) {
-          ctx.fillStyle = state.nightMode ? 'rgba(255, 195, 195, 0.85)' : 'rgba(226, 232, 240, 0.86)';
-          ctx.font = '500 10px system-ui, sans-serif';
-          ctx.fillText(s.name, s.x, s.y - r - 6);
+          if (s.y > 40 && s.y < h - 75 && tryPlaceLabel(s.name, s.x, s.y - r - 6)) {
+            ctx.fillStyle = state.nightMode ? 'rgba(255, 195, 195, 0.85)' : 'rgba(226, 232, 240, 0.86)';
+            ctx.font = '500 10px system-ui, sans-serif';
+            ctx.fillText(s.name, s.x, s.y - r - 6);
+          }
         }
         hitItems.push({ x: s.x, y: s.y, kind: 'star', id, name: s.name, con: s.con, az: s.az, alt: s.alt });
       }
@@ -953,10 +973,15 @@
         const labelOffset = drawPlanetBody(pt.x, pt.y, pKey, moonPhaseRad);
 
         if (showLabels) {
-          ctx.fillStyle = '#ffffff';
-          ctx.font = '700 11px system-ui, sans-serif';
-          ctx.textAlign = 'center';
-          ctx.fillText(meta.name, pt.x, pt.y - labelOffset - 4);
+          const ly = pt.y - labelOffset - 4;
+          const altLy = pt.y + labelOffset + 12;
+          const useY = tryPlaceLabel(meta.name, pt.x, ly) ? ly : (tryPlaceLabel(meta.name, pt.x, altLy) ? altLy : null);
+          if (useY !== null) {
+            ctx.fillStyle = '#ffffff';
+            ctx.font = '700 11px system-ui, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(meta.name, pt.x, useY);
+          }
         }
         hitItems.push({ x: pt.x, y: pt.y, kind: 'planet', id: pKey, name: meta.name, az, alt });
 
@@ -1001,19 +1026,21 @@
       const pulse = 0.5 + 0.5 * Math.sin(Date.now() * 0.004);
       pts.forEach(({ p, pt }) => {
         if (!pt) return;
-        const rad = p.isMaster ? 12 + pulse * 3 : 9 + pulse * 2;
+        const rad = p.isMaster ? 15 + pulse * 2.5 : 13 + pulse * 1.5;
         ctx.strokeStyle = p.color;
-        ctx.lineWidth = p.isMaster || p.isKarmic ? 2 : 1.3;
+        ctx.lineWidth = p.isMaster || p.isKarmic ? 2 : 1.4;
         ctx.beginPath(); ctx.arc(pt.x, pt.y, rad, 0, Math.PI * 2); ctx.stroke();
 
         ctx.fillStyle = p.color;
-        ctx.beginPath(); ctx.arc(pt.x, pt.y, 4.5, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(pt.x, pt.y, 4, 0, Math.PI * 2); ctx.fill();
 
         ctx.fillStyle = '#eaf6ff';
-        ctx.font = '800 11px Roboto Mono, monospace';
-        ctx.fillText(p.shortLabel, pt.x, pt.y + 4);
+        ctx.textAlign = 'center';
+        ctx.font = '800 9.5px Roboto Mono, monospace';
+        ctx.fillText(p.shortLabel, pt.x, pt.y + 3.5);
+        tryPlaceLabel(p.subLabel, pt.x, pt.y - rad - 5);
         ctx.font = '600 10px system-ui, sans-serif';
-        ctx.fillText(p.subLabel, pt.x, pt.y - 15);
+        ctx.fillText(p.subLabel, pt.x, pt.y - rad - 5);
         hitItems.push({ x: pt.x, y: pt.y, ...p });
       });
     }
@@ -1039,6 +1066,7 @@
     }
 
     state.renderedItems = hitItems;
+    state.needsRedraw = false;
   }
 
   let lastIdleDrawTs = 0;
@@ -1057,12 +1085,12 @@
         return;
       }
       const isMoving =
-        state.isDragging ||
+        state.needsRedraw ||
         state.gyroActive ||
         Math.abs(state.velAz) > 0.01 ||
         Math.abs(state.velAlt) > 0.01 ||
         Math.abs(state.targetZoom - state.zoom) > 0.002;
-      if (isMoving || (nowTs - lastIdleDrawTs) > 1000) {
+      if (isMoving || (nowTs - lastIdleDrawTs) > 5000) {
         lastIdleDrawTs = nowTs;
         drawSky();
       }
@@ -1098,7 +1126,7 @@
         </div>
         <button type="button" class="m3-icon-btn" id="btnCloseStarDetail" aria-label="Chiudi" style="width:30px;height:30px;">✕</button>
       </div>
-      <div style="font-size:0.75rem;opacity:0.78;margin-bottom:0.45rem;">AZ ${Math.round(item.az)}° • ALT ${Math.round(item.alt)}° sopra l'orizzonte</div>
+      <div style="font-size:0.75rem;opacity:0.78;margin-bottom:0.45rem;">AZ ${Math.round(item.az)}° • ALT ${Math.round(item.alt)}° (${item.alt >= 0 ? "sopra" : "sotto"} l'orizzonte)</div>
       <p class="m3-helper-text" style="margin:0 0 0.45rem;color:#e2e8f0;line-height:1.45;">${reading.body}</p>
       <p class="m3-helper-text" style="margin:0 0 0.65rem;color:var(--glitch-cyan,#00f0ff);font-weight:600;">${reading.advice}</p>
       <div class="bar-btns">
@@ -1111,6 +1139,18 @@
         global.NescBridge.speak(`${item.name}. ${reading.body} ${reading.advice}`, e.currentTarget);
       }
     });
+    state.needsRedraw = true;
+    drawSky();
+    const stage = document.getElementById('starMapStage');
+    if (stage?.dataset.full !== '1') {
+      setTimeout(() => {
+        const rect = sheet.getBoundingClientRect();
+        const safeBottom = window.innerHeight - 92;
+        if (rect.bottom > safeBottom) {
+          window.scrollBy({ top: rect.bottom - safeBottom, behavior: 'smooth' });
+        }
+      }, 40);
+    }
   }
 
   let hasAbsoluteOrientation = false;
@@ -1312,38 +1352,55 @@
   function focusObjectByQuery(query) {
     const q = String(query || '').trim().toLowerCase();
     if (!q) return false;
-    const skyDate = new Date(Date.now() + state.hourOffset * 3600000);
-    const dDays = toJulianDays(skyDate) - 2451545.0;
-    const prof = getActiveProfileSafe();
+    const astro = getCachedAstroPositions();
+    const ensureFilterVisible = (needed) => {
+      if (state.filter !== 'all' && state.filter !== needed) {
+        state.filter = 'all';
+        document.querySelectorAll('[data-starmap-filter]').forEach((b) => b.classList.toggle('active', b.dataset.starmapFilter === 'all'));
+      }
+    };
 
-    // Cerca tra pianeti, stelle, deep sky, pilastri
-    for (const [k, m] of Object.entries(PLANET_META)) {
-      if (m.name.toLowerCase().includes(q)) {
-        const eq = computePlanetEquatorial(k, dDays);
-        const hz = raDecToAltAz(eq.ra, eq.dec, state.lat, state.lon, skyDate);
-        state.viewAz = hz.az;
-        state.viewAlt = Math.max(-5, hz.alt);
-        showSelectedInfo({ kind: 'planet', id: k, name: m.name, az: hz.az, alt: hz.alt });
+    for (const p of astro.planets) {
+      if (p.meta.name.toLowerCase().includes(q) || p.pKey.toLowerCase().includes(q)) {
+        ensureFilterVisible('planets');
+        state.velAz = 0; state.velAlt = 0;
+        state.viewAz = p.az;
+        state.viewAlt = Math.max(-5, p.alt);
+        showSelectedInfo({ kind: 'planet', id: p.pKey, name: p.meta.name, az: p.az, alt: p.alt });
         return true;
       }
     }
-    for (const st of STARS) {
-      if (st[1].toLowerCase().includes(q) || st[5].toLowerCase().includes(q)) {
-        const hz = raDecToAltAz(st[2], st[3], state.lat, state.lon, skyDate);
-        state.viewAz = hz.az;
-        state.viewAlt = Math.max(-5, hz.alt);
-        showSelectedInfo({ kind: 'star', id: st[0], name: st[1], con: st[5], az: hz.az, alt: hz.alt });
+    for (const st of astro.stars) {
+      if (st.name.toLowerCase().includes(q) || st.con.toLowerCase().includes(q)) {
+        ensureFilterVisible('zodiac');
+        state.velAz = 0; state.velAlt = 0;
+        state.viewAz = st.az;
+        state.viewAlt = Math.max(-5, st.alt);
+        showSelectedInfo({ kind: 'star', id: st.id, name: st.name, con: st.con, az: st.az, alt: st.alt });
         return true;
       }
     }
-    for (const p of buildPersonalPillarStars(prof, skyDate)) {
-      if (p.subLabel.toLowerCase().includes(q) || p.shortLabel.toLowerCase().includes(q)) {
+    for (const ds of astro.deepSky) {
+      if (ds.name.toLowerCase().includes(q) || ds.id.toLowerCase().includes(q)) {
+        ensureFilterVisible('zodiac');
+        state.velAz = 0; state.velAlt = 0;
+        state.viewAz = ds.az;
+        state.viewAlt = Math.max(-5, ds.alt);
+        showSelectedInfo({ kind: 'deepsky', id: ds.id, name: ds.name, az: ds.az, alt: ds.alt, desc: ds.desc });
+        return true;
+      }
+    }
+    for (const p of astro.pillars) {
+      if (p.subLabel.toLowerCase().includes(q) || p.shortLabel.toLowerCase().includes(q) || p.name.toLowerCase().includes(q)) {
+        ensureFilterVisible('pillars');
+        state.velAz = 0; state.velAlt = 0;
         state.viewAz = p.az;
         state.viewAlt = p.alt;
         showSelectedInfo(p);
         return true;
       }
     }
+    global.NescBridge?.toast?.(`Nessun astro trovato per "${query}".`, 'err');
     return false;
   }
 
@@ -1360,46 +1417,49 @@
     })();
     if (!target || target.dataset.hudBuilt === '1') return;
     target.dataset.hudBuilt = '1';
+    target.style.paddingBottom = '5rem';
     target.innerHTML = `
-      <div id="starMapStage" style="position:relative;width:100%;height:min(70vh,560px);min-height:440px;border-radius:18px;overflow:hidden;border:1px solid rgba(0,240,255,0.28);background:#000000;touch-action:none;">
-        <canvas id="starMapCanvas" style="position:relative;display:block;width:100%;height:100%;cursor:grab;background:#000000;"></canvas>
+      <div id="starMapStage" style="position:relative;width:100%;height:min(54vh,450px);min-height:340px;border-radius:18px;overflow:hidden;border:1px solid rgba(0,240,255,0.28);background:#000000;touch-action:none;">
+        <canvas id="starMapCanvas" style="position:relative;display:block;width:100%;height:100%;cursor:grab;background:#000000;will-change:transform;"></canvas>
 
         <!-- HUD Top Left: Bussola + Città -->
         <div style="position:absolute;top:10px;left:10px;display:flex;align-items:center;gap:6px;pointer-events:auto;">
-          <svg viewBox="0 0 36 36" width="34" height="34" style="background:rgba(8,12,24,0.72);border-radius:50%;border:1px solid rgba(0,240,255,0.35);">
+          <svg viewBox="0 0 36 36" width="34" height="34" style="background:rgba(8,12,24,0.82);border-radius:50%;border:1px solid rgba(0,240,255,0.35);">
             <circle cx="18" cy="18" r="15" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="1"/>
             <text x="18" y="8" text-anchor="middle" fill="#ff4d6d" font-size="6.5" font-weight="700">N</text>
-            <g id="starMapCompassNeedle">
+            <g id="starMapCompassNeedle" style="transform-origin:18px 18px;">
               <polygon points="18,7 20.5,18 15.5,18" fill="#ff4d6d"/>
               <polygon points="18,29 20.5,18 15.5,18" fill="#cbd5e1"/>
             </g>
           </svg>
-          <button type="button" id="starMapLocBadge" class="m3-badge-tonal" style="background:rgba(8,12,24,0.86);cursor:pointer;border:1px solid rgba(255,255,255,0.14);">Roma</button>
+          <button type="button" id="starMapLocBadge" class="m3-badge-tonal" style="background:rgba(8,12,24,0.9);cursor:pointer;border:1px solid rgba(255,255,255,0.14);backdrop-filter:none;">Roma</button>
         </div>
 
         <!-- HUD Top Right: Modalità + Fullscreen -->
         <div style="position:absolute;top:10px;right:10px;display:flex;align-items:center;gap:4px;pointer-events:auto;flex-wrap:wrap;justify-content:flex-end;">
-          <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm is-active" data-starmap-mode="cross" style="min-height:28px;padding:3px 9px;font-size:0.72rem;">Incrocio</button>
-          <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" data-starmap-mode="natal" style="min-height:28px;padding:3px 9px;font-size:0.72rem;background:rgba(8,12,24,0.7);">Natale</button>
-          <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" data-starmap-mode="today" style="min-height:28px;padding:3px 9px;font-size:0.72rem;background:rgba(8,12,24,0.7);">Oggi</button>
-          <button type="button" id="btnStarMapFull" class="m3-icon-btn" title="Schermo intero" style="width:30px;height:30px;background:rgba(8,12,24,0.76);">⛶</button>
+          <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm is-active" data-starmap-mode="cross" style="min-height:28px;padding:3px 9px;font-size:0.72rem;backdrop-filter:none;">Incrocio</button>
+          <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" data-starmap-mode="natal" style="min-height:28px;padding:3px 9px;font-size:0.72rem;background:rgba(8,12,24,0.85);backdrop-filter:none;">Natale</button>
+          <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" data-starmap-mode="today" style="min-height:28px;padding:3px 9px;font-size:0.72rem;background:rgba(8,12,24,0.85);backdrop-filter:none;">Oggi</button>
+          <button type="button" id="btnStarMapFull" class="m3-icon-btn" title="Schermo intero" aria-label="Schermo intero" style="width:30px;height:30px;background:rgba(8,12,24,0.88);backdrop-filter:none;">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
+          </button>
         </div>
 
         <!-- HUD Coords & Time-Travel -->
         <div style="position:absolute;top:48px;right:10px;display:flex;align-items:center;gap:4px;pointer-events:auto;">
-          <button type="button" id="btnStarTimeBack" style="background:rgba(8,12,24,0.7);border:1px solid rgba(255,255,255,0.14);color:#e2e8f0;border-radius:8px;padding:2px 7px;font-size:0.7rem;cursor:pointer;">-1h</button>
-          <span id="starMapHudCoords" style="font:600 10px Roboto Mono,monospace;color:rgba(234,246,255,0.8);background:rgba(8,12,24,0.65);padding:3px 7px;border-radius:8px;"></span>
-          <button type="button" id="btnStarTimeFwd" style="background:rgba(8,12,24,0.7);border:1px solid rgba(255,255,255,0.14);color:#e2e8f0;border-radius:8px;padding:2px 7px;font-size:0.7rem;cursor:pointer;">+1h</button>
+          <button type="button" id="btnStarTimeBack" style="background:rgba(8,12,24,0.82);border:1px solid rgba(255,255,255,0.14);color:#e2e8f0;border-radius:8px;padding:2px 7px;font-size:0.7rem;cursor:pointer;">-1h</button>
+          <span id="starMapHudCoords" style="font:600 10px Roboto Mono,monospace;color:rgba(234,246,255,0.85);background:rgba(8,12,24,0.78);padding:3px 7px;border-radius:8px;"></span>
+          <button type="button" id="btnStarTimeFwd" style="background:rgba(8,12,24,0.82);border:1px solid rgba(255,255,255,0.14);color:#e2e8f0;border-radius:8px;padding:2px 7px;font-size:0.7rem;cursor:pointer;">+1h</button>
         </div>
 
         <!-- Floating Search / City Popover -->
-        <div id="starMapToolBar" class="hidden" style="position:absolute;top:52px;left:10px;right:10px;background:rgba(10,14,26,0.92);border:1px solid rgba(0,240,255,0.35);border-radius:12px;padding:8px;display:flex;gap:6px;flex-wrap:wrap;z-index:5;">
+        <div id="starMapToolBar" class="hidden" style="position:absolute;top:84px;left:10px;right:10px;background:rgba(10,14,26,0.95);border:1px solid rgba(0,240,255,0.35);border-radius:12px;padding:8px;display:flex;gap:6px;flex-wrap:wrap;z-index:5;">
           <input type="search" id="inputStarSearch" class="m3-input" placeholder="Trova stella, pianeta, pilastro (es. Giove, Sirio, Anima)..." style="flex:1;min-width:150px;min-height:34px;font-size:0.8rem;" />
-          <select id="starMapCitySelect" class="m3-input" style="width:auto;min-width:105px;min-height:34px;font-size:0.8rem;" aria-label="Città"></select>
+          <select id="starMapCitySelect" class="m3-input" style="width:auto;min-width:110px;min-height:34px;font-size:0.8rem;appearance:none;-webkit-appearance:none;padding-right:26px;" aria-label="Città"></select>
         </div>
 
         <!-- Floating Compass Offset (solo quando Punta il Cielo attivo) -->
-        <div id="starMapOffsetWrap" class="hidden" style="position:absolute;bottom:86px;left:10px;right:10px;background:rgba(10,14,26,0.88);border-radius:10px;padding:5px 10px;display:flex;align-items:center;gap:8px;z-index:4;">
+        <div id="starMapOffsetWrap" class="hidden" style="position:absolute;bottom:86px;left:10px;right:10px;background:rgba(10,14,26,0.92);border-radius:10px;padding:5px 10px;display:flex;align-items:center;gap:8px;z-index:4;">
           <span style="font-size:0.72rem;white-space:nowrap;">Calibra Nord</span>
           <input type="range" id="starMapCompassOffset" min="-180" max="180" step="1" value="0" style="flex:1;" />
         </div>
@@ -1407,23 +1467,23 @@
         <!-- HUD Bottom: 2 righe pulite senza sovrapposizioni -->
         <div style="position:absolute;bottom:8px;left:8px;right:8px;display:flex;flex-direction:column;gap:6px;pointer-events:auto;z-index:3;">
           <div style="display:flex;gap:5px;flex-wrap:wrap;justify-content:center;">
-            <button type="button" class="nesc-filter-pill active" data-starmap-filter="all" style="font-size:0.7rem;padding:4px 9px;">Tutto</button>
-            <button type="button" class="nesc-filter-pill" data-starmap-filter="pillars" style="font-size:0.7rem;padding:4px 9px;">Numeri</button>
-            <button type="button" class="nesc-filter-pill" data-starmap-filter="planets" style="font-size:0.7rem;padding:4px 9px;">Pianeti</button>
-            <button type="button" class="nesc-filter-pill" data-starmap-filter="zodiac" style="font-size:0.7rem;padding:4px 9px;">Stelle</button>
+            <button type="button" class="nesc-filter-pill active" data-starmap-filter="all" style="font-size:0.7rem;padding:4px 9px;backdrop-filter:none;">Tutto</button>
+            <button type="button" class="nesc-filter-pill" data-starmap-filter="pillars" style="font-size:0.7rem;padding:4px 9px;backdrop-filter:none;">Numeri</button>
+            <button type="button" class="nesc-filter-pill" data-starmap-filter="planets" style="font-size:0.7rem;padding:4px 9px;backdrop-filter:none;">Pianeti</button>
+            <button type="button" class="nesc-filter-pill" data-starmap-filter="zodiac" style="font-size:0.7rem;padding:4px 9px;backdrop-filter:none;">Stelle</button>
           </div>
           <div style="display:flex;gap:5px;justify-content:center;overflow-x:auto;padding-bottom:1px;">
-            <button type="button" id="btnStarMapSearch" class="m3-btn m3-btn-outlined m3-btn-sm" style="min-height:30px;padding:3px 9px;font-size:0.72rem;background:rgba(8,12,24,0.82);white-space:nowrap;">🔍 Cerca</button>
-            <button type="button" id="btnStarMapNight" class="m3-btn m3-btn-outlined m3-btn-sm" style="min-height:30px;padding:3px 9px;font-size:0.72rem;background:rgba(8,12,24,0.82);white-space:nowrap;">🔴 Notte</button>
-            <button type="button" id="btnStarMapGps" class="m3-btn m3-btn-outlined m3-btn-sm" style="min-height:30px;padding:3px 9px;font-size:0.72rem;background:rgba(8,12,24,0.82);white-space:nowrap;">📍 GPS</button>
-            <button type="button" id="btnStarMapCenter" class="m3-btn m3-btn-outlined m3-btn-sm" style="min-height:30px;padding:3px 9px;font-size:0.72rem;background:rgba(8,12,24,0.82);white-space:nowrap;">⌖ Centra</button>
-            <button type="button" id="btnStarMapGyro" class="m3-btn m3-btn-filled m3-btn-sm" style="min-height:30px;padding:3px 10px;font-size:0.72rem;white-space:nowrap;">🧭 Punta</button>
+            <button type="button" id="btnStarMapSearch" class="m3-btn m3-btn-outlined m3-btn-sm" style="min-height:30px;padding:3px 9px;font-size:0.72rem;background:rgba(8,12,24,0.88);white-space:nowrap;display:inline-flex;align-items:center;gap:4px;backdrop-filter:none;"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span>Cerca</span></button>
+            <button type="button" id="btnStarMapNight" class="m3-btn m3-btn-outlined m3-btn-sm" style="min-height:30px;padding:3px 9px;font-size:0.72rem;background:rgba(8,12,24,0.88);white-space:nowrap;display:inline-flex;align-items:center;gap:4px;backdrop-filter:none;"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg><span>Notte</span></button>
+            <button type="button" id="btnStarMapGps" class="m3-btn m3-btn-outlined m3-btn-sm" style="min-height:30px;padding:3px 9px;font-size:0.72rem;background:rgba(8,12,24,0.88);white-space:nowrap;display:inline-flex;align-items:center;gap:4px;backdrop-filter:none;"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 21s-6-5.5-6-10a6 6 0 1 1 12 0c0 4.5-6 10-6 10z"/><circle cx="12" cy="11" r="2.2"/></svg><span>GPS</span></button>
+            <button type="button" id="btnStarMapCenter" class="m3-btn m3-btn-outlined m3-btn-sm" style="min-height:30px;padding:3px 9px;font-size:0.72rem;background:rgba(8,12,24,0.88);white-space:nowrap;display:inline-flex;align-items:center;gap:4px;backdrop-filter:none;"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="7"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg><span>Centra</span></button>
+            <button type="button" id="btnStarMapGyro" class="m3-btn m3-btn-filled m3-btn-sm" style="min-height:30px;padding:3px 10px;font-size:0.72rem;white-space:nowrap;display:inline-flex;align-items:center;gap:4px;backdrop-filter:none;"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polygon points="15,9 13,13 9,15 11,11" fill="currentColor" stroke="none"/></svg><span>Punta</span></button>
           </div>
         </div>
       </div>
 
       <!-- Scheda Gran Maestro (appare solo al tocco) -->
-      <div id="starMapDetailBox" class="m3-card hidden" style="margin-top:0.65rem;padding:0.9rem 1rem;"></div>
+      <div id="starMapDetailBox" class="m3-card hidden" style="margin-top:0.65rem;margin-bottom:1.25rem;padding:0.9rem 1rem;"></div>
     `;
   }
 
@@ -1496,7 +1556,7 @@
         stage.style.height = '100dvh';
         stage.style.zIndex = '9999';
         stage.style.borderRadius = '0';
-        if (btn) btn.textContent = '✕';
+        if (btn) btn.innerHTML = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>';
       } else {
         stage.dataset.full = '0';
         const detail = document.getElementById('starMapDetailBox');
@@ -1505,10 +1565,10 @@
         stage.style.position = 'relative';
         stage.style.inset = '';
         stage.style.width = '100%';
-        stage.style.height = 'min(70vh,560px)';
+        stage.style.height = 'min(54vh,450px)';
         stage.style.zIndex = '';
         stage.style.borderRadius = '18px';
-        if (btn) btn.textContent = '⛶';
+        if (btn) btn.innerHTML = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>';
       }
       syncCanvasSize();
       drawSky();
@@ -1523,6 +1583,8 @@
       state.velAlt = 0;
       state.targetZoom = 0.65;
       state.hourOffset = 0;
+      state.needsRedraw = true;
+      drawSky();
     });
     document.getElementById('starMapCompassOffset')?.addEventListener('input', (e) => {
       state.compassOffset = parseInt(e.target.value, 10) || 0;
@@ -1576,6 +1638,7 @@
         state.viewAlt = Math.max(-85, Math.min(89, state.viewAlt + state.velAlt));
         state.lastX = x;
         state.lastY = y;
+        state.needsRedraw = true;
       };
       const endDrag = (x, y) => {
         const wasClick = state.isDragging && !state.dragMoved;
@@ -1633,6 +1696,7 @@
       canvas.addEventListener('wheel', (e) => {
         e.preventDefault();
         state.targetZoom = Math.max(0.65, Math.min(2.6, state.targetZoom * (e.deltaY < 0 ? 1.12 : 0.89)));
+        state.needsRedraw = true;
       }, { passive: false });
     }
 

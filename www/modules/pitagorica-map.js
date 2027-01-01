@@ -612,7 +612,10 @@
         renderInteractiveMatrix(prof);
         renderInspector(prof);
         if (!nodeBtn.closest('#pitaInteractiveMatrix')) {
-          const targetEl = document.getElementById('pitaInteractiveMatrix') || document.getElementById('pitaInspectorBox');
+          const fromTable = Boolean(nodeBtn.closest('#pitaSynopticBody'));
+          const targetEl = fromTable
+            ? (document.getElementById('pitaInspectorBox') || document.getElementById('pitaInteractiveMatrix'))
+            : (document.getElementById('pitaInteractiveMatrix') || document.getElementById('pitaInspectorBox'));
           if (targetEl) {
             if (global.NescBridge?.scrollToPane) global.NescBridge.scrollToPane(targetEl);
             else targetEl.scrollIntoView({ behavior: 'smooth', block: 'start' });

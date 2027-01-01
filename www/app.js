@@ -7,8 +7,8 @@
 (function () {
   'use strict';
 
-  const APP_DISPLAY_VERSION = '1.137.20F';
-  const CACHE_VERSION = 'nesc-m3-v250';
+  const APP_DISPLAY_VERSION = '1.137.21F';
+  const CACHE_VERSION = 'nesc-m3-v251';
 
   function trackNescScreen(screenName) {
     try {
@@ -3373,6 +3373,11 @@
 
   const NESC_OTA_CHANGELOG = [
     {
+      ver: 'V 1.137.21F (Build 251)',
+      dt: '01/01/2027 • 12:17',
+      note: 'Fix collegamenti e scroll in Mappa Pitagorica; ottimizzazione fluidità, icone SVG, ricerca e layout HUD della Mappa Stellare Personale.'
+    },
+    {
       ver: 'V 1.137.20F (Build 250)',
       dt: '31/12/2026 • 21:53',
       note: 'Mappa Stellare Personale a singolo Canvas2D opaco (rimosso doppio compositing WebGL+2D) per 60fps reali su WebView Android.'
@@ -3968,7 +3973,13 @@
 
   function scrollToOpenedPane(paneEl) {
     if (!paneEl) return;
-    window.scrollTo({ top: 0, behavior: 'auto' });
+    if (paneEl.classList?.contains('sub-pane')) {
+      window.scrollTo({ top: 0, behavior: 'auto' });
+      return;
+    }
+    const topOffset = 72;
+    const y = Math.max(0, paneEl.getBoundingClientRect().top + window.scrollY - topOffset);
+    window.scrollTo({ top: y, behavior: 'smooth' });
   }
 
   function ensureGallerySearchBar(gridId, inputId, placeholder) {
@@ -4242,7 +4253,8 @@
 
     try {
       if (subTabKey === 'reg-sinastria') {
-        populateSynastryProfilesSelect();
+        if (typeof populateSynastryProfilesSelect === 'function') populateSynastryProfilesSelect();
+        else window._nescPopulateSynastryProfilesSelect?.();
       }
       if (subTabKey === 'reg-mappa-pitagorica') {
         window.NescPitagoricaMap?.refresh?.();
@@ -10860,6 +10872,7 @@
       '<option value="">— Oppure inserisci dati a mano qui sotto —</option>' +
       list.map((p) => `<option value="${escapeHtml(p.id)}">${escapeHtml(p.fullName)} (${escapeHtml(p.birthDateStr.split('-').reverse().join('/'))})</option>`).join('');
   }
+  window._nescPopulateSynastryProfilesSelect = populateSynastryProfilesSelect;
 
   function renderSynastryOrbitViz(profA, profB, res) {
     const host = $('synastryOrbitViz');
