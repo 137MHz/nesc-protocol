@@ -263,6 +263,7 @@ Debiti karmici: ${debts} | Lezioni mancanti nel nome: ${missing}.`;
 
         <div class="bar-btns" style="margin-top:0.7rem;gap:0.45rem;flex-wrap:wrap;">
           <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm" id="btnManualeCopy">📋 Copia Scheda</button>
+          <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm" id="btnManualeStory">📸 Story 9:16</button>
           <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnManualeSaveDossier">💾 Salva in Dossier</button>
           <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnManualeToMemory">🧠 Memoria Profilo</button>
         </div>
@@ -287,6 +288,21 @@ Debiti karmici: ${debts} | Lezioni mancanti nel nome: ${missing}.`;
           .then(() => global.NescBridge?.toast?.('Manuale copiato negli appunti.', 'ok'))
           .catch(() => global.NescBridge?.toast?.('Copia non disponibile.', 'err'));
       }
+    });
+    $('btnManualeStory')?.addEventListener('click', () => {
+      const g = loadCache()[cacheKey]?.guide || localGuide;
+      global.NescLamePro?.exportStoryCard?.({
+        kind: 'MANUALE D’USO PERSONALE',
+        title: profile.callName,
+        subtitle: `Cammino ${lp.label} · Espressione ${ex.label} · Anima ${so.label}`,
+        badge: 'IDENTITÀ NESC',
+        accent: '#00f0ff',
+        lines: [
+          g.meaning,
+          ...(g.doList || []).slice(0, 2).map((x) => `Forza: ${x}`),
+          ...(g.avoidList || []).slice(0, 1).map((x) => `Attenzione: ${x}`)
+        ]
+      });
     });
     $('btnManualeSaveDossier')?.addEventListener('click', (e) => {
       const btn = e.currentTarget;

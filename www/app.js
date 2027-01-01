@@ -7,8 +7,8 @@
 (function () {
   'use strict';
 
-  const APP_DISPLAY_VERSION = '1.137.40F';
-  const CACHE_VERSION = 'nesc-m3-v270';
+  const APP_DISPLAY_VERSION = '1.137.41F';
+  const CACHE_VERSION = 'nesc-m3-v271';
 
   function trackNescScreen(screenName) {
     try {
@@ -2897,6 +2897,11 @@
 
   const NESC_OTA_CHANGELOG = [
     {
+      ver: 'V 1.137.41F (Build 271)',
+      dt: '01/01/2027 • 23:16',
+      note: 'UX Flagship Complete (modules/lame-pro.js, modules/ritual-pro.js, core/ux-polish.css): barra live "Tavolo Lame" + Pesca Intuitiva a Ventaglio con Flip 3D e aptica, generatore Card Social 9:16 PNG con condivisione nativa (Carta del Giorno, Pesca 3D, Manuale d’Uso), Ritratto Lampo al primo avvio profilo, Briefing Mattutino unificato con Date Chiave + checkbox Piano 72h, e rifinitura Material 3 / contrasto temi chiari.'
+    },
+    {
       ver: 'V 1.137.40F (Build 270)',
       dt: '01/01/2027 • 22:42',
       note: 'Restyling completo Sistema (modules/sistema-pro.js + core/oled-themes.css): nuovo Themes Studio con anteprima live, tasto "Sorprendimi" e 10 temi True OLED Pure Black (#000000) ottimizzati per Pixel; nuove Preferenze Pro (Movimento Ridotto/Batteria, Wake Lock, Micro-suoni UI WebAudio, Scheda di Avvio); Nerd Telemetry Pro con FPS live, Storage Inspector e pulizia solo Cache AI.'
@@ -3381,6 +3386,7 @@
 
     const isNone = mode === 'none';
     $('lameOverviewCharts')?.classList.toggle('hidden', !isNone);
+    window.NescLamePro?.renderLiveBar?.(mode, (targetDeck) => setLameDeckMode(targetDeck));
     if (isNone) renderLameOverviewCharts();
     else renderLameDeckTiles(mode);
 
@@ -7086,6 +7092,16 @@
     $('decodingOverlay').classList.add('hidden');
     $('workspaceSection').classList.remove('hidden');
     renderProfileWorkspace(profile);
+    window.NescRitualPro?.maybeShowFirstWelcome?.(profile, {
+      onGoOggi: () => {
+        switchMainMenu('calendario');
+        switchSubTab($('menu-calendario'), 'cal-giorno', true);
+      },
+      onGoChat: () => {
+        switchMainMenu('tavolo');
+        switchSubTab($('menu-tavolo'), 'tav-dossier', true);
+      }
+    });
   }
 
   function renderProfileWorkspace(profile) {
@@ -8585,6 +8601,7 @@
         $('briefingDailyCardBtn')?.addEventListener('click', () => {
           if (dailyCard) openArcanaDetailModal(dailyCard, false, deck);
         });
+        window.NescRitualPro?.enhanceBriefingModal?.();
         $('briefingOverviewPlayer')?.classList.add('hidden');
         if ($('briefingOverviewPlayer')) $('briefingOverviewPlayer').innerHTML = '';
         modal.classList.remove('hidden');
