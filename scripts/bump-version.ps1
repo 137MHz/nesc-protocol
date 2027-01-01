@@ -22,11 +22,11 @@ $sw = [regex]::Replace($sw, "const CACHE_NAME = 'nesc-m3-v\d+';", "const CACHE_N
 
 # 3. Sincronizza tutti i ?v= dei file principali in index.html e sw.js
 $idx = Get-Content $idxPath -Raw -Encoding UTF8
-$idx = [regex]::Replace($idx, '((?:app|engine|auth-sync|nesc-memory|planetary-hours|semaforo-panel|radar5-panel|tempo-panels|key-dates|moon-panel|tavolo-pro|identita-pro|ai-client|module-loader|star-map|sibilla-deck|arcana-pro|pitagorica-map|war-room|router-reset|tile-cache)\.js|(?:ui-v2|perf)\.css)\?v=\d+', "`$1?v=$Build")
+$idx = [regex]::Replace($idx, '((?:app|engine|auth-sync|nesc-memory|planetary-hours|semaforo-panel|radar5-panel|tempo-panels|key-dates|moon-panel|tavolo-pro|identita-pro|sistema-pro|ai-client|module-loader|star-map|sibilla-deck|arcana-pro|pitagorica-map|war-room|router-reset|tile-cache)\.js|(?:ui-v2|perf|oled-themes)\.css)\?v=\d+', "`$1?v=$Build")
 [System.IO.File]::WriteAllText($idxPath, $idx, (New-Object System.Text.UTF8Encoding($false)))
 
 $sw2 = Get-Content $swPath -Raw -Encoding UTF8
-$sw2 = [regex]::Replace($sw2, '((?:app|engine|auth-sync|nesc-memory|planetary-hours|semaforo-panel|radar5-panel|tempo-panels|key-dates|moon-panel|tavolo-pro|identita-pro|ai-client|module-loader|star-map|sibilla-deck|arcana-pro|pitagorica-map|war-room|router-reset|tile-cache)\.js|(?:ui-v2|perf)\.css)\?v=\d+', "`$1?v=$Build")
+$sw2 = [regex]::Replace($sw2, '((?:app|engine|auth-sync|nesc-memory|planetary-hours|semaforo-panel|radar5-panel|tempo-panels|key-dates|moon-panel|tavolo-pro|identita-pro|sistema-pro|ai-client|module-loader|star-map|sibilla-deck|arcana-pro|pitagorica-map|war-room|router-reset|tile-cache)\.js|(?:ui-v2|perf|oled-themes)\.css)\?v=\d+', "`$1?v=$Build")
 [System.IO.File]::WriteAllText($swPath, $sw2, (New-Object System.Text.UTF8Encoding($false)))
 
 $mlPath = Join-Path $root 'www\core\module-loader.js'

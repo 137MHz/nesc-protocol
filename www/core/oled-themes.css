@@ -1,0 +1,229 @@
+/* ==========================================================================
+   NESC // 10 TEMI TRUE OLED PURE BLACK (#000000) + THEMES STUDIO + REDUCED MOTION
+   Ottimizzati per display OLED/LTPO ad alto contrasto (Pixel 11 Pro & Android)
+   ========================================================================== */
+
+[data-theme^="oled-"] {
+  --md-bg: #000000;
+  --md-surface: #000000;
+  --md-surface-low: #040406;
+  --md-surface-container: #08090d;
+  --md-surface-high: #101218;
+  --md-surface-highest: #181b24;
+  --md-on-surface: #f8fafc;
+  --md-on-surface-variant: #94a3b8;
+  --md-outline-variant: rgba(255, 255, 255, 0.11);
+  --topbar-bg: rgba(0, 0, 0, 0.96);
+  color-scheme: dark;
+}
+
+/* 1. OLED Ossidiana (Ciano + Smeraldo) */
+[data-theme="oled-obsidian"] {
+  --md-primary: #00f0ff;
+  --md-on-primary: #001417;
+  --md-primary-container: rgba(0, 240, 255, 0.16);
+  --md-on-primary-container: #d8fcff;
+  --md-secondary: #39ff88;
+  --md-secondary-container: rgba(57, 255, 136, 0.15);
+  --md-on-secondary-container: #d6ffe6;
+  --md-tertiary: #39ff88;
+  --glitch-cyan: #00f0ff;
+  --glitch-pink: #39ff88;
+}
+
+/* 2. OLED Rubino (Cremisi + Ambra) */
+[data-theme="oled-crimson"] {
+  --md-primary: #ff2a55;
+  --md-on-primary: #1a0007;
+  --md-primary-container: rgba(255, 42, 85, 0.18);
+  --md-on-primary-container: #ffd8e0;
+  --md-secondary: #ff9e64;
+  --md-secondary-container: rgba(255, 158, 100, 0.16);
+  --md-on-secondary-container: #ffe6d6;
+  --md-tertiary: #ff9e64;
+  --glitch-cyan: #ff2a55;
+  --glitch-pink: #ff9e64;
+}
+
+/* 3. OLED Oro Reale (Oro 24K + Ghiaccio) */
+[data-theme="oled-gold"] {
+  --md-primary: #ffd700;
+  --md-on-primary: #181300;
+  --md-primary-container: rgba(255, 215, 0, 0.16);
+  --md-on-primary-container: #fff6cc;
+  --md-secondary: #38bdf8;
+  --md-secondary-container: rgba(56, 189, 248, 0.16);
+  --md-on-secondary-container: #dbf4ff;
+  --md-tertiary: #ffd700;
+  --glitch-cyan: #ffd700;
+  --glitch-pink: #38bdf8;
+}
+
+/* 4. OLED Smeraldo (Verde Neon + Ciano Ghiaccio) */
+[data-theme="oled-emerald"] {
+  --md-primary: #00ff87;
+  --md-on-primary: #001a0d;
+  --md-primary-container: rgba(0, 255, 135, 0.16);
+  --md-on-primary-container: #d6ffea;
+  --md-secondary: #60efff;
+  --md-secondary-container: rgba(96, 239, 255, 0.15);
+  --md-on-secondary-container: #dcfbff;
+  --md-tertiary: #00ff87;
+  --glitch-cyan: #00ff87;
+  --glitch-pink: #60efff;
+}
+
+/* 5. OLED Ametista (Viola Elettrico + Magenta) */
+[data-theme="oled-violet"] {
+  --md-primary: #c77dff;
+  --md-on-primary: #140524;
+  --md-primary-container: rgba(199, 125, 255, 0.18);
+  --md-on-primary-container: #f2e2ff;
+  --md-secondary: #ff4dff;
+  --md-secondary-container: rgba(255, 77, 255, 0.16);
+  --md-on-secondary-container: #ffd9ff;
+  --md-tertiary: #c77dff;
+  --glitch-cyan: #c77dff;
+  --glitch-pink: #ff4dff;
+}
+
+/* 6. OLED Cobalto (Blu Zaffiro + Ciano) */
+[data-theme="oled-cobalt"] {
+  --md-primary: #3b82f6;
+  --md-on-primary: #031026;
+  --md-primary-container: rgba(59, 130, 246, 0.2);
+  --md-on-primary-container: #dbeafe;
+  --md-secondary: #22d3ee;
+  --md-secondary-container: rgba(34, 211, 238, 0.16);
+  --md-on-secondary-container: #cffafe;
+  --md-tertiary: #22d3ee;
+  --glitch-cyan: #22d3ee;
+  --glitch-pink: #3b82f6;
+}
+
+/* 7. OLED Ambra Terminale (Fosforo Ambra + Rame) */
+[data-theme="oled-amber"] {
+  --md-primary: #ffb000;
+  --md-on-primary: #1a1000;
+  --md-primary-container: rgba(255, 176, 0, 0.17);
+  --md-on-primary-container: #ffefcc;
+  --md-secondary: #ff6b00;
+  --md-secondary-container: rgba(255, 107, 0, 0.17);
+  --md-on-secondary-container: #ffe1cc;
+  --md-tertiary: #ffb000;
+  --glitch-cyan: #ffb000;
+  --glitch-pink: #ff6b00;
+}
+
+/* 8. OLED Quarzo Neon (Rosa Neon + Iris) */
+[data-theme="oled-rose"] {
+  --md-primary: #ff5ca8;
+  --md-on-primary: #1d0210;
+  --md-primary-container: rgba(255, 92, 168, 0.18);
+  --md-on-primary-container: #ffdceb;
+  --md-secondary: #a855f7;
+  --md-secondary-container: rgba(168, 85, 247, 0.18);
+  --md-on-secondary-container: #f0dbff;
+  --md-tertiary: #ff5ca8;
+  --glitch-cyan: #ff5ca8;
+  --glitch-pink: #a855f7;
+}
+
+/* 9. OLED Menta Ghiaccio (Turchese + Menta Pura) */
+[data-theme="oled-mint"] {
+  --md-primary: #2dd4bf;
+  --md-on-primary: #021a17;
+  --md-primary-container: rgba(45, 212, 191, 0.16);
+  --md-on-primary-container: #d2fbf5;
+  --md-secondary: #a7f3d0;
+  --md-secondary-container: rgba(167, 243, 208, 0.15);
+  --md-on-secondary-container: #ecfdf5;
+  --md-tertiary: #2dd4bf;
+  --glitch-cyan: #2dd4bf;
+  --glitch-pink: #a7f3d0;
+}
+
+/* 10. OLED Monocromo Zero (Bianco Puro + Titanio) */
+[data-theme="oled-mono"] {
+  --md-primary: #ffffff;
+  --md-on-primary: #000000;
+  --md-primary-container: rgba(255, 255, 255, 0.14);
+  --md-on-primary-container: #ffffff;
+  --md-secondary: #94a3b8;
+  --md-secondary-container: rgba(148, 163, 184, 0.16);
+  --md-on-secondary-container: #e2e8f0;
+  --md-tertiary: #ffffff;
+  --glitch-cyan: #ffffff;
+  --glitch-pink: #94a3b8;
+}
+
+/* Modalità Risparmio Batteria / Movimento Ridotto */
+html[data-reduced-motion="1"] *,
+html[data-reduced-motion="1"] *::before,
+html[data-reduced-motion="1"] *::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+}
+
+/* Themes Studio v2 */
+.nesc-theme-studio-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(152px, 1fr));
+  gap: 0.65rem;
+}
+
+.nesc-theme-studio-card {
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+  padding: 0.6rem;
+  border-radius: 14px;
+  cursor: pointer;
+  border: 1.5px solid var(--md-outline-variant);
+  background: var(--md-surface-container);
+  transition: transform 0.14s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.nesc-theme-studio-card:hover {
+  transform: translateY(-1px);
+}
+
+.nesc-theme-studio-card.active {
+  border-color: var(--md-primary);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--md-primary) 35%, transparent);
+}
+
+.nesc-theme-mini-mock {
+  height: 46px;
+  border-radius: 9px;
+  padding: 6px 7px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  margin-bottom: 0.5rem;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.nesc-theme-mini-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+
+.nesc-theme-mini-bar {
+  height: 6px;
+  border-radius: 99px;
+}
+
+.nesc-theme-mini-dots {
+  display: flex;
+  gap: 4px;
+}
+
+.nesc-theme-mini-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}

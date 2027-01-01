@@ -7,8 +7,8 @@
 (function () {
   'use strict';
 
-  const APP_DISPLAY_VERSION = '1.137.39F';
-  const CACHE_VERSION = 'nesc-m3-v269';
+  const APP_DISPLAY_VERSION = '1.137.40F';
+  const CACHE_VERSION = 'nesc-m3-v270';
 
   function trackNescScreen(screenName) {
     try {
@@ -84,7 +84,9 @@
     { id: 'psy-lsd', group: 'psy', tag: 'PRISM', name: 'Prism Rainbow', short: 'Prism', sub: 'Psychedelic: Prisma Arcobaleno Vivo', swatches: ['#0b071e', '#00ffea', '#ff4d00'], meta: '#0b071e' },
     { id: 'psy-cosmic', group: 'psy', tag: 'COSMIC', name: 'Cosmic UV Mandala', short: 'Cosmic', sub: 'Psychedelic: Viola UV & Ciano Elettrico', swatches: ['#0e0226', '#c84bff', '#00f5ff'], meta: '#0e0226' },
     { id: 'psy-tropical', group: 'psy', tag: 'SOLAR', name: 'Tropical Fever', short: 'Tropical', sub: 'Psychedelic: Corallo Acceso & Turchese', swatches: ['#1a0612', '#ff2e63', '#08f7fe'], meta: '#1a0612' },
-    { id: 'psy-hyper', group: 'psy', tag: 'HYPER', name: 'Hyper Kaleido', short: 'Kaleido', sub: 'Psychedelic: Giallo Fluoro & Indaco', swatches: ['#070b1a', '#ffe600', '#ff00aa'], meta: '#070b1a' }
+    { id: 'psy-hyper', group: 'psy', tag: 'HYPER', name: 'Hyper Kaleido', short: 'Kaleido', sub: 'Psychedelic: Giallo Fluoro & Indaco', swatches: ['#070b1a', '#ffe600', '#ff00aa'], meta: '#070b1a' },
+    // 10 TEMI TRUE OLED PURE BLACK (#000000)
+    ...(window.NescSistemaPro?.OLED_THEMES || [])
   ];
 
   const MENU_SUBTITLES = {
@@ -1279,12 +1281,19 @@
   }
 
   function renderPixelThemesGrid() {
+    const cur = document.documentElement.getAttribute('data-theme') || 'dark';
+    if (window.NescSistemaPro?.renderThemesStudio) {
+      window.NescSistemaPro.renderThemesStudio(PIXEL_THEMES, cur, (id) => {
+        applyTheme(id);
+        showToast(`Tema "${PIXEL_THEMES.find((x) => x.id === id)?.name || id}" applicato.`, 'ok');
+      });
+      return;
+    }
     const pixelHost = $('pixelThemesGridPixel');
     const cyberHost = $('pixelThemesGridCyber');
     const lightHost = $('pixelThemesGridLight');
     const psyHost = $('pixelThemesGridPsy');
     if (!pixelHost && !cyberHost && !lightHost && !psyHost) return;
-    const cur = document.documentElement.getAttribute('data-theme') || 'dark';
 
     const buildCardHtml = (t) => `
       <button type="button" class="pixel-theme-card ${t.id === cur ? 'active' : ''}" data-theme-pick="${t.id}">
@@ -2751,24 +2760,42 @@
       }
     })();
 
-    const tiles = [
+    const curThemeObj = PIXEL_THEMES.find((t) => t.id === themeName) || PIXEL_THEMES[0];
+    const memCntSys = window.NescMemory?.getCount?.() || 0;
+    const storageKB = window.NescSistemaPro?.getTotalStorageKB?.() || 0;
+    const buildNum = CACHE_VERSION.match(/v(\d+)/)?.[1] || '270';
+
+    const statoLiveBarHtml = `
+      <div class="m3-surface-box" style="margin-bottom:0.85rem;padding:0.65rem 0.75rem;border-left:3px solid #00f0ff;">
+        <div style="font-size:0.7rem;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:var(--md-on-surface-variant);margin-bottom:0.4rem;">⚡ Stato Sistema Live</div>
+        <div class="bar-btns" style="gap:0.4rem;flex-wrap:wrap;">
+          <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm" data-subtab="sys-temi" style="font-size:0.74rem;">🎨 ${escapeHtml(curThemeObj?.short || themeName)}</button>
+          <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" data-subtab="sys-ai" style="font-size:0.74rem;">${isAiModeActive() ? '🟢 AI Attiva' : '⚪ AI Offline'}</button>
+          <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" data-subtab="sys-memoria" style="font-size:0.74rem;">🧠 ${memCntSys} ricordi</button>
+          <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" data-subtab="sys-nerd" style="font-size:0.74rem;">💾 ${storageKB} KB · B${buildNum}</button>
+        </div>
+      </div>
+    `;
+
+    const tilesCore = [
       T.renderTileCard({
-        overline: 'Controlli & Interfaccia',
+        overline: 'Themes Studio • 10 OLED',
+        title: 'Aspetto & Temi',
+        badge: `${PIXEL_THEMES.length} Temi`,
+        accent: '#ff2bd6',
+        active: true,
+        data: { subtab: 'sys-temi' },
+        chartSvg: T.miniBars([6, 9, 5, 8, 7], ['#00f0ff', '#ff2bd6', '#ffc857', '#39ff88', '#b8a4ff']),
+        summaryHtml: `Attivo: <strong>${escapeHtml(curThemeObj?.name || themeName)}</strong> · 10 temi True OLED #000.`
+      }),
+      T.renderTileCard({
+        overline: 'Controlli & Pixel Pro',
         title: 'Preferenze',
         badge: 'Sistema',
         accent: '#00f0ff',
         data: { subtab: 'sys-pref' },
         chartSvg: T.miniRing(100, '#00f0ff', 'UI'),
-        summaryHtml: `Glitch, <strong>feedback aptico, voce TTS</strong>, stese e densità interfaccia.`
-      }),
-      T.renderTileCard({
-        overline: 'Stile & Icone',
-        title: 'Aspetto & Temi',
-        badge: escapeHtml(themeName),
-        accent: '#ff2bd6',
-        data: { subtab: 'sys-temi' },
-        chartSvg: T.miniBars([6, 9, 5, 8, 7], ['#00f0ff', '#ff2bd6', '#ffc857', '#39ff88', '#b8a4ff']),
-        summaryHtml: `Tema attivo <strong>${escapeHtml(themeName)}</strong>, effetti glitch e icona launcher.`
+        summaryHtml: `Batteria OLED, <strong>Wake Lock, micro-suoni, TTS</strong> e scheda di avvio.`
       }),
       T.renderTileCard({
         overline: 'Intelligenza Nesc',
@@ -2780,14 +2807,17 @@
         summaryHtml: `Configura <strong>modello, chiave API</strong> e comportamento delle risposte.`
       }),
       T.renderTileCard({
-        overline: '100% On-Device',
+        overline: '100% On-Device • v2',
         title: 'Memoria Locale',
-        badge: `${window.NescMemory?.getCount?.() || 0} Ricordi`,
+        badge: `${memCntSys} Ricordi`,
         accent: '#00f0ff',
         data: { subtab: 'sys-memoria' },
-        chartSvg: T.miniCards(String(window.NescMemory?.getCount?.() || 0), '#00f0ff'),
-        summaryHtml: `Fatti, <strong>obiettivi e preferenze</strong> salvati in locale per Nesc.`
-      }),
+        chartSvg: T.miniCards(String(memCntSys), '#00f0ff'),
+        summaryHtml: `Ricordi separati per profilo, <strong>aggiornamento silenzioso LLM</strong>.`
+      })
+    ];
+
+    const tilesAdmin = [
       T.renderTileCard({
         overline: 'Backup & Soggetti',
         title: 'Dati & Profili',
@@ -2816,9 +2846,9 @@
         summaryHtml: `Informativa tecnica <strong>local-first, BYOK, telemetria</strong> e diritti utente.`
       }),
       T.renderTileCard({
-        overline: 'Telemetria & Codice',
+        overline: 'Telemetria & Hardware',
         title: 'Nerd',
-        badge: `Build ${CACHE_VERSION.match(/v(\d+)/)?.[1] || '229'}`,
+        badge: `Build ${buildNum}`,
         accent: '#00f0ff',
         data: { subtab: 'sys-nerd' },
         chartSvg: T.miniBars(
@@ -2826,11 +2856,17 @@
           ['#00f0ff', '#ff2bd6', '#ffc857', '#39ff88'],
           ['JS', 'CSS', 'PY', 'HTM']
         ),
-        summaryHtml: `<span class="nerd-live-dot"></span><strong>${(cachedNerdMeta?.totalLines || 32979).toLocaleString('it-IT')} righe</strong> • ${cachedNerdMeta?.totalFiles || 42} file • <strong>Hydrogen</strong><br /><span style="opacity:0.82;">OTA: ${escapeHtml(cachedNerdMeta?.ota?.[0]?.dt || 'Live')} • 130 Lame • 35 Temi</span>`
+        summaryHtml: `<span class="nerd-live-dot"></span><strong>FPS live • ${storageKB} KB</strong> • <strong>${PIXEL_THEMES.length} Temi</strong> • 130 Lame`
       })
     ];
 
-    host.innerHTML = `<div class="nesc-v2-hub">${tiles.join('')}</div>`;
+    host.innerHTML = `
+      ${statoLiveBarHtml}
+      <div class="nesc-v2-overline" style="margin:0.2rem 0 0.45rem;color:#ff2bd6;">🎨 Personalizzazione &amp; Intelligenza</div>
+      <div class="nesc-v2-hub" style="margin-bottom:0.95rem;">${tilesCore.join('')}</div>
+      <div class="nesc-v2-overline" style="margin:0.2rem 0 0.45rem;color:#39ff88;">🛡️ Dati, Guida &amp; Diagnostica</div>
+      <div class="nesc-v2-hub">${tilesAdmin.join('')}</div>
+    `;
     if (tc && sysCacheKey) tc.mark(host, sysCacheKey);
     updateSettingsStorageStats(profilesCount);
     filterSistemaTilesByQuery($('sistemaQuickSearch')?.value || '');
@@ -2860,6 +2896,11 @@
   }
 
   const NESC_OTA_CHANGELOG = [
+    {
+      ver: 'V 1.137.40F (Build 270)',
+      dt: '01/01/2027 • 22:42',
+      note: 'Restyling completo Sistema (modules/sistema-pro.js + core/oled-themes.css): nuovo Themes Studio con anteprima live, tasto "Sorprendimi" e 10 temi True OLED Pure Black (#000000) ottimizzati per Pixel; nuove Preferenze Pro (Movimento Ridotto/Batteria, Wake Lock, Micro-suoni UI WebAudio, Scheda di Avvio); Nerd Telemetry Pro con FPS live, Storage Inspector e pulizia solo Cache AI.'
+    },
     {
       ver: 'V 1.137.39F (Build 269)',
       dt: '01/01/2027 • 21:50',
@@ -3697,12 +3738,19 @@
       }
     }
     if (menuEl.id === 'menu-impostazioni') {
+      if (subTabKey === 'sys-temi') {
+        renderPixelThemesGrid();
+      }
+      if (subTabKey === 'sys-pref') {
+        window.NescSistemaPro?.mountExtraPrefs?.();
+      }
       if (subTabKey === 'sys-memoria') {
         window.NescMemory?.ensurePanel?.();
         window.NescMemory?.renderPanel?.();
       }
       if (subTabKey === 'sys-nerd') {
         renderNerdTelemetryPanel();
+        window.NescSistemaPro?.mountNerdPro?.();
       }
       $('sistemaOverviewTiles')?.classList.add('hidden');
       $('sistemaQuickSearchWrap')?.classList.add('hidden');
@@ -8596,7 +8644,8 @@
     }
     try { restoreWorkspaceDraft(); } catch (e) { console.error('Draft restore warning:', e); }
     try {
-      const prefStart = appPrefs.startMenu || 'registro';
+      const proStart = window.NescSistemaPro?.loadProPrefs?.()?.startupMenu;
+      const prefStart = (proStart && proStart !== 'last') ? proStart : (proStart === 'last' ? 'last' : (appPrefs.startMenu || 'registro'));
       let bootMenu = prefStart === 'last' ? (localStorage.getItem('nesc_last_menu_v1') || 'registro') : prefStart;
       if (!['registro', 'calendario', 'tarocchi', 'tavolo'].includes(bootMenu)) bootMenu = 'registro';
       if (bootMenu !== 'registro') {
@@ -11346,6 +11395,7 @@
     window.NescRadarTriage?.init();
     window.NescSibillaAndOlistica?.init();
     window.NescAudioOverview?.init();
+    window.NescSistemaPro?.init();
 
     let chatSessionMode = 'chat';
     document.querySelectorAll('[data-chat-mode]').forEach((btn) => {
