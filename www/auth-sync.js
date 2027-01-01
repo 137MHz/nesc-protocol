@@ -35,6 +35,8 @@
     STORAGE_AI_KEY,
     STORAGE_AI_LIVE_MODELS_KEY,
     'nesc_user_memory_v2',
+    'nesc_key_dates_v1',
+    'nesc_piano72_v1',
     'nesc_subjects_v1'
   ];
 
@@ -394,6 +396,8 @@
         theme: localStorage.getItem(STORAGE_THEME_KEY) || 'dark',
         morningReminder: safeReadJson(STORAGE_MORNING_REMINDER, null),
         memoryV2: safeReadJson('nesc_user_memory_v2', null),
+        keyDatesV1: safeReadJson('nesc_key_dates_v1', null),
+        piano72V1: safeReadJson('nesc_piano72_v1', null),
         appPrefs: safeReadJson('nesc_app_prefs_v1', null),
         pitaLogs: safeReadJson('nesc_pita_logs_v1', null)
       },
@@ -569,6 +573,12 @@
     }
     if (data.memoryV2 && typeof data.memoryV2 === 'object' && data.memoryV2.version === 2) {
       persistSet('nesc_user_memory_v2', JSON.stringify(data.memoryV2));
+    }
+    if (data.keyDatesV1 && typeof data.keyDatesV1 === 'object' && data.keyDatesV1.profiles) {
+      persistSet('nesc_key_dates_v1', JSON.stringify(data.keyDatesV1));
+    }
+    if (data.piano72V1 && typeof data.piano72V1 === 'object' && data.piano72V1.profiles) {
+      persistSet('nesc_piano72_v1', JSON.stringify(data.piano72V1));
     }
     if (data.appPrefs && typeof data.appPrefs === 'object') {
       persistSet('nesc_app_prefs_v1', JSON.stringify(data.appPrefs));

@@ -7,8 +7,8 @@
 (function () {
   'use strict';
 
-  const APP_DISPLAY_VERSION = '1.137.33F';
-  const CACHE_VERSION = 'nesc-m3-v263';
+  const APP_DISPLAY_VERSION = '1.137.39F';
+  const CACHE_VERSION = 'nesc-m3-v269';
 
   function trackNescScreen(screenName) {
     try {
@@ -1346,383 +1346,35 @@
   let semaforoState = { year: new Date().getFullYear(), month: new Date().getMonth() + 1 };
   let bioDaysCount = 14;
 
-  let anno12SelectedMonth = null;
-  let anno12Filter = 'all';
-
   function renderAnno12View(explicitYear) {
-    if (!NescEngine?.buildAnnual12Months) return;
-    const inp = $('inputAnno12Year');
-    const y = Number(explicitYear || inp?.value) || new Date().getFullYear();
-    if (inp) inp.value = y;
-    const res = NescEngine.buildAnnual12Months(currentProfile, y);
-    if ($('anno12YearBadge')) $('anno12YearBadge').textContent = `${res.year} • AP ${res.personalYear}`;
-
-    const nowDate = new Date();
-    const isCurYear = y === nowDate.getFullYear();
-    const curMonth = nowDate.getMonth() + 1;
-    if (!anno12SelectedMonth || anno12SelectedMonth < 1 || anno12SelectedMonth > 12) {
-      anno12SelectedMonth = isCurYear ? curMonth : (res.best[0]?.month || 1);
-    }
-
-    const matchesFilter = (m) => {
-      if (anno12Filter === 'green') return m.score >= 68;
-      if (anno12Filter === 'red') return m.score < 45;
-      if (anno12Filter === 'debt') return Boolean(m.isDebt);
-      return true;
-    };
-
-    const filterHost = $('anno12FilterChips');
-    if (filterHost) {
-      const filters = [
-        { id: 'all', label: 'Tutti (12)' },
-        { id: 'green', label: '🟢 Mesi Spinta' },
-        { id: 'red', label: '🔴 Mesi Cautela' },
-        { id: 'debt', label: '⚠️ Con Debiti' }
-      ];
-      filterHost.innerHTML = filters.map((f) => `
-        <button type="button" class="m3-btn ${f.id === anno12Filter ? 'm3-btn-tonal' : 'm3-btn-outlined'} m3-btn-sm" data-a12-filter="${f.id}">${f.label}</button>
-      `).join('');
-      filterHost.querySelectorAll('[data-a12-filter]').forEach((b) => {
-        b.addEventListener('click', () => {
-          anno12Filter = b.getAttribute('data-a12-filter') || 'all';
-          renderAnno12View(y);
-        });
-      });
-    }
-
-    if ($('anno12ChartHost')) {
-      const w = 520, h = 190, barW = 28, gap = 12, startX = 24, baseY = 152;
-      const bars = res.months.map((m, i) => {
-        const x = startX + i * (barW + gap);
-        const bh = Math.round((m.score / 100) * 116);
-        const yPos = baseY - bh;
-        const col = m.score >= 68 ? '#39ff88' : m.score < 45 ? '#ff3b5c' : '#ffc857';
-        const isSel = m.month === anno12SelectedMonth;
-        const isNow = isCurYear && m.month === curMonth;
-        const op = matchesFilter(m) ? (isSel ? '0.96' : '0.72') : '0.18';
-        const stroke = isSel ? '#ffffff' : isNow ? '#00f0ff' : col;
-        const sw = isSel ? 2.2 : isNow ? 1.8 : 1;
-        return `<g data-anno12-month="${m.month}" style="cursor:pointer;">
-          <rect x="${x}" y="${yPos}" width="${barW}" height="${bh}" rx="4" fill="${col}" fill-opacity="${op}" stroke="${stroke}" stroke-width="${sw}"/>
-          <text x="${x + barW / 2}" y="${yPos - 5}" text-anchor="middle" fill="${isSel ? '#ffffff' : '#eaf6ff'}" font-size="9" font-family="Roboto Mono, monospace">${m.score}</text>
-          <text x="${x + barW / 2}" y="${baseY + 14}" text-anchor="middle" fill="${isNow ? '#00f0ff' : isSel ? '#ffffff' : '#94a3b8'}" font-weight="${isSel || isNow ? '700' : '400'}" font-size="9" font-family="Roboto Mono, monospace">${m.name}</text>
-        </g>`;
-      }).join('');
-      $('anno12ChartHost').innerHTML = `<svg viewBox="0 0 ${w} ${h}" style="width:100%;min-width:340px;height:auto;background:rgba(6,8,16,0.65);border-radius:10px;border:1px solid var(--md-outline-variant);">${bars}</svg>`;
-      $('anno12ChartHost').querySelectorAll('[data-anno12-month]').forEach((g) => {
-        g.addEventListener('click', () => {
-          anno12SelectedMonth = Number(g.getAttribute('data-anno12-month'));
-          renderAnno12View(y);
-        });
-      });
-    }
-
-    const detailHost = $('anno12MonthDetail');
-    if (detailHost) {
-      const sel = res.months.find((m) => m.month === anno12SelectedMonth) || res.months[0];
-      const fullMonths = ['Gennaio','Febbraio','Marzo','Aprile','Maggio','Giugno','Luglio','Agosto','Settembre','Ottobre','Novembre','Dicembre'];
-      const numVal = parseInt(String(sel.label || '').replace(/\D+/g, ''), 10) || 1;
-      const meaning = NescEngine.getMeaningForNumber ? NescEngine.getMeaningForNumber(numVal) : null;
-      const arcana = NescEngine.getArcanaForNumber ? NescEngine.getArcanaForNumber(numVal) : '';
-      const toneIcon = sel.score >= 68 ? '🟢' : sel.score < 45 ? '🔴' : '🟡';
-      detailHost.innerHTML = `
-        <div class="m3-helper-text">
-          <strong>${toneIcon} ${fullMonths[sel.month - 1]} ${y}</strong> • <strong>${sel.score}%</strong> • ${escapeHtml(sel.label)}${sel.isDebt ? ' • ⚠️ Debito attivo' : ''}${arcana ? ` • Arcano: <strong>${escapeHtml(arcana)}</strong>` : ''}<br/>
-          ${meaning?.doAction ? `✅ ${escapeHtml(meaning.doAction)}<br/>` : ''}
-          ${meaning?.avoidAction ? `⛔ ${escapeHtml(meaning.avoidAction)}` : ''}
-        </div>
-        <div style="margin-top:0.5rem;">
-          <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm" id="btnAnno12ToSemaforo">📅 Apri Semaforo di ${fullMonths[sel.month - 1]}</button>
-        </div>
-      `;
-      detailHost.querySelector('#btnAnno12ToSemaforo')?.addEventListener('click', () => {
+    window.NescCyclesPanel?.renderAnno12?.(explicitYear, {
+      onOpenSemaforo: (y, m) => {
         semaforoState.year = y;
-        semaforoState.month = sel.month;
-        semaforoSelectedIso = null;
+        semaforoState.month = m;
+        window.NescCyclesPanel?.resetSemaforoDay?.();
         switchSubTab($('menu-calendario'), 'cal-semaforo', true);
         renderSemaforoView();
-      });
-    }
-
-    if ($('anno12SummaryBox')) {
-      const nowD = new Date();
-      const curM = nowD.getMonth() + 1;
-      const curMObj = res.months.find((m) => m.month === curM);
-      const podium = [...res.months].sort((a, b) => b.score - a.score).slice(0, 3);
-      const podiumTxt = podium.map((m, i) => `${i === 0 ? '🥇' : i === 1 ? '🥈' : '🥉'} <strong>${m.name}</strong> (${m.score}%)`).join(' · ');
-      const worstTxt = res.worst.map((m) => `🔴 <strong>${m.name}</strong> (${m.score}%)`).join(' · ');
-      const curTxt = curMObj ? `📍 <strong>Mese attuale (${curMObj.name}):</strong> ${curMObj.score}% — ${escapeHtml(curMObj.label)}` : '';
-      $('anno12SummaryBox').innerHTML = `
-        <div class="m3-helper-text" style="line-height:1.5;">
-          ${curTxt ? `${curTxt}<br/>` : ''}
-          <strong>Podio Top 3 Mesi:</strong> ${podiumTxt}<br/>
-          <strong>Mese di massima cautela:</strong> ${worstTxt}
-        </div>
-      `;
-    }
-
-    const listHost = $('anno12MonthsList');
-    if (listHost) {
-      listHost.innerHTML = res.months.filter(matchesFilter).map((m) => `
-        <button type="button" class="m3-btn ${m.month === anno12SelectedMonth ? 'm3-btn-tonal' : 'm3-btn-outlined'} m3-btn-sm" data-a12-pill="${m.month}">
-          ${m.name} ${m.score}%
-        </button>
-      `).join('');
-      listHost.querySelectorAll('[data-a12-pill]').forEach((b) => {
-        b.addEventListener('click', () => {
-          anno12SelectedMonth = Number(b.getAttribute('data-a12-pill'));
-          renderAnno12View(y);
-          scrollToOpenedPane($('anno12ChartHost'));
-        });
-      });
-    }
+      }
+    });
   }
 
-  let radar5Goal = 'balanced';
-
-  const RADAR5_GOALS = [
-    { id: 'balanced', label: 'Equilibrato', w: [1, 1, 1, 1, 1] },
-    { id: 'money', label: '💼 Firme & Materia', w: [1.6, 1.0, 0.8, 1.8, 1.0] },
-    { id: 'talk', label: '💬 Trattative', w: [0.8, 1.7, 1.7, 0.8, 1.0] },
-    { id: 'defense', label: '🛡️ Tenuta', w: [0.7, 1.6, 0.9, 1.0, 1.8] }
-  ];
-
   function renderRadar5View() {
-    if (!NescEngine?.scoreDateAxes) return;
-    const inpA = $('inputRadarDateA');
-    const inpB = $('inputRadarDateB');
-    const isoA = inpA?.value || todayIso();
-    const isoB = inpB?.value || addDaysIso(todayIso(), 7);
-    if (inpA && !inpA.value) inpA.value = isoA;
-    if (inpB && !inpB.value) inpB.value = isoB;
-
-    const presetsHost = $('radar5Presets');
-    if (presetsHost && !presetsHost.dataset.boundRadarPresets) {
-      presetsHost.dataset.boundRadarPresets = '1';
-      presetsHost.querySelectorAll('[data-radar-preset]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          const p = btn.getAttribute('data-radar-preset');
-          const t = todayIso();
-          if (p === 'today-tmr') {
-            if ($('inputRadarDateA')) $('inputRadarDateA').value = t;
-            if ($('inputRadarDateB')) $('inputRadarDateB').value = addDaysIso(t, 1);
-          } else if (p === 'today-7') {
-            if ($('inputRadarDateA')) $('inputRadarDateA').value = t;
-            if ($('inputRadarDateB')) $('inputRadarDateB').value = addDaysIso(t, 7);
-          } else if (p === 'today-14') {
-            if ($('inputRadarDateA')) $('inputRadarDateA').value = t;
-            if ($('inputRadarDateB')) $('inputRadarDateB').value = addDaysIso(t, 14);
-          } else if (p === 'swap') {
-            const curA = $('inputRadarDateA')?.value || t;
-            const curB = $('inputRadarDateB')?.value || addDaysIso(t, 7);
-            if ($('inputRadarDateA')) $('inputRadarDateA').value = curB;
-            if ($('inputRadarDateB')) $('inputRadarDateB').value = curA;
-          }
-          renderRadar5View();
-        });
-      });
-    }
-
-    const goalChipsHost = $('radar5GoalChips');
-    if (goalChipsHost) {
-      goalChipsHost.innerHTML = RADAR5_GOALS.map((g) => `
-        <button type="button" class="m3-btn ${g.id === radar5Goal ? 'm3-btn-tonal' : 'm3-btn-outlined'} m3-btn-sm" data-radar-goal="${g.id}">${g.label}</button>
-      `).join('');
-      goalChipsHost.querySelectorAll('[data-radar-goal]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          radar5Goal = btn.getAttribute('data-radar-goal') || 'balanced';
-          renderRadar5View();
-        });
-      });
-    }
-
-    const gDef = RADAR5_GOALS.find((g) => g.id === radar5Goal) || RADAR5_GOALS[0];
-    const wSum = gDef.w.reduce((x, y) => x + y, 0);
-    const a = NescEngine.scoreDateAxes(currentProfile, isoA);
-    const b = NescEngine.scoreDateAxes(currentProfile, isoB);
-    const avgA = Math.round(a.axes.reduce((acc, v, i) => acc + v * gDef.w[i], 0) / wSum);
-    const avgB = Math.round(b.axes.reduce((acc, v, i) => acc + v * gDef.w[i], 0) / wSum);
-    if ($('radar5WinnerBadge')) {
-      $('radar5WinnerBadge').textContent = avgA >= avgB ? `Vince Data A (${avgA}%)` : `Vince Data B (${avgB}%)`;
-    }
-
-    const labels = ['Azione', 'Lucidità', 'Relazioni', 'Materia', 'Tenuta'];
-    const cx = 150, cy = 140, R = 92;
-    const pt = (idx, pct) => {
-      const ang = (idx * 72 - 90) * Math.PI / 180;
-      const rad = (pct / 100) * R;
-      return `${(cx + Math.cos(ang) * rad).toFixed(1)},${(cy + Math.sin(ang) * rad).toFixed(1)}`;
-    };
-    const gridPolys = [25, 50, 75, 100].map((lv) => `<polygon points="${[0,1,2,3,4].map((i) => pt(i, lv)).join(' ')}" fill="none" stroke="rgba(255,255,255,0.14)" stroke-width="1"/>`).join('');
-    const axisLines = [0,1,2,3,4].map((i) => {
-      const [x, y] = pt(i, 100).split(',');
-      const [lx, ly] = pt(i, 118).split(',');
-      return `<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="rgba(255,255,255,0.15)" stroke-width="1"/>
-        <text x="${lx}" y="${ly}" text-anchor="middle" fill="#eaf6ff" font-size="10" font-family="Roboto Mono, monospace">${labels[i]}</text>`;
-    }).join('');
-    const polyA = `<polygon points="${a.axes.map((v, i) => pt(i, v)).join(' ')}" fill="rgba(0,240,255,0.22)" stroke="#00f0ff" stroke-width="2.2"/>`;
-    const polyB = `<polygon points="${b.axes.map((v, i) => pt(i, v)).join(' ')}" fill="rgba(255,43,214,0.18)" stroke="#ff2bd6" stroke-width="2.2"/>`;
-
-    if ($('radar5ChartHost')) {
-      $('radar5ChartHost').innerHTML = `<svg viewBox="0 0 300 280" style="width:100%;max-width:300px;height:auto;background:rgba(6,8,16,0.65);border-radius:12px;border:1px solid var(--md-outline-variant);">${gridPolys}${axisLines}${polyB}${polyA}</svg>`;
-    }
-    if ($('radar5SummaryBox')) {
-      const winIsA = avgA >= avgB;
-      const winIso = winIsA ? isoA : isoB;
-      const winAxes = winIsA ? a.axes : b.axes;
-      const winLabel = winIsA ? `Data A (${a.dateIt})` : `Data B (${b.dateIt})`;
-      let bestIdx = 0, weakIdx = 0;
-      winAxes.forEach((v, idx) => {
-        if (v > winAxes[bestIdx]) bestIdx = idx;
-        if (v < winAxes[weakIdx]) weakIdx = idx;
-      });
-      const moonA = NescEngine.calculateMoonPhase ? NescEngine.calculateMoonPhase(isoA) : null;
-      const moonB = NescEngine.calculateMoonPhase ? NescEngine.calculateMoonPhase(isoB) : null;
-      const dayA = currentProfile && NescEngine.calculateDay ? NescEngine.calculateDay(currentProfile, isoA) : null;
-      const dayB = currentProfile && NescEngine.calculateDay ? NescEngine.calculateDay(currentProfile, isoB) : null;
-
-      const barsHtml = labels.map((lb, i) => {
-        const va = a.axes[i], vb = b.axes[i];
-        const diff = va - vb;
-        const diffTxt = diff === 0 ? '=' : diff > 0 ? `+${diff}% A` : `+${Math.abs(diff)}% B`;
-        const diffCol = diff === 0 ? '#94a3b8' : diff > 0 ? '#00f0ff' : '#ff2bd6';
-        return `<div style="margin-bottom:0.55rem;">
-          <div style="display:flex;justify-content:space-between;align-items:baseline;font-size:0.86rem;margin-bottom:0.2rem;">
-            <strong>${lb}</strong>
-            <span><span style="color:#00f0ff;font-weight:700;">${va}%</span> vs <span style="color:#ff2bd6;font-weight:700;">${vb}%</span> <span style="color:${diffCol};font-size:0.78rem;margin-left:0.3rem;">(${diffTxt})</span></span>
-          </div>
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.35rem;">
-            <div class="nesc-v2-bar-track"><div class="nesc-v2-bar-fill" style="width:${va}%;background:#00f0ff;"></div></div>
-            <div class="nesc-v2-bar-track"><div class="nesc-v2-bar-fill" style="width:${vb}%;background:#ff2bd6;"></div></div>
-          </div>
-        </div>`;
-      }).join('');
-
-      $('radar5SummaryBox').innerHTML = `
-        <div class="m3-surface-box" style="margin-bottom:0.75rem;">
-          <div style="font-size:0.88rem;line-height:1.45;">
-            🏆 <strong>Vince ${escapeHtml(winLabel)}</strong> (${Math.max(avgA, avgB)}% vs ${Math.min(avgA, avgB)}%)<br/>
-            🚀 Asse più forte: <strong>${labels[bestIdx]} (${winAxes[bestIdx]}%)</strong> · ⚠️ Punto debole: <strong>${labels[weakIdx]} (${winAxes[weakIdx]}%)</strong>
-          </div>
-        </div>
-        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:0.55rem;margin-bottom:0.85rem;">
-          <div class="m3-surface-box" style="border-color:rgba(0,240,255,0.35);">
-            <div class="nesc-v2-overline" style="color:#00f0ff;">Data A • ${escapeHtml(a.dateIt)}</div>
-            <div style="font-size:0.86rem;">GP: <strong>${escapeHtml(dayA?.personalDay?.label || '—')}</strong> · 🌙 ${moonA ? `${moonA.illumination}%` : '—'}</div>
-            ${a.isDebt ? '<div style="color:#ff3b5c;font-size:0.8rem;font-weight:700;margin-top:0.2rem;">⚠️ Debito Karmico attivo</div>' : '<div style="color:#39ff88;font-size:0.8rem;margin-top:0.2rem;">✓ Nessun debito</div>'}
-          </div>
-          <div class="m3-surface-box" style="border-color:rgba(255,43,214,0.35);">
-            <div class="nesc-v2-overline" style="color:#ff2bd6;">Data B • ${escapeHtml(b.dateIt)}</div>
-            <div style="font-size:0.86rem;">GP: <strong>${escapeHtml(dayB?.personalDay?.label || '—')}</strong> · 🌙 ${moonB ? `${moonB.illumination}%` : '—'}</div>
-            ${b.isDebt ? '<div style="color:#ff3b5c;font-size:0.8rem;font-weight:700;margin-top:0.2rem;">⚠️ Debito Karmico attivo</div>' : '<div style="color:#39ff88;font-size:0.8rem;margin-top:0.2rem;">✓ Nessun debito</div>'}
-          </div>
-        </div>
-        ${barsHtml}
-        <div style="margin-top:0.65rem;">
-          <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm" id="btnRadarWinToOre" data-ore-iso="${escapeHtml(winIso)}">🕒 Vedi Ore Planetarie della data vincente (${escapeHtml(winIsA ? a.dateIt : b.dateIt)})</button>
-        </div>
-      `;
-      $('radar5SummaryBox').querySelector('#btnRadarWinToOre')?.addEventListener('click', (e) => {
-        const tIso = e.currentTarget.getAttribute('data-ore-iso');
-        if (!tIso) return;
-        if ($('inputOreDate')) $('inputOreDate').value = tIso;
-        oreSelectedHour = null;
+    window.NescRadar5Panel?.render?.({
+      onOpenOre: (targetIso) => {
         switchSubTab($('menu-calendario'), 'cal-ore', true);
-        renderPlanetaryHoursView(tIso);
-      });
-    }
+        renderPlanetaryHoursView(targetIso);
+      }
+    });
   }
 
   function renderPicchiView(explicitIso) {
-    if (!NescEngine?.buildLifeTimeline) return;
-    const inp = $('inputPicchiDate');
-    const targetIso = explicitIso || (inp?.value ? inp.value : todayIso());
-    if (inp && !inp.value) inp.value = targetIso;
-
-    if ($('picchiFeatureCard') && window.NescTarotArt?.renderTempoFeatureCardSvg) {
-      $('picchiFeatureCard').innerHTML = NescTarotArt.renderTempoFeatureCardSvg('picchi', '4 PICCHI');
-    }
-    if (!currentProfile) {
-      if ($('picchiAgeBadge')) $('picchiAgeBadge').textContent = 'PROFILO RICHIESTO';
-      if ($('picchiChartHost')) $('picchiChartHost').innerHTML = '';
-      if ($('picchiSummaryBox')) $('picchiSummaryBox').innerHTML = '<div class="m3-helper-text">Inserisci nome e data di nascita in Identità per generare la timeline dei Picchi.</div>';
-      return;
-    }
-
-    const res = NescEngine.buildLifeTimeline(currentProfile, targetIso);
-    if (!res) return;
-    if ($('picchiAgeBadge')) $('picchiAgeBadge').textContent = `Età ${res.age} • Picco ${res.activePinnacle?.num?.value || ''}`;
-    const nextSwitchBtn = $('btnPicchiNextSwitch');
-    if (nextSwitchBtn) {
-      nextSwitchBtn.disabled = !res.nextSwitchAge;
-      nextSwitchBtn.onclick = () => {
-        if (!res.nextSwitchAge || !currentProfile?.birth) return;
-        const swYear = currentProfile.birth.year + res.nextSwitchAge;
-        const swIso = `${swYear}-${String(currentProfile.birth.month).padStart(2, '0')}-${String(currentProfile.birth.day).padStart(2, '0')}`;
-        if ($('inputPicchiDate')) $('inputPicchiDate').value = swIso;
-        renderPicchiView(swIso);
-      };
-    }
-
-    const w = 520, h = 175, padX = 24, maxAge = 80;
-    const toX = (age) => padX + (Math.min(maxAge, Math.max(0, age)) / maxAge) * (w - padX * 2);
-    const colors = ['#00f0ff', '#ffc857', '#39ff88', '#ff2bd6'];
-    const pBlocks = res.pinnacles.map((p, i) => {
-      const x1 = toX(p.from);
-      const x2 = toX(Math.min(maxAge, p.to));
-      const bw = Math.max(12, x2 - x1);
-      const y = 110 - (p.num.single * 7);
-      const col = colors[i % colors.length];
-      return `<rect x="${x1.toFixed(1)}" y="${y}" width="${bw.toFixed(1)}" height="${138 - y}" fill="${col}" fill-opacity="0.22" stroke="${col}" stroke-width="1.5"/>
-        <text x="${(x1 + bw / 2).toFixed(1)}" y="${y - 5}" text-anchor="middle" fill="${col}" font-size="10" font-family="Roboto Mono, monospace">P${i + 1}:${p.num.value}</text>
-        <text x="${x1.toFixed(1)}" y="155" fill="#94a3b8" font-size="8.5" font-family="Roboto Mono, monospace">${p.from}a</text>`;
-    }).join('');
-    const cx = toX(res.age);
-    const cursor = `<line x1="${cx.toFixed(1)}" y1="16" x2="${cx.toFixed(1)}" y2="145" stroke="#ffffff" stroke-width="2" stroke-dasharray="4 3"/>
-      <circle cx="${cx.toFixed(1)}" cy="20" r="4" fill="#ff2bd6"/>`;
-
-    if ($('picchiChartHost')) {
-      $('picchiChartHost').innerHTML = `<div class="ch-scroll-x"><svg viewBox="0 0 ${w} ${h}" class="ch-svg ch-wide" style="background:rgba(6,8,16,0.65);border-radius:10px;border:1px solid var(--md-outline-variant);">${pBlocks}${cursor}</svg></div>`;
-    }
-    if ($('picchiSummaryBox')) {
-      const p = res.activePinnacle;
-      const ch = res.activeChallenge;
-      const pVal = p?.num?.value;
-      const chVal = ch?.value;
-      const pMeaning = pVal && NescEngine.getMeaningForNumber ? NescEngine.getMeaningForNumber(pVal) : null;
-      const pArcana = pVal && NescEngine.getArcanaForNumber ? NescEngine.getArcanaForNumber(pVal) : '';
-      const chMeaning = chVal !== undefined && NescEngine.getMeaningForNumber ? NescEngine.getMeaningForNumber(chVal) : null;
-      const yearsLeft = res.nextSwitchAge ? Math.max(0, res.nextSwitchAge - res.age) : null;
-      const nextTxt = res.nextSwitchAge
-        ? `Prossima svolta a <strong>${res.nextSwitchAge} anni</strong> (tra <strong>${yearsLeft} anni</strong>).`
-        : 'Sei nell’ultimo grande Picco evolutivo.';
-
-      const pinnaclesListHtml = (res.pinnacles || []).map((pk, idx) => {
-        const isAct = p && pk.from === p.from && pk.to === p.to;
-        const col = colors[idx % colors.length];
-        const chItem = res.challenges?.[idx];
-        const chInfo = chItem && NescEngine.getMeaningForNumber ? NescEngine.getMeaningForNumber(chItem.value) : null;
-        return `<div class="m3-surface-box" style="margin-bottom:0.45rem;${isAct ? `border-color:${col};box-shadow:0 0 12px ${col}26;` : ''}">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;flex-wrap:wrap;">
-            <strong style="color:${col};font-size:0.9rem;">Picco ${idx + 1} (${pk.from}–${pk.to >= 100 ? '100+' : pk.to} anni)</strong>
-            <span class="m3-badge-tonal" style="${isAct ? `color:${col};border-color:${col}66;` : ''}">${isAct ? 'ATTIVO ORA • ' : ''}N° ${pk.num.value}${chItem ? ` · Sfida ${chItem.value}` : ''}</span>
-          </div>
-          ${chInfo?.risk || chInfo?.short ? `<div class="m3-helper-text" style="margin-top:0.25rem;font-size:0.78rem;">⚡ Sfida ${chItem.value}: ${escapeHtml(chInfo.risk || chInfo.short)}</div>` : ''}
-        </div>`;
-      }).join('');
-
-      $('picchiSummaryBox').innerHTML = `
-        <div class="m3-surface-box" style="margin-bottom:0.75rem;">
-          <div style="font-size:0.88rem;line-height:1.48;">
-            📅 <strong>${escapeHtml(res.dateIt)}</strong> (Età <strong>${res.age} anni</strong>) · ${nextTxt}<br/>
-            🏔️ <strong>Picco attivo ${pVal || '-'}:</strong> ${pArcana ? `${escapeHtml(pArcana)} — ` : ''}${escapeHtml(pMeaning?.favor || '')}<br/>
-            ⚡ <strong>Sfida attiva ${chVal ?? '-'}:</strong> ${escapeHtml(chMeaning?.risk || chMeaning?.short || 'Prova strutturale della fase.')}
-          </div>
-        </div>
-        <div class="nesc-v2-overline" style="margin-bottom:0.4rem;">Mappa Completa dei 4 Picchi</div>
-        ${pinnaclesListHtml}
-      `;
-    }
+    window.NescTempoPanels?.renderPicchi?.(explicitIso, {
+      onOpenYear: (yr) => {
+        if ($('inputTargetYear')) $('inputTargetYear').value = String(yr);
+        switchSubTab($('menu-calendario'), 'cal-anno', true);
+        runYearMode('year');
+      }
+    });
   }
 
   function renderTempoOverviewCharts() {
@@ -1731,7 +1383,9 @@
     const today = todayIso();
     const curHour = new Date().getHours();
     const tc = window.NescTileCache;
-    const tempoCacheKey = tc ? `tempo|${tc.getProfileSig(currentProfile)}|${today}|${curHour}` : '';
+    const kdCount = window.NescKeyDates?.getCount?.() || 0;
+    const kdNext = window.NescKeyDates?.getNextUpcoming?.() || null;
+    const tempoCacheKey = tc ? `tempo|${tc.getProfileSig(currentProfile)}|${today}|${curHour}|kd:${kdCount}|${kdNext?.dateIso || ''}` : '';
     if (tc?.shouldSkip(host, tempoCacheKey)) return;
     const sem = NescEngine.buildMonthlyTrafficLight(currentProfile, Number(today.slice(0, 4)), Number(today.slice(5, 7)));
     const semToday = sem?.days?.find((d) => d.iso === today);
@@ -1802,7 +1456,29 @@
     const pmTile = NescEngine.buildPlanetMoonSynthesis ? NescEngine.buildPlanetMoonSynthesis(currentProfile, today) : null;
     const resDot = pmTile?.resonance?.level === 'green' ? '🟢' : pmTile?.resonance?.level === 'red' ? '🔴' : '🟡';
     const statusLabel = score >= 68 ? 'SPINTA' : score < 45 ? 'CAUTELA' : 'REGIME';
-    const tiles = [
+    const semDot = semToday?.level === 'green' ? '🟢' : semToday?.level === 'red' ? '🔴' : '🟡';
+    const semWord = semToday?.level === 'green' ? 'Verde' : semToday?.level === 'red' ? 'Rosso' : 'Giallo';
+    const bioAvgReal = bio?.today ? Math.round((bio.today.phys + bio.today.emot + bio.today.ment) / 3) : null;
+    const bioBadgeTxt = bio?.today
+      ? `F${bio.today.phys}% · E${bio.today.emot}% · M${bio.today.ment}%`
+      : 'Bioritmi';
+    const nextKdChip = kdNext
+      ? `<button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" data-subtab="cal-agenda" style="font-size:0.74rem;border-color:rgba(0,240,255,0.45);color:#00f0ff;">📌 ${escapeHtml(kdNext.dateIso.slice(8, 10))}/${escapeHtml(kdNext.dateIso.slice(5, 7))} • ${escapeHtml(kdNext.title.slice(0, 18))}</button>`
+      : `<button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" data-subtab="cal-agenda" style="font-size:0.74rem;">➕ Aggiungi Data Chiave</button>`;
+
+    const quickNowBarHtml = `
+      <div class="m3-surface-box" style="margin-bottom:0.85rem;padding:0.65rem 0.75rem;border-left:3px solid ${ringColor};">
+        <div style="font-size:0.7rem;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:var(--md-on-surface-variant);margin-bottom:0.4rem;">⚡ Oggi in 3 secondi</div>
+        <div class="bar-btns" style="gap:0.4rem;flex-wrap:wrap;">
+          <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm" data-subtab="cal-ore" style="font-size:0.74rem;">${curSlot.planet.icon} Ora: ${escapeHtml(curSlot.planet.name)} (${escapeHtml(curSlot.label.slice(0, 5))})</button>
+          <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" data-subtab="cal-semaforo" style="font-size:0.74rem;">${semDot} Semaforo ${semWord}${todayCalc?.personalDay?.label ? ` • GP ${escapeHtml(todayCalc.personalDay.label)}` : ''}</button>
+          ${pmTile?.goldenHour ? `<button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" data-subtab="cal-ore" style="font-size:0.74rem;color:#ffc857;border-color:rgba(255,200,87,0.4);">⏰ Ora d'Oro ${escapeHtml(pmTile.goldenHour.label.slice(0, 5))}</button>` : ''}
+          ${nextKdChip}
+        </div>
+      </div>
+    `;
+
+    const tilesNow = [
       T.renderTileCard({
         overline: 'Sintesi Tempo Reale',
         title: 'Indice Operativo di Oggi',
@@ -1832,25 +1508,15 @@
         ]
       }),
       T.renderTileCard({
-        overline: 'Prossimi 7 Giorni',
-        title: 'Onda & Finestra Tattica',
-        badge: `Media ${weekAvg}%`,
-        accent: '#00f0ff',
-        data: { subtab: 'cal-tattica' },
-        chartSvg: T.miniSparkline(weekPts.map((p) => p.val), '#00f0ff'),
-        summaryHtml: `Picco migliore: <strong>${escapeHtml(bestDay?.label || '—')} (${bestDay?.val ?? 0}%)</strong>.<br/>Scansiona una finestra di date per firme, colloqui o lanci.`
-      }),
-      T.renderTileCard({
-        overline: 'Semaforo & Cicli 12 Mesi',
-        title: 'Semaforo Mensile',
-        badge: `${greenCount}V · ${redCount}R`,
-        accent: '#39ff88',
-        data: { subtab: 'cal-semaforo' },
-        chartSvg: T.miniBars(semSampleVals, semSampleCols),
-        lines: [
-          `Prossimo 🟢: <strong>${fmtShortDate(nextGreen?.iso)}</strong> · 🔴: <strong>${fmtShortDate(nextRed?.iso)}</strong>`,
-          `Totale mese: <strong>${greenCount} verdi</strong> / ${redCount} rossi`
-        ]
+        overline: 'Onde Biologiche',
+        title: 'Curva Bioritmi',
+        badge: bioAvgReal !== null ? `Media ${bioAvgReal}%` : bioBadgeTxt,
+        accent: '#ff2bd6',
+        data: { subtab: 'cal-bioritmi' },
+        chartSvg: T.miniSparkline([pVal, eVal, mVal, score], '#ff2bd6'),
+        summaryHtml: bio?.today
+          ? `Oggi: <strong>F ${bio.today.phys}% · E ${bio.today.emot}% · M ${bio.today.ment}%</strong>.`
+          : `Andamento <strong>Fisico, Emotivo e Mentale</strong> sui prossimi giorni.`
       }),
       T.renderTileCard({
         overline: 'Ciclo Lunare & Pianeti',
@@ -1864,48 +1530,51 @@
           pmTile?.resonance ? `${resDot} ${escapeHtml(pmTile.resonance.label)}${gpPlanet ? ` • ${gpPlanet.elIcon} ${escapeHtml(gpPlanet.element)}` : ''}` : '',
           pmTile?.goldenHour ? `⏰ Ora d'Oro: <strong>${escapeHtml(pmTile.goldenHour.label)}</strong> (${escapeHtml(pmTile.goldenHour.planet.name)})` : ''
         ].filter(Boolean)
+      })
+    ];
+
+    const tilesPlan = [
+      T.renderTileCard({
+        overline: 'Agenda Strategica Personale',
+        title: 'Le Mie Date Chiave',
+        badge: kdCount > 0 ? `${kdCount} ${kdCount === 1 ? 'data' : 'date'}` : 'Nuova',
+        accent: '#00f0ff',
+        active: Boolean(kdNext),
+        data: { subtab: 'cal-agenda' },
+        chartSvg: T.miniCards(kdCount > 0 ? String(kdCount) : '📅', '#00f0ff'),
+        summaryHtml: kdNext
+          ? `Prossima: <strong>${escapeHtml(kdNext.dateIso.slice(8, 10))}/${escapeHtml(kdNext.dateIso.slice(5, 7))} — ${escapeHtml(kdNext.title.slice(0, 32))}</strong>.`
+          : `Segna <strong>colloqui, firme o viaggi</strong> per vedere Semaforo, GP e Bioritmi.`
       }),
       T.renderTileCard({
-        overline: 'Confronto & Picchi',
-        title: 'Radar 5 Assi & Svolte',
+        overline: 'Calendario del Mese',
+        title: 'Semaforo Mensile',
+        badge: `${greenCount}V · ${redCount}R`,
+        accent: '#39ff88',
+        data: { subtab: 'cal-semaforo' },
+        chartSvg: T.miniBars(semSampleVals, semSampleCols),
+        lines: [
+          `Prossimo 🟢: <strong>${fmtShortDate(nextGreen?.iso)}</strong> · 🔴: <strong>${fmtShortDate(nextRed?.iso)}</strong>`,
+          `Totale mese: <strong>${greenCount} verdi</strong> / ${redCount} rossi`
+        ]
+      }),
+      T.renderTileCard({
+        overline: 'Confronto 2 Date & Auto-Scanner',
+        title: 'Radar 5 Assi',
         badge: '5 Assi',
         accent: '#b8a4ff',
         data: { subtab: 'cal-radar5' },
         chartSvg: T.miniRadar(todayAxes.map((v) => Math.max(1, Math.round(v / 11))), '#b8a4ff'),
-        summaryHtml: `Confronta due date su <strong>5 assi operativi</strong> e verifica i 4 Picchi di vita.`
+        summaryHtml: `Confronta <strong>Data A vs Data B</strong> su 5 assi o trova la <strong>Data Top (30g)</strong>.`
       }),
       T.renderTileCard({
-        overline: 'Radar Karmico',
-        title: 'Karmici & 3 Lame',
-        badge: '3 Lame',
-        accent: '#ff2bd6',
-        data: { subtab: 'rad-karmic' },
-        chartSvg: T.miniCards('3L', '#ff2bd6'),
-        summaryHtml: `Verifica i <strong>numeri karmici attivi</strong> sulla data con stesa rapida a 3 Lame.`
-      }),
-      (() => {
-        const nowD = new Date();
-        const startY = new Date(nowD.getFullYear(), 0, 1);
-        const endY = new Date(nowD.getFullYear() + 1, 0, 1);
-        const yearPct = Math.max(1, Math.min(100, Math.round(((nowD - startY) / (endY - startY)) * 100)));
-        return T.renderTileCard({
-          overline: 'Ciclo Annuale',
-          title: 'Anno Personale',
-          badge: `AP ${todayCalc?.personalYear?.label || '—'} • ${yearPct}%`,
-          accent: '#00f0ff',
-          data: { subtab: 'cal-anno' },
-          chartSvg: T.miniRing(yearPct, '#00f0ff', String(todayCalc?.personalYear?.label || 'AP')),
-          summaryHtml: `<strong>${yearPct}% dell'anno</strong> trascorso · Tema portante dell'<strong>Anno Personale</strong>.`
-        });
-      })(),
-      T.renderTileCard({
-        overline: 'Onde Biologiche',
-        title: 'Curva Bioritmi',
-        badge: `${score}% Oggi`,
-        accent: '#ff2bd6',
-        data: { subtab: 'cal-bioritmi' },
-        chartSvg: T.miniSparkline([pVal, eVal, mVal, score], '#ff2bd6'),
-        summaryHtml: `Andamento <strong>Fisico, Emotivo e Mentale</strong> sui prossimi giorni.`
+        overline: 'Prossimi 7 Giorni',
+        title: 'Onda & Finestra Tattica',
+        badge: `Media ${weekAvg}%`,
+        accent: '#00f0ff',
+        data: { subtab: 'cal-tattica' },
+        chartSvg: T.miniSparkline(weekPts.map((p) => p.val), '#00f0ff'),
+        summaryHtml: `Picco migliore: <strong>${escapeHtml(bestDay?.label || '—')} (${bestDay?.val ?? 0}%)</strong>.<br/>Scansiona una finestra di date per firme, colloqui o lanci.`
       }),
       T.renderTileCard({
         overline: 'Orizzonte Annuale',
@@ -1915,7 +1584,25 @@
         data: { subtab: 'cal-anno12' },
         chartSvg: T.miniBars([6, 8, 5, 9, 7, 6, 8, 7, 9], ['#ffc857', '#39ff88', '#00f0ff', '#39ff88', '#ffc857', '#00f0ff', '#39ff88', '#ffc857', '#39ff88']),
         summaryHtml: `Mappa sintetica dei <strong>12 Mesi Personali</strong> e dei passaggi chiave.`
-      }),
+      })
+    ];
+
+    const tilesLong = [
+      (() => {
+        const nowD = new Date();
+        const startY = new Date(nowD.getFullYear(), 0, 1);
+        const endY = new Date(nowD.getFullYear() + 1, 0, 1);
+        const yearPct = Math.max(1, Math.min(100, Math.round(((nowD - startY) / (endY - startY)) * 100)));
+        return T.renderTileCard({
+          overline: 'Ciclo Novennale (1–9)',
+          title: 'Anno Personale',
+          badge: `AP ${todayCalc?.personalYear?.label || '—'} • ${yearPct}%`,
+          accent: '#00f0ff',
+          data: { subtab: 'cal-anno' },
+          chartSvg: T.miniRing(yearPct, '#00f0ff', String(todayCalc?.personalYear?.label || 'AP')),
+          summaryHtml: `<strong>${yearPct}% dell'anno</strong> trascorso · Tema portante dell'<strong>Anno Personale</strong>.`
+        });
+      })(),
       T.renderTileCard({
         overline: 'Punti di Svolta',
         title: 'Linea Svolte & Picchi',
@@ -1923,7 +1610,7 @@
         accent: '#39ff88',
         data: { subtab: 'cal-picchi' },
         chartSvg: T.miniSparkline([45, 72, 60, 88, 78, 92], '#39ff88'),
-        summaryHtml: `Visualizza i <strong>4 Picchi e le 4 Sfide</strong> lungo la tua linea temporale.`
+        summaryHtml: `Esplora i <strong>4 Picchi e le 4 Sfide</strong> lungo tutta la tua linea temporale.`
       }),
       T.renderTileCard({
         overline: 'Volta Celeste 360°',
@@ -1944,10 +1631,27 @@
           <circle cx="76" cy="34" r="3.4" fill="#ffc857" class="nesc-mini-pulse"/>
         </svg>`,
         summaryHtml: `<span class="nerd-live-dot"></span><strong>93 stelle reali</strong>, 12 segni zodiacali, <strong>satelliti di Giove</strong> &amp; Deep Sky.`
+      }),
+      T.renderTileCard({
+        overline: 'Radar Karmico • 3 Lame',
+        title: 'Karmici & 3 Lame',
+        badge: '3 Lame',
+        accent: '#ff2bd6',
+        data: { subtab: 'rad-karmic' },
+        chartSvg: T.miniCards('3L', '#ff2bd6'),
+        summaryHtml: `Verifica i <strong>numeri karmici attivi</strong> sulla data con stesa rapida a 3 Lame.`
       })
     ];
 
-    host.innerHTML = `<div class="nesc-v2-hub">${tiles.join('')}</div>`;
+    host.innerHTML = `
+      ${quickNowBarHtml}
+      <div class="nesc-v2-overline" style="margin:0.2rem 0 0.45rem;color:#00f0ff;">⚡ Adesso &amp; Oggi</div>
+      <div class="nesc-v2-hub" style="margin-bottom:0.95rem;">${tilesNow.join('')}</div>
+      <div class="nesc-v2-overline" style="margin:0.2rem 0 0.45rem;color:#39ff88;">📅 Pianifica (Date &amp; Mesi)</div>
+      <div class="nesc-v2-hub" style="margin-bottom:0.95rem;">${tilesPlan.join('')}</div>
+      <div class="nesc-v2-overline" style="margin:0.2rem 0 0.45rem;color:#ffc857;">🧭 Cicli Lunghi, Cielo &amp; Radar</div>
+      <div class="nesc-v2-hub">${tilesLong.join('')}</div>
+    `;
     if (tc && tempoCacheKey) tc.mark(host, tempoCacheKey);
   }
 
@@ -1961,7 +1665,9 @@
       return;
     }
     const tc = window.NescTileCache;
-    const regCacheKey = tc ? `reg|${tc.getProfileSig(currentProfile)}|${todayIso()}|${tc.getHistorySig()}` : '';
+    const savedProfs = window.NescAuthSync?.loadSavedProfiles?.() || [];
+    const memCntReg = window.NescMemory?.getCount?.() || 0;
+    const regCacheKey = tc ? `reg|${tc.getProfileSig(currentProfile)}|${todayIso()}|${tc.getHistorySig()}|sp:${savedProfs.length}|m:${memCntReg}` : '';
     if (tc?.shouldSkip(host, regCacheKey)) return;
 
     const lp = currentProfile.lifePath;
@@ -2003,7 +1709,39 @@
 
     const radarVals = pillars.map((p) => Math.max(1, Math.min(9, window.NescCharts?.single ? NescCharts.single(p?.value) : (Number(p?.value) || 5))));
 
-    const tiles = [
+    const curProfId = `${String(currentProfile.fullName || '').trim().toLowerCase()}_${currentProfile.birthDateStr || ''}`;
+    const quickSwitchHtml = savedProfs.length > 1
+      ? `<select id="selectQuickProfileSwitch" class="m3-select" aria-label="Cambia profilo rapido" style="min-height:28px;padding:0.12rem 0.45rem;font-size:0.74rem;max-width:165px;">
+          ${savedProfs.map((p) => `<option value="${escapeHtml(p.id)}" ${p.id === curProfId ? 'selected' : ''}>👤 ${escapeHtml(p.fullName)}</option>`).join('')}
+        </select>`
+      : '';
+    const resCol = resonanceTxt === 'Attrito' ? '#ff3b5c' : resonanceTxt === 'Sintonia' ? '#39ff88' : '#00f0ff';
+
+    const identitaLiveBarHtml = `
+      <div class="m3-surface-box" style="margin-bottom:0.85rem;padding:0.65rem 0.75rem;border-left:3px solid ${resCol};">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:0.4rem;margin-bottom:0.4rem;flex-wrap:wrap;">
+          <span style="font-size:0.7rem;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:var(--md-on-surface-variant);">⚡ Identità Live • ${escapeHtml(currentProfile.callName)}</span>
+          <span class="m3-badge-tonal" style="font-size:0.68rem;color:${resCol};">Risonanza Oggi: ${resonanceTxt}</span>
+        </div>
+        <div class="bar-btns" style="gap:0.4rem;flex-wrap:wrap;align-items:center;">
+          <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm" data-subtab="reg-manuale" style="font-size:0.74rem;">🪪 C:${escapeHtml(lp?.label || '—')} · E:${escapeHtml(exp?.label || '—')} · A:${escapeHtml(soul?.label || '—')} · P:${escapeHtml(pers?.label || '—')}</button>
+          <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnIdentitaToMemory" style="font-size:0.74rem;">🧠 Memoria (${memCntReg})</button>
+          ${quickSwitchHtml}
+        </div>
+      </div>
+    `;
+
+    const tilesProfile = [
+      T.renderTileCard({
+        overline: 'Sintesi 1-Pagina',
+        title: 'Manuale d’Uso Personale',
+        badge: `Cammino ${lp?.label || '—'}`,
+        accent: '#00f0ff',
+        active: true,
+        data: { subtab: 'reg-manuale' },
+        chartSvg: T.miniCards('🪪', '#00f0ff'),
+        summaryHtml: `Punti di forza, <strong>leve pratiche e punti ciechi</strong> di ${escapeHtml(currentProfile.callName)} in 1 pagina.`
+      }),
       T.renderTileCard({
         overline: `Risonanza Oggi • ${resonanceTxt}`,
         title: 'Pilastri & Verdetto',
@@ -2018,15 +1756,47 @@
         ]
       }),
       T.renderTileCard({
-        overline: 'Lettere & Debiti',
-        title: 'Matrice Pitagorica 1–9',
+        overline: 'Cifre & Lezioni Mancanti',
+        title: 'Lettere del Nome (1–9)',
         badge: `${missingCount} Mancanti`,
         accent: missingCount > 0 ? '#ff3b5c' : '#39ff88',
         data: { subtab: 'reg-matrice' },
         chartSvg: T.miniBars(countsArr, countsCols),
         summaryHtml: missingCount > 0
           ? `Lezioni scoperte: <strong>∅ ${missingDigits.join(' · ')}</strong> nel nome.`
-          : `Tutte le cifre <strong>1–9</strong> presenti nella matrice del nome.`
+          : `Tutte le cifre <strong>1–9</strong> presenti nelle lettere del nome.`
+      }),
+      T.renderTileCard({
+        overline: 'Diagnostica Data di Nascita',
+        title: 'Griglia Pitagorica 3×3',
+        badge: 'Griglia 3×3',
+        accent: '#b8a4ff',
+        data: { subtab: 'reg-mappa-pitagorica' },
+        chartSvg: T.miniRadar(radarVals, '#b8a4ff'),
+        summaryHtml: `Frecce di forza, <strong>assi mancanti</strong> e vibrazione pitagorica della data.`
+      }),
+      T.renderTileCard({
+        overline: 'Cicli Novennali',
+        title: 'Mappa Vita 0–100',
+        badge: `Età ${age}a • AP ${apToday}`,
+        accent: '#ffc857',
+        data: { subtab: 'reg-mappa' },
+        chartSvg: T.miniSparkline(cyclePts, '#ffc857'),
+        summaryHtml: `Posizione attuale a <strong>${age} anni</strong> (Anno Personale <strong>${escapeHtml(apToday)}</strong>).`
+      })
+    ];
+
+    const tilesCross = [
+      T.renderTileCard({
+        overline: 'Sinastria & Compatibilità',
+        title: 'Incrocio a Due',
+        badge: lastSyn ? 'Ultimo Incrocio' : '2 Profili',
+        accent: '#ff2bd6',
+        data: { subtab: 'reg-sinastria' },
+        chartSvg: T.miniRing(74, '#ff2bd6', 'A+B'),
+        summaryHtml: lastSyn
+          ? `Ultimo: <strong>${escapeHtml(String(lastSyn.title || '').slice(0, 46))}</strong>`
+          : `Confronta il tuo registro con un'altra persona per <strong>coppia, soci o lavoro</strong>.`
       }),
       T.renderTileCard({
         overline: 'Interrogazione & Date',
@@ -2038,24 +1808,6 @@
         summaryHtml: `Incrocia una <strong>domanda mirata</strong> con il Giorno Personale <strong>${escapeHtml(gpToday)}</strong>.`
       }),
       T.renderTileCard({
-        overline: 'Cicli Novennali',
-        title: 'Mappa Vita 0–100',
-        badge: `Età ${age}a • AP ${apToday}`,
-        accent: '#ffc857',
-        data: { subtab: 'reg-mappa' },
-        chartSvg: T.miniSparkline(cyclePts, '#ffc857'),
-        summaryHtml: `Posizione attuale a <strong>${age} anni</strong> (Anno Personale <strong>${escapeHtml(apToday)}</strong>).`
-      }),
-      T.renderTileCard({
-        overline: 'Diagnostica & Griglie',
-        title: 'Mappa Pitagorica',
-        badge: 'Griglia 3×3',
-        accent: '#b8a4ff',
-        data: { subtab: 'reg-mappa-pitagorica' },
-        chartSvg: T.miniRadar(radarVals, '#b8a4ff'),
-        summaryHtml: `Frecce di forza, <strong>assi mancanti</strong> e vibrazione pitagorica della data.`
-      }),
-      T.renderTileCard({
         overline: '6 Grafici SVG',
         title: 'Telemetria & Grafici',
         badge: 'Live SVG',
@@ -2063,175 +1815,50 @@
         data: { subtab: 'reg-grafici' },
         chartSvg: T.miniSparkline(cyclePts, '#00f0ff'),
         summaryHtml: `Curve animate di <strong>precisione, picchi e bilanciamento</strong> energetico.`
-      }),
-      T.renderTileCard({
-        overline: 'Sinastria & Compatibilità',
-        title: 'Incrocio a Due',
-        badge: lastSyn ? 'Ultimo Incrocio' : '2 Profili',
-        accent: '#ff2bd6',
-        data: { subtab: 'reg-sinastria' },
-        chartSvg: T.miniRing(74, '#ff2bd6', 'A+B'),
-        summaryHtml: lastSyn
-          ? `Ultimo: <strong>${escapeHtml(String(lastSyn.title || '').slice(0, 46))}</strong>`
-          : `Confronta il tuo registro con un'altra persona per <strong>coppia, soci o lavoro</strong>.`
       })
     ];
 
-    host.innerHTML = `<div class="nesc-v2-hub">${tiles.join('')}</div>`;
+    host.innerHTML = `
+      ${identitaLiveBarHtml}
+      <div class="nesc-v2-overline" style="margin:0.2rem 0 0.45rem;color:#00f0ff;">🧬 Il Tuo Profilo &amp; Numeri</div>
+      <div class="nesc-v2-hub" style="margin-bottom:0.95rem;">${tilesProfile.join('')}</div>
+      <div class="nesc-v2-overline" style="margin:0.2rem 0 0.45rem;color:#ff2bd6;">🔗 Incroci, Oracolo &amp; Telemetria</div>
+      <div class="nesc-v2-hub">${tilesCross.join('')}</div>
+    `;
+
+    $('btnIdentitaToMemory')?.addEventListener('click', () => {
+      switchMainMenu('impostazioni');
+      switchSubTab($('menu-impostazioni'), 'sys-memoria', true);
+    });
+    $('selectQuickProfileSwitch')?.addEventListener('change', (e) => {
+      const targetId = e.target.value;
+      const found = (window.NescAuthSync?.loadSavedProfiles?.() || []).find((p) => p.id === targetId);
+      if (!found) return;
+      try {
+        const built = NescEngine.buildProfile(found.fullName, found.birthDateStr, found.birthTimeStr || '');
+        NescAuthSync.saveActiveProfileData({
+          fullName: found.fullName,
+          birthDateStr: found.birthDateStr,
+          birthTimeStr: found.birthTimeStr || ''
+        });
+        renderProfileWorkspace(built);
+        renderRegistroOverviewTiles();
+        showToast(`Profilo attivo: ${built.callName}`, 'ok');
+      } catch (err) {
+        showToast(`Errore cambio profilo: ${err.message}`, 'err');
+      }
+    });
+
     if (tc && regCacheKey) tc.mark(host, regCacheKey);
   }
 
-  let semaforoFilter = 'all';
-  let semaforoSelectedIso = null;
-
-  function renderSemaforoDayDetail(found) {
-    const box = $('semaforoDayDetail');
-    if (!box || !found) return;
-    const icon = found.level === 'green' ? '🟢' : found.level === 'red' ? '🔴' : '🟡';
-    const numStr = currentProfile ? found.pdLabel : found.guLabel;
-    const numVal = parseInt(String(numStr || '1').split('/')[0], 10) || 1;
-    const meaning = NescEngine?.getMeaningForNumber ? NescEngine.getMeaningForNumber(numVal) : null;
-    const doLine = meaning?.doAction ? `<br/>✅ ${escapeHtml(meaning.doAction)}` : '';
-    const avoidLine = meaning?.avoidAction ? `<br/>⛔ ${escapeHtml(meaning.avoidAction)}` : '';
-    box.innerHTML = `
-      <div class="m3-helper-text">
-        <strong>${icon} ${escapeHtml(found.dateIt)}</strong> • ${currentProfile ? `Giorno Personale <strong>${escapeHtml(found.pdLabel)}</strong>` : `Giorno Universale <strong>${escapeHtml(found.guLabel)}</strong>`}<br/>
-        ${escapeHtml(found.reason)}${doLine}${avoidLine}
-      </div>
-      <div class="bar-btns" style="margin-top:0.5rem;gap:0.45rem;flex-wrap:wrap;">
-        <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm" id="btnSemaforoToOre" data-ore-iso="${escapeHtml(found.iso)}">🕒 Ore Planetarie</button>
-        <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" data-subtab="tar-taglio">🃏 Taglio Secco</button>
-        <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" data-subtab="tav-pipeline">🧭 Tavolo 3 Livelli</button>
-      </div>
-    `;
-    box.querySelector('#btnSemaforoToOre')?.addEventListener('click', (e) => {
-      const targetIso = e.currentTarget.getAttribute('data-ore-iso');
-      if (!targetIso) return;
-      if ($('inputOreDate')) $('inputOreDate').value = targetIso;
-      oreSelectedHour = null;
-      switchSubTab($('menu-calendario'), 'cal-ore', true);
-      renderPlanetaryHoursView(targetIso);
-    });
-  }
-
   function renderSemaforoView() {
-    if (!NescEngine?.buildMonthlyTrafficLight) return;
-    const res = NescEngine.buildMonthlyTrafficLight(currentProfile, semaforoState.year, semaforoState.month);
-    const months = ['Gennaio','Febbraio','Marzo','Aprile','Maggio','Giugno','Luglio','Agosto','Settembre','Ottobre','Novembre','Dicembre'];
-    if ($('semaforoMonthLabel')) $('semaforoMonthLabel').textContent = `${months[res.month - 1]} ${res.year}`;
-    if ($('semaforoSummaryBadge')) $('semaforoSummaryBadge').textContent = `🟢 ${res.greenCount} • 🔴 ${res.redCount}`;
-
-    const todayStr = todayIso();
-    if (!semaforoSelectedIso || !res.days.some((d) => d.iso === semaforoSelectedIso)) {
-      semaforoSelectedIso = res.days.find((d) => d.iso === todayStr)?.iso || res.days[0]?.iso || null;
-    }
-
-    // 1. Striscia Prossime Finestre & Settimana Top
-    const stripHost = $('semaforoQuickStrip');
-    if (stripHost) {
-      const refIso = res.days.some((d) => d.iso === todayStr) ? todayStr : res.days[0]?.iso;
-      const nextGreen = res.days.find((d) => d.iso >= refIso && d.level === 'green');
-      const nextRed = res.days.find((d) => d.iso >= refIso && d.level === 'red');
-      // Trova miglior serie consecutiva di giorni verdi
-      let bestRunLen = 0, bestRunStart = null, bestRunEnd = null;
-      let curRunLen = 0, curRunStart = null;
-      res.days.forEach((d) => {
-        if (d.level === 'green') {
-          if (curRunLen === 0) curRunStart = d;
-          curRunLen += 1;
-          if (curRunLen > bestRunLen) {
-            bestRunLen = curRunLen;
-            bestRunStart = curRunStart;
-            bestRunEnd = d;
-          }
-        } else {
-          curRunLen = 0;
-        }
-      });
-      stripHost.innerHTML = `<div class="bar-btns" style="gap:0.4rem;flex-wrap:wrap;justify-content:center;">
-        ${nextGreen ? `<button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" data-sem-jump="${nextGreen.iso}" style="border-color:rgba(57,255,136,0.45);color:#39ff88;">🟢 Prossimo Verde: ${escapeHtml(nextGreen.dateIt.slice(0, 5))}</button>` : ''}
-        ${nextRed ? `<button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" data-sem-jump="${nextRed.iso}" style="border-color:rgba(255,59,92,0.45);color:#ff5c7c;">🔴 Prossimo Rosso: ${escapeHtml(nextRed.dateIt.slice(0, 5))}</button>` : ''}
-        ${bestRunLen >= 2 && bestRunStart && bestRunEnd ? `<button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" data-sem-jump="${bestRunStart.iso}">🔥 Serie ${bestRunLen}🟢: ${escapeHtml(bestRunStart.dateIt.slice(0, 5))}–${escapeHtml(bestRunEnd.dateIt.slice(0, 5))}</button>` : ''}
-      </div>
-      <div class="m3-helper-text" style="text-align:center;margin-top:0.35rem;font-size:0.78rem;">
-        🟢 ${res.greenCount} Verdi · 🟡 ${Math.max(0, res.days.length - res.greenCount - res.redCount)} Gialli · 🔴 ${res.redCount} Rossi — <em>Nei giorni Rossi evita firme impulsive e usa il tempo per revisione o pulizia.</em>
-      </div>`;
-      stripHost.querySelectorAll('[data-sem-jump]').forEach((b) => {
-        b.addEventListener('click', () => {
-          semaforoSelectedIso = b.getAttribute('data-sem-jump');
-          renderSemaforoView();
-        });
-      });
-    }
-
-    // 2. Filtri rapidi a 1 tocco
-    const filterHost = $('semaforoFilterChips');
-    if (filterHost) {
-      const filters = [
-        { id: 'all', label: 'Tutti' },
-        { id: 'green', label: `🟢 Solo Verdi (${res.greenCount})` },
-        { id: 'red', label: `🔴 Solo Rossi (${res.redCount})` },
-        { id: 'master', label: '⚡ Maestri 11/22' }
-      ];
-      filterHost.innerHTML = filters.map((f) => `
-        <button type="button" class="m3-btn ${f.id === semaforoFilter ? 'm3-btn-tonal' : 'm3-btn-outlined'} m3-btn-sm" data-sem-filter="${f.id}">${f.label}</button>
-      `).join('');
-      filterHost.querySelectorAll('[data-sem-filter]').forEach((b) => {
-        b.addEventListener('click', () => {
-          semaforoFilter = b.getAttribute('data-sem-filter') || 'all';
-          renderSemaforoView();
-        });
-      });
-    }
-
-    const matchesFilter = (d) => {
-      if (semaforoFilter === 'all') return true;
-      if (semaforoFilter === 'green') return d.level === 'green';
-      if (semaforoFilter === 'red') return d.level === 'red';
-      if (semaforoFilter === 'master') {
-        const lbl = currentProfile ? d.pdLabel : d.guLabel;
-        return /\b(11|22)\b/.test(String(lbl || ''));
+    window.NescCyclesPanel?.renderSemaforo?.(semaforoState, {
+      onOpenOre: (targetIso) => {
+        switchSubTab($('menu-calendario'), 'cal-ore', true);
+        renderPlanetaryHoursView(targetIso);
       }
-      return true;
-    };
-
-    const host = $('semaforoGridHost');
-    if (!host) return;
-    const headers = ['Lun','Mar','Mer','Gio','Ven','Sab','Dom']
-      .map((h) => `<div style="text-align:center;font-size:0.72rem;opacity:0.7;padding:0.2rem 0;">${h}</div>`).join('');
-    const blanks = Array.from({ length: res.firstWeekday }, () => '<div></div>').join('');
-    const cells = res.days.map((d) => {
-      const bg = d.level === 'green'
-        ? 'rgba(57,255,136,0.16);border:1px solid rgba(57,255,136,0.55);color:#39ff88'
-        : d.level === 'red'
-          ? 'rgba(255,59,92,0.16);border:1px solid rgba(255,59,92,0.55);color:#ff5c7c'
-          : 'rgba(255,200,87,0.10);border:1px solid rgba(255,200,87,0.32);color:var(--md-on-surface)';
-      const isSel = d.iso === semaforoSelectedIso;
-      const isToday = d.iso === todayStr;
-      const ring = isSel
-        ? 'box-shadow:0 0 0 2px #fff;font-weight:800;'
-        : isToday
-          ? 'box-shadow:0 0 0 2px var(--glitch-cyan);font-weight:800;'
-          : '';
-      const dim = matchesFilter(d) ? '' : 'opacity:0.22;';
-      return `<button type="button" class="sem-day-cell" data-sem-iso="${d.iso}" style="padding:0.42rem 0.15rem;border-radius:8px;cursor:pointer;text-align:center;font-size:0.82rem;transition:opacity 0.15s ease;${bg};${ring}${dim}">
-        <div>${d.day}</div>
-        <div style="font-size:0.62rem;opacity:0.82;">${currentProfile ? `GP ${d.pdLabel}` : `U ${d.guLabel}`}</div>
-      </button>`;
-    }).join('');
-    host.innerHTML = headers + blanks + cells;
-
-    if (!host.dataset.delegated) {
-      host.dataset.delegated = '1';
-      host.addEventListener('click', (e) => {
-        const btn = e.target.closest('[data-sem-iso]');
-        if (!btn) return;
-        semaforoSelectedIso = btn.dataset.semIso;
-        renderSemaforoView();
-      });
-    }
-    const selItem = res.days.find((x) => x.iso === semaforoSelectedIso) || res.days[0];
-    if (selItem) renderSemaforoDayDetail(selItem);
+    });
   }
 
   function renderPlanetaryHoursView(explicitIso) {
@@ -2239,91 +1866,7 @@
   }
 
   function renderBiorhythmsView() {
-    if (!NescEngine?.buildBiorhythms) return;
-    if ($('bioFeatureCard') && window.NescTarotArt?.renderTempoFeatureCardSvg) {
-      $('bioFeatureCard').innerHTML = NescTarotArt.renderTempoFeatureCardSvg('bioritmi', `${bioDaysCount} GIORNI`);
-    }
-    if (!currentProfile) {
-      if ($('bioTodayBadge')) $('bioTodayBadge').textContent = 'PROFILO RICHIESTO';
-      if ($('bioChartHost')) $('bioChartHost').innerHTML = '';
-      if ($('bioSummaryBox')) $('bioSummaryBox').innerHTML = '<div class="m3-helper-text">Inserisci nome e data di nascita in Identità per calcolare i tuoi bioritmi.</div>';
-      return;
-    }
-
-    const res = NescEngine.buildBiorhythms(currentProfile, todayIso(), bioDaysCount);
-    if (!res) return;
-    if ($('bioTodayBadge')) $('bioTodayBadge').textContent = `F:${res.today.phys}% E:${res.today.emot}% M:${res.today.ment}%`;
-
-    // Grafico SVG a 3 curve
-    const w = 520;
-    const h = 180;
-    const padX = 24;
-    const padY = 18;
-    const innerW = w - padX * 2;
-    const innerH = h - padY * 2;
-    const midY = padY + innerH / 2;
-    const toPath = (key) => res.series.map((pt, i) => {
-      const x = padX + (i / Math.max(1, res.series.length - 1)) * innerW;
-      const y = midY - (pt[key] / 100) * (innerH / 2);
-      return `${i === 0 ? 'M' : 'L'} ${x.toFixed(1)} ${y.toFixed(1)}`;
-    }).join(' ');
-
-    const critDots = res.series.map((pt, i) => {
-      if (!pt.isCritical) return '';
-      const x = padX + (i / Math.max(1, res.series.length - 1)) * innerW;
-      return `<line x1="${x.toFixed(1)}" y1="${padY}" x2="${x.toFixed(1)}" y2="${h - padY}" stroke="#ff3b5c" stroke-width="1" stroke-dasharray="3 3" opacity="0.65"/>`;
-    }).join('');
-
-    if ($('bioChartHost')) {
-      $('bioChartHost').innerHTML = `
-        <svg viewBox="0 0 ${w} ${h}" style="width:100%;min-width:320px;height:auto;background:rgba(6,8,16,0.65);border-radius:10px;border:1px solid var(--md-outline-variant);">
-          <line x1="${padX}" y1="${midY}" x2="${w - padX}" y2="${midY}" stroke="rgba(255,255,255,0.22)" stroke-width="1" stroke-dasharray="4 4"/>
-          ${critDots}
-          <path d="${toPath('phys')}" fill="none" stroke="#00f0ff" stroke-width="2.2"/>
-          <path d="${toPath('emot')}" fill="none" stroke="#ff2bd6" stroke-width="2.2"/>
-          <path d="${toPath('ment')}" fill="none" stroke="#ffc857" stroke-width="2.2"/>
-        </svg>
-        <div class="m3-helper-text" style="display:flex;gap:0.85rem;justify-content:center;margin-top:0.35rem;flex-wrap:wrap;">
-          <span style="color:#00f0ff;">● Fisico (${res.today.phys}%)</span>
-          <span style="color:#ff2bd6;">● Emotivo (${res.today.emot}%)</span>
-          <span style="color:#ffc857;">● Mentale (${res.today.ment}%)</span>
-          <span style="color:#ff3b5c;">┆ Giorni critici</span>
-        </div>
-      `;
-    }
-
-    if ($('bioSummaryBox')) {
-      const bioState = (v) => {
-        if (Math.abs(v) <= 12) return { lbl: '⚡ Critico', col: '#ff3b5c' };
-        if (v >= 65) return { lbl: '🔥 Picco', col: '#39ff88' };
-        if (v > 0) return { lbl: '📈 In salita', col: '#00f0ff' };
-        return { lbl: '🔋 Recupero', col: '#ffc857' };
-      };
-      const cardsData = [
-        ['Fisico', res.today.phys, '#00f0ff'],
-        ['Emotivo', res.today.emot, '#ff2bd6'],
-        ['Mentale', res.today.ment, '#ffc857']
-      ];
-      const liveCardsHtml = `<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0.5rem;margin-bottom:0.7rem;">
-        ${cardsData.map(([name, val, col]) => {
-          const st = bioState(val);
-          return `<div class="m3-surface-box" style="padding:0.55rem 0.6rem;text-align:center;border-top:2px solid ${col};">
-            <div class="m3-overline" style="font-size:0.62rem;">${name}</div>
-            <div style="font-size:1.15rem;font-weight:800;color:${col};margin:0.15rem 0;">${val}%</div>
-            <div style="font-size:0.7rem;font-weight:700;color:${st.col};">${st.lbl}</div>
-          </div>`;
-        }).join('')}
-      </div>`;
-
-      const nextCrit = res.criticalDays[0];
-      const critAdvice = nextCrit
-        ? `Prossimo giorno critico il <strong>${escapeHtml(nextCrit.dateIt)}</strong> (${escapeHtml(nextCrit.critList.join(', '))}): evita sforzi estremi o scelte impulsive in quella data.`
-        : 'Nessun attraversamento critico vicino: finestra stabile per spingere.';
-      const critTxt = res.criticalDays.length
-        ? res.criticalDays.slice(0, 5).map((c) => `• <strong>${escapeHtml(c.dateIt)}</strong> (GP ${escapeHtml(c.pd)}): incrocio zero su ${escapeHtml(c.critList.join(', '))}`).join('<br/>')
-        : 'Nessun giorno critico nell’intervallo selezionato.';
-      $('bioSummaryBox').innerHTML = `${liveCardsHtml}<div class="m3-helper-text" style="margin-bottom:0.45rem;">💡 ${critAdvice}</div><div class="m3-helper-text"><strong>⚠️ Giorni Critici nei prossimi ${res.daysCount} giorni:</strong><br/>${critTxt}</div>`;
-    }
+    window.NescTempoPanels?.renderBiorhythms?.(bioDaysCount);
   }
 
   function renderMoonPhaseView(explicitIso) {
@@ -2605,19 +2148,9 @@
       `;
     }
 
-    const aiOutEl = $('moonAiOutputBox');
-    const moonPaneVisible = Boolean($('sub-cal-luna') && !$('sub-cal-luna').classList.contains('hidden'));
-    if (isAiModeActive() && currentProfile && aiOutEl) {
-      aiOutEl.classList.remove('hidden');
-      if (moonPaneVisible && aiOutEl.dataset.autoRanFor !== targetIso && aiOutEl.dataset.autoRunning !== targetIso) {
-        aiOutEl.dataset.autoRunning = targetIso;
-        setTimeout(() => triggerDirectAi('btnAiRunMoon'), 40);
-      }
-    } else if (aiOutEl) {
-      aiOutEl.classList.add('hidden');
-    }
-
-    if ($('moonAdviceOutput')) {
+    if (window.NescMoonPanel?.renderAdviceCard) {
+      window.NescMoonPanel.renderAdviceCard(res, targetIso);
+    } else if ($('moonAdviceOutput')) {
       $('moonAdviceOutput').innerHTML = `
         <div class="nesc-block">
           <div class="nesc-section-title">✅ Cosa Fare</div>
@@ -3010,11 +2543,14 @@
     if (!host || !T) return;
     const tc = window.NescTileCache;
     const pvSig = lastPanelResult?.votes ? `${lastPanelResult.votes.yes}:${lastPanelResult.votes.cond}:${lastPanelResult.votes.no}` : '0';
-    const tavCacheKey = tc ? `tav|${tc.getProfileSig(currentProfile)}|${todayIso()}|${tc.getHistorySig()}|${pvSig}` : '';
+    const memCnt = window.NescMemory?.getCount?.() || 0;
+    const p72 = window.NescTavoloPro?.getPiano72Stats?.() || { total: 0, done: 0, goal: '' };
+    const tavCacheKey = tc ? `tav|${tc.getProfileSig(currentProfile)}|${todayIso()}|${tc.getHistorySig()}|${pvSig}|m:${memCnt}|p72:${p72.done}/${p72.total}` : '';
     if (tc?.shouldSkip(host, tavCacheKey)) return;
 
     const dossierList = window.NescAuthSync?.loadLocalHistory?.() || [];
     const dossierCount = Array.isArray(dossierList) ? dossierList.length : 0;
+    const openDossiers = dossierList.filter((d) => !d.outcome).length;
     const todayIsoStr = todayIso();
     const todayDossiers = dossierList.filter((e) => String(e.createdAt || e.date || '').slice(0, 10) === todayIsoStr).length;
     const tarotSibillaCnt = dossierList.filter((e) => ['tarocchi', 'albero', 'sibilla'].includes(e.type)).length;
@@ -3025,7 +2561,29 @@
     const pv = lastPanelResult?.votes;
     const pvTotal = pv ? Math.max(1, (pv.yes || 0) + (pv.cond || 0) + (pv.no || 0)) : 0;
 
-    const tiles = [
+    const cabinaBarHtml = `
+      <div class="m3-surface-box" style="margin-bottom:0.85rem;padding:0.65rem 0.75rem;border-left:3px solid #ff2bd6;">
+        <div style="font-size:0.7rem;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:var(--md-on-surface-variant);margin-bottom:0.4rem;">⚡ Cabina Tavolo</div>
+        <div class="bar-btns" style="gap:0.4rem;flex-wrap:wrap;">
+          <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm" data-subtab="tav-dossier" style="font-size:0.74rem;">💬 Parla con Nesc${memCnt > 0 ? ` (${memCnt} ricordi)` : ''}</button>
+          <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" data-subtab="tav-dossier" style="font-size:0.74rem;">🗂️ Dossier (${openDossiers} aperti)</button>
+          <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" data-subtab="tav-azzardo" style="font-size:0.74rem;">🎲 Verdetto Lampo</button>
+          <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" data-subtab="tav-sfogo" style="font-size:0.74rem;">🎤 Sfogo Vocale</button>
+        </div>
+      </div>
+    `;
+
+    const tilesCommand = [
+      T.renderTileCard({
+        overline: 'Chat & Archivio Profilo',
+        title: 'Parla con Nesc & Dossier',
+        badge: `${dossierCount} Dossier${memCnt ? ` · ${memCnt} Mem` : ''}`,
+        accent: '#ff2bd6',
+        active: true,
+        data: { subtab: 'tav-dossier' },
+        chartSvg: T.miniCards(String(dossierCount), '#ff2bd6'),
+        summaryHtml: `Dialogo continuo con <strong>Memoria Personale v2</strong> e archivio dossier del profilo.`
+      }),
       T.renderTileCard({
         overline: 'Flusso Guidato',
         title: 'Protocollo 3 Livelli',
@@ -3036,6 +2594,26 @@
         summaryHtml: lastPipeline
           ? `Ultimo: <strong>${escapeHtml(String(lastPipeline.title || '').slice(0, 44))}</strong>`
           : `Sequenza: <strong>Numerologia (GP ${escapeHtml(gpTav)}) → Lame → Verdetto</strong>.`
+      }),
+      T.renderTileCard({
+        overline: 'Decisione Secca',
+        title: 'Matrice Decisionale',
+        badge: 'A vs B',
+        accent: '#00f0ff',
+        data: { subtab: 'tav-decisione' },
+        chartSvg: T.miniBars([8, 5, 9, 6], ['#00f0ff', '#ff2bd6', '#39ff88', '#ffc857']),
+        summaryHtml: `Confronta <strong>Opzione A vs Opzione B</strong> per impatto, sicurezza o velocità.`
+      }),
+      T.renderTileCard({
+        overline: 'Checklist Tattica',
+        title: 'Piano d’Azione 72 Ore',
+        badge: p72.total > 0 ? `${p72.done}/${p72.total} fatte` : '3 Giorni',
+        accent: '#39ff88',
+        data: { subtab: 'tav-piano72' },
+        chartSvg: T.miniRing(p72.total > 0 ? Math.round((p72.done / p72.total) * 100) : 0, '#39ff88', '72h'),
+        summaryHtml: p72.goal
+          ? `Attivo: <strong>${escapeHtml(p72.goal.slice(0, 36))}</strong> (${p72.done}/${p72.total}).`
+          : `Trasforma un obiettivo in <strong>6 mosse su 3 giorni</strong> tarate sul tuo Semaforo.`
       }),
       T.renderTileCard({
         overline: 'Consiglio Consultivo',
@@ -3052,6 +2630,18 @@
         summaryHtml: pvTotal > 0 ? undefined : `Analisi multi-prospettiva sulle <strong>${tarotSibillaCnt} letture</strong> Tarocchi/Sibilla.`
       }),
       T.renderTileCard({
+        overline: 'Sblocco Istantaneo',
+        title: 'Verdetto Lampo',
+        badge: 'Roulette',
+        accent: '#ffc857',
+        data: { subtab: 'tav-azzardo' },
+        chartSvg: T.miniCards('⚡', '#ffc857'),
+        summaryHtml: `Taglio immediato <strong>Sì / No / Attendi</strong> per rompere lo stallo in 10 secondi.`
+      })
+    ];
+
+    const tilesWar = [
+      T.renderTileCard({
         overline: 'Sala Guerra',
         title: 'Dominio & Negoziazione',
         badge: 'Strategia',
@@ -3061,6 +2651,15 @@
         summaryHtml: `Prepara <strong>leve, confini e triage energetico</strong> per trattative.`
       }),
       T.renderTileCard({
+        overline: 'Simulatore Scontro',
+        title: 'Il Ring',
+        badge: 'Confronto',
+        accent: '#ff3b5c',
+        data: { subtab: 'war-ring' },
+        chartSvg: T.miniRadar([9, 6, 5, 8, 7], '#ff3b5c'),
+        summaryHtml: `Simula uno <strong>scontro o obiezione difficile</strong> prima di affrontarlo dal vivo.`
+      }),
+      T.renderTileCard({
         overline: 'Decodifica Testi',
         title: 'Specchio Messaggi',
         badge: 'Triage',
@@ -3068,6 +2667,36 @@
         data: { subtab: 'war-messaggi' },
         chartSvg: T.miniSparkline([40, 62, 55, 78, 70, 86], '#39ff88'),
         summaryHtml: `Analizza il <strong>subtesto di un messaggio</strong> e genera risposte calibrate.`
+      }),
+      T.renderTileCard({
+        overline: 'Risposte Fredde',
+        title: 'Bunker',
+        badge: 'Difesa',
+        accent: '#00f0ff',
+        data: { subtab: 'war-bunker' },
+        chartSvg: T.miniRing(82, '#00f0ff', 'DEF'),
+        summaryHtml: `Genera <strong>risposte lucide e blindate</strong> contro provocazioni o pressioni.`
+      }),
+      T.renderTileCard({
+        overline: 'Relazioni & Storico',
+        title: 'Schedario Soggetti',
+        badge: 'Persone',
+        accent: '#b8a4ff',
+        data: { subtab: 'tav-rancore' },
+        chartSvg: T.miniCards('👥', '#b8a4ff'),
+        summaryHtml: `Tieni traccia di <strong>persone chiave, attriti e pattern</strong> ricorrenti.`
+      })
+    ];
+
+    const tilesMind = [
+      T.renderTileCard({
+        overline: 'Voce → Azione',
+        title: 'Sfogo Vocale → Fatti',
+        badge: 'Audio',
+        accent: '#ff2bd6',
+        data: { subtab: 'tav-sfogo' },
+        chartSvg: T.miniSparkline([20, 80, 35, 92, 50, 75], '#ff2bd6'),
+        summaryHtml: `Trasforma uno <strong>sfogo a voce</strong> in fatti oggettivi e passi concreti.`
       }),
       T.renderTileCard({
         overline: 'Simboli & Inconscio',
@@ -3086,19 +2715,18 @@
         data: { subtab: 'oli-reset' },
         chartSvg: T.miniRing(88, '#00f0ff', 'Hz'),
         summaryHtml: `Generatore di <strong>frequenze focus</strong> e riequilibrio rapido.`
-      }),
-      T.renderTileCard({
-        overline: 'Archivio & Chat',
-        title: 'Dossier & Chat',
-        badge: `${dossierCount} Salvati`,
-        accent: '#ff2bd6',
-        data: { subtab: 'tav-dossier' },
-        chartSvg: T.miniCards(String(dossierCount), '#ff2bd6'),
-        summaryHtml: `Storico dei <strong>dossier salvati</strong> e dialogo continuo con Nesc.`
       })
     ];
 
-    host.innerHTML = `<div class="nesc-v2-hub">${tiles.join('')}</div>`;
+    host.innerHTML = `
+      ${cabinaBarHtml}
+      <div class="nesc-v2-overline" style="margin:0.2rem 0 0.45rem;color:#00f0ff;">💬 Comando &amp; Decisioni</div>
+      <div class="nesc-v2-hub" style="margin-bottom:0.95rem;">${tilesCommand.join('')}</div>
+      <div class="nesc-v2-overline" style="margin:0.2rem 0 0.45rem;color:#ff8a3d;">⚔️ Sala Guerra &amp; Relazioni</div>
+      <div class="nesc-v2-hub" style="margin-bottom:0.95rem;">${tilesWar.join('')}</div>
+      <div class="nesc-v2-overline" style="margin:0.2rem 0 0.45rem;color:#b8a4ff;">🧠 Mente, Sogni &amp; Reset</div>
+      <div class="nesc-v2-hub">${tilesMind.join('')}</div>
+    `;
     if (tc && tavCacheKey) tc.mark(host, tavCacheKey);
   }
 
@@ -3232,6 +2860,36 @@
   }
 
   const NESC_OTA_CHANGELOG = [
+    {
+      ver: 'V 1.137.39F (Build 269)',
+      dt: '01/01/2027 • 21:50',
+      note: 'Restyling pagina Identità: barra live "Identità Live" con Switch Profilo Rapido a 1 tap e link Memoria, Hub ordinato in 2 fasce con titoli chiari ("Lettere del Nome 1–9" vs "Griglia Pitagorica 3×3") e nuovo modulo Manuale d’Uso Personale 1-pagina (modules/identita-pro.js) con grafica strutturata, Nesc AI, Copia e Dossier.'
+    },
+    {
+      ver: 'V 1.137.38F (Build 268)',
+      dt: '01/01/2027 • 21:40',
+      note: 'Restyling completo pagina Tavolo: barra live "Cabina Tavolo", Hub riorganizzato in 3 fasce con emersione dei 5 strumenti nascosti (Verdetto Lampo, Il Ring, Bunker, Schedario Soggetti, Sfogo Vocale), nuovi moduli Matrice Decisionale (A vs B) e Piano d’Azione 72 Ore con checklist persistente per profilo (modules/tavolo-pro.js), fix lazy-load war-dominio.'
+    },
+    {
+      ver: 'V 1.137.37F (Build 267)',
+      dt: '01/01/2027 • 21:30',
+      note: 'Restyling completo pagina Tempo: barra live "Oggi in 3 secondi", Hub riorganizzato in 3 fasce (Adesso & Oggi / Pianifica / Cicli Lunghi & Cielo), nuova Agenda "Le Mie Date Chiave" per profilo (modules/key-dates.js) con Semaforo/GP/Bioritmi, Luna & Pianeti uniformata alla grafica strutturata (modules/moon-panel.js) e fix badge/titoli incoerenti.'
+    },
+    {
+      ver: 'V 1.137.36F (Build 266)',
+      dt: '01/01/2027 • 21:16',
+      note: 'Curva Bioritmi, Linea Svolte & Picchi e Anno Personale (modules/tempo-panels.js): grafica operativa unificata con pulsante ufficiale Nesc AI, precaricamento glitch e cache; Bioritmi interattivi giorno per giorno (Picco Top / Prossimo Critico), 4 Picchi cliccabili con barra progresso e salto Anno della Svolta, Ciclo Novennale 9 anni cliccabile in Anno Personale con salvataggio Dossier.'
+    },
+    {
+      ver: 'V 1.137.35F (Build 265)',
+      dt: '01/01/2027 • 21:05',
+      note: 'Radar 5 Assi (modules/radar5-panel.js): scheda operativa strutturata, Auto-Scanner 30g ("Trova Data Top"), campo evento opzionale, 5 assi cliccabili con spiegazione e salvataggio in Dossier; pulsante Nesc AI unificato allo stile ufficiale dell’app su Ore Planetarie, Semaforo, Panorama 12 Mesi e Radar 5 Assi.'
+    },
+    {
+      ver: 'V 1.137.34F (Build 264)',
+      dt: '01/01/2027 • 20:52',
+      note: 'Semaforo Mensile & Panorama 12 Mesi (modules/semaforo-panel.js): scheda dettaglio sempre aperta con la stessa grafica di Quadrante 24h (In pratica / Cosa conviene fare / Cosa evitare), tasto 🔊 Ascolta, badge ✨ Nesc AI con glitch, precaricamento glitch dedicato e cache per profilo.'
+    },
     {
       ver: 'V 1.137.33F (Build 263)',
       dt: '01/01/2027 • 18:22',
@@ -3955,22 +3613,24 @@
       const barHost = $('registroDetailBarHost');
       if (barHost && window.NescTiles) {
         const REG_TITLES = {
+          'reg-manuale': 'Manuale d’Uso Personale',
           'reg-pilastri': 'Pilastri & Verdetto',
-          'reg-matrice': 'Matrice Pitagorica 1–9',
+          'reg-matrice': 'Lettere del Nome (1–9)',
           'reg-mappa': 'Mappa Vita 0–100',
           'reg-grafici': 'Telemetria & Grafici',
           'reg-sinastria': 'Incrocio a Due',
-          'reg-mappa-pitagorica': 'Mappa Pitagorica',
+          'reg-mappa-pitagorica': 'Griglia Pitagorica 3×3',
           'ora-incrocio': 'Oracolo'
         };
         const REG_GROUPS = {
-          'reg-pilastri': [['reg-pilastri', 'Pilastri'], ['reg-mappa', 'Mappa 0–100'], ['reg-sinastria', 'Incrocio a Due'], ['ora-incrocio', 'Oracolo']],
-          'reg-mappa': [['reg-pilastri', 'Pilastri'], ['reg-mappa', 'Mappa 0–100'], ['reg-sinastria', 'Incrocio a Due'], ['ora-incrocio', 'Oracolo']],
-          'reg-sinastria': [['reg-pilastri', 'Pilastri'], ['reg-mappa', 'Mappa 0–100'], ['reg-sinastria', 'Incrocio a Due'], ['ora-incrocio', 'Oracolo']],
-          'ora-incrocio': [['reg-pilastri', 'Pilastri'], ['reg-mappa', 'Mappa 0–100'], ['reg-sinastria', 'Incrocio a Due'], ['ora-incrocio', 'Oracolo']],
-          'reg-matrice': [['reg-matrice', 'Matrice 1–9'], ['reg-mappa-pitagorica', 'Diagnostica Pitagorica'], ['reg-grafici', 'Telemetria']],
-          'reg-mappa-pitagorica': [['reg-matrice', 'Matrice 1–9'], ['reg-mappa-pitagorica', 'Diagnostica Pitagorica'], ['reg-grafici', 'Telemetria']],
-          'reg-grafici': [['reg-matrice', 'Matrice 1–9'], ['reg-mappa-pitagorica', 'Diagnostica Pitagorica'], ['reg-grafici', 'Telemetria']]
+          'reg-manuale': [['reg-manuale', 'Manuale'], ['reg-pilastri', 'Pilastri'], ['reg-mappa', 'Mappa 0–100'], ['reg-sinastria', 'Incrocio']],
+          'reg-pilastri': [['reg-manuale', 'Manuale'], ['reg-pilastri', 'Pilastri'], ['reg-mappa', 'Mappa 0–100'], ['reg-sinastria', 'Incrocio']],
+          'reg-mappa': [['reg-manuale', 'Manuale'], ['reg-pilastri', 'Pilastri'], ['reg-mappa', 'Mappa 0–100'], ['reg-sinastria', 'Incrocio']],
+          'reg-sinastria': [['reg-manuale', 'Manuale'], ['reg-pilastri', 'Pilastri'], ['reg-sinastria', 'Incrocio'], ['ora-incrocio', 'Oracolo']],
+          'ora-incrocio': [['reg-manuale', 'Manuale'], ['reg-pilastri', 'Pilastri'], ['reg-sinastria', 'Incrocio'], ['ora-incrocio', 'Oracolo']],
+          'reg-matrice': [['reg-matrice', 'Lettere 1–9'], ['reg-mappa-pitagorica', 'Griglia 3×3'], ['reg-grafici', 'Telemetria']],
+          'reg-mappa-pitagorica': [['reg-matrice', 'Lettere 1–9'], ['reg-mappa-pitagorica', 'Griglia 3×3'], ['reg-grafici', 'Telemetria']],
+          'reg-grafici': [['reg-matrice', 'Lettere 1–9'], ['reg-mappa-pitagorica', 'Griglia 3×3'], ['reg-grafici', 'Telemetria']]
         };
         const regGroup = REG_GROUPS[subTabKey];
         const regPillsHtml = regGroup
@@ -3994,10 +3654,11 @@
         const TEMPO_TITLES = {
           'cal-giorno': 'Indice Operativo di Oggi',
           'cal-ore': 'Quadrante 24h & Ore Planetarie',
+          'cal-agenda': 'Le Mie Date Chiave',
           'cal-tattica': 'Onda & Finestra Tattica',
-          'cal-semaforo': 'Semaforo & Cicli 12 Mesi',
-          'cal-luna': 'Fasi Lunari',
-          'cal-radar5': 'Radar 5 Assi & Svolte',
+          'cal-semaforo': 'Semaforo Mensile',
+          'cal-luna': 'Luna & Pianeti',
+          'cal-radar5': 'Radar 5 Assi',
           'rad-karmic': 'Karmici & 3 Lame',
           'cal-anno': 'Anno Personale',
           'cal-bioritmi': 'Curva Bioritmi',
@@ -4006,18 +3667,19 @@
           'cal-cielo': 'Mappa Stellare Personale'
         };
         const TEMPO_GROUPS = {
-          'cal-giorno': [['cal-giorno', 'Oggi'], ['cal-ore', 'Ore 24h'], ['cal-tattica', 'Finestra Tattica'], ['cal-bioritmi', 'Bioritmi']],
-          'cal-ore': [['cal-giorno', 'Oggi'], ['cal-ore', 'Ore 24h'], ['cal-luna', 'Luna & Pianeti'], ['cal-cielo', 'Mappa Stellare']],
-          'cal-tattica': [['cal-giorno', 'Oggi'], ['cal-tattica', 'Finestra Tattica'], ['rad-karmic', 'Karmici & 3 Lame']],
-          'cal-luna': [['cal-luna', 'Luna & Pianeti'], ['cal-ore', 'Ore 24h'], ['cal-cielo', 'Mappa Stellare']],
-          'cal-cielo': [['cal-cielo', 'Mappa Stellare'], ['cal-luna', 'Luna & Pianeti'], ['cal-ore', 'Ore 24h']],
-          'cal-bioritmi': [['cal-giorno', 'Oggi'], ['cal-bioritmi', 'Curva Bioritmi'], ['cal-anno', 'Anno Personale']],
-          'cal-semaforo': [['cal-semaforo', 'Semaforo'], ['cal-anno12', 'Panorama 12 Mesi'], ['cal-anno', 'Anno Personale']],
-          'cal-anno12': [['cal-semaforo', 'Semaforo'], ['cal-anno12', 'Panorama 12 Mesi'], ['cal-anno', 'Anno Personale']],
-          'cal-anno': [['cal-semaforo', 'Semaforo'], ['cal-anno12', 'Panorama 12 Mesi'], ['cal-anno', 'Anno Personale']],
-          'cal-radar5': [['cal-radar5', 'Radar 5 Assi'], ['cal-picchi', 'Linea Svolte & Picchi'], ['rad-karmic', 'Karmici & 3 Lame']],
-          'cal-picchi': [['cal-radar5', 'Radar 5 Assi'], ['cal-picchi', 'Linea Svolte & Picchi'], ['rad-karmic', 'Karmici & 3 Lame']],
-          'rad-karmic': [['rad-karmic', 'Karmici & 3 Lame'], ['cal-tattica', 'Finestra Tattica'], ['cal-radar5', 'Radar 5 Assi']]
+          'cal-giorno': [['cal-giorno', 'Oggi'], ['cal-ore', 'Ore 24h'], ['cal-bioritmi', 'Bioritmi'], ['cal-luna', 'Luna']],
+          'cal-ore': [['cal-giorno', 'Oggi'], ['cal-ore', 'Ore 24h'], ['cal-bioritmi', 'Bioritmi'], ['cal-luna', 'Luna']],
+          'cal-bioritmi': [['cal-giorno', 'Oggi'], ['cal-ore', 'Ore 24h'], ['cal-bioritmi', 'Bioritmi'], ['cal-luna', 'Luna']],
+          'cal-luna': [['cal-giorno', 'Oggi'], ['cal-ore', 'Ore 24h'], ['cal-luna', 'Luna'], ['cal-cielo', 'Mappa Stellare']],
+          'cal-agenda': [['cal-agenda', 'Date Chiave'], ['cal-semaforo', 'Semaforo'], ['cal-radar5', 'Radar 5 Assi'], ['cal-tattica', 'Finestra']],
+          'cal-semaforo': [['cal-agenda', 'Date Chiave'], ['cal-semaforo', 'Semaforo'], ['cal-radar5', 'Radar 5 Assi'], ['cal-anno12', '12 Mesi']],
+          'cal-radar5': [['cal-agenda', 'Date Chiave'], ['cal-radar5', 'Radar 5 Assi'], ['cal-semaforo', 'Semaforo'], ['cal-tattica', 'Finestra']],
+          'cal-tattica': [['cal-agenda', 'Date Chiave'], ['cal-tattica', 'Finestra'], ['cal-radar5', 'Radar 5 Assi'], ['cal-semaforo', 'Semaforo']],
+          'cal-anno12': [['cal-semaforo', 'Semaforo'], ['cal-anno12', '12 Mesi'], ['cal-anno', 'Anno Personale']],
+          'cal-anno': [['cal-anno', 'Anno Personale'], ['cal-anno12', '12 Mesi'], ['cal-picchi', 'Svolte & Picchi']],
+          'cal-picchi': [['cal-picchi', 'Svolte & Picchi'], ['cal-anno', 'Anno Personale'], ['cal-cielo', 'Mappa Stellare']],
+          'cal-cielo': [['cal-cielo', 'Mappa Stellare'], ['cal-luna', 'Luna'], ['cal-ore', 'Ore 24h']],
+          'rad-karmic': [['rad-karmic', 'Karmici & 3 Lame'], ['cal-radar5', 'Radar 5 Assi'], ['cal-tattica', 'Finestra']]
         };
         const tempoGroup = TEMPO_GROUPS[subTabKey];
         const tempoPillsHtml = tempoGroup
@@ -4088,6 +3750,8 @@
       if (barHost && window.NescTiles) {
         const TAV_TITLES = {
           'tav-pipeline': 'Protocollo 3 Livelli',
+          'tav-decisione': 'Matrice Decisionale',
+          'tav-piano72': 'Piano d’Azione 72 Ore',
           'tav-azzardo': 'Verdetto Lampo (Roulette)',
           'pan-review': 'Prospettive',
           'war-dominio': 'Dominio & Negoziazione',
@@ -4096,23 +3760,25 @@
           'war-bunker': 'Bunker (Risposte)',
           'war-sogni': 'Radiografia Onirica',
           'oli-reset': 'Olistica & Frequenze',
-          'tav-dossier': 'Dossier & Chat',
+          'tav-dossier': 'Parla con Nesc & Dossier',
           'tav-rancore': 'Schedario Soggetti',
           'tav-sfogo': 'Sfogo Vocale → Fatti'
         };
         const TAVOLO_GROUPS = {
-          'tav-pipeline': [['tav-pipeline', '3 Livelli'], ['tav-azzardo', 'Verdetto Lampo'], ['pan-review', 'Prospettive'], ['tav-dossier', 'Dossier']],
-          'tav-azzardo': [['tav-pipeline', '3 Livelli'], ['tav-azzardo', 'Verdetto Lampo'], ['pan-review', 'Prospettive'], ['tav-dossier', 'Dossier']],
-          'pan-review': [['tav-pipeline', '3 Livelli'], ['tav-azzardo', 'Verdetto Lampo'], ['pan-review', 'Prospettive'], ['tav-dossier', 'Dossier']],
-          'tav-dossier': [['tav-dossier', 'Dossier & Chat'], ['tav-rancore', 'Schedario Soggetti'], ['tav-sfogo', 'Sfogo Vocale']],
-          'tav-rancore': [['tav-dossier', 'Dossier & Chat'], ['tav-rancore', 'Schedario Soggetti'], ['tav-sfogo', 'Sfogo Vocale']],
-          'tav-sfogo': [['tav-dossier', 'Dossier & Chat'], ['tav-rancore', 'Schedario Soggetti'], ['tav-sfogo', 'Sfogo Vocale']],
-          'war-dominio': [['war-dominio', 'Dominio'], ['war-ring', 'Il Ring'], ['war-messaggi', 'Messaggi'], ['war-bunker', 'Bunker'], ['war-sogni', 'Sogni'], ['oli-reset', 'Olistica']],
-          'war-ring': [['war-dominio', 'Dominio'], ['war-ring', 'Il Ring'], ['war-messaggi', 'Messaggi'], ['war-bunker', 'Bunker'], ['war-sogni', 'Sogni'], ['oli-reset', 'Olistica']],
-          'war-messaggi': [['war-dominio', 'Dominio'], ['war-ring', 'Il Ring'], ['war-messaggi', 'Messaggi'], ['war-bunker', 'Bunker'], ['war-sogni', 'Sogni'], ['oli-reset', 'Olistica']],
-          'war-bunker': [['war-dominio', 'Dominio'], ['war-ring', 'Il Ring'], ['war-messaggi', 'Messaggi'], ['war-bunker', 'Bunker'], ['war-sogni', 'Sogni'], ['oli-reset', 'Olistica']],
-          'war-sogni': [['war-dominio', 'Dominio'], ['war-ring', 'Il Ring'], ['war-messaggi', 'Messaggi'], ['war-bunker', 'Bunker'], ['war-sogni', 'Sogni'], ['oli-reset', 'Olistica']],
-          'oli-reset': [['war-dominio', 'Dominio'], ['war-ring', 'Il Ring'], ['war-messaggi', 'Messaggi'], ['war-bunker', 'Bunker'], ['war-sogni', 'Sogni'], ['oli-reset', 'Olistica']]
+          'tav-pipeline': [['tav-dossier', 'Chat & Dossier'], ['tav-pipeline', '3 Livelli'], ['tav-decisione', 'Decisione A/B'], ['tav-piano72', 'Piano 72h']],
+          'tav-decisione': [['tav-dossier', 'Chat & Dossier'], ['tav-decisione', 'Decisione A/B'], ['tav-piano72', 'Piano 72h'], ['tav-azzardo', 'Verdetto Lampo']],
+          'tav-piano72': [['tav-dossier', 'Chat & Dossier'], ['tav-piano72', 'Piano 72h'], ['tav-decisione', 'Decisione A/B'], ['tav-pipeline', '3 Livelli']],
+          'tav-azzardo': [['tav-dossier', 'Chat & Dossier'], ['tav-azzardo', 'Verdetto Lampo'], ['tav-decisione', 'Decisione A/B'], ['pan-review', 'Prospettive']],
+          'pan-review': [['tav-dossier', 'Chat & Dossier'], ['pan-review', 'Prospettive'], ['tav-pipeline', '3 Livelli'], ['tav-decisione', 'Decisione A/B']],
+          'tav-dossier': [['tav-dossier', 'Chat & Dossier'], ['tav-decisione', 'Decisione A/B'], ['tav-piano72', 'Piano 72h'], ['tav-sfogo', 'Sfogo Vocale']],
+          'tav-rancore': [['war-dominio', 'Dominio'], ['war-ring', 'Il Ring'], ['war-messaggi', 'Messaggi'], ['war-bunker', 'Bunker'], ['tav-rancore', 'Soggetti']],
+          'tav-sfogo': [['tav-sfogo', 'Sfogo Vocale'], ['war-sogni', 'Sogni'], ['oli-reset', 'Olistica'], ['tav-dossier', 'Chat & Dossier']],
+          'war-dominio': [['war-dominio', 'Dominio'], ['war-ring', 'Il Ring'], ['war-messaggi', 'Messaggi'], ['war-bunker', 'Bunker'], ['tav-rancore', 'Soggetti']],
+          'war-ring': [['war-dominio', 'Dominio'], ['war-ring', 'Il Ring'], ['war-messaggi', 'Messaggi'], ['war-bunker', 'Bunker'], ['tav-rancore', 'Soggetti']],
+          'war-messaggi': [['war-dominio', 'Dominio'], ['war-ring', 'Il Ring'], ['war-messaggi', 'Messaggi'], ['war-bunker', 'Bunker'], ['tav-rancore', 'Soggetti']],
+          'war-bunker': [['war-dominio', 'Dominio'], ['war-ring', 'Il Ring'], ['war-messaggi', 'Messaggi'], ['war-bunker', 'Bunker'], ['tav-rancore', 'Soggetti']],
+          'war-sogni': [['tav-sfogo', 'Sfogo Vocale'], ['war-sogni', 'Sogni'], ['oli-reset', 'Olistica'], ['tav-dossier', 'Chat & Dossier']],
+          'oli-reset': [['tav-sfogo', 'Sfogo Vocale'], ['war-sogni', 'Sogni'], ['oli-reset', 'Olistica'], ['tav-dossier', 'Chat & Dossier']]
         };
         const tavGroup = TAVOLO_GROUPS[subTabKey];
         const tavPillsHtml = tavGroup
@@ -4179,6 +3845,18 @@
     menuEl.querySelectorAll('.m3-seg-btn[data-sibilla-nav]').forEach((btn) => {
       btn.classList.remove('active');
     });
+    if (subTabKey === 'reg-manuale') {
+      window.NescIdentitaPro?.ensurePane?.();
+    }
+    if (subTabKey === 'cal-agenda') {
+      window.NescKeyDates?.ensurePane?.();
+    }
+    if (subTabKey === 'tav-decisione') {
+      window.NescTavoloPro?.ensureDecisionePane?.();
+    }
+    if (subTabKey === 'tav-piano72') {
+      window.NescTavoloPro?.ensurePiano72Pane?.();
+    }
     if (subTabKey === 'cal-cielo') {
       if (window.NescStarMap) {
         window.NescStarMap.ensurePane?.();
@@ -4202,7 +3880,7 @@
         .then((mod) => mod?.refresh?.())
         .catch((err) => console.error('Lazy load pitagorica-map error:', err));
     }
-    if ((subTabKey === 'tav-dominio' || subTabKey === 'tav-energia') && !window.NescWarRoom && window.NescModuleLoader) {
+    if ((subTabKey === 'war-dominio' || subTabKey === 'tav-dominio' || subTabKey === 'tav-energia') && !window.NescWarRoom && window.NescModuleLoader) {
       window.NescModuleLoader.ensure('war-room').catch((err) => console.error('Lazy load war-room error:', err));
     }
     menuEl.querySelectorAll('.sub-pane').forEach((pane) => {
@@ -4215,6 +3893,14 @@
     trackNescScreen(`${menuEl.id.replace('menu-', '')}/${subTabKey}`);
 
     try {
+      if (subTabKey === 'reg-manuale') {
+        window.NescIdentitaPro?.render?.({
+          onOpenMemory: () => {
+            switchMainMenu('impostazioni');
+            switchSubTab($('menu-impostazioni'), 'sys-memoria', true);
+          }
+        });
+      }
       if (subTabKey === 'reg-sinastria') {
         if (typeof populateSynastryProfilesSelect === 'function') populateSynastryProfilesSelect();
         else window._nescPopulateSynastryProfilesSelect?.();
@@ -4237,13 +3923,68 @@
       if (subTabKey === 'tav-dossier') {
         renderHistoryList();
       }
+      if (subTabKey === 'tav-decisione') {
+        window.NescTavoloPro?.renderDecisione?.();
+      }
+      if (subTabKey === 'tav-piano72') {
+        window.NescTavoloPro?.renderPiano72?.();
+      }
       if (subTabKey === 'cal-ore') {
         renderPlanetaryHoursView();
+      }
+      if (subTabKey === 'cal-semaforo') {
+        renderSemaforoView();
+      }
+      if (subTabKey === 'cal-anno12') {
+        renderAnno12View();
+      }
+      if (subTabKey === 'cal-radar5') {
+        renderRadar5View();
+      }
+      if (subTabKey === 'cal-bioritmi') {
+        renderBiorhythmsView();
+      }
+      if (subTabKey === 'cal-picchi') {
+        renderPicchiView();
+      }
+      if (subTabKey === 'cal-anno') {
+        runYearMode('year');
+      }
+      if (subTabKey === 'reg-manuale') {
+      window.NescIdentitaPro?.ensurePane?.();
+    }
+    if (subTabKey === 'cal-agenda') {
+        window.NescKeyDates?.render?.({
+          onOpenOre: (iso) => {
+            switchSubTab($('menu-calendario'), 'cal-ore', true);
+            renderPlanetaryHoursView(iso);
+          },
+          onOpenRadar: (iso, title) => {
+            switchSubTab($('menu-calendario'), 'cal-radar5', true);
+            renderRadar5View();
+            if (title && $('inputRadar5Event')) {
+              $('inputRadar5Event').value = title;
+              $('btnRadar5ApplyEvent')?.click?.();
+            }
+          }
+        });
       }
       if (subTabKey === 'cal-luna') {
         renderMoonPhaseView();
       }
-      if (subTabKey === 'cal-cielo') {
+      if (subTabKey === 'reg-manuale') {
+      window.NescIdentitaPro?.ensurePane?.();
+    }
+    if (subTabKey === 'cal-agenda') {
+      window.NescKeyDates?.ensurePane?.();
+    }
+    if (subTabKey === 'tav-decisione') {
+      window.NescTavoloPro?.ensureDecisionePane?.();
+    }
+    if (subTabKey === 'tav-piano72') {
+      window.NescTavoloPro?.ensurePiano72Pane?.();
+    }
+    if (subTabKey === 'cal-cielo') {
         window.NescStarMap?.init?.();
       }
       if (subTabKey === 'tar-galleria') {
@@ -7844,9 +7585,19 @@
       });
       stripHost.querySelector('#btnYearToAnno12')?.addEventListener('click', () => {
         if ($('inputAnno12Year')) $('inputAnno12Year').value = String(year);
-        anno12SelectedMonth = null;
         switchSubTab($('menu-calendario'), 'cal-anno12', true);
         renderAnno12View(year);
+      });
+      window.NescTempoPanels?.enhanceYearView?.(year, age, c, {
+        onSelectYear: (targetY) => {
+          if ($('inputTargetYear')) $('inputTargetYear').value = String(targetY);
+          runYearMode('year');
+        },
+        onOpenAnno12: (targetY) => {
+          if ($('inputAnno12Year')) $('inputAnno12Year').value = String(targetY);
+          switchSubTab($('menu-calendario'), 'cal-anno12', true);
+          renderAnno12View(targetY);
+        }
       });
     }
   }
@@ -11401,6 +11152,7 @@
       getAppPrefs: () => ({ ...appPrefs }),
       scrollToPane: (el) => scrollToOpenedPane(el),
       isAiActive: () => isAiModeActive(),
+      openAiKeys: () => switchMainMenu('aikeys'),
       triggerAi: (btnId) => triggerDirectAi(btnId),
       setActiveCase: (src, title, txt) => setActiveCase(src, title, txt),
       sendToOracle: (txt) => sendReadingTextToOracle(txt),

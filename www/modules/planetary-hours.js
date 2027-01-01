@@ -481,8 +481,10 @@ Genera il JSON operativo personalizzato per questa fascia.`;
           const badgeEl = $('oreDrawerSourceBadge');
           if (bodyEl) bodyEl.innerHTML = renderStructuredGuideHtml(parsedGuide, res);
           if (badgeEl) {
-            badgeEl.textContent = '✨ Nesc AI';
-            badgeEl.classList.add('nesc-ore-ai-glitch');
+            badgeEl.textContent = 'Nesc AI ✓';
+            badgeEl.classList.remove('is-offline-glitch');
+            badgeEl.classList.add('is-ai-ready');
+            badgeEl.disabled = true;
           }
           const ttsBtn = $('btnOreDrawerTts');
           if (ttsBtn) ttsBtn.disabled = false;
@@ -495,8 +497,10 @@ Genera il JSON operativo personalizzato per questa fascia.`;
         const badgeEl = $('oreDrawerSourceBadge');
         if (bodyEl) bodyEl.innerHTML = renderLocalGuideHtml(slot, res);
         if (badgeEl) {
-          badgeEl.textContent = 'Motore Locale';
-          badgeEl.classList.remove('nesc-ore-ai-glitch');
+          badgeEl.textContent = 'Nesc AI ✓';
+          badgeEl.classList.remove('is-offline-glitch');
+          badgeEl.classList.add('is-ai-ready');
+          badgeEl.disabled = true;
         }
         const ttsBtn = $('btnOreDrawerTts');
         if (ttsBtn) ttsBtn.disabled = false;
@@ -710,22 +714,18 @@ Genera il JSON operativo personalizzato per questa fascia.`;
       }).join('');
 
       let drawerBodyHtml = '';
-      let sourceBadge = 'Motore Locale';
-      let isAiBadgeGlitch = false;
+      let aiBtnText = aiActive ? 'Nesc AI ✓' : 'Nesc AI';
+      let aiBtnClass = aiActive ? 'is-ai-ready' : 'is-offline-glitch';
       let isAiLoading = false;
       if (drawerOpen) {
         if (cachedAi?.guide) {
           drawerBodyHtml = renderStructuredGuideHtml(cachedAi.guide, res);
-          sourceBadge = '✨ Nesc AI';
-          isAiBadgeGlitch = true;
         } else if (aiActive) {
           drawerBodyHtml = renderAiPreloaderHtml(activeSlot);
-          sourceBadge = '✨ Nesc AI...';
-          isAiBadgeGlitch = true;
+          aiBtnText = 'Nesc AI...';
           isAiLoading = true;
         } else {
           drawerBodyHtml = renderLocalGuideHtml(activeSlot, res);
-          sourceBadge = 'Motore Locale';
         }
       }
 
@@ -741,7 +741,7 @@ Genera il JSON operativo personalizzato per questa fascia.`;
               </div>
               <div style="display:flex;align-items:center;gap:0.4rem;">
                 <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnOreDrawerTts" ${isAiLoading ? 'disabled' : ''} style="min-height:28px;padding:0.15rem 0.55rem;font-size:0.74rem;">🔊 Ascolta</button>
-                <span class="m3-badge-tonal ${isAiBadgeGlitch ? 'nesc-ore-ai-glitch' : ''}" id="oreDrawerSourceBadge" style="font-size:0.7rem;">${sourceBadge}</span>
+                <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm nesc-ai-badge ${aiBtnClass}" id="oreDrawerSourceBadge" ${aiActive ? 'disabled' : ''} style="min-height:28px;padding:0.15rem 0.55rem;font-size:0.74rem;">${aiBtnText}</button>
               </div>
             </div>
             <div id="oreDrawerContent">${drawerBodyHtml}</div>
@@ -814,6 +814,10 @@ Genera il JSON operativo personalizzato per questa fascia.`;
         if (speakText) {
           global.NescBridge?.speak?.(speakText, e.currentTarget);
         }
+      });
+
+      $('oreDrawerSourceBadge')?.addEventListener('click', () => {
+        if (!aiActive) global.NescBridge?.openAiKeys?.();
       });
 
       $('btnOreStripPrev')?.addEventListener('click', () => {
