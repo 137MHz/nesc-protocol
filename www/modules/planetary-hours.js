@@ -215,7 +215,7 @@
   };
 
   let selectedHour = null;
-  let drawerOpen = false;
+  let drawerOpen = true;
   let goalFilter = 'all';
   let countdownTimer = null;
   let savedStripScrollLeft = null;
@@ -225,6 +225,101 @@
   const $ = (id) => document.getElementById(id);
   const esc = (s) =>
     String(s ?? '').replace(/[&<>"]/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[m]));
+
+  function ensureStyles() {
+    if (document.getElementById('nescPlanetaryHoursStyles')) return;
+    const style = document.createElement('style');
+    style.id = 'nescPlanetaryHoursStyles';
+    style.textContent = `
+      @keyframes nescOreGlitchText {
+        0%, 88%, 100% { text-shadow: 0 0 6px rgba(0, 240, 255, 0.45); transform: translate(0, 0); }
+        90% { text-shadow: -1.5px 0 #ff2bd6, 1.5px 0 #00f0ff; transform: translate(-0.8px, 0.4px); }
+        93% { text-shadow: 1.5px 0 #ff2bd6, -1.5px 0 #00f0ff; transform: translate(0.8px, -0.4px); }
+        96% { text-shadow: -1px 0 #00f0ff, 1px 0 #ff2bd6; transform: translate(0, 0); }
+      }
+      @keyframes nescOreScan {
+        0% { transform: translateX(-100%); }
+        100% { transform: translateX(220%); }
+      }
+      @keyframes nescOrePulse {
+        0%, 100% { opacity: 0.45; }
+        50% { opacity: 0.9; }
+      }
+      .nesc-ore-ai-glitch {
+        animation: nescOreGlitchText 2.8s infinite;
+        border: 1px solid rgba(0, 240, 255, 0.35);
+        color: #00f0ff !important;
+      }
+      .nesc-ore-loader-wrap {
+        position: relative;
+        overflow: hidden;
+        padding: 0.7rem 0.75rem;
+        border-radius: 12px;
+        background: rgba(0, 240, 255, 0.04);
+        border: 1px dashed rgba(0, 240, 255, 0.28);
+      }
+      .nesc-ore-loader-scan {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 45%;
+        height: 2px;
+        background: linear-gradient(90deg, transparent, #00f0ff, #ff2bd6, transparent);
+        animation: nescOreScan 1.35s linear infinite;
+      }
+      .nesc-ore-loader-title {
+        font-family: 'Roboto Mono', monospace;
+        font-size: 0.78rem;
+        font-weight: 700;
+        letter-spacing: 0.05em;
+        color: #00f0ff;
+        animation: nescOreGlitchText 1.6s infinite;
+        margin-bottom: 0.55rem;
+      }
+      .nesc-ore-skel-line {
+        height: 10px;
+        border-radius: 6px;
+        background: linear-gradient(90deg, rgba(255,255,255,0.06), rgba(0,240,255,0.16), rgba(255,43,214,0.1), rgba(255,255,255,0.06));
+        margin-bottom: 0.4rem;
+        animation: nescOrePulse 1.25s ease-in-out infinite;
+      }
+    `;
+    document.head.appendChild(style);
+  }
+
+  function renderAiPreloaderHtml(slot) {
+    return `
+      <div class="nesc-ore-loader-wrap">
+        <div class="nesc-ore-loader-scan"></div>
+        <div class="nesc-ore-loader-title">⚡ DECODIFICA NESC AI • ${esc(slot.planet.name.toUpperCase())} (${esc(slot.label)})...</div>
+        <div class="nesc-ore-skel-line" style="width:92%;"></div>
+        <div class="nesc-ore-skel-line" style="width:74%;margin-bottom:0.65rem;"></div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:0.55rem;">
+          <div class="m3-surface-box" style="margin:0;padding:0.55rem 0.65rem;border-left:3px solid rgba(57,255,136,0.45);">
+            <div class="nesc-ore-skel-line" style="width:55%;"></div>
+            <div class="nesc-ore-skel-line" style="width:88%;"></div>
+            <div class="nesc-ore-skel-line" style="width:78%;margin-bottom:0;"></div>
+          </div>
+          <div class="m3-surface-box" style="margin:0;padding:0.55rem 0.65rem;border-left:3px solid rgba(255,77,109,0.45);">
+            <div class="nesc-ore-skel-line" style="width:50%;"></div>
+            <div class="nesc-ore-skel-line" style="width:84%;"></div>
+            <div class="nesc-ore-skel-line" style="width:70%;margin-bottom:0;"></div>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  function buildSpeakableGuideText(slot, guide) {
+    if (!slot || !guide) return '';
+    const parts = [
+      `Fascia ${slot.label}, ora di ${slot.planet.name}, ${slot.isDay ? 'diurna' : 'notturna'}.`,
+      guide.meaning ? `In pratica: ${guide.meaning}` : '',
+      Array.isArray(guide.doList) && guide.doList.length ? `Cosa conviene fare: ${guide.doList.join('. ')}` : '',
+      Array.isArray(guide.avoidList) && guide.avoidList.length ? `Cosa evitare: ${guide.avoidList.join('. ')}` : ''
+    ].filter(Boolean);
+    return parts.join(' ');
+  }
 
   function todayIso() {
     const d = new Date();
@@ -385,14 +480,26 @@ Genera il JSON operativo personalizzato per questa fascia.`;
           const bodyEl = $('oreDrawerContent');
           const badgeEl = $('oreDrawerSourceBadge');
           if (bodyEl) bodyEl.innerHTML = renderStructuredGuideHtml(parsedGuide, res);
-          if (badgeEl) badgeEl.textContent = '✨ Nesc AI';
+          if (badgeEl) {
+            badgeEl.textContent = '✨ Nesc AI';
+            badgeEl.classList.add('nesc-ore-ai-glitch');
+          }
+          const ttsBtn = $('btnOreDrawerTts');
+          if (ttsBtn) ttsBtn.disabled = false;
         }
       }
     } catch (_) {
-      // In caso di errore rete/API resta visibile la guida locale senza bloccare l'utente
+      // In caso di errore rete/API ripiega sulla guida locale senza bloccare l'utente
       if (drawerOpen && selectedHour === slot.hour) {
+        const bodyEl = $('oreDrawerContent');
         const badgeEl = $('oreDrawerSourceBadge');
-        if (badgeEl) badgeEl.textContent = 'Motore Locale';
+        if (bodyEl) bodyEl.innerHTML = renderLocalGuideHtml(slot, res);
+        if (badgeEl) {
+          badgeEl.textContent = 'Motore Locale';
+          badgeEl.classList.remove('nesc-ore-ai-glitch');
+        }
+        const ttsBtn = $('btnOreDrawerTts');
+        if (ttsBtn) ttsBtn.disabled = false;
       }
     } finally {
       inflightAiKeys.delete(cacheKey);
@@ -400,6 +507,7 @@ Genera il JSON operativo personalizzato per questa fascia.`;
   }
 
   function render(explicitIso) {
+    ensureStyles();
     const engine = global.NescEngine;
     if (!engine?.buildPlanetaryHours) return;
     const inp = $('inputOreDate');
@@ -538,8 +646,20 @@ Genera il JSON operativo personalizzato per questa fascia.`;
       `).join('');
       chipsHost.querySelectorAll('[data-ore-goal]').forEach((btn) => {
         btn.addEventListener('click', () => {
-          goalFilter = btn.getAttribute('data-ore-goal') || 'all';
+          const nextGoal = btn.getAttribute('data-ore-goal') || 'all';
+          goalFilter = nextGoal;
+          savedStripScrollLeft = null;
           shouldCenterOnActive = true;
+          if (nextGoal === 'all') {
+            selectedHour = null;
+            drawerOpen = true;
+          } else {
+            const gDef = GOALS.find((g) => g.id === nextGoal);
+            const matching = res.hours.filter((h) => !gDef?.keys || gDef.keys.includes(h.planet.key));
+            const targetH = matching.find((h) => h.hour >= nowHour) || matching[matching.length - 1] || null;
+            selectedHour = targetH ? targetH.hour : null;
+            drawerOpen = false;
+          }
           render(targetIso);
         });
       });
@@ -591,13 +711,21 @@ Genera il JSON operativo personalizzato per questa fascia.`;
 
       let drawerBodyHtml = '';
       let sourceBadge = 'Motore Locale';
+      let isAiBadgeGlitch = false;
+      let isAiLoading = false;
       if (drawerOpen) {
         if (cachedAi?.guide) {
           drawerBodyHtml = renderStructuredGuideHtml(cachedAi.guide, res);
           sourceBadge = '✨ Nesc AI';
+          isAiBadgeGlitch = true;
+        } else if (aiActive) {
+          drawerBodyHtml = renderAiPreloaderHtml(activeSlot);
+          sourceBadge = '✨ Nesc AI...';
+          isAiBadgeGlitch = true;
+          isAiLoading = true;
         } else {
           drawerBodyHtml = renderLocalGuideHtml(activeSlot, res);
-          sourceBadge = aiActive ? '✨ Nesc AI in corso...' : 'Motore Locale';
+          sourceBadge = 'Motore Locale';
         }
       }
 
@@ -611,7 +739,10 @@ Genera il JSON operativo personalizzato per questa fascia.`;
                 </div>
                 <div style="font-size:0.78rem;color:var(--md-on-surface-variant);margin-top:0.1rem;">${esc(activeSlot.planet.role)}</div>
               </div>
-              <span class="m3-badge-tonal" id="oreDrawerSourceBadge" style="font-size:0.7rem;">${sourceBadge}</span>
+              <div style="display:flex;align-items:center;gap:0.4rem;">
+                <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnOreDrawerTts" ${isAiLoading ? 'disabled' : ''} style="min-height:28px;padding:0.15rem 0.55rem;font-size:0.74rem;">🔊 Ascolta</button>
+                <span class="m3-badge-tonal ${isAiBadgeGlitch ? 'nesc-ore-ai-glitch' : ''}" id="oreDrawerSourceBadge" style="font-size:0.7rem;">${sourceBadge}</span>
+              </div>
             </div>
             <div id="oreDrawerContent">${drawerBodyHtml}</div>
           </div>
@@ -640,23 +771,50 @@ Genera il JSON operativo personalizzato per questa fascia.`;
 
       const strip = $('oreHoursStrip');
       if (strip) {
-        const alignStrip = () => {
-          if (strip.clientWidth <= 0) return;
-          if (shouldCenterOnActive) {
-            const targetCard =
+        const computeTargetScroll = () => {
+          let targetCard = null;
+          if (goalFilter !== 'all') {
+            const cards = Array.from(strip.querySelectorAll('[data-ore-row]'));
+            targetCard =
+              cards.find((c) => Number(c.getAttribute('data-ore-row')) >= nowHour) ||
+              cards[cards.length - 1] ||
+              cards[0] ||
+              null;
+          } else {
+            targetCard =
               strip.querySelector(`[data-ore-row="${activeSlot.hour}"]`) ||
               strip.querySelector('[data-ore-current="1"]');
-            if (targetCard && targetCard.offsetWidth > 0) {
-              strip.scrollLeft = Math.max(0, targetCard.offsetLeft - 2);
-              shouldCenterOnActive = false;
+          }
+          if (!targetCard || targetCard.offsetWidth <= 0) return null;
+          return Math.max(0, targetCard.offsetLeft - 2);
+        };
+
+        const alignStrip = (finalize) => {
+          if (strip.clientWidth <= 0) return;
+          if (shouldCenterOnActive) {
+            const pos = computeTargetScroll();
+            if (pos !== null) {
+              strip.scrollLeft = pos;
+              if (finalize) shouldCenterOnActive = false;
             }
           } else if (typeof savedStripScrollLeft === 'number') {
             strip.scrollLeft = savedStripScrollLeft;
           }
         };
-        alignStrip();
-        requestAnimationFrame(alignStrip);
+
+        alignStrip(false);
+        requestAnimationFrame(() => alignStrip(true));
       }
+
+      $('btnOreDrawerTts')?.addEventListener('click', (e) => {
+        const latestCached = loadAiCache()[makeCacheKey(targetIso, activeSlot.hour)];
+        const pGuide = LOCAL_GUIDES[activeSlot.planet.key] || LOCAL_GUIDES.sole;
+        const activeGuide = latestCached?.guide || (activeSlot.isDay ? pGuide.day : pGuide.night);
+        const speakText = buildSpeakableGuideText(activeSlot, activeGuide);
+        if (speakText) {
+          global.NescBridge?.speak?.(speakText, e.currentTarget);
+        }
+      });
 
       $('btnOreStripPrev')?.addEventListener('click', () => {
         strip?.scrollBy({ left: -320, behavior: 'smooth' });
@@ -668,7 +826,7 @@ Genera il JSON operativo personalizzato per questa fascia.`;
       listHost.querySelectorAll('[data-ore-row]').forEach((card) => {
         card.addEventListener('click', () => {
           const clickedHour = Number(card.getAttribute('data-ore-row'));
-          if (selectedHour === clickedHour && drawerOpen) {
+          if (activeSlot.hour === clickedHour && drawerOpen) {
             drawerOpen = false;
           } else {
             selectedHour = clickedHour;
@@ -679,8 +837,11 @@ Genera il JSON operativo personalizzato per questa fascia.`;
         });
       });
 
-      // Se la tendina è aperta e l'AI è attiva (non ancora in cache), avvia generazione automatica silenziosa
-      if (drawerOpen && aiActive && !cachedAi?.guide) {
+      // Se la scheda è visibile, la tendina è aperta e l'AI è attiva (non ancora in cache), avvia generazione automatica
+      const orePane = $('sub-cal-ore');
+      const isPaneVisible = Boolean(orePane && !orePane.classList.contains('hidden'));
+      if (isPaneVisible && drawerOpen && aiActive && !cachedAi?.guide) {
+        if (selectedHour === null) selectedHour = activeSlot.hour;
         ensureAiExplanationForSlot(activeSlot, res, targetIso);
       }
     }
@@ -699,7 +860,7 @@ Genera il JSON operativo personalizzato per questa fascia.`;
     render,
     resetSelection: () => {
       selectedHour = null;
-      drawerOpen = false;
+      drawerOpen = true;
       shouldCenterOnActive = true;
     }
   };

@@ -7,8 +7,8 @@
 (function () {
   'use strict';
 
-  const APP_DISPLAY_VERSION = '1.137.31F';
-  const CACHE_VERSION = 'nesc-m3-v261';
+  const APP_DISPLAY_VERSION = '1.137.33F';
+  const CACHE_VERSION = 'nesc-m3-v263';
 
   function trackNescScreen(screenName) {
     try {
@@ -3232,6 +3232,16 @@
   }
 
   const NESC_OTA_CHANGELOG = [
+    {
+      ver: 'V 1.137.33F (Build 263)',
+      dt: '01/01/2027 • 18:22',
+      note: 'Ore Planetarie 24h: toccando "Tutte (24h)" torna sempre all’ora corrente con tendina aperta; fix allineamento automatico della striscia e del quadrante quando si toccano i filtri obiettivo (Soldi & Firme, Messaggi & Accordi, Azione & Sblocco, Limiti & Chiusure).'
+    },
+    {
+      ver: 'V 1.137.32F (Build 262)',
+      dt: '01/01/2027 • 18:16',
+      note: 'Ore Planetarie 24h: tendina già aperta sull’ora corrente all’avvio, filtri obiettivo allineati all’ora corrente (con chiusura tendina al cambio filtro), tasto 🔊 Ascolta, badge Nesc AI con effetto glitch e precaricamento glitch dedicato quando l’AI è attiva (senza flash del testo locale).'
+    },
     {
       ver: 'V 1.137.31F (Build 261)',
       dt: '01/01/2027 • 17:58',
