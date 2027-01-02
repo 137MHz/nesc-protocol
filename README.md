@@ -5,7 +5,7 @@
   <img src="https://img.shields.io/badge/Offline-100%25%20Pronto-39ff88?style=for-the-badge&labelColor=0c0c18" alt="100% Offline" />
   <img src="https://img.shields.io/badge/AI-BYOK%20(Tua%20API%20Key)-ff2bd6?style=for-the-badge&labelColor=0c0c18" alt="BYOK AI" />
   <img src="https://img.shields.io/badge/Stack-Vanilla%20JS%20%2B%20Capacitor-ffc857?style=for-the-badge&labelColor=0c0c18" alt="Vanilla JS + Capacitor" />
-  <img src="https://img.shields.io/badge/Versione-V%201.137.44F%20(Build%20274)-b8a4ff?style=for-the-badge&labelColor=0c0c18" alt="Versione" />
+  <img src="https://img.shields.io/badge/Versione-V%201.137.45F%20(Build%20275)-b8a4ff?style=for-the-badge&labelColor=0c0c18" alt="Versione" />
 </p>
 
 > **Provala subito gratis nel browser (anche da smartphone, installabile come PWA):**  

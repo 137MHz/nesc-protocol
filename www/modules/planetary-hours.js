@@ -853,7 +853,8 @@ Genera il JSON operativo personalizzato per questa fascia.`;
     if (!countdownTimer) {
       countdownTimer = setInterval(() => {
         const pane = $('sub-cal-ore');
-        if (pane && !pane.classList.contains('hidden')) {
+        const calMenu = $('menu-calendario');
+        if (!document.hidden && pane && !pane.classList.contains('hidden') && calMenu && !calMenu.classList.contains('hidden')) {
           render();
         }
       }, 30000);

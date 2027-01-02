@@ -7,8 +7,8 @@
 (function () {
   'use strict';
 
-  const APP_DISPLAY_VERSION = '1.137.44F';
-  const CACHE_VERSION = 'nesc-m3-v274';
+  const APP_DISPLAY_VERSION = '1.137.45F';
+  const CACHE_VERSION = 'nesc-m3-v275';
 
   function trackNescScreen(screenName) {
     try {
@@ -2506,7 +2506,7 @@
 
     let statsIdx = 0;
     window._nescLameStatsTimer = setInterval(() => {
-      if (document.hidden || !host.isConnected || activeLameDeck !== 'none') return;
+      if (document.hidden || !host.isConnected || activeLameDeck !== 'none' || $('menu-tarocchi')?.classList.contains('hidden')) return;
       statsIdx = (statsIdx + 1) % 3;
       [
         { key: 'tarocchi', slides: tarotSlides, accent: '#00f0ff' },
@@ -2527,7 +2527,7 @@
     let tarotCardIdx = 0;
     let sibCardIdx = 0;
     window._nescLameCardTimer = setInterval(() => {
-      if (document.hidden || !host.isConnected || activeLameDeck !== 'none') return;
+      if (document.hidden || !host.isConnected || activeLameDeck !== 'none' || $('menu-tarocchi')?.classList.contains('hidden')) return;
       tarotCardIdx = (tarotCardIdx + 1) % tarotTickerPool.length;
       sibCardIdx = (sibCardIdx + 1) % sibillaTickerPool.length;
       [
@@ -2901,6 +2901,11 @@
   }
 
   const NESC_OTA_CHANGELOG = [
+    {
+      ver: 'V 1.137.45F (Build 275)',
+      dt: '02/01/2027 • 10:25',
+      note: 'Ottimizzazione fluidità 60/120fps anti micro-lag: observer Audio Overview limitato alla sola schermata attiva con requestIdleCallback (zero reflow sincrono), stop automatico ai timer background di Lame e Ore Planetarie fuori scheda, content-visibility sulle tile v2 e rimozione backdrop-filter pesante dal dock mobile.'
+    },
     {
       ver: 'V 1.137.44F (Build 274)',
       dt: '02/01/2027 • 10:15',

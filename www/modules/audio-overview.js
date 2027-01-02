@@ -397,35 +397,37 @@ Regole ferree:
   ];
 
   function enhanceAllVoiceControls(rootEl) {
-    const root = rootEl || document.getElementById('workspaceSection') || document.body;
+    const root = rootEl || document.querySelector('.menu-screen.active') || document.getElementById('workspaceSection');
     if (!root) return;
 
-    // 1. Aggiunge 🎙️ Audio Overview accanto a ogni pulsante 🔊 Ascolta e sincronizza sempre disabled
+    // 1. Aggiunge 🎙️ Audio Overview accanto a ogni pulsante 🔊 Ascolta (solo nella schermata attiva)
     const buttons = root.querySelectorAll('button');
-    buttons.forEach((btn) => {
-      if (btn.dataset.nescAutoOverview === '1') return;
-      const txt = (btn.textContent || '').trim();
-      const id = btn.id || '';
-      const isTtsBtn = /ascolta/i.test(txt) || /^btn.*Tts$/i.test(id) || id === 'btnStarMapSpeak';
-      if (!isTtsBtn) return;
+    for (let i = 0; i < buttons.length; i++) {
+      const btn = buttons[i];
+      if (btn.dataset.nescAutoOverview === '1') continue;
 
-      const parent = btn.parentElement;
-      if (!parent) return;
-
-      // Se già potenziato, sincronizza solo lo stato disabled del pulsante fratello
+      // Fast-path: se già potenziato, sincronizza solo lo stato disabled del pulsante fratello
       if (btn.dataset.nescVoiceEnhanced === '1') {
         const siblingOv = btn.nextElementSibling;
         if (siblingOv && siblingOv.dataset?.nescAutoOverview === '1' && activeBtnEl !== siblingOv) {
-          siblingOv.disabled = Boolean(btn.disabled);
+          const wantDisabled = Boolean(btn.disabled);
+          if (siblingOv.disabled !== wantDisabled) siblingOv.disabled = wantDisabled;
         }
-        return;
+        continue;
       }
 
+      const id = btn.id || '';
+      const txt = (btn.textContent || '').trim();
+      const isTtsBtn = /^btn.*Tts$/i.test(id) || id === 'btnStarMapSpeak' || (txt.length <= 28 && /ascolta/i.test(txt));
+      if (!isTtsBtn) continue;
+
+      const parent = btn.parentElement;
+      if (!parent) continue;
       btn.dataset.nescVoiceEnhanced = '1';
 
       // Evita duplicati se c'è già un pulsante Overview nello stesso contenitore o header card
       const headerScope = btn.closest('.card-header-row, .bar-btns') || parent;
-      if (headerScope.querySelector('[id*="Overview"], [data-nesc-auto-overview]')) return;
+      if (headerScope.querySelector('[id*="Overview"], [data-nesc-auto-overview]')) continue;
 
       if (parent.style && parent.style.display === 'flex' && !parent.style.flexWrap) {
         parent.style.flexWrap = 'wrap';
@@ -454,16 +456,16 @@ Regole ferree:
       });
 
       btn.insertAdjacentElement('afterend', ovBtn);
-    });
+    }
 
-    // 2. Aggiunge barra [🔊 Ascolta + 🎙️ Audio Overview] su output testuali che non hanno nessuno dei due
-    AUTO_VOICE_TARGETS.forEach(({ id, key }) => {
+    // 2. Aggiunge barra [🔊 Ascolta + 🎙️ Audio Overview] su output testuali (usando textContent: zero reflow)
+    for (let i = 0; i < AUTO_VOICE_TARGETS.length; i++) {
+      const { id, key } = AUTO_VOICE_TARGETS[i];
       const el = document.getElementById(id);
-      if (!el || el.classList.contains('hidden')) return;
-      const raw = extractReadableTextFromScope(el);
-      if (raw.length < 30) return;
+      if (!el || el.classList.contains('hidden') || !root.contains(el)) continue;
+      if (String(el.textContent || '').trim().length < 30) continue;
       const parentCard = el.closest('.m3-card') || el.parentElement;
-      if (!parentCard || parentCard.querySelector('.nesc-auto-voice-bar, [id*="Tts"], [data-nesc-auto-overview]')) return;
+      if (!parentCard || parentCard.querySelector('.nesc-auto-voice-bar, [id*="Tts"], [data-nesc-auto-overview]')) continue;
 
       const bar = document.createElement('div');
       bar.className = 'bar-btns nesc-auto-voice-bar';
@@ -486,7 +488,7 @@ Regole ferree:
         const t = extractReadableTextFromScope(el);
         playTextOverviewEl(t, ensureGlobalDock(), e.currentTarget, `auto_${key}`, '🎙️ Audio Overview');
       });
-    });
+    }
   }
 
   let observerStarted = false;
@@ -495,16 +497,34 @@ Regole ferree:
     const target = document.getElementById('workspaceSection') || document.body;
     if (!target) return;
     observerStarted = true;
-    let rafTimer = null;
-    const obs = new MutationObserver(() => {
-      if (rafTimer) return;
-      rafTimer = setTimeout(() => {
-        rafTimer = null;
-        enhanceAllVoiceControls(target);
-      }, 120);
+    let timer = null;
+    const schedule = () => {
+      if (timer) return;
+      timer = setTimeout(() => {
+        timer = null;
+        if (typeof global.requestIdleCallback === 'function') {
+          global.requestIdleCallback(() => enhanceAllVoiceControls(), { timeout: 350 });
+        } else {
+          enhanceAllVoiceControls();
+        }
+      }, 220);
+    };
+    const obs = new MutationObserver((mutations) => {
+      for (let i = 0; i < mutations.length; i++) {
+        const m = mutations[i];
+        if (m.type === 'attributes') {
+          if (m.target?.tagName === 'BUTTON') { schedule(); return; }
+          continue;
+        }
+        if (m.addedNodes && m.addedNodes.length) {
+          for (let j = 0; j < m.addedNodes.length; j++) {
+            if (m.addedNodes[j].nodeType === 1) { schedule(); return; }
+          }
+        }
+      }
     });
     obs.observe(target, { childList: true, subtree: true, attributes: true, attributeFilter: ['disabled'] });
-    enhanceAllVoiceControls(target);
+    enhanceAllVoiceControls();
   }
 
   function init() {
