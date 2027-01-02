@@ -1,5 +1,14 @@
 node_modules/
 android/
 *.apk
+*.aab
+*.keystore
+*.jks
+*.p12
+.env
+.env.*
+key.properties
+google-services.json
+*.bak
 .DS_Store
 Thumbs.db

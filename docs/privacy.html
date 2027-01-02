@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Informativa sulla Privacy &amp; GDPR — N.E.S.C. Protocollo Karmico</title>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; background: #070812; color: #eef2ff; margin: 0; padding: 24px 16px; line-height: 1.65; }
+    main { max-width: 820px; margin: 0 auto; background: #101222; border: 1px solid rgba(0,240,255,0.24); border-radius: 18px; padding: 26px; box-shadow: 0 18px 48px rgba(0,0,0,0.45); }
+    .top-nav { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 18px; padding-bottom: 14px; border-bottom: 1px solid rgba(255,255,255,0.08); flex-wrap: wrap; }
+    .back-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 38px; padding: 6px 14px; border-radius: 10px; border: 1px solid rgba(0,240,255,0.4); background: rgba(0,240,255,0.08); color: #eef2ff; font-size: 0.88rem; font-weight: 600; cursor: pointer; text-decoration: none; }
+    .pill { display: inline-block; font-size: 0.76rem; padding: 3px 10px; border-radius: 999px; background: rgba(57,255,136,0.12); color: #39ff88; border: 1px solid rgba(57,255,136,0.3); font-weight: 600; }
+    h1, h2 { color: #00f0ff; margin-top: 1.5rem; }
+    h1 { margin-top: 0; font-size: 1.48rem; }
+    h2 { font-size: 1.08rem; }
+    p, li { color: #cbd5e1; font-size: 0.94rem; }
+    .callout { background: rgba(0,240,255,0.06); border-left: 3px solid #00f0ff; padding: 12px 14px; border-radius: 8px; margin: 14px 0; }
+    code { background: rgba(255,255,255,0.08); padding: 2px 6px; border-radius: 6px; font-size: 0.86rem; color: #e2e8f0; }
+    a { color: #7dd3fc; }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="top-nav">
+      <button type="button" class="back-btn" onclick="if (window.history.length > 1) { window.history.back(); } else { window.location.href = './index.html'; }">← Torna all'App</button>
+      <span class="pill">GDPR • Local-First • V 1.137.43F</span>
+    </div>
+
+    <h1>Informativa sulla Privacy &amp; GDPR — N.E.S.C. Protocollo Karmico</h1>
+    <p><strong>Ultimo aggiornamento:</strong> 02 Gennaio 2027</p>
+    <div class="callout">
+      <strong>In breve (zero giri di parole):</strong> N.E.S.C. non ha un database centrale con i tuoi profili, non vende dati a terzi e non usa cookie pubblicitari o pop-up invasivi. Tutto ciò che scrivi resta sul tuo dispositivo.
+    </div>
+
+    <h2>1. Architettura Local-First e dati salvati sul dispositivo</h2>
+    <p>Tutti i dati personali e operativi inseriti dall'utente risiedono esclusivamente nella memoria locale del dispositivo (<code>localStorage</code>, <code>Capacitor Preferences</code> e filesystem locale dell'app):</p>
+    <ul>
+      <li><strong>Profili Identità:</strong> nome/etichetta profilo, data di nascita e genere grammaticale opzionale per il calcolo numerologico pitagorico.</li>
+      <li><strong>Memoria Locale v2:</strong> fatti, obiettivi e preferenze estratti automaticamente e isolati per singolo profilo.</li>
+      <li><strong>Strumenti Operativi:</strong> <em>Agenda Date Chiave</em>, <em>Piano d'Azione 72 Ore</em> (checklist), <em>Matrice Decisionale</em>, <em>Dossier</em> salvati, stese (Tarocchi e Vera Sibilla), diario onirico, cronologia chat e contatore locale <em>Più usati in Tavolo</em>.</li>
+      <li><strong>Sicurezza e interfaccia:</strong> codice PIN locale a 4 cifre (opzionale), tema grafico/OLED, stile glitch, impostazioni voce TTS e preferenze operative.</li>
+    </ul>
+    <p>Nessuno di questi contenuti viene mai trasmesso o archiviato su server proprietari di N.E.S.C.</p>
+
+    <h2>2. Funzionamento Offline e Chiavi API Personali (BYOK AI)</h2>
+    <p>
+      L'applicazione funziona nativamente <strong>100% offline</strong> tramite il motore di calcolo locale integrato. Se l'utente sceglie
+      facoltativamente di configurare una propria chiave API (<em>Bring Your Own Key</em> — Google Gemini, OpenAI, Anthropic, Groq, OpenRouter o endpoint personale):
+    </p>
+    <ul>
+      <li>La chiave API è salvata esclusivamente sul dispositivo ed è <strong>esclusa automaticamente</strong> dai file di backup esportati (<code>.json</code>).</li>
+      <li>Le richieste vengono inviate direttamente dal dispositivo al provider scelto dall'utente tramite connessione cifrata HTTPS/TLS, secondo l'informativa privacy del rispettivo fornitore.</li>
+    </ul>
+
+    <h2>3. Telemetria tecnica anonima senza cookie (Google Analytics 4 Cookieless)</h2>
+    <p>
+      Per capire quali sezioni dell'app risultano utili e quali migliorare, N.E.S.C. utilizza <strong>Google Analytics 4</strong> configurato in
+      modalità strettamente <strong>cookieless</strong> (<code>client_storage: 'none'</code>, <code>ad_storage: 'denied'</code>, <code>ad_user_data: 'denied'</code>, <code>ad_personalization: 'denied'</code>):
+    </p>
+    <ul>
+      <li><strong>Zero cookie di profilazione e zero tracciamento pubblicitario (AAID/IDFA):</strong> per questo motivo l'app non mostra banner/pop-up pubblicitari di consenso cookie.</li>
+      <li><strong>Cosa viene misurato:</strong> esclusivamente nomi tecnici delle schermate/moduli aperti (es. <code>cal-ore</code>, <code>tav-piano72</code>), utilizzo anonimo di funzioni UI (es. ascolto vocale, esportazione Story), durata aggregata della sessione, lingua, piattaforma (Web/PWA/Android) e Paese/città approssimativa da IP anonimizzato.</li>
+      <li><strong>Cosa NON viene MAI inviato:</strong> nomi, date di nascita, domande personali, letture delle carte, contenuti di Dossier, sogni, chat, Memoria v2 o chiavi API.</li>
+    </ul>
+
+    <h2>4. Permessi di sistema (Android)</h2>
+    <ul>
+      <li><strong>Posizione approssimativa/precisa (opzionale):</strong> usata solo su richiesta esplicita in <em>Tempo → Mappa Stellare</em> per calcolare localmente il cielo reale. Non viene mai inviata a server esterni.</li>
+      <li><strong>Notifiche (opzionale):</strong> usate solo se l'utente attiva il promemoria giornaliero nelle Preferenze.</li>
+      <li><strong>Microfono (opzionale):</strong> usato solo su azione esplicita in <em>Tavolo → Sfogo Vocale</em> tramite riconoscimento vocale di sistema; nessun audio viene registrato o caricato su server N.E.S.C.</li>
+      <li><strong>Archiviazione / Condivisione file:</strong> usata solo su azione esplicita dell'utente per salvare immagini <em>Story 9:16 PNG</em> in <code>Download/</code> o esportare/importare backup <code>.json</code>.</li>
+    </ul>
+
+    <h2>5. Diritti dell'utente (Regolamento UE 2016/679 — GDPR)</h2>
+    <p>
+      In conformità agli artt. 15–22 del GDPR, l'utente esercita direttamente e in autonomia sul proprio dispositivo i diritti di
+      <strong>accesso, rettifica, portabilità (export JSON) e cancellazione</strong> tramite <em>Sistema → Memoria Locale</em> e
+      <em>Sistema → Dati &amp; Profili</em>, oppure disinstallando l'applicazione o svuotando i dati del browser/app.
+    </p>
+
+    <h2>6. Esclusione di responsabilità (Disclaimer Legale)</h2>
+    <p>
+      N.E.S.C. è uno <strong>strumento di riflessione personale, organizzazione e strategia simbolica</strong>. Non costituisce né
+      sostituisce in alcun modo pareri medici, psicologici, legali, fiscali o finanziari professionali.
+    </p>
+
+    <h2>7. Contatti e segnalazioni</h2>
+    <p>
+      Per domande sulla privacy, segnalazioni di sicurezza o richieste tecniche:
+      <a href="https://github.com/137MHz/nesc-protocol/issues" target="_blank" rel="noopener">github.com/137MHz/nesc-protocol</a>.
+    </p>
+  </main>
+</body>
+</html>

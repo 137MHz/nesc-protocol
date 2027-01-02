@@ -329,5 +329,106 @@ Debiti karmici: ${debts} | Lezioni mancanti nel nome: ${missing}.`;
     }
   }
 
-  global.NescIdentitaPro = { ensurePane, render };
+  /* ==========================================================================
+     IMPORTAZIONE ON-DEMAND LAME & TAVOLO IN TELEMETRIA & GRAFICI ANIMATI
+     ========================================================================== */
+  function collectLameChunks() {
+    const out = [];
+    const liveCeltic = $('celticNarrative')?.innerText?.trim();
+    if (liveCeltic) out.push(`[LAME • STESA ATTIVA]\n${liveCeltic.slice(0, 650)}`);
+    const liveSibilla = $('sibillaNarrative')?.innerText?.trim();
+    if (liveSibilla) out.push(`[SIBILLA • STESA ATTIVA]\n${liveSibilla.slice(0, 650)}`);
+
+    const history = global.NescAuthSync?.loadLocalHistory?.() || [];
+    const lameItems = history
+      .filter((d) => ['tarocchi', 'sibilla', 'albero'].includes(String(d?.type || '').toLowerCase()))
+      .slice(0, 5);
+    lameItems.forEach((d) => {
+      const body = String(d.plainText || d.outputText || d.summary || d.question || '').trim();
+      if (!body) return;
+      const dt = d.readingDate || String(d.createdAt || '').slice(0, 10) || '';
+      out.push(`[LAME • ${String(d.type || 'tarocchi').toUpperCase()}${dt ? ` ${dt}` : ''}] ${d.title || ''}\n${body.slice(0, 480)}`);
+    });
+    return out;
+  }
+
+  function collectTavoloChunks() {
+    const out = [];
+    const history = global.NescAuthSync?.loadLocalHistory?.() || [];
+    const tavoloTypes = new Set(['tattica', 'consiglio', 'oracolo', 'sogno', 'messaggi', 'dominio', 'pipeline', 'ring', 'bunker', 'sfogo', 'chat']);
+    const tavItems = history
+      .filter((d) => tavoloTypes.has(String(d?.type || '').toLowerCase()))
+      .slice(0, 6);
+    tavItems.forEach((d) => {
+      const body = String(d.plainText || d.outputText || d.summary || d.question || '').trim();
+      if (!body) return;
+      const dt = d.readingDate || String(d.createdAt || '').slice(0, 10) || '';
+      out.push(`[TAVOLO • ${String(d.type || 'dossier').toUpperCase()}${dt ? ` ${dt}` : ''}] ${d.title || ''}\n${body.slice(0, 480)}`);
+    });
+
+    try {
+      const p72Raw = localStorage.getItem('nesc_piano72_v1');
+      if (p72Raw) {
+        const allP72 = JSON.parse(p72Raw);
+        const plan = allP72?.[getProfileKey()];
+        if (plan?.goal && Array.isArray(plan.days)) {
+          const lines = plan.days.map((d) => `${d.dayLabel}: ${(d.tasks || []).map((t) => `${t.done ? '✓' : '•'} ${t.text}`).join('; ')}`).join('\n');
+          out.push(`[TAVOLO • PIANO 72H] ${plan.goal}\n${lines.slice(0, 480)}`);
+        }
+      }
+    } catch (_) {}
+    return out;
+  }
+
+  function mountChartsImportBar(opts = {}) {
+    const pasteEl = $('inputChartsPasteData');
+    if (!pasteEl || !pasteEl.parentElement) return;
+    let bar = $('nescChartsImportBar');
+    if (!bar) {
+      bar = document.createElement('div');
+      bar.id = 'nescChartsImportBar';
+      bar.className = 'm3-surface-box';
+      bar.style.cssText = 'margin:0 0 0.65rem;padding:0.55rem 0.7rem;border-left:3px solid #00f0ff;';
+      bar.innerHTML = `
+        <div style="font-size:0.7rem;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:var(--md-on-surface-variant);margin-bottom:0.35rem;">📡 Importa Dati nei Grafici (On-Demand)</div>
+        <div class="bar-btns" style="gap:0.4rem;flex-wrap:wrap;">
+          <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm" id="btnChartsImportLame" style="font-size:0.74rem;">🃏 Importa Lame</button>
+          <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm" id="btnChartsImportTavolo" style="font-size:0.74rem;">🧭 Importa Tavolo</button>
+          <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnChartsImportAll" style="font-size:0.74rem;">✨ Aggrega Tutto</button>
+        </div>
+      `;
+      pasteEl.parentElement.insertBefore(bar, pasteEl);
+
+      const applyChunks = (chunks, label, replace = false) => {
+        const statusEl = $('chartsStatusLabel');
+        if (!chunks.length) {
+          if (statusEl) statusEl.textContent = `Nessun dato salvato trovato per ${label}.`;
+          global.NescBridge?.toast?.(`Nessuna lettura ${label} salvata per questo profilo.`, 'info');
+          return;
+        }
+        const cur = replace ? '' : String(pasteEl.value || '').trim();
+        const merged = [cur, ...chunks].filter(Boolean).join('\n\n');
+        pasteEl.value = merged;
+        if (statusEl) statusEl.textContent = `Importati ${chunks.length} blocchi da ${label} nei 6 grafici animati.`;
+        if (typeof opts.onRenderCharts === 'function') opts.onRenderCharts(merged);
+        global.NescBridge?.toast?.(`Importati ${chunks.length} blocchi da ${label}.`, 'ok');
+      };
+
+      $('btnChartsImportLame')?.addEventListener('click', () => {
+        applyChunks(collectLameChunks(), 'Lame (Tarocchi/Sibilla)', false);
+      });
+      $('btnChartsImportTavolo')?.addEventListener('click', () => {
+        applyChunks(collectTavoloChunks(), 'Tavolo & Dossier', false);
+      });
+      $('btnChartsImportAll')?.addEventListener('click', () => {
+        if (typeof opts.onSyncAll === 'function') opts.onSyncAll();
+        const extra = [...collectLameChunks(), ...collectTavoloChunks()];
+        if (extra.length) {
+          applyChunks(extra, 'Lame + Tavolo', false);
+        }
+      });
+    }
+  }
+
+  global.NescIdentitaPro = { ensurePane, render, mountChartsImportBar };
 })(typeof window !== 'undefined' ? window : globalThis);

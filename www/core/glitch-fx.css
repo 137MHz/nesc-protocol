@@ -2,45 +2,54 @@
    NESC // MOTORE GLITCH UNIFICATO (TILES + MODULI + TITOLI + 20 EFFETTI)
    ========================================================================== */
 
-body[data-glitch-style]:not(.nesc-no-glitch) .nesc-nav-tile {
+body[data-glitch-style]:not(.nesc-no-glitch) .nesc-nav-tile,
+body[data-glitch-style]:not(.nesc-no-glitch) .nesc-v2-tile {
   border-color: var(--gx-c1, var(--glitch-cyan)) !important;
-  box-shadow: var(--gx-tile-shadow, 0 0 10px color-mix(in srgb, var(--glitch-cyan) 20%, transparent));
+  box-shadow: var(--gx-tile-shadow, 0 0 10px color-mix(in srgb, var(--glitch-cyan) 20%, transparent)) !important;
   transition: transform 0.16s ease, box-shadow 0.2s ease, border-color 0.2s ease;
 }
 
 body[data-glitch-style]:not(.nesc-no-glitch) .nesc-nav-tile.active,
-body[data-glitch-style]:not(.nesc-no-glitch) .nesc-nav-tile:hover {
-  box-shadow: var(--gx-tile-active-shadow, 0 0 16px color-mix(in srgb, var(--glitch-cyan) 42%, transparent));
+body[data-glitch-style]:not(.nesc-no-glitch) .nesc-nav-tile:hover,
+body[data-glitch-style]:not(.nesc-no-glitch) .nesc-v2-tile.is-active,
+body[data-glitch-style]:not(.nesc-no-glitch) .nesc-v2-tile:hover {
+  box-shadow: var(--gx-tile-active-shadow, 0 0 16px color-mix(in srgb, var(--glitch-cyan) 42%, transparent)) !important;
 }
 
 body[data-glitch-style]:not(.nesc-no-glitch) .nesc-nav-tile .nesc-tile-title,
+body[data-glitch-style]:not(.nesc-no-glitch) .nesc-v2-tile .nesc-v2-tile-title,
 body[data-glitch-style]:not(.nesc-no-glitch) .m3-card h3 {
-  text-shadow: var(--gx-text-shadow, none);
+  text-shadow: var(--gx-text-shadow, none) !important;
 }
 
 body[data-glitch-style]:not(.nesc-no-glitch) .m3-card,
+body[data-glitch-style]:not(.nesc-no-glitch) .m3-surface-box,
 body[data-glitch-style]:not(.nesc-no-glitch) .ctx-tarot-btn {
-  border-color: color-mix(in srgb, var(--gx-c1, var(--glitch-cyan)) 42%, var(--md-outline-variant)) !important;
-  box-shadow: var(--gx-card-shadow, none);
+  border-color: color-mix(in srgb, var(--gx-c1, var(--glitch-cyan)) 44%, var(--md-outline-variant)) !important;
+  box-shadow: var(--gx-card-shadow, none) !important;
 }
 
 body[data-glitch-style]:not(.nesc-no-glitch) .section-esoteric-header {
   border-color: color-mix(in srgb, var(--gx-c1, var(--glitch-cyan)) 55%, var(--md-outline-variant)) !important;
+  box-shadow: var(--gx-card-shadow, none) !important;
 }
 
 body[data-glitch-style]:not(.nesc-no-glitch) .pixel-dock-item.active .pixel-dock-pill {
-  box-shadow: 0 0 12px color-mix(in srgb, var(--gx-c1, var(--glitch-cyan)) 45%, transparent);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--gx-c1, var(--glitch-cyan)) 45%, transparent) !important;
 }
 
 body[data-glitch-style]:not(.nesc-no-glitch) .nesc-nav-tile.glitch-burst,
+body[data-glitch-style]:not(.nesc-no-glitch) .nesc-v2-tile.glitch-burst,
 body[data-glitch-style]:not(.nesc-no-glitch) .m3-card.glitch-burst,
+body[data-glitch-style]:not(.nesc-no-glitch) .m3-surface-box.glitch-burst,
 body[data-glitch-style]:not(.nesc-no-glitch) .section-esoteric-header.glitch-burst,
 body[data-glitch-style]:not(.nesc-no-glitch) .sub-pane.glitch-burst,
 body[data-glitch-style]:not(.nesc-no-glitch) .ctx-tarot-frame.tarot-glitch-pulse {
   animation: var(--gx-burst, burstGlitch 0.34s steps(4, end)) !important;
 }
 
-body[data-glitch-style]:not(.nesc-no-glitch) .nesc-nav-tile:hover .nesc-tile-badge {
+body[data-glitch-style]:not(.nesc-no-glitch) .nesc-nav-tile:hover .nesc-tile-badge,
+body[data-glitch-style]:not(.nesc-no-glitch) .nesc-v2-tile:hover .nesc-v2-badge {
   animation: var(--gx-burst, burstGlitch 0.32s steps(3, end));
 }
 

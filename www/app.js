@@ -7,8 +7,8 @@
 (function () {
   'use strict';
 
-  const APP_DISPLAY_VERSION = '1.137.41F';
-  const CACHE_VERSION = 'nesc-m3-v271';
+  const APP_DISPLAY_VERSION = '1.137.43F';
+  const CACHE_VERSION = 'nesc-m3-v273';
 
   function trackNescScreen(screenName) {
     try {
@@ -2554,7 +2554,8 @@
     const pvSig = lastPanelResult?.votes ? `${lastPanelResult.votes.yes}:${lastPanelResult.votes.cond}:${lastPanelResult.votes.no}` : '0';
     const memCnt = window.NescMemory?.getCount?.() || 0;
     const p72 = window.NescTavoloPro?.getPiano72Stats?.() || { total: 0, done: 0, goal: '' };
-    const tavCacheKey = tc ? `tav|${tc.getProfileSig(currentProfile)}|${todayIso()}|${tc.getHistorySig()}|${pvSig}|m:${memCnt}|p72:${p72.done}/${p72.total}` : '';
+    const usageSig = window.NescTavoloPro?.getUsageSig?.() || '';
+    const tavCacheKey = tc ? `tav|${tc.getProfileSig(currentProfile)}|${todayIso()}|${tc.getHistorySig()}|${pvSig}|m:${memCnt}|p72:${p72.done}/${p72.total}|u:${usageSig}` : '';
     if (tc?.shouldSkip(host, tavCacheKey)) return;
 
     const dossierList = window.NescAuthSync?.loadLocalHistory?.() || [];
@@ -2570,14 +2571,18 @@
     const pv = lastPanelResult?.votes;
     const pvTotal = pv ? Math.max(1, (pv.yes || 0) + (pv.cond || 0) + (pv.no || 0)) : 0;
 
+    const topUsedTools = window.NescTavoloPro?.getTopUsed?.(4) || [
+      { id: 'tav-dossier', icon: '💬', label: 'Parla con Nesc', count: 0 },
+      { id: 'tav-pipeline', icon: '🧭', label: '3 Livelli', count: 0 },
+      { id: 'tav-decisione', icon: '⚖️', label: 'Decisione A/B', count: 0 },
+      { id: 'tav-piano72', icon: '🗓️', label: 'Piano 72h', count: 0 }
+    ];
+    const hasCustomUsage = topUsedTools.some((t) => t.count > 0);
     const cabinaBarHtml = `
       <div class="m3-surface-box" style="margin-bottom:0.85rem;padding:0.65rem 0.75rem;border-left:3px solid #ff2bd6;">
-        <div style="font-size:0.7rem;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:var(--md-on-surface-variant);margin-bottom:0.4rem;">⚡ Cabina Tavolo</div>
+        <div style="font-size:0.7rem;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:var(--md-on-surface-variant);margin-bottom:0.4rem;">⚡ Più usati in Tavolo${hasCustomUsage ? '' : ' • Accesso rapido'}</div>
         <div class="bar-btns" style="gap:0.4rem;flex-wrap:wrap;">
-          <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm" data-subtab="tav-dossier" style="font-size:0.74rem;">💬 Parla con Nesc${memCnt > 0 ? ` (${memCnt} ricordi)` : ''}</button>
-          <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" data-subtab="tav-dossier" style="font-size:0.74rem;">🗂️ Dossier (${openDossiers} aperti)</button>
-          <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" data-subtab="tav-azzardo" style="font-size:0.74rem;">🎲 Verdetto Lampo</button>
-          <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" data-subtab="tav-sfogo" style="font-size:0.74rem;">🎤 Sfogo Vocale</button>
+          ${topUsedTools.map((t, idx) => `<button type="button" class="m3-btn ${idx === 0 ? 'm3-btn-tonal' : 'm3-btn-outlined'} m3-btn-sm" data-subtab="${escapeHtml(t.id)}" style="font-size:0.74rem;">${t.icon} ${escapeHtml(t.label)}${t.count > 0 ? ` <span style="opacity:0.65;font-size:0.68rem;">· ${t.count}×</span>` : ''}</button>`).join('')}
         </div>
       </div>
     `;
@@ -2896,6 +2901,16 @@
   }
 
   const NESC_OTA_CHANGELOG = [
+    {
+      ver: 'V 1.137.43F (Build 273)',
+      dt: '02/01/2027 • 09:45',
+      note: 'Voce ovunque (🔊 Ascolta + 🎙️ Audio Overview a 2 voci su tutte le schede e output di testo, con durata adattiva), telemetria anonima cookieless zone attive/morte senza pop-up (core/telemetry.js), nuova Guida Operativa in-app "a prova di stupido" (Manuale App), GDPR Privacy Policy 2027 aggiornata, Guida Google Opinion Rewards su GitHub Pages, .gitignore blindato e README vetrina per la community italiana.'
+    },
+    {
+      ver: 'V 1.137.42F (Build 272)',
+      dt: '02/01/2027 • 09:25',
+      note: 'Rifinitura post-test Pixel: rimossa barra superiore e Pesca 3D in Lame (solo tile pulite), ripristinati tutti i 20 Effetti Glitch anche sulle nuove tile v2 e card M3, fix Condividi e Scarica PNG Story 9:16 nativi su Android Capacitor (Filesystem + Share), importazione on-demand di letture Lame e Tavolo in Telemetria & Grafici Animati, e nuova barra dinamica "Più usati in Tavolo" per profilo.'
+    },
     {
       ver: 'V 1.137.41F (Build 271)',
       dt: '01/01/2027 • 23:16',
@@ -3386,7 +3401,7 @@
 
     const isNone = mode === 'none';
     $('lameOverviewCharts')?.classList.toggle('hidden', !isNone);
-    window.NescLamePro?.renderLiveBar?.(mode, (targetDeck) => setLameDeckMode(targetDeck));
+    $('lameLiveBarHost')?.remove();
     if (isNone) renderLameOverviewCharts();
     else renderLameDeckTiles(mode);
 
@@ -3758,6 +3773,9 @@
         renderNerdTelemetryPanel();
         window.NescSistemaPro?.mountNerdPro?.();
       }
+      if (subTabKey === 'sys-guida') {
+        window.NescSistemaPro?.renderGuidaCompleta?.();
+      }
       $('sistemaOverviewTiles')?.classList.add('hidden');
       $('sistemaQuickSearchWrap')?.classList.add('hidden');
       const barHost = $('sistemaDetailBarHost');
@@ -3799,6 +3817,7 @@
       }
     }
     if (menuEl.id === 'menu-tavolo') {
+      window.NescTavoloPro?.trackUsage?.(subTabKey);
       $('tavoloOverviewTiles')?.classList.add('hidden');
       const barHost = $('tavoloDetailBarHost');
       if (barHost && window.NescTiles) {
@@ -3963,6 +3982,10 @@
         window.NescPitagoricaMap?.refresh?.();
       }
       if (subTabKey === 'reg-grafici') {
+        window.NescIdentitaPro?.mountChartsImportBar?.({
+          onSyncAll: () => syncAllSectionsToCharts(false),
+          onRenderCharts: (txt) => renderAllGraficiDashboard(txt)
+        });
         const pasteEl = $('inputChartsPasteData');
         if (pasteEl && !pasteEl.value.trim()) syncAllSectionsToCharts(true);
         else renderAllGraficiDashboard(pasteEl?.value || '');
@@ -7096,6 +7119,9 @@
       onGoOggi: () => {
         switchMainMenu('calendario');
         switchSubTab($('menu-calendario'), 'cal-giorno', true);
+      },
+      onGoLame: () => {
+        switchMainMenu('tarocchi');
       },
       onGoChat: () => {
         switchMainMenu('tavolo');

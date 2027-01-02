@@ -77,7 +77,7 @@
       <div class="bar-btns" style="gap:0.4rem;flex-wrap:wrap;">
         <button type="button" class="m3-btn m3-btn-filled m3-btn-sm" id="btnWelcomeGoOggi">⚡ Vedi Oggi</button>
         <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm" id="btnWelcomeGoChat">💬 Chiedi a Nesc</button>
-        <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnWelcomeDraw1">🂠 Estrai 1 Carta (3D)</button>
+        <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnWelcomeGoLame">🃏 Apri Lame</button>
       </div>
     `;
 
@@ -91,9 +91,9 @@
       card.remove();
       callbacks.onGoChat?.();
     });
-    $('btnWelcomeDraw1')?.addEventListener('click', () => {
+    $('btnWelcomeGoLame')?.addEventListener('click', () => {
       card.remove();
-      global.NescLamePro?.openFanDrawModal?.(1);
+      callbacks.onGoLame?.();
     });
   }
 

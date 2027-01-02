@@ -92,12 +92,15 @@
     if (isAi) {
       const callName = profile?.callName || 'l\'utente';
       const genderNote = profile?.gender === 'f' ? 'al femminile' : 'al maschile';
-      const sysPrompt = `Sei il regista di "NESC Audio Overview", un briefing dialogato a 2 voci stile podcast (durata 60-90 secondi) in italiano.
+      const isShort = String(sourceText || '').trim().length < 480;
+      const turnsTarget = isShort ? '4-6' : '8-10';
+      const durTarget = isShort ? '30-45 secondi' : '60-90 secondi';
+      const sysPrompt = `Sei il regista di "NESC Audio Overview", un briefing dialogato a 2 voci stile podcast (durata ${durTarget}) in italiano.
 Voci:
 - "A" (Analista): lucido, preciso, sintetizza i pilastri numerici, i punti di forza e gli attriti reali di ${callName} (rivolgendosi ${genderNote}).
 - "B" (Stratega): pragmatico, incalza con domande brevi e dirette ("Quindi dove si incaglia?", "Qual è la mossa pratica?") e tira le somme.
 Regole ferree:
-1. Rispondi ESCLUSIVAMENTE con un array JSON valido di 8-10 oggetti: [{"speaker":"A","text":"..."},{"speaker":"B","text":"..."}]
+1. Rispondi ESCLUSIVAMENTE con un array JSON valido di ${turnsTarget} oggetti: [{"speaker":"A","text":"..."},{"speaker":"B","text":"..."}]
 2. Frasi brevi, naturali da ascoltare ad alta voce, zero markdown, zero emoji, zero elenchi puntati, zero aritmetica esposta.
 3. Totale massimo 190 parole.`;
 
@@ -233,8 +236,7 @@ Regole ferree:
     }
   }
 
-  async function playTextOverview(rawText, hostElId, btnEl, cacheKeyPrefix, defaultLabel = '🎙️ Audio Overview') {
-    const hostEl = document.getElementById(hostElId);
+  async function playTextOverviewEl(rawText, hostEl, btnEl, cacheKeyPrefix, defaultLabel = '🎙️ Audio Overview') {
     if (!hostEl) return;
 
     if (activeBtnEl === btnEl && isPlaying) {
@@ -254,6 +256,7 @@ Regole ferree:
 
     stopOverview();
     global.NescBridge?.haltAudio?.();
+    global.NescTelemetry?.trackFeature?.('audio_overview', cacheKeyPrefix || 'generic');
 
     // Sblocca speechSynthesis nel gesto utente sincrono prima dell'attesa AI
     try {
@@ -294,10 +297,170 @@ Regole ferree:
     await playLoop(mySession);
   }
 
+  async function playTextOverview(rawText, hostElId, btnEl, cacheKeyPrefix, defaultLabel = '🎙️ Audio Overview') {
+    const hostEl = typeof hostElId === 'string' ? document.getElementById(hostElId) : hostElId;
+    return playTextOverviewEl(rawText, hostEl, btnEl, cacheKeyPrefix, defaultLabel);
+  }
+
   async function toggleOverview(sourceElId, hostElId, btnEl, cacheKeyPrefix) {
     const srcEl = document.getElementById(sourceElId);
     if (!srcEl) return;
     await playTextOverview((srcEl.innerText || '').trim(), hostElId, btnEl, cacheKeyPrefix, '🎙️ Audio Overview');
+  }
+
+  const EXPLICIT_TTS_TEXT_MAP = {
+    btnTtsDay: 'dayNarrative',
+    btnTtsDominio: 'dominioNarrative',
+    btnTtsEnergy: 'energyNarrative',
+    btnTtsElements: 'elementsNarrative',
+    btnTtsGateAi: 'gateAiNarrative',
+    btnTtsMsgTriage: 'msgTriageNarrative',
+    btnTtsKarmicRadar: 'karmicRadarNarrative',
+    btnTtsOlistica: 'olisticaNarrative',
+    btnTtsDream: 'dreamNarrative',
+    btnTtsSibilla: 'sibillaNarrative',
+    btnTtsTree: 'treeNarrative',
+    btnTtsCeltic: 'celticNarrative',
+    btnTtsOracle: 'oracleNarrative',
+    btnTtsPanel: 'panelReviewOutput',
+    btnTtsYear: 'yearNarrative',
+    btnTtsSynastry: 'synastryNarrative'
+  };
+
+  function extractReadableTextFromScope(scopeEl) {
+    if (!scopeEl) return '';
+    const clone = scopeEl.cloneNode(true);
+    clone.querySelectorAll('button, input, textarea, select, script, style, svg, .bar-btns, .nesc-auto-overview-host, .nesc-auto-voice-bar, .nesc-overview-player, .nesc-v2-subpills').forEach((n) => n.remove());
+    return String(clone.innerText || clone.textContent || '')
+      .replace(/\s+\n/g, '\n')
+      .replace(/\n{3,}/g, '\n\n')
+      .trim();
+  }
+
+  function resolveTextForTtsButton(ttsBtn) {
+    const explicitId = ttsBtn?.id ? EXPLICIT_TTS_TEXT_MAP[ttsBtn.id] : '';
+    if (explicitId) {
+      const el = document.getElementById(explicitId);
+      const t = (el?.innerText || '').trim();
+      if (t) return t;
+    }
+    const card = ttsBtn?.closest('.m3-card, .m3-surface-box, .sub-pane') || ttsBtn?.parentElement?.parentElement;
+    return extractReadableTextFromScope(card);
+  }
+
+  function findOrCreateInlineHost(anchorBtn) {
+    const container = anchorBtn.closest('.card-header-row, .bar-btns') || anchorBtn.parentElement;
+    if (!container || !container.parentElement) return null;
+    let next = container.nextElementSibling;
+    if (next && next.classList.contains('nesc-auto-overview-host')) return next;
+    const host = document.createElement('div');
+    host.className = 'nesc-auto-overview-host hidden';
+    host.style.margin = '0.55rem 0';
+    container.parentElement.insertBefore(host, container.nextSibling);
+    return host;
+  }
+
+  const AUTO_VOICE_TARGETS = [
+    { id: 'ringOutput', key: 'ring' },
+    { id: 'bunkerOutput', key: 'bunker' },
+    { id: 'azzardoResult', key: 'verdetto_lampo' },
+    { id: 'sfogoFattiOutput', key: 'sfogo' },
+    { id: 'lifeMapNarrative', key: 'mappa_vita' }
+  ];
+
+  function enhanceAllVoiceControls(rootEl) {
+    const root = rootEl || document.getElementById('workspaceSection') || document.body;
+    if (!root) return;
+
+    // 1. Aggiunge 🎙️ Audio Overview accanto a ogni pulsante 🔊 Ascolta che non ne ha già uno
+    const buttons = root.querySelectorAll('button');
+    buttons.forEach((btn) => {
+      if (btn.dataset.nescVoiceEnhanced === '1' || btn.dataset.nescAutoOverview === '1') return;
+      const txt = (btn.textContent || '').trim();
+      const id = btn.id || '';
+      const isTtsBtn = /ascolta/i.test(txt) || /^btn.*Tts$/i.test(id) || id === 'btnStarMapSpeak';
+      if (!isTtsBtn) return;
+
+      const parent = btn.parentElement;
+      if (!parent) return;
+      btn.dataset.nescVoiceEnhanced = '1';
+
+      // Evita duplicati se c'è già un pulsante Overview nello stesso contenitore o header card
+      const headerScope = btn.closest('.card-header-row, .bar-btns') || parent;
+      if (headerScope.querySelector('[id*="Overview"], [data-nesc-auto-overview]')) return;
+
+      const ovBtn = document.createElement('button');
+      ovBtn.type = 'button';
+      ovBtn.className = 'm3-btn m3-btn-outlined m3-btn-sm';
+      ovBtn.dataset.nescAutoOverview = '1';
+      ovBtn.title = 'Briefing dialogato a 2 voci (Analista + Stratega)';
+      ovBtn.textContent = '🎙️ Audio Overview';
+      if (btn.style.minHeight) ovBtn.style.minHeight = btn.style.minHeight;
+      if (btn.style.padding) ovBtn.style.padding = btn.style.padding;
+      if (btn.style.fontSize) ovBtn.style.fontSize = btn.style.fontSize;
+      if (btn.disabled) ovBtn.disabled = true;
+
+      ovBtn.addEventListener('click', () => {
+        const text = resolveTextForTtsButton(btn);
+        const host = findOrCreateInlineHost(ovBtn);
+        const key = id || btn.closest('.sub-pane')?.id || 'panel';
+        playTextOverviewEl(text, host, ovBtn, `auto_${key}`, '🎙️ Audio Overview');
+      });
+
+      btn.insertAdjacentElement('afterend', ovBtn);
+    });
+
+    // 2. Aggiunge barra [🔊 Ascolta + 🎙️ Audio Overview] su output testuali che non hanno nessuno dei due
+    AUTO_VOICE_TARGETS.forEach(({ id, key }) => {
+      const el = document.getElementById(id);
+      if (!el || el.classList.contains('hidden')) return;
+      const raw = extractReadableTextFromScope(el);
+      if (raw.length < 30) return;
+      const parentCard = el.closest('.m3-card') || el.parentElement;
+      if (!parentCard || parentCard.querySelector('.nesc-auto-voice-bar, [id*="Tts"], [data-nesc-auto-overview]')) return;
+
+      const bar = document.createElement('div');
+      bar.className = 'bar-btns nesc-auto-voice-bar';
+      bar.style.cssText = 'gap:0.4rem;margin:0 0 0.55rem;flex-wrap:wrap;';
+      bar.innerHTML = `
+        <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" data-auto-tts="1" style="min-height:28px;padding:0.15rem 0.55rem;font-size:0.74rem;">🔊 Ascolta</button>
+        <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" data-nesc-auto-overview="1" style="min-height:28px;padding:0.15rem 0.55rem;font-size:0.74rem;">🎙️ Audio Overview</button>
+      `;
+      const host = document.createElement('div');
+      host.className = 'nesc-auto-overview-host hidden';
+      host.style.margin = '0 0 0.55rem';
+
+      el.parentElement.insertBefore(bar, el);
+      el.parentElement.insertBefore(host, el);
+
+      bar.querySelector('[data-auto-tts]')?.addEventListener('click', (e) => {
+        const t = extractReadableTextFromScope(el);
+        global.NescTelemetry?.trackFeature?.('audio_tts', key);
+        global.NescBridge?.speak?.(t, e.currentTarget);
+      });
+      bar.querySelector('[data-nesc-auto-overview]')?.addEventListener('click', (e) => {
+        const t = extractReadableTextFromScope(el);
+        playTextOverviewEl(t, host, e.currentTarget, `auto_${key}`, '🎙️ Audio Overview');
+      });
+    });
+  }
+
+  let observerStarted = false;
+  function startVoiceEnhancerObserver() {
+    if (observerStarted || typeof MutationObserver === 'undefined') return;
+    const target = document.getElementById('workspaceSection') || document.body;
+    if (!target) return;
+    observerStarted = true;
+    let rafTimer = null;
+    const obs = new MutationObserver(() => {
+      if (rafTimer) return;
+      rafTimer = setTimeout(() => {
+        rafTimer = null;
+        enhanceAllVoiceControls(target);
+      }, 140);
+    });
+    obs.observe(target, { childList: true, subtree: true });
+    enhanceAllVoiceControls(target);
   }
 
   function init() {
@@ -343,12 +506,15 @@ Regole ferree:
         toggleOverview('moonAudioSource', 'moonOverviewPlayer', moonBtn, 'luna_pianeti');
       }
     });
+    startVoiceEnhancerObserver();
   }
 
   global.NescAudioOverview = {
     init,
     toggleOverview,
     playTextOverview,
+    playTextOverviewEl,
+    enhanceAllVoiceControls,
     stop: stopOverview
   };
 })(typeof window !== 'undefined' ? window : globalThis);

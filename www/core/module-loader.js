@@ -6,7 +6,7 @@
 (function (global) {
   'use strict';
 
-  const CACHE_VER = '271';
+  const CACHE_VER = '273';
   const REGISTRY = {
     'star-map': {
       src: `modules/star-map.js?v=${CACHE_VER}`,

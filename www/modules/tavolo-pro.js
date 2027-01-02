@@ -9,7 +9,26 @@
 
   const DEC_CACHE_KEY = 'nesc_dec_ai_cache_v1';
   const PIANO72_STORAGE_KEY = 'nesc_piano72_v1';
+  const USAGE_STORAGE_KEY = 'nesc_tavolo_usage_v1';
   const MAX_CACHE = 30;
+
+  const TAVOLO_TOOLS = {
+    'tav-dossier': { icon: '💬', label: 'Parla con Nesc' },
+    'tav-pipeline': { icon: '🧭', label: '3 Livelli' },
+    'tav-decisione': { icon: '⚖️', label: 'Decisione A/B' },
+    'tav-piano72': { icon: '🗓️', label: 'Piano 72h' },
+    'pan-review': { icon: '🎯', label: 'Prospettive' },
+    'tav-azzardo': { icon: '🎲', label: 'Verdetto Lampo' },
+    'war-dominio': { icon: '♟️', label: 'Dominio' },
+    'war-ring': { icon: '🥊', label: 'Il Ring' },
+    'war-messaggi': { icon: '📩', label: 'Messaggi' },
+    'war-bunker': { icon: '🛡️', label: 'Bunker' },
+    'tav-rancore': { icon: '👥', label: 'Soggetti' },
+    'tav-sfogo': { icon: '🎤', label: 'Sfogo Vocale' },
+    'war-sogni': { icon: '🌙', label: 'Sogni' },
+    'oli-reset': { icon: '🎧', label: 'Frequenze' }
+  };
+  const DEFAULT_TOP_TOOLS = ['tav-dossier', 'tav-pipeline', 'tav-decisione', 'tav-piano72'];
 
   const DEC_FOCUSES = [
     { id: 'balanced', label: '⚖️ Equilibrio' },
@@ -646,12 +665,52 @@ Rispondi ESCLUSIVAMENTE con JSON valido, senza testo extra:
     });
   }
 
+  /* ==========================================================================
+     3. TELEMETRIA USO STRUMENTI TAVOLO (PIÙ USATI PER PROFILO)
+     ========================================================================== */
+  function trackUsage(subTabKey) {
+    if (!subTabKey || !TAVOLO_TOOLS[subTabKey]) return;
+    const all = loadJson(USAGE_STORAGE_KEY, {});
+    const pk = getProfileKey();
+    const map = (all[pk] && typeof all[pk] === 'object') ? all[pk] : {};
+    const prev = map[subTabKey] || { count: 0, lastAt: 0 };
+    map[subTabKey] = { count: (Number(prev.count) || 0) + 1, lastAt: Date.now() };
+    all[pk] = map;
+    saveJson(USAGE_STORAGE_KEY, all);
+  }
+
+  function getTopUsed(limit = 4) {
+    const all = loadJson(USAGE_STORAGE_KEY, {});
+    const map = all[getProfileKey()] || {};
+    const ranked = Object.entries(map)
+      .filter(([k, v]) => TAVOLO_TOOLS[k] && Number(v?.count) > 0)
+      .sort((a, b) => (b[1].count - a[1].count) || ((b[1].lastAt || 0) - (a[1].lastAt || 0)))
+      .map(([k, v]) => ({ id: k, ...TAVOLO_TOOLS[k], count: Number(v.count) || 0 }));
+
+    const seen = new Set(ranked.map((x) => x.id));
+    for (const defId of DEFAULT_TOP_TOOLS) {
+      if (ranked.length >= limit) break;
+      if (!seen.has(defId) && TAVOLO_TOOLS[defId]) {
+        ranked.push({ id: defId, ...TAVOLO_TOOLS[defId], count: 0 });
+        seen.add(defId);
+      }
+    }
+    return ranked.slice(0, limit);
+  }
+
+  function getUsageSig() {
+    return getTopUsed(4).map((x) => `${x.id}:${x.count}`).join(',');
+  }
+
   global.NescTavoloPro = {
     PIANO72_STORAGE_KEY,
     ensureDecisionePane,
     renderDecisione,
     ensurePiano72Pane,
     renderPiano72,
-    getPiano72Stats
+    getPiano72Stats,
+    trackUsage,
+    getTopUsed,
+    getUsageSig
   };
 })(typeof window !== 'undefined' ? window : globalThis);

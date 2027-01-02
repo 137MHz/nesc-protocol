@@ -481,6 +481,111 @@
     startFpsMonitor('nerdLiveFpsBadge');
   }
 
+  /* ==========================================================================
+     4. GUIDA OPERATIVA COMPLETA ("A PROVA DI STUPIDO") — #sub-sys-guida
+     ========================================================================== */
+  function renderGuidaCompleta() {
+    const pane = $('sub-sys-guida');
+    if (!pane || pane.dataset.nescGuidaV2 === '1') return;
+    pane.dataset.nescGuidaV2 = '1';
+
+    pane.innerHTML = `
+      <div class="nesc-settings-stack">
+        <section class="m3-card" style="border-left:3px solid #00f0ff;">
+          <span class="m3-overline">Guida Rapida N.E.S.C. • Zero tecnicismi</span>
+          <h2 style="margin:0.2rem 0 0.45rem;">Come usare N.E.S.C. in 60 secondi</h2>
+          <p class="m3-helper-text" style="margin:0 0 0.7rem;">
+            Non serve conoscere la numerologia o i tarocchi. N.E.S.C. traduce i tuoi dati e le tue domande in indicazioni pratiche su <strong>cosa conviene fare</strong> e <strong>cosa evitare</strong>.
+          </p>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:0.55rem;">
+            <div class="m3-surface-box" style="margin:0;padding:0.65rem;border-left:3px solid #00f0ff;">
+              <div style="font-weight:700;font-size:0.84rem;margin-bottom:0.25rem;">1️⃣ Crea il tuo Profilo</div>
+              <div style="font-size:0.8rem;opacity:0.88;">Inserisci nome e data di nascita in <strong>Identità</strong>. Puoi creare più profili (es. tu, partner, collega): ogni profilo ha memoria e dossier separati.</div>
+            </div>
+            <div class="m3-surface-box" style="margin:0;padding:0.65rem;border-left:3px solid #39ff88;">
+              <div style="font-weight:700;font-size:0.84rem;margin-bottom:0.25rem;">2️⃣ Funziona subito Offline (o con tua AI)</div>
+              <div style="font-size:0.8rem;opacity:0.88;">Di base lavora <strong>100% offline</strong> gratis. Se vuoi testi ancora più personalizzati, in <em>Sistema → Motore AI</em> puoi incollare una tua chiave gratuita (es. Google Gemini).</div>
+            </div>
+            <div class="m3-surface-box" style="margin:0;padding:0.65rem;border-left:3px solid #ff2bd6;">
+              <div style="font-weight:700;font-size:0.84rem;margin-bottom:0.25rem;">3️⃣ Leggi, Ascolta o Esporta</div>
+              <div style="font-size:0.8rem;opacity:0.88;">Su ogni scheda trovi <strong>🔊 Ascolta</strong> (lettura vocale), <strong>🎙️ Audio Overview</strong> (mini-podcast a 2 voci) e <strong>📸 Story 9:16</strong> per salvare o condividere card grafiche.</div>
+            </div>
+          </div>
+        </section>
+
+        <section class="m3-card">
+          <span class="m3-overline">I 5 Pilastri spiegati semplice</span>
+          <h3 style="margin:0.2rem 0 0.6rem;">Quando usare ciascun menù?</h3>
+
+          <details class="m3-surface-box" open style="padding:0.65rem 0.8rem;margin-bottom:0.5rem;">
+            <summary style="cursor:pointer;font-weight:700;font-size:0.88rem;color:#00f0ff;">🪪 1. IDENTITÀ — Chi sei e come funzioni</summary>
+            <ul style="margin:0.5rem 0 0;padding-left:1.15rem;font-size:0.82rem;line-height:1.55;">
+              <li><strong>Manuale d’Uso Personale:</strong> una scheda di 1 pagina con i tuoi punti di forza e i tuoi punti ciechi (ottima da esportare in <em>Story 9:16</em>).</li>
+              <li><strong>Pilastri &amp; Verdetto / Lettere 1–9 / Griglia 3×3:</strong> i numeri principali del tuo nome e data di nascita, spiegati in italiano chiaro.</li>
+              <li><strong>Incrocio a Due (Sinastria):</strong> confronta due profili per capire punti di intesa e possibili attriti.</li>
+              <li><strong>Telemetria &amp; Grafici Animati:</strong> 6 grafici visivi. Puoi premere <em>🃏 Importa Lame</em> o <em>🧭 Importa Tavolo</em> per far leggere ai grafici anche le tue stese e i tuoi dossier!</li>
+              <li><strong>Oracolo:</strong> incrocia una tua domanda o stesa con i tuoi prossimi 7–30 giorni per dirti <em>quando</em> conviene agire.</li>
+            </ul>
+          </details>
+
+          <details class="m3-surface-box" style="padding:0.65rem 0.8rem;margin-bottom:0.5rem;">
+            <summary style="cursor:pointer;font-weight:700;font-size:0.88rem;color:#39ff88;">⏳ 2. TEMPO — Quando agire e quando fermarsi</summary>
+            <ul style="margin:0.5rem 0 0;padding-left:1.15rem;font-size:0.82rem;line-height:1.55;">
+              <li><strong>Oggi &amp; Finestra Tattica:</strong> il punteggio operativo della giornata in 3 secondi.</li>
+              <li><strong>Quadrante 24h &amp; Ore Planetarie:</strong> striscia scorrevole centrata sull’ora attuale. Tocca qualsiasi ora (o i filtri <em>Soldi, Messaggi, Azione, Limiti</em>) per sapere cosa fare in quella fascia.</li>
+              <li><strong>Semaforo Mensile &amp; Panorama 12 Mesi:</strong> tocca un giorno sul calendario o un mese sul grafico per aprire la scheda pratica.</li>
+              <li><strong>Agenda Date Chiave:</strong> salva colloqui, scadenze o firme; N.E.S.C. le incrocia col tuo Semaforo e te le ricorda nel Briefing Mattutino.</li>
+              <li><strong>Radar 5 Assi, Bioritmi, Picchi, Luna &amp; Mappa Stellare:</strong> panoramica completa su energia fisica/mentale, fasi lunari e cielo reale con GPS.</li>
+            </ul>
+          </details>
+
+          <details class="m3-surface-box" style="padding:0.65rem 0.8rem;margin-bottom:0.5rem;">
+            <summary style="cursor:pointer;font-weight:700;font-size:0.88rem;color:#ffc857;">🃏 3. LAME — Tarocchi (78) e Vera Sibilla (52)</summary>
+            <ul style="margin:0.5rem 0 0;padding-left:1.15rem;font-size:0.82rem;line-height:1.55;">
+              <li><strong>Tarocchi RWS (78):</strong> Croce Celtica (10 carte), Albero della Vita, Taglio Secco (1–2 carte) e galleria completa.</li>
+              <li><strong>Vera Sibilla Italiana (52):</strong> Piramidi Rovesciate (10 o 15 carte), Quadrato 3×3 e galleria delle 52 lame.</li>
+              <li><strong>Consiglio:</strong> dopo una stesa puoi salvarla nei Dossier, inviarla all’<em>Oracolo</em> o farla analizzare in <em>Prospettive</em>.</li>
+            </ul>
+          </details>
+
+          <details class="m3-surface-box" style="padding:0.65rem 0.8rem;margin-bottom:0.5rem;">
+            <summary style="cursor:pointer;font-weight:700;font-size:0.88rem;color:#ff2bd6;">🧭 4. TAVOLO — Decisioni, Strategia e Chat</summary>
+            <ul style="margin:0.5rem 0 0;padding-left:1.15rem;font-size:0.82rem;line-height:1.55;">
+              <li><strong>⚡ Più usati in Tavolo:</strong> la barra in alto si adatta da sola e mette in prima fila i 4 strumenti che usi di più.</li>
+              <li><strong>Parla con Nesc &amp; Dossier:</strong> chat diretta collegata alla <em>Memoria Locale v2</em> (ricorda i tuoi obiettivi e contesti in automatico, separati per profilo).</li>
+              <li><strong>Matrice Decisionale (A vs B) &amp; Piano 72 Ore:</strong> confronta due scelte secche oppure trasforma un obiettivo in 6 azioni spuntabili su 3 giorni.</li>
+              <li><strong>Sala Guerra (Dominio, Il Ring, Messaggi, Bunker, Soggetti):</strong> simula uno scontro difficile, decodifica un messaggio ambiguo o prepara risposte lucide a freddo.</li>
+              <li><strong>Sfogo Vocale, Sogni &amp; Frequenze (432/528 Hz):</strong> detta a voce uno sfogo per trasformarlo in fatti, analizza un sogno o fai un reset mentale rapido.</li>
+            </ul>
+          </details>
+
+          <details class="m3-surface-box" style="padding:0.65rem 0.8rem;">
+            <summary style="cursor:pointer;font-weight:700;font-size:0.88rem;color:#b8a4ff;">⚙️ 5. SISTEMA — Temi OLED, Glitch, AI e Backup</summary>
+            <ul style="margin:0.5rem 0 0;padding-left:1.15rem;font-size:0.82rem;line-height:1.55;">
+              <li><strong>Aspetto &amp; Temi Studio:</strong> scegli tra oltre 45 temi (inclusi <strong>10 temi True OLED #000000</strong> per risparmiare batteria) e <strong>20 Effetti Glitch</strong>.</li>
+              <li><strong>Motore AI (BYOK):</strong> incolla la tua API key personale (Gemini, OpenAI, Claude, Groq, OpenRouter). Resta salvata solo sul tuo dispositivo.</li>
+              <li><strong>Memoria Locale v2 &amp; Backup JSON:</strong> gestisci i ricordi appresi per ogni profilo ed esporta/ripristina tutti i tuoi dati in un file <code>.json</code> (le chiavi AI non vengono mai incluse nel backup).</li>
+            </ul>
+          </details>
+        </section>
+
+        <section class="m3-card">
+          <span class="m3-overline">Domande Frequenti &amp; Link Utili</span>
+          <h3 style="margin:0.2rem 0 0.55rem;">Dubbi rapidi</h3>
+          <ul style="margin:0 0 0.75rem;padding-left:1.15rem;font-size:0.82rem;line-height:1.55;">
+            <li><strong>I miei dati personali vengono caricati su un server?</strong> No. Profili, dossier, sogni, chat e Memoria v2 restano sul tuo dispositivo.</li>
+            <li><strong>Come ottengo una chiave AI gratuita?</strong> Su <em>Google AI Studio</em> puoi generare una chiave Gemini gratuita in 1 minuto e incollarla in <em>Sistema → Motore AI</em>.</li>
+            <li><strong>L’app funziona in aereo o senza rete?</strong> Sì, tutti i calcoli numerologici, i mazzi di carte, il Semaforo, le Ore Planetarie e le frequenze audio funzionano offline.</li>
+          </ul>
+          <div class="bar-btns" style="gap:0.45rem;flex-wrap:wrap;">
+            <a href="./privacy.html" target="_blank" rel="noopener" class="m3-btn m3-btn-tonal m3-btn-sm" style="text-decoration:none;">🛡️ Privacy Policy &amp; GDPR</a>
+            <a href="./rewards-guide.html" target="_blank" rel="noopener" class="m3-btn m3-btn-outlined m3-btn-sm" style="text-decoration:none;">🎁 Guida Google Rewards</a>
+          </div>
+        </section>
+      </div>
+    `;
+  }
+
   function getTotalStorageKB() {
     return computeStorageBreakdown().totalKB;
   }
@@ -498,6 +603,7 @@
     renderThemesStudio,
     mountExtraPrefs,
     mountNerdPro,
+    renderGuidaCompleta,
     getTotalStorageKB
   };
 })(typeof window !== 'undefined' ? window : globalThis);
