@@ -10,11 +10,35 @@
   let activeSession = 0;
   let isPlaying = false;
   let isPaused = false;
+  let scriptDrawerOpen = false;
   let currentTurns = [];
   let currentIdx = 0;
   let activeBtnEl = null;
   let activeBtnDefaultLabel = '🎙️ Audio Overview';
   let activeHostEl = null;
+
+  function ensureGlobalDock() {
+    let dock = document.getElementById('nescGlobalOverviewDock');
+    if (!dock) {
+      dock = document.createElement('div');
+      dock.id = 'nescGlobalOverviewDock';
+      dock.className = 'hidden';
+      dock.setAttribute('role', 'region');
+      dock.setAttribute('aria-label', 'NESC Audio Overview Player');
+      dock.style.cssText = [
+        'position:fixed',
+        'left:50%',
+        'transform:translateX(-50%)',
+        'bottom:calc(74px + env(safe-area-inset-bottom, 0px))',
+        'z-index:9990',
+        'width:min(94vw, 540px)',
+        'box-sizing:border-box',
+        'pointer-events:auto'
+      ].join(';');
+      document.body.appendChild(dock);
+    }
+    return dock;
+  }
 
   function cleanForVoice(str) {
     return String(str || '')
@@ -122,10 +146,10 @@ Regole ferree:
   }
 
   function renderPlayerUi() {
-    if (!activeHostEl) return;
-    if (!currentTurns.length) {
-      activeHostEl.classList.add('hidden');
-      activeHostEl.innerHTML = '';
+    const dock = ensureGlobalDock();
+    if (!currentTurns.length || (!isPlaying && !isPaused)) {
+      dock.classList.add('hidden');
+      dock.innerHTML = '';
       return;
     }
 
@@ -135,40 +159,42 @@ Regole ferree:
     const scriptHtml = currentTurns
       .map((t, i) => {
         const isCur = i === currentIdx && (isPlaying || isPaused);
-        return `<div class="nesc-overview-line ${isCur ? 'is-active' : ''}" style="padding:0.35rem 0.5rem;border-radius:8px;margin-bottom:0.25rem;background:${isCur ? 'rgba(0,240,255,0.12)' : 'transparent'};border-left:2px solid ${t.speaker === 'A' ? 'var(--glitch-cyan)' : 'var(--md-secondary)'};">
-          <strong style="font-size:0.74rem;color:${t.speaker === 'A' ? 'var(--glitch-cyan)' : 'var(--md-secondary)'};">${t.speaker === 'A' ? 'Analista (A)' : 'Stratega (B)'}:</strong>
-          <span style="font-size:0.82rem;">${escapeHtml(t.text)}</span>
+        return `<div class="nesc-overview-line ${isCur ? 'is-active' : ''}" style="padding:0.32rem 0.5rem;border-radius:8px;margin-bottom:0.25rem;background:${isCur ? 'rgba(0,240,255,0.14)' : 'transparent'};border-left:2px solid ${t.speaker === 'A' ? 'var(--glitch-cyan, #00f0ff)' : 'var(--md-secondary, #ff2bd6)'};">
+          <strong style="font-size:0.72rem;color:${t.speaker === 'A' ? 'var(--glitch-cyan, #00f0ff)' : 'var(--md-secondary, #ff2bd6)'};">${t.speaker === 'A' ? 'Analista (A)' : 'Stratega (B)'}:</strong>
+          <span style="font-size:0.79rem;">${escapeHtml(t.text)}</span>
         </div>`;
       })
       .join('');
 
     const eqHtml = `<span class="nesc-eq-bars ${isPaused || !isPlaying ? 'is-paused' : ''}" aria-hidden="true"><span class="nesc-eq-bar"></span><span class="nesc-eq-bar"></span><span class="nesc-eq-bar"></span><span class="nesc-eq-bar"></span><span class="nesc-eq-bar"></span></span>`;
-    activeHostEl.classList.remove('hidden');
-    activeHostEl.innerHTML = `
-      <div style="margin:0.65rem 0 0.85rem;padding:0.75rem 0.9rem;border-radius:14px;border:1px solid var(--md-outline-variant);background:var(--md-surface-container);">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;flex-wrap:wrap;margin-bottom:0.45rem;">
-          <span style="font-size:0.78rem;font-weight:600;color:var(--glitch-cyan);">${eqHtml}${speakerLabel} • ${Math.min(currentIdx + 1, currentTurns.length)}/${currentTurns.length}</span>
-          <div class="bar-btns" style="gap:0.35rem;">
-            <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm" id="btnOverviewPauseToggle">${isPaused ? '▶ Riprendi' : '⏸ Pausa'}</button>
-            <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnOverviewStop">⏹ Stop</button>
+    dock.classList.remove('hidden');
+    dock.innerHTML = `
+      <div style="padding:0.65rem 0.85rem;border-radius:16px;border:1px solid var(--glitch-cyan, rgba(0,240,255,0.45));background:var(--md-surface-container-high, #121426);box-shadow:0 12px 34px rgba(0,0,0,0.58);backdrop-filter:blur(12px);">
+        ${scriptDrawerOpen ? `<div style="margin-bottom:0.55rem;padding-bottom:0.45rem;border-bottom:1px solid rgba(255,255,255,0.08);max-height:165px;overflow-y:auto;">${scriptHtml}</div>` : ''}
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:0.45rem;margin-bottom:0.4rem;">
+          <span style="font-size:0.76rem;font-weight:700;color:var(--glitch-cyan, #00f0ff);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${eqHtml}${speakerLabel} • ${Math.min(currentIdx + 1, currentTurns.length)}/${currentTurns.length}</span>
+          <div class="bar-btns" style="gap:0.3rem;flex-shrink:0;">
+            <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnOverviewScriptToggle" style="min-height:28px;padding:0.12rem 0.5rem;font-size:0.72rem;">${scriptDrawerOpen ? 'Nascondi' : 'Copione'}</button>
+            <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm" id="btnOverviewPauseToggle" style="min-height:28px;padding:0.12rem 0.55rem;font-size:0.72rem;">${isPaused ? '▶ Riprendi' : '⏸ Pausa'}</button>
+            <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnOverviewStop" style="min-height:28px;padding:0.12rem 0.5rem;font-size:0.72rem;">⏹ Stop</button>
           </div>
         </div>
-        <div style="height:4px;border-radius:999px;background:rgba(255,255,255,0.08);overflow:hidden;margin-bottom:0.5rem;">
-          <div style="height:100%;width:${pct}%;background:var(--glitch-cyan);transition:width 0.25s ease;"></div>
+        <div style="height:4px;border-radius:999px;background:rgba(255,255,255,0.1);overflow:hidden;margin-bottom:0.4rem;">
+          <div style="height:100%;width:${pct}%;background:var(--glitch-cyan, #00f0ff);transition:width 0.25s ease;"></div>
         </div>
-        <div style="font-size:0.84rem;line-height:1.4;margin-bottom:0.45rem;">${escapeHtml(turn.text)}</div>
-        <details>
-          <summary style="cursor:pointer;font-size:0.75rem;opacity:0.8;">Mostra copione completo</summary>
-          <div style="margin-top:0.45rem;max-height:190px;overflow-y:auto;">${scriptHtml}</div>
-        </details>
+        <div style="font-size:0.81rem;line-height:1.38;height:2.76em;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;">${escapeHtml(turn.text)}</div>
       </div>
     `;
 
-    activeHostEl.querySelector('#btnOverviewPauseToggle')?.addEventListener('click', () => {
+    dock.querySelector('#btnOverviewScriptToggle')?.addEventListener('click', () => {
+      scriptDrawerOpen = !scriptDrawerOpen;
+      renderPlayerUi();
+    });
+    dock.querySelector('#btnOverviewPauseToggle')?.addEventListener('click', () => {
       if (isPaused) resumeOverview();
       else pauseOverview();
     });
-    activeHostEl.querySelector('#btnOverviewStop')?.addEventListener('click', () => {
+    dock.querySelector('#btnOverviewStop')?.addEventListener('click', () => {
       stopOverview();
     });
   }
@@ -177,11 +203,18 @@ Regole ferree:
     activeSession += 1;
     isPlaying = false;
     isPaused = false;
+    scriptDrawerOpen = false;
     currentIdx = 0;
     global.NescBridge?.haltAudio?.();
-    if (activeBtnEl) {
+    if (activeBtnEl && activeBtnEl.isConnected) {
       activeBtnEl.textContent = activeBtnDefaultLabel || '🎙️ Audio Overview';
       activeBtnEl.disabled = false;
+    }
+    activeBtnEl = null;
+    const dock = document.getElementById('nescGlobalOverviewDock');
+    if (dock) {
+      dock.classList.add('hidden');
+      dock.innerHTML = '';
     }
     if (activeHostEl) {
       activeHostEl.classList.add('hidden');
@@ -195,7 +228,7 @@ Regole ferree:
     isPlaying = false;
     isPaused = true;
     global.NescBridge?.haltAudio?.();
-    if (activeBtnEl) activeBtnEl.textContent = '▶ Riprendi Overview';
+    if (activeBtnEl && activeBtnEl.isConnected) activeBtnEl.textContent = '▶ Riprendi Overview';
     renderPlayerUi();
   }
 
@@ -203,7 +236,7 @@ Regole ferree:
     if (!isPaused || !currentTurns.length) return;
     isPaused = false;
     isPlaying = true;
-    if (activeBtnEl) activeBtnEl.textContent = '⏹ Stop Overview';
+    if (activeBtnEl && activeBtnEl.isConnected) activeBtnEl.textContent = '⏹ Stop Overview';
     const mySession = ++activeSession;
     await playLoop(mySession);
   }
@@ -237,7 +270,7 @@ Regole ferree:
   }
 
   async function playTextOverviewEl(rawText, hostEl, btnEl, cacheKeyPrefix, defaultLabel = '🎙️ Audio Overview') {
-    if (!hostEl) return;
+    const dock = ensureGlobalDock();
 
     if (activeBtnEl === btnEl && isPlaying) {
       stopOverview();
@@ -270,7 +303,11 @@ Regole ferree:
 
     activeBtnEl = btnEl;
     activeBtnDefaultLabel = defaultLabel;
-    activeHostEl = hostEl;
+    activeHostEl = dock;
+    if (hostEl && hostEl !== dock) {
+      hostEl.classList.add('hidden');
+      hostEl.innerHTML = '';
+    }
     const mySession = ++activeSession;
 
     if (btnEl) {
@@ -345,19 +382,10 @@ Regole ferree:
       if (t) return t;
     }
     const card = ttsBtn?.closest('.m3-card, .m3-surface-box, .sub-pane') || ttsBtn?.parentElement?.parentElement;
+    if (card?.querySelector('.nesc-tp-loader-wrap')) {
+      return '';
+    }
     return extractReadableTextFromScope(card);
-  }
-
-  function findOrCreateInlineHost(anchorBtn) {
-    const container = anchorBtn.closest('.card-header-row, .bar-btns') || anchorBtn.parentElement;
-    if (!container || !container.parentElement) return null;
-    let next = container.nextElementSibling;
-    if (next && next.classList.contains('nesc-auto-overview-host')) return next;
-    const host = document.createElement('div');
-    host.className = 'nesc-auto-overview-host hidden';
-    host.style.margin = '0.55rem 0';
-    container.parentElement.insertBefore(host, container.nextSibling);
-    return host;
   }
 
   const AUTO_VOICE_TARGETS = [
@@ -372,10 +400,10 @@ Regole ferree:
     const root = rootEl || document.getElementById('workspaceSection') || document.body;
     if (!root) return;
 
-    // 1. Aggiunge 🎙️ Audio Overview accanto a ogni pulsante 🔊 Ascolta che non ne ha già uno
+    // 1. Aggiunge 🎙️ Audio Overview accanto a ogni pulsante 🔊 Ascolta e sincronizza sempre disabled
     const buttons = root.querySelectorAll('button');
     buttons.forEach((btn) => {
-      if (btn.dataset.nescVoiceEnhanced === '1' || btn.dataset.nescAutoOverview === '1') return;
+      if (btn.dataset.nescAutoOverview === '1') return;
       const txt = (btn.textContent || '').trim();
       const id = btn.id || '';
       const isTtsBtn = /ascolta/i.test(txt) || /^btn.*Tts$/i.test(id) || id === 'btnStarMapSpeak';
@@ -383,11 +411,25 @@ Regole ferree:
 
       const parent = btn.parentElement;
       if (!parent) return;
+
+      // Se già potenziato, sincronizza solo lo stato disabled del pulsante fratello
+      if (btn.dataset.nescVoiceEnhanced === '1') {
+        const siblingOv = btn.nextElementSibling;
+        if (siblingOv && siblingOv.dataset?.nescAutoOverview === '1' && activeBtnEl !== siblingOv) {
+          siblingOv.disabled = Boolean(btn.disabled);
+        }
+        return;
+      }
+
       btn.dataset.nescVoiceEnhanced = '1';
 
       // Evita duplicati se c'è già un pulsante Overview nello stesso contenitore o header card
       const headerScope = btn.closest('.card-header-row, .bar-btns') || parent;
       if (headerScope.querySelector('[id*="Overview"], [data-nesc-auto-overview]')) return;
+
+      if (parent.style && parent.style.display === 'flex' && !parent.style.flexWrap) {
+        parent.style.flexWrap = 'wrap';
+      }
 
       const ovBtn = document.createElement('button');
       ovBtn.type = 'button';
@@ -398,13 +440,17 @@ Regole ferree:
       if (btn.style.minHeight) ovBtn.style.minHeight = btn.style.minHeight;
       if (btn.style.padding) ovBtn.style.padding = btn.style.padding;
       if (btn.style.fontSize) ovBtn.style.fontSize = btn.style.fontSize;
-      if (btn.disabled) ovBtn.disabled = true;
+      ovBtn.disabled = Boolean(btn.disabled);
 
-      ovBtn.addEventListener('click', () => {
+      ovBtn.addEventListener('click', (ev) => {
+        ev.stopPropagation();
         const text = resolveTextForTtsButton(btn);
-        const host = findOrCreateInlineHost(ovBtn);
+        if (!text) {
+          global.NescBridge?.toast?.('Attendi la fine della decodifica del testo...', 'info');
+          return;
+        }
         const key = id || btn.closest('.sub-pane')?.id || 'panel';
-        playTextOverviewEl(text, host, ovBtn, `auto_${key}`, '🎙️ Audio Overview');
+        playTextOverviewEl(text, ensureGlobalDock(), ovBtn, `auto_${key}`, '🎙️ Audio Overview');
       });
 
       btn.insertAdjacentElement('afterend', ovBtn);
@@ -426,21 +472,19 @@ Regole ferree:
         <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" data-auto-tts="1" style="min-height:28px;padding:0.15rem 0.55rem;font-size:0.74rem;">🔊 Ascolta</button>
         <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" data-nesc-auto-overview="1" style="min-height:28px;padding:0.15rem 0.55rem;font-size:0.74rem;">🎙️ Audio Overview</button>
       `;
-      const host = document.createElement('div');
-      host.className = 'nesc-auto-overview-host hidden';
-      host.style.margin = '0 0 0.55rem';
 
       el.parentElement.insertBefore(bar, el);
-      el.parentElement.insertBefore(host, el);
 
       bar.querySelector('[data-auto-tts]')?.addEventListener('click', (e) => {
+        e.stopPropagation();
         const t = extractReadableTextFromScope(el);
         global.NescTelemetry?.trackFeature?.('audio_tts', key);
         global.NescBridge?.speak?.(t, e.currentTarget);
       });
       bar.querySelector('[data-nesc-auto-overview]')?.addEventListener('click', (e) => {
+        e.stopPropagation();
         const t = extractReadableTextFromScope(el);
-        playTextOverviewEl(t, host, e.currentTarget, `auto_${key}`, '🎙️ Audio Overview');
+        playTextOverviewEl(t, ensureGlobalDock(), e.currentTarget, `auto_${key}`, '🎙️ Audio Overview');
       });
     });
   }
@@ -457,9 +501,9 @@ Regole ferree:
       rafTimer = setTimeout(() => {
         rafTimer = null;
         enhanceAllVoiceControls(target);
-      }, 140);
+      }, 120);
     });
-    obs.observe(target, { childList: true, subtree: true });
+    obs.observe(target, { childList: true, subtree: true, attributes: true, attributeFilter: ['disabled'] });
     enhanceAllVoiceControls(target);
   }
 

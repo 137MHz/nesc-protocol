@@ -7,8 +7,8 @@
 (function () {
   'use strict';
 
-  const APP_DISPLAY_VERSION = '1.137.43F';
-  const CACHE_VERSION = 'nesc-m3-v273';
+  const APP_DISPLAY_VERSION = '1.137.44F';
+  const CACHE_VERSION = 'nesc-m3-v274';
 
   function trackNescScreen(screenName) {
     try {
@@ -2901,6 +2901,11 @@
   }
 
   const NESC_OTA_CHANGELOG = [
+    {
+      ver: 'V 1.137.44F (Build 274)',
+      dt: '02/01/2027 • 10:15',
+      note: 'Fix Audio Overview universale (modules/audio-overview.js): nuovo Dock Player fisso galleggiante a fondo schermo con altezza bloccata (non si sposta più al cambio frase e non sparisce quando si aggiornano le tendine come in Quadrante 24h) + sincronizzazione stato disabled su tutti i pulsanti Audio Overview.'
+    },
     {
       ver: 'V 1.137.43F (Build 273)',
       dt: '02/01/2027 • 09:45',
