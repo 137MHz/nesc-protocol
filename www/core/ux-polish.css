@@ -119,6 +119,91 @@
   min-height: 185px;
 }
 
+/* 4. Player Audio Unificato: sempre sopra modali (Briefing) + onda sonora traslucida adattiva al tema */
+.nesc-audio-player {
+  z-index: 10050 !important;
+  isolation: isolate;
+}
+
+.nesc-audio-player > * {
+  position: relative;
+  z-index: 1;
+}
+
+@keyframes nescAudioWaveFlow {
+  0% {
+    transform: translate3d(0, 0, 0) scaleY(0.72);
+    opacity: 0.16;
+  }
+  25% {
+    transform: translate3d(-12%, 0, 0) scaleY(1.06);
+    opacity: 0.24;
+  }
+  50% {
+    transform: translate3d(-25%, 0, 0) scaleY(0.8);
+    opacity: 0.18;
+  }
+  75% {
+    transform: translate3d(-37%, 0, 0) scaleY(1.02);
+    opacity: 0.23;
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0) scaleY(0.72);
+    opacity: 0.16;
+  }
+}
+
+.nesc-audio-player::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 6px;
+  bottom: 6px;
+  width: 200%;
+  z-index: 0;
+  pointer-events: none;
+  background-image:
+    repeating-linear-gradient(
+      90deg,
+      transparent 0px,
+      transparent 5px,
+      color-mix(in srgb, var(--glitch-cyan, var(--md-primary)) 85%, transparent) 5px,
+      color-mix(in srgb, var(--glitch-cyan, var(--md-primary)) 85%, transparent) 8px,
+      transparent 8px,
+      transparent 13px,
+      color-mix(in srgb, var(--md-primary, #00f0ff) 75%, transparent) 13px,
+      color-mix(in srgb, var(--md-primary, #00f0ff) 75%, transparent) 16px,
+      transparent 16px,
+      transparent 22px,
+      color-mix(in srgb, var(--md-secondary, #ff2bd6) 70%, transparent) 22px,
+      color-mix(in srgb, var(--md-secondary, #ff2bd6) 70%, transparent) 25px
+    );
+  -webkit-mask-image: linear-gradient(
+    180deg,
+    transparent 0%,
+    rgba(0, 0, 0, 0.85) 35%,
+    rgba(0, 0, 0, 1) 50%,
+    rgba(0, 0, 0, 0.85) 65%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    180deg,
+    transparent 0%,
+    rgba(0, 0, 0, 0.85) 35%,
+    rgba(0, 0, 0, 1) 50%,
+    rgba(0, 0, 0, 0.85) 65%,
+    transparent 100%
+  );
+  transform-origin: center center;
+  animation: nescAudioWaveFlow 4.2s linear infinite;
+  will-change: transform, opacity;
+}
+
+.nesc-audio-player.is-paused::after {
+  animation-play-state: paused;
+  opacity: 0.05;
+}
+
 .nesc-flip-card {
   position: relative;
   width: 100%;

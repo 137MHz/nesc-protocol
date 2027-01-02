@@ -22,19 +22,9 @@
     if (!dock) {
       dock = document.createElement('div');
       dock.id = 'nescGlobalOverviewDock';
-      dock.className = 'hidden';
+      dock.className = 'nesc-audio-player hidden';
       dock.setAttribute('role', 'region');
       dock.setAttribute('aria-label', 'NESC Audio Overview Player');
-      dock.style.cssText = [
-        'position:fixed',
-        'left:50%',
-        'transform:translateX(-50%)',
-        'bottom:calc(74px + env(safe-area-inset-bottom, 0px))',
-        'z-index:9990',
-        'width:min(94vw, 540px)',
-        'box-sizing:border-box',
-        'pointer-events:auto'
-      ].join(';');
       document.body.appendChild(dock);
     }
     return dock;
@@ -149,50 +139,46 @@ Regole ferree:
     const dock = ensureGlobalDock();
     if (!currentTurns.length || (!isPlaying && !isPaused)) {
       dock.classList.add('hidden');
+      dock.classList.remove('is-paused');
       dock.innerHTML = '';
       return;
     }
 
     const turn = currentTurns[Math.min(currentIdx, currentTurns.length - 1)] || currentTurns[0];
-    const speakerLabel = turn.speaker === 'A' ? '🎙️ Voce A • Analista' : '⚡ Voce B • Stratega';
+    const voiceTag = turn.speaker === 'A' ? 'ANALISTA' : 'STRATEGA';
+    const statusText = `OVERVIEW • ${voiceTag} • ${Math.min(currentIdx + 1, currentTurns.length)}/${currentTurns.length}${isPaused ? ' • PAUSA' : ''}`;
     const pct = Math.round(((Math.min(currentIdx + 1, currentTurns.length)) / currentTurns.length) * 100);
-    const scriptHtml = currentTurns
-      .map((t, i) => {
-        const isCur = i === currentIdx && (isPlaying || isPaused);
-        return `<div class="nesc-overview-line ${isCur ? 'is-active' : ''}" style="padding:0.32rem 0.5rem;border-radius:8px;margin-bottom:0.25rem;background:${isCur ? 'rgba(0,240,255,0.14)' : 'transparent'};border-left:2px solid ${t.speaker === 'A' ? 'var(--glitch-cyan, #00f0ff)' : 'var(--md-secondary, #ff2bd6)'};">
-          <strong style="font-size:0.72rem;color:${t.speaker === 'A' ? 'var(--glitch-cyan, #00f0ff)' : 'var(--md-secondary, #ff2bd6)'};">${t.speaker === 'A' ? 'Analista (A)' : 'Stratega (B)'}:</strong>
-          <span style="font-size:0.79rem;">${escapeHtml(t.text)}</span>
-        </div>`;
-      })
-      .join('');
 
-    const eqHtml = `<span class="nesc-eq-bars ${isPaused || !isPlaying ? 'is-paused' : ''}" aria-hidden="true"><span class="nesc-eq-bar"></span><span class="nesc-eq-bar"></span><span class="nesc-eq-bar"></span><span class="nesc-eq-bar"></span><span class="nesc-eq-bar"></span></span>`;
     dock.classList.remove('hidden');
+    dock.classList.toggle('is-paused', Boolean(isPaused));
     dock.innerHTML = `
-      <div style="padding:0.65rem 0.85rem;border-radius:16px;border:1px solid var(--glitch-cyan, rgba(0,240,255,0.45));background:var(--md-surface-container-high, #121426);box-shadow:0 12px 34px rgba(0,0,0,0.58);backdrop-filter:blur(12px);">
-        ${scriptDrawerOpen ? `<div style="margin-bottom:0.55rem;padding-bottom:0.45rem;border-bottom:1px solid rgba(255,255,255,0.08);max-height:165px;overflow-y:auto;">${scriptHtml}</div>` : ''}
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:0.45rem;margin-bottom:0.4rem;">
-          <span style="font-size:0.76rem;font-weight:700;color:var(--glitch-cyan, #00f0ff);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${eqHtml}${speakerLabel} • ${Math.min(currentIdx + 1, currentTurns.length)}/${currentTurns.length}</span>
-          <div class="bar-btns" style="gap:0.3rem;flex-shrink:0;">
-            <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnOverviewScriptToggle" style="min-height:28px;padding:0.12rem 0.5rem;font-size:0.72rem;">${scriptDrawerOpen ? 'Nascondi' : 'Copione'}</button>
-            <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm" id="btnOverviewPauseToggle" style="min-height:28px;padding:0.12rem 0.55rem;font-size:0.72rem;">${isPaused ? '▶ Riprendi' : '⏸ Pausa'}</button>
-            <button type="button" class="m3-btn m3-btn-outlined m3-btn-sm" id="btnOverviewStop" style="min-height:28px;padding:0.12rem 0.5rem;font-size:0.72rem;">⏹ Stop</button>
-          </div>
+      <div class="audio-player-info">
+        <span class="audio-wave-dot" aria-hidden="true"></span>
+        <div class="audio-player-meta">
+          <span class="audio-player-kicker">${statusText}</span>
         </div>
-        <div style="height:4px;border-radius:999px;background:rgba(255,255,255,0.1);overflow:hidden;margin-bottom:0.4rem;">
-          <div style="height:100%;width:${pct}%;background:var(--glitch-cyan, #00f0ff);transition:width 0.25s ease;"></div>
-        </div>
-        <div style="font-size:0.81rem;line-height:1.38;height:2.76em;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;">${escapeHtml(turn.text)}</div>
+      </div>
+      <div class="audio-player-controls">
+        <button type="button" class="audio-ico-btn ${!isPaused ? 'is-active' : ''}" id="btnOverviewPlay" title="Riproduci / Riprendi" aria-label="Play">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5L8 5.5z" fill="currentColor"/></svg>
+        </button>
+        <button type="button" class="audio-ico-btn ${isPaused ? 'is-active' : ''}" id="btnOverviewPause" title="Metti in pausa" aria-label="Pausa">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="5.5" width="4" height="13" rx="1.2" fill="currentColor"/><rect x="13.5" y="5.5" width="4" height="13" rx="1.2" fill="currentColor"/></svg>
+        </button>
+        <button type="button" class="audio-ico-btn is-stop" id="btnOverviewStop" title="Ferma e chiudi" aria-label="Stop">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="6.5" width="11" height="11" rx="2" fill="currentColor"/></svg>
+        </button>
+      </div>
+      <div class="audio-player-progress-track" aria-hidden="true">
+        <div class="audio-player-progress-fill" style="width:${pct}%;"></div>
       </div>
     `;
 
-    dock.querySelector('#btnOverviewScriptToggle')?.addEventListener('click', () => {
-      scriptDrawerOpen = !scriptDrawerOpen;
-      renderPlayerUi();
-    });
-    dock.querySelector('#btnOverviewPauseToggle')?.addEventListener('click', () => {
+    dock.querySelector('#btnOverviewPlay')?.addEventListener('click', () => {
       if (isPaused) resumeOverview();
-      else pauseOverview();
+    });
+    dock.querySelector('#btnOverviewPause')?.addEventListener('click', () => {
+      if (isPlaying) pauseOverview();
     });
     dock.querySelector('#btnOverviewStop')?.addEventListener('click', () => {
       stopOverview();

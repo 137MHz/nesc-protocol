@@ -28,11 +28,15 @@
   contain-intrinsic-size: auto 120px;
 }
 
+.audio-player-preview {
+  display: none !important;
+}
+
 @media (max-width: 768px) {
   .m3-card,
   .pixel-bottom-dock,
   .m3-sheet-backdrop,
-  #nescGlobalOverviewDock > div {
+  .nesc-audio-player {
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
   }

@@ -7,8 +7,8 @@
 (function () {
   'use strict';
 
-  const APP_DISPLAY_VERSION = '1.137.45F';
-  const CACHE_VERSION = 'nesc-m3-v275';
+  const APP_DISPLAY_VERSION = '1.137.47F';
+  const CACHE_VERSION = 'nesc-m3-v277';
 
   function trackNescScreen(screenName) {
     try {
@@ -2901,6 +2901,16 @@
   }
 
   const NESC_OTA_CHANGELOG = [
+    {
+      ver: 'V 1.137.47F (Build 277)',
+      dt: '02/01/2027 • 11:46',
+      note: 'Player audio sempre in primo piano (z-index sopra il Briefing Mattutino e tutte le modali) + nuovo effetto onda sonora traslucida GPU-accelerated su tutta la barra .nesc-audio-player adattivo ai colori del tema selezionato (si ferma automaticamente in pausa).'
+    },
+    {
+      ver: 'V 1.137.46F (Build 276)',
+      dt: '02/01/2027 • 11:38',
+      note: 'UI Audio unificata: il player 🎙️ Audio Overview adotta ora esattamente la stessa barra fissa .nesc-audio-player di 🔊 Ascolta (stesse icone Play/Pausa/Stop, barra progresso e stato pulito) e rimossa da entrambi la riga di anteprima del testo tagliato.'
+    },
     {
       ver: 'V 1.137.45F (Build 275)',
       dt: '02/01/2027 • 10:25',
